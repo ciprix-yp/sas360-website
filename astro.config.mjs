@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 import { ROUTE_KEYS, isDynamicRoute, isLive, pathFor } from './src/i18n/routes.ts';
 import { siteTargetIntegration } from './src/lib/build-guards.js';
+import { distGuardIntegration } from './src/lib/dist-guard.js';
 
 // Perechile RO ↔ EN (unele pagini au slug-uri diferite, deci integrarea sitemap, care potrivește după cale fără
 // prefixul de limbă, nu le leagă singură). Se deduc din harta `src/i18n/routes.ts`: chei statice `live` în ambele
@@ -48,6 +49,8 @@ export default defineConfig({
     }),
     // Ținta build-ului (src/lib/site-stage.js): în afara producției, dist/_headers primește X-Robots-Tag: noindex.
     siteTargetIntegration(),
+    // Pagini doar pe rute `live` și linkuri interne valide, pe toate țintele (src/lib/dist-guard.js).
+    distGuardIntegration({ site: SITE }),
   ],
   vite: {
     plugins: [tailwindcss()],

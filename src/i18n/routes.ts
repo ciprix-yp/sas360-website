@@ -1,7 +1,11 @@
 // Harta unică de rute: cheie -> adresa RO, adresa EN și starea fiecărei variante.
 //
-// Adresele sunt ÎNGHEȚATE (aprobate). Orice schimbare cere redirect 301 și aprobare explicită;
-// `tests/routes.test.mjs` păstrează un snapshot al întregului tabel și pică la orice diferență.
+// Harta urmează decizia D9 (ADR-0012): adresele descriu activitatea, nu numele de brand; rutele `planned` nu apar
+// nicăieri (nici pagină, nici sitemap, nici meniu, nici linkuri spre ele).
+//
+// O adresă devine „înghețată” abia după publicare, prin registrul `src/i18n/published-urls.json` (vezi
+// `src/lib/published-urls.js`): de atunci orice schimbare cere redirect 301 și aprobare explicită. Până atunci harta se
+// schimbă doar prin decizie. `tests/routes.test.mjs` păstrează un snapshot al întregului tabel și pică la orice diferență.
 //
 // - `live`: pagina există și își generează ruta, intră în sitemap și în hreflang.
 // - `planned`: adresa e rezervată, dar nu se generează nicio rută și nu apare în sitemap.
@@ -28,13 +32,23 @@ export interface RouteEntry {
 const live = (path: string): RouteVariant => ({ path, status: 'live' });
 const planned = (path: string): RouteVariant => ({ path, status: 'planned' });
 
-// Setul minim din M0; rutele finale (servicii, portofoliu, contact etc.) vin într-un task următor. Engleza e
-// `planned` peste tot (ADR-0010): adresele EN sunt rezervate, dar nicio pagină /en/ nu se generează.
+// Rutele D9 sunt `planned` până apar paginile (se trece pe `live` odată cu pagina). Engleza e `planned` peste
+// tot (ADR-0010): adresele EN sunt rezervate, dar nicio pagină /en/ nu se generează.
 export const ROUTES = {
   home: { ro: live('/'), en: planned('/en/') },
   privacy: { ro: live('/legal/confidentialitate/'), en: planned('/en/legal/privacy/') },
   cookies: { ro: live('/legal/cookies/'), en: planned('/en/legal/cookies/') },
   '404': { ro: live('/404'), en: planned('/en/404') },
+  about: { ro: planned('/despre/'), en: planned('/en/about/') },
+  services: { ro: planned('/servicii/'), en: planned('/en/services/') },
+  service: { ro: planned('/servicii/{slug}/'), en: planned('/en/services/{slug}/') },
+  technologies: { ro: planned('/tehnologii/'), en: planned('/en/technologies/') },
+  projects: { ro: planned('/proiecte/'), en: planned('/en/projects/') },
+  project: { ro: planned('/proiecte/{slug}/'), en: planned('/en/projects/{slug}/') },
+  socialImpact: { ro: planned('/impact-social/'), en: planned('/en/social-impact/') },
+  education: { ro: planned('/educatie/'), en: planned('/en/education/') },
+  contact: { ro: planned('/contact/'), en: planned('/en/contact/') },
+  funding: { ro: planned('/finantare/'), en: planned('/en/funding/') },
 } as const satisfies Record<string, RouteEntry>;
 
 export type RouteKey = keyof typeof ROUTES;

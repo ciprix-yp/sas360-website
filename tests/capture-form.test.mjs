@@ -85,3 +85,5 @@ test('varianta fara cheie: linkurile de contact au forma corecta, fara href="#" 
 import './legal-build.mjs';
 // Build-urile pentru rute si limba (RO live, EN planned: hreflang, sitemap, comutatorul de build), tot în serie.
 import './i18n-routes.mjs';
+// Gărzile de linkuri interne și de adrese publicate (D9), pe același build de preview.
+import './links-build.mjs';

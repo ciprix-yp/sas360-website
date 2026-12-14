@@ -1,7 +1,7 @@
 // Validări pure peste lista intrărilor de conținut (fără runtime Astro). Mesajele de eroare sunt în română.
 //
 // `key` = numele fișierului fără `.ro.md` / `.en.md`; `lang` = sufixul din numele fișierului. Nici una nu vine din frontmatter.
-import { ROUTES, ROUTE_LANGS, isDynamicRoute, liveRoutes, type RouteKey, type RouteLang } from '../i18n/routes.ts';
+import { ROUTES, ROUTE_LANGS, liveRoutes, type RouteEntry, type RouteLang } from '../i18n/routes.ts';
 import { SLUG_PATTERN } from './content-schemas.ts';
 
 export type ContentLang = RouteLang;
@@ -56,7 +56,11 @@ function lastSegment(path: string): string | undefined {
 }
 
 /** Întoarce lista erorilor (goală = valid). `requiredLangs`: limbile în care fiecare cheie trebuie să existe. */
-export function validateContent(entries: readonly ContentEntryInfo[], requiredLangs: readonly ContentLang[] = REQUIRED_LANGS): string[] {
+export function validateContent(
+  entries: readonly ContentEntryInfo[],
+  requiredLangs: readonly ContentLang[] = REQUIRED_LANGS,
+  routes: Readonly<Record<string, RouteEntry>> = ROUTES,
+): string[] {
   const errors: string[] = [];
   const seen = new Map<string, ContentEntryInfo>();
   const slugs = new Map<string, ContentEntryInfo>();
@@ -79,12 +83,15 @@ export function validateContent(entries: readonly ContentEntryInfo[], requiredLa
     }
 
     // (c) slug-ul din harta de rute, la intrările care corespund unei chei de rută
-    if (ROUTED_COLLECTIONS.has(e.collection) && Object.hasOwn(ROUTES, e.key)) {
-      const key = e.key as RouteKey;
-      if (!isDynamicRoute(key)) {
-        const expected = lastSegment(ROUTES[key][e.lang].path);
+    if (ROUTED_COLLECTIONS.has(e.collection)) {
+      if (!Object.hasOwn(routes, e.key)) {
+        // Fail-closed: o cheie din afara hărții ar ocoli garda de conținut (care se uită la starea rutei).
+        errors.push(`${file(e)}: cheia „${e.key}” nu e o cheie din harta de rute (src/i18n/routes.ts); fiecare pagină din „${e.collection}” corespunde unei rute.`);
+      } else if (!routes[e.key][e.lang].path.includes('{slug}')) {
+        const { path } = routes[e.key][e.lang];
+        const expected = lastSegment(path);
         if (expected !== undefined && e.slug !== expected) {
-          errors.push(`${file(e)}: slug „${e.slug}” diferă de cel din harta de rute („${expected}”, ${ROUTES[key][e.lang].path}).`);
+          errors.push(`${file(e)}: slug „${e.slug}” diferă de cel din harta de rute („${expected}”, ${path}).`);
         }
       }
     }

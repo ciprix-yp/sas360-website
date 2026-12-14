@@ -1,5 +1,6 @@
 ---
 import { t, homePath, type Lang } from '../lib/i18n';
+import { contactHref, menuItems, type MenuKey } from '../i18n/menu';
 
 interface Props {
   lang?: Lang;
@@ -8,8 +9,20 @@ interface Props {
 const { lang = 'ro' } = Astro.props;
 
 // Antetul are UN singur rând la toate lățimile (logo-ul ia restul, apoi butonul principal). Ancora formularului
-// există doar pe pagina principală: de pe orice altă pagină duce acolo.
-const ctaHref = `${homePath(lang)}#contact`;
+// există doar pe pagina principală: de pe orice altă pagină duce acolo, cât timp pagina de contact nu e `live`.
+const ctaHref = contactHref(`${homePath(lang)}#contact`, undefined, lang);
+// Meniul vine din harta de rute: doar rutele `live`. Azi lista e goală; stilurile și meniul mobil vin cu macheta.
+const items = menuItems(undefined, lang);
+// Etichetele, cu chei literale (testul de i18n urmărește cheile folosite în cod); `Record<MenuKey, …>` cere o
+// etichetă pentru fiecare cheie nouă din `MENU_KEYS`.
+const labels: Record<MenuKey, string> = {
+  about: t(lang, 'nav.menu.about'),
+  services: t(lang, 'nav.menu.services'),
+  technologies: t(lang, 'nav.menu.technologies'),
+  projects: t(lang, 'nav.menu.projects'),
+  socialImpact: t(lang, 'nav.menu.socialImpact'),
+  education: t(lang, 'nav.menu.education'),
+};
 ---
 
 <header id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-[transform,background-color,opacity] duration-300">
@@ -19,6 +32,14 @@ const ctaHref = `${homePath(lang)}#contact`;
     <a href={homePath(lang)} aria-label={t(lang, 'nav.logoAria')} class="nav-home flex items-center min-w-0 font-sans font-bold text-sand">
       {t(lang, 'nav.logoAlt')}
     </a>
+
+    {items.length > 0 && (
+      <ul class="nav-menu">
+        {items.map((item) => (
+          <li><a href={item.path}>{labels[item.key]}</a></li>
+        ))}
+      </ul>
+    )}
 
     <a
       href={ctaHref}

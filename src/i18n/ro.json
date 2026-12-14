@@ -15,6 +15,12 @@
   "nav.mainAria": "Navigare principală",
   "nav.logoAria": "Acasă",
   "nav.logoAlt": "{{NUME_SITE}}",
+  "nav.menu.about": "Despre noi",
+  "nav.menu.services": "Servicii",
+  "nav.menu.technologies": "Tehnologii",
+  "nav.menu.projects": "Proiecte",
+  "nav.menu.socialImpact": "Impact social",
+  "nav.menu.education": "Academy",
   "nav.cta": "Contact",
   "nav.ctaAria": "Mergi la formularul de contact",
 
