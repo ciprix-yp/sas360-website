@@ -78,7 +78,7 @@ Scara clasică (14 · 17 · 24 · 36 · 48 · 72), cu `clamp()` între mobil și
 
 | Rol | Mobil → desktop | Greutate | Interlinie | Spațiere |
 |---|---|---|---|---|
-| Display (titlul de pe Acasă, unul pe pagină) | 42 → 72 px | 400 | 1,02 | −0,03 em |
+| Display (titlul de pe Acasă, unul pe pagină) | 42 → 68 px | 400 | 1,02 | −0,03 em |
 | H2 | 28 → 44 px | 600 | 1,1 | −0,02 em |
 | H3 | 20 → 24 px | 600 | 1,25 | −0,01 em |
 | Corp | 17 → 18 px | 400 | 1,6 | 0 |
@@ -91,7 +91,7 @@ Rânduri de 50–70 de caractere (`max-width: 34em` pe paragrafe), `text-wrap: b
 
 - 12 coloane pe desktop (lățime maximă 1280 px, spațiu între coloane 24 px), 4 coloane pe mobil (16 px);
   margini laterale `clamp(20px, 5vw, 72px)`.
-- Compoziție asimetrică: textul pe coloanele 1–5, desenul pe 6–12, ieșind ușor din grilă spre dreapta.
+- Compoziție asimetrică: textul pe coloanele 1–6, desenul pe 7–12.
   Rezoluția (îndemnul la contact) e centrată: „deschide asimetric, închide centrat”.
 - Spațiere geometrică: 4, 8, 16, 24, 40, 64, 96, 160 px. Între secțiuni 96 px pe mobil și 160 px pe
   desktop; marginea de sus a unei secțiuni e mai mare decât cea de jos.
@@ -242,16 +242,24 @@ Tehnica: `scroll-linked`, cu fixare pe desktop. Desenul e făcut din elemente HT
 5. **78–95%.** Apar două etichete cu linie de cotă: „Topografie” spre teren, „Arhitectură” spre clădire.
 6. **100%.** Scena se eliberează; secțiunea „Servicii” urcă normal, cu aceleași două cuvinte ca titluri.
 
-Pe mobil: fără fixare. Macheta stă sub titlu, la 45% din amplitudine (foi la 10 px una de alta); foile se
-ridică în timp ce macheta traversează ecranul, clădirea se așază la 60% din traversare, iar etichetele sunt
-text normal sub machetă, mereu vizibil.
+Pe mobil: fără fixare. Macheta stă sub titlu, la 45% din amplitudine (foi la 10 px una de alta, clădirea
+coboară 72 px). Scena pornește de la poziția de încărcare și se termină când centrul machetei ajunge la 35% din
+înălțimea ecranului (~400 px de scroll); etichetele sunt text normal sub machetă, mereu vizibil.
+
+Două detalii aflate la construcția machetei, valabile și în implementare:
+
+- **Opacitatea stă pe fețele clădirii, nu pe volum.** Opacitatea sub 1 pe un element `preserve-3d` îl
+  turtește. Fețele ajung opace în primele 40% din coborâre, ca să nu se vadă una prin alta.
+- **`overflow: clip` pe machetă.** Cutiile pătrate ale foilor, rotite la 40°, sunt de 1,34 ori mai late
+  decât macheta (conturul vizibil nu e). Fără clip, pagina se lățea cu 37 px pe mobil. Aceeași regulă
+  se aplică în A, pe stratul brațului de vizare.
 
 ### Riscuri pentru performanță
 
-- **Memoria GPU.** Fiecare foaie cu transformare 3D devine un strat propriu. Șase foi de 560 px la
-  densitate 2 înseamnă ~6 × 1,25 MB; pe mobil, la 3×, foile trebuie să fie cât conturul lor, nu cât toată
-  scena. Mitigare: cutia fiecărei foi = cutia conturului; maxim 6 foi; `will-change` doar cât e scena
-  activă.
+- **Memoria GPU.** Fiecare foaie cu transformare 3D devine un strat propriu. În machetă, foile sunt cât
+  toată scena: pe desktop ~600 px la densitate 2, adică ~6 × 5,8 MB ≈ 35 MB; pe mobil ~320 px la 3×,
+  adică ~6 × 3,6 MB ≈ 22 MB. Mitigare în implementare: cutia fiecărei foi = cutia conturului ei (foile de
+  sus sunt mult mai mici), maxim 6 foi, `will-change` doar cât e scena activă.
 - **Fixarea pe iOS Safari** (`position: sticky` + bara de adresă care schimbă `100vh`): `100dvh` și
   înălțimea măsurată la încărcare, nu recalculată la scroll.
 - **Handlerul de scroll** citește doar `scrollY`; pozițiile secțiunii se măsoară la încărcare și la
@@ -279,6 +287,32 @@ text normal sub machetă, mereu vizibil.
 **Ce costă B față de A:** e mai departe de aspectul întunecat al stebingar.ro și cere mai mult QA (fixare,
 iOS, memorie). Dacă clientul vrea neapărat fundalul închis al SAS, scena din B merge pe paleta din A:
 ambele folosesc aceleași tokenuri de brand (antracit, ocru, Barlow, colțuri drepte).
+
+## Verificarea machetelor (2026-12-14)
+
+Machetele au fost servite local (`http://127.0.0.1`, cu `public/fonts` din branch-ul M0) și verificate cu
+`ui-verify` (Chromium, 375×812 și 1280×800) și cu scripturile QA din Cinematic Web.
+
+| Verificare | A „Stația” | B „Macheta” |
+|---|---|---|
+| Overflow orizontal, 375 și 1280 px, cu și fără mișcare | 0 px (și pe toată secvența de 2,4 s) | 0 px |
+| Erori în consolă, erori JS, cereri eșuate | 0 | 0 |
+| axe-core (WCAG 2.0–2.2 A/AA), inclusiv contrastul randat | nicio încălcare | nicio încălcare |
+| Ținte tactile < 44 px pe mobil | 0 | 0 |
+| Text sub 12 px | 0 | 0 |
+| Storyboard (`verify-storyboard`), scenele 1–2 | nu se aplică | PASS, 13 verificări, 0 eșecuri |
+| Bugete (`perf-budget`): FPS p5, LCP, CLS, greutate | nu se aplică | PASS (FPS p5 110, CLS 0, 116 KB) |
+| Reduced-motion în JS (`motion-a11y`) | secvența nu pornește | PASS |
+
+Capturile stau în `capturi/`: paginile întregi (`A-mobil-375.png`, `A-desktop-1280.png`,
+`B-mobil-375.png`, `B-desktop-1280.png`, în starea finală) și cadrele scenelor (`A-scena-vizare-650ms-desktop.png`,
+`B-scena-1-plan-desktop.png`, `B-scena-2-relief-desktop.png`, `B-scena-3-cladire-desktop.png`).
+
+**Despre `storyboard.json`.** Intervalele de scroll sunt măsurate pe macheta B (1280×800 și 375×812); pe
+pagina implementată în Astro se recalculează, pentru că depind de lungimea textelor. Scenele 1–2 (scena-semnătură)
+sunt implementate în machetă și verificate. Scenele 3–5 descriu aparițiile standard REVEAL din
+`motion-system.ts`: ele există doar în implementare, macheta le arată statice. `meta.url` indică Worker-ul
+local (`pnpm wrangler dev`, portul 8787).
 
 ## Ce rămâne de validat cu materialele clientului
 

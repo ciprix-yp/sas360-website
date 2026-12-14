@@ -121,7 +121,9 @@
   }
 
   /* Macheta: foi de carton în axonometrie (proiecție ortogonală, fără perspectivă). Starea implicită e cea finală. */
-  .model { position: relative; aspect-ratio: 10 / 9; container-type: inline-size; }
+  /* overflow: clip: cutiile pătrate ale foilor, rotite la 40°, ies din machetă (conturul vizibil nu); fără clip, ele lățesc
+     pagina pe mobil. clip nu creează container de scroll și nu turtește 3D-ul (clădirea își are propriul context). */
+  .model { position: relative; aspect-ratio: 10 / 9; container-type: inline-size; overflow: clip; }
   /* Foaia (pătratul planului) e 95% din lățimea machetei; proiectată, ocupă ~75%. Centrul ei stă la 62% din înălțime, ca deasupra să încapă foile ridicate și clădirea. */
   .sheet, .bplane { position: absolute; left: 2.5%; top: 9.4%; width: 95%; aspect-ratio: 1; transform-origin: 50% 50%; }
   .sheet { transform: translateY(calc(var(--k) * var(--lift) * -1)) var(--tilt); }

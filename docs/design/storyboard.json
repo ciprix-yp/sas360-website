@@ -1,0 +1,273 @@
+{
+  "meta": {
+    "project": "SAS 360",
+    "page": "home",
+    "url": "http://localhost:8787/",
+    "brief": "SAS 360 face topografie și arhitectură: măsoară terenul și proiectează clădirea de pe el. Vizitatorul pricepe asta dintr-o imagine (macheta: relieful, apoi clădirea pe platou) și trimite o cerere.",
+    "audience": "Oameni și firme din România care caută un topograf sau un arhitect pentru un teren anume",
+    "created": "2026-12-14"
+  },
+
+  "signatureMoment": "cladire",
+
+  "viewports": {
+    "desktop": { "width": 1280, "height": 800, "deviceScaleFactor": 1 },
+    "mobile": { "width": 375, "height": 812, "deviceScaleFactor": 2 }
+  },
+
+  "scenes": [
+    {
+      "id": "relief",
+      "title": "Relieful",
+      "message": "Totul pornește de la teren: planul cu curbe de nivel devine relief, adică terenul măsurat și înțeles în trei dimensiuni.",
+      "scroll": { "start": 0.0, "end": 0.135 },
+      "technique": "scroll-linked",
+      "pinned": true,
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='relief'] [data-el='sheet-5']",
+          "role": "subject",
+          "from": { "y": 0 },
+          "to": { "y": -110 },
+          "reveal": 0.9,
+          "ease": "linear",
+          "notes": "Foaia de sus, în ocru. O foaie ridicată le duce și pe cele de deasupra, deci foaia de sus urcă pe tot parcursul scenei. Transformarea completă: translateY(y) rotateX(56deg) rotateZ(-40deg); unghiul axonometric e constant, se verifică doar y."
+        },
+        {
+          "selector": "[data-scene='relief'] [data-el='sheet-1']",
+          "role": "support",
+          "from": { "y": 0 },
+          "to": { "y": -22 },
+          "reveal": 0.5,
+          "ease": "linear",
+          "notes": "Prima foaie care se ridică (segmentul 0–19% din scenă)."
+        },
+        {
+          "selector": "[data-scene='relief'] [data-el='sheet-3']",
+          "role": "support",
+          "from": { "y": 0 },
+          "to": { "y": -66 },
+          "reveal": 0.75,
+          "ease": "linear",
+          "notes": "Foile 1–5 pornesc la 0, 9, 18, 27 și 36% din progresul scenei fixate și urcă fiecare 22 px în 19%."
+        }
+      ],
+      "checkpoints": [
+        {
+          "at": 0.0,
+          "selector": "[data-scene='relief'] [data-el='sheet-5']",
+          "assert": { "y": { "min": -2 }, "visible": true }
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.0, "end": 0.042 },
+        "technique": "scroll-linked",
+        "pinned": false,
+        "notes": "Fără fixare. Macheta stă sub titlu; scena merge de la încărcare până când centrul machetei ajunge la 35% din ecran. Amplitudinea e ~45% (10 px între foi).",
+        "elements": [
+          {
+            "selector": "[data-scene='relief'] [data-el='sheet-5']",
+            "role": "subject",
+            "from": { "y": 0 },
+            "to": { "y": -50 },
+            "reveal": 0.9,
+            "ease": "linear"
+          },
+          {
+            "selector": "[data-scene='relief'] [data-el='sheet-1']",
+            "role": "support",
+            "from": { "y": 0 },
+            "to": { "y": -10 },
+            "reveal": 0.5,
+            "ease": "linear"
+          }
+        ]
+      },
+      "reducedMotion": "instant"
+    },
+
+    {
+      "id": "cladire",
+      "title": "Clădirea pe teren",
+      "message": "Pe terenul măsurat se așază clădirea proiectată: topografia și arhitectura sunt aceeași lucrare, făcută de aceeași firmă.",
+      "scroll": { "start": 0.135, "end": 0.222 },
+      "technique": "scroll-linked",
+      "pinned": true,
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='cladire'] [data-el='building']",
+          "role": "subject",
+          "from": { "y": -270 },
+          "to": { "y": -110 },
+          "reveal": 0.6,
+          "ease": "linear",
+          "notes": "y include ridicarea foii de sus (−110 px): clădirea coboară 160 px și se oprește exact pe platou."
+        },
+        {
+          "selector": "[data-scene='cladire'] [data-el='roof']",
+          "role": "support",
+          "from": { "opacity": 0 },
+          "to": { "opacity": 1 },
+          "reveal": 0.3,
+          "ease": "linear",
+          "notes": "Opacitatea stă pe fețele volumului, nu pe volum: opacitatea pe un element preserve-3d l-ar turti. Ajunge la 1 în primele 40% din coborâre."
+        },
+        {
+          "selector": "[data-scene='cladire'] [data-el='tag-arh']",
+          "role": "text",
+          "from": { "opacity": 0 },
+          "to": { "opacity": 1 },
+          "reveal": 0.9,
+          "ease": "linear",
+          "notes": "Eticheta „Arhitectură”, cu linie de cotă spre clădire."
+        },
+        {
+          "selector": "[data-scene='cladire'] [data-el='tag-topo']",
+          "role": "text",
+          "from": { "opacity": 0 },
+          "to": { "opacity": 1 },
+          "reveal": 0.9,
+          "ease": "linear",
+          "notes": "Eticheta „Topografie”, cu linie de cotă spre teren."
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.042, "end": 0.076 },
+        "technique": "scroll-linked",
+        "pinned": false,
+        "notes": "Clădirea coboară 72 px. Etichetele din machetă sunt ascunse; aceleași două cuvinte apar ca text normal sub machetă, mereu vizibil.",
+        "elements": [
+          {
+            "selector": "[data-scene='cladire'] [data-el='building']",
+            "role": "subject",
+            "from": { "y": -122 },
+            "to": { "y": -50 },
+            "reveal": 0.6,
+            "ease": "linear"
+          },
+          {
+            "selector": "[data-scene='cladire'] [data-el='roof']",
+            "role": "support",
+            "from": { "opacity": 0 },
+            "to": { "opacity": 1 },
+            "reveal": 0.3,
+            "ease": "linear"
+          }
+        ]
+      },
+      "reducedMotion": "instant"
+    },
+
+    {
+      "id": "servicii",
+      "title": "Servicii",
+      "message": "Cele două servicii, cu aceleași nume ca în scenă: topografia măsoară terenul, arhitectura proiectează clădirea.",
+      "scroll": { "start": 0.222, "end": 0.473 },
+      "technique": "css",
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='servicii'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.3,
+          "ease": "signature",
+          "notes": "Standardul REVEAL din src/lib/motion-system.ts (y 28, 0,65 s, power3.out, start „top 88%”)."
+        },
+        {
+          "selector": "[data-scene='servicii'] [data-el='service-topo']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.6,
+          "ease": "signature"
+        },
+        {
+          "selector": "[data-scene='servicii'] [data-el='service-arh']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.85,
+          "ease": "signature",
+          "notes": "Pe desktop apare cu 80 ms după topografie (stagger REVEAL); pe mobil, când ajunge în ecran."
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.076, "end": 0.333 },
+        "technique": "css",
+        "pinned": false
+      },
+      "reducedMotion": "instant"
+    },
+
+    {
+      "id": "portofoliu",
+      "title": "Proiecte",
+      "message": "Lucrări reale ale firmei, fiecare cu terenul și clădirea ei: dovada după promisiune.",
+      "scroll": { "start": 0.473, "end": 0.754 },
+      "technique": "css",
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='portofoliu'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.4,
+          "ease": "signature"
+        },
+        {
+          "selector": "[data-scene='portofoliu'] [data-el='project-1']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.6,
+          "ease": "signature",
+          "notes": "Proiectele apar în grup, cu stagger 80 ms (REVEAL)."
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.333, "end": 0.725 },
+        "technique": "css",
+        "pinned": false
+      },
+      "reducedMotion": "instant"
+    },
+
+    {
+      "id": "contact",
+      "title": "Cererea",
+      "message": "Ai un teren și o idee: trimiți o cerere, care ajunge direct pe emailul firmei.",
+      "scroll": { "start": 0.754, "end": 1.0 },
+      "technique": "css",
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='contact'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.4,
+          "ease": "signature"
+        },
+        {
+          "selector": "[data-scene='contact'] [data-el='cta']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.6,
+          "ease": "signature"
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.725, "end": 1.0 },
+        "technique": "css",
+        "pinned": false
+      },
+      "reducedMotion": "instant"
+    }
+  ]
+}
