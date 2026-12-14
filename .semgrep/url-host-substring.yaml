@@ -24,6 +24,8 @@ rules:
           - pattern: $X.endsWith($LIT, ...)
       # Un array literal nu e un șir: `['https://a.ro'].includes(x)` e o căutare exactă în listă.
       - pattern-not: "[...].$METHOD(...)"
+      # ID-uri de conținut (`entry.id.endsWith('acasa.ro')`, cheia fișierului `acasa.ro.md`) nu sunt adrese.
+      - pattern-not: $Z.id.$METHOD(...)
       - metavariable-regex:
           metavariable: $LIT
           # Literal (ghilimele simple, duble sau template fără interpolare), fără diferență de majuscule, fie
@@ -55,4 +57,5 @@ rules:
           - pattern: $X.lastIndexOf(`...`, ...)
           - pattern: $X.endsWith(`...`, ...)
       - pattern-not: "[...].$METHOD(...)"
-      - pattern-regex: (?i)\(\s*`(https?://[a-z0-9.-]+(:[0-9]+)?|\.?[a-z0-9-]+(\.[a-z0-9-]+)*\.(ro|com|net|org|eu|dev|io))`\s*[,)]
+      # `.id.<metodă>(` (ID de conținut) e exclus prin lookbehind în regex (un pattern-not nu se combină cu pattern-regex).
+      - pattern-regex: (?i)(?<!\bid\.startsWith)(?<!\bid\.includes)(?<!\bid\.indexOf)(?<!\bid\.lastIndexOf)(?<!\bid\.endsWith)\(\s*`(https?://[a-z0-9.-]+(:[0-9]+)?|\.?[a-z0-9-]+(\.[a-z0-9-]+)*\.(ro|com|net|org|eu|dev|io))`\s*[,)]

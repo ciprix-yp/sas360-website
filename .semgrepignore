@@ -1,7 +1,10 @@
 # Înlocuiește lista implicită a lui semgrep, care sare și `tests/` (exact locul unde a apărut problema
-# js/incomplete-url-substring-sanitization). Păstrăm excluderile implicite utile; `tests/` și `.semgrep/` NU sunt excluse
-# (exemplele din .semgrep/ sunt excluse de regula casei prin `paths.exclude`).
+# js/incomplete-url-substring-sanitization). Păstrăm excluderile implicite utile; `tests/` NU e exclus. Fișierele de
+# test din .semgrep/ sunt excluse mai jos; regulile casei exclud și ele `.semgrep/` prin `paths.exclude`.
 :include .gitignore
+
+# Fișierele de test ale regulilor casei (exemple `ruleid` intenționat greșite): p/default le-ar semnala, deși sunt date.
+.semgrep/*.js
 
 node_modules/
 dist/

@@ -32,3 +32,6 @@ repos:
       - id: semgrep
         args: ["--config", "p/default", "--config", "p/owasp-top-ten", "--config", ".semgrep/", "--error", "--skip-unknown-extensions"]
         require_serial: true # one scan, one report (semgrep parallelises internally)
+        # Rule test data (intentionally wrong `ruleid` examples). Explicit file arguments bypass .semgrepignore, so the
+        # same exclusion is repeated here; CI honours .semgrepignore. The rules themselves (.semgrep/*.yaml) are scanned.
+        exclude: ^\.semgrep/.*\.js$
