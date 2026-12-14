@@ -27,7 +27,11 @@ Alte decizii folosite în această rundă:
 - **`/proiecte/` e planificată la lansare**, pentru că nu există încă studii de caz. Din machetă au ieșit
   secțiunea Proiecte, linkul „Descoperă proiectele” și orice link spre proiecte.
 - **Meniul se generează din rutele live** (`src/i18n/menu.ts`). Minimul de pe 22.12: Acasă, Servicii, Contact,
-  plus Finanțare dacă ghidul finanțatorului o cere. Slug-urile și paginile live le stabilește arhitectul.
+  plus Finanțare dacă ghidul finanțatorului o cere (decizia după ghid, până pe 16.12; până atunci, celula din
+  subsol și `/finantare/`). Slug-urile și paginile live le stabilește arhitectul.
+- **Acasă păstrează secțiunile** Despre, Tehnologii, Impact social și Academy, chiar dacă paginile lor nu sunt live
+  la lansare; meniul nu trimite spre pagini care nu există.
+- **Formularul** are câmpurile din ADR-0013.
 
 ## Sursa
 
@@ -113,9 +117,10 @@ există, pentru că antetul primește doar rutele live.
 Contact); „Contact” (email, telefon); „Legal”; celula de finanțare pe toată lățimea; datele firmei. Doar lista de
 pagini își schimbă lungimea.
 
-**Formularul.** Nume și prenume, email, telefon (opțional), „Mă interesează” (Arhitectură, Topografie, Altceva, ca
-un grup de trei câmpuri), serviciul (opțional, se precompletează de pe pagina serviciului), mesaj, acord. Câmpurile
-`service` și `message` sunt noi față de cod: cer decizia de contract din `implementare-B.md` §3.4.
+**Formularul** urmează ADR-0013: nume și prenume, email, telefon (opțional), „Mă interesează” (Ofertă, Educație,
+Colaborare, Altceva), „Serviciul” (opțional, doar la ofertă: Arhitectură, Topografie, Nu știu încă), mesaj
+(obligatoriu, cel mult 2000 de caractere, fără date despre copii), acord. Interesul și serviciul se pot preselecta
+din link (`?interes=…&serviciu=…`); macheta arată starea „Ofertă”.
 
 ### Scena-semnătură: „Macheta”
 
@@ -244,10 +249,12 @@ pre-commit pentru fișiere mari):
 - [x] Echipamentele de la workshopuri sunt dotarea proprie.
 - [x] Proiecte: planificată la lansare; scoasă din machetă.
 - [ ] Sigla, în lucru; până atunci doar cuvântul „SAS 360” (Orbital nu se folosește).
-- [ ] Descrierile celor două servicii, asocierea echipament–serviciu și lista de servicii din formular (text de
-      lucru).
-- [ ] Finanțare: ce cere ghidul finanțatorului (link în meniu, sigle deasupra pliului sau doar celula din subsol).
-- [ ] Câmpurile noi ale formularului, `service` și `message`: contractul formular–server (`implementare-B.md` §3.4).
+- [ ] Descrierile celor două servicii și asocierea echipament–serviciu (text de lucru).
+- [x] Câmpurile formularului: decise în ADR-0013 (`interest`, `service` doar la ofertă, `message`, `page`);
+      implementarea în T9.
+- [x] Secțiunile Despre, Tehnologii, Impact social și Academy rămân pe Acasă și la lansare.
+- [ ] Finanțare: decizia după ghidul finanțatorului (așteptat până pe 16.12). Până atunci: celula din subsol și
+      pagina `/finantare/`, fără link în meniu.
 - [ ] Culoarea de eroare `#B42318` și durata REVEAL de 650 ms, la review-ul final al manualului.
 - [ ] Nori de puncte reali, cu permisiune și metadate (p. 22), și fotografii cu oameni reali, cu acord de imagine.
 - [ ] Conținutul secțiunii Impact social, doar după validare (p. 24, p. 30).

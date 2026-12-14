@@ -18,7 +18,7 @@ loc de rute și cu o notă de machetă deasupra antetului (nota și comutatorul 
 | `src/components/NavBar.astro` | un rând la toate lățimile, fundal închis la scroll, lista din `menuItems()` | antetul cu meniu de lungime variabilă (§3.1) |
 | `src/i18n/menu.ts` | `MENU_KEYS` fără `funding` | neschimbat; `funding` se adaugă la final doar dacă ghidul finanțatorului cere link în meniu (§3.1) |
 | `src/components/Footer.astro` | linkuri legale, datele firmei, email, telefon | subsolul-cartuș (§3.2), cu aceleași surse de date |
-| `src/components/CaptureForm.astro`, `CaptureFormScript.astro` | secțiune `bg-charcoal`, câmpuri nume, email, telefon, interes, firmă, acord | stilul de la §3.4; câmpurile noi `service` și `message` cer schimbări de contract (§3.4) |
+| `src/components/CaptureForm.astro`, `CaptureFormScript.astro` | secțiune `bg-charcoal`, câmpuri nume, email, telefon, interes, firmă, acord | stilul de la §3.4, cu câmpurile din ADR-0013 (`interest` cu patru valori, `service` doar la ofertă, `message`, `page`); implementarea câmpurilor e în T9 |
 | `src/components/MotionToggle.astro` | buton fix jos, stil închis | același comportament, stilul de la §3.3 |
 | `src/pages/index.astro` | marcaje M0 | Acasă din macheta B (§3.7) |
 | șabloane noi | — | pagina de text (§3.5), pagina de serviciu și hub-ul de servicii (§3.6), scena (§4) |
@@ -313,18 +313,20 @@ Butonul de pauză (`MotionToggle.astro`) stă și peste pagina deschisă, și pe
 
 ### 3.4 Formularul: `src/components/CaptureForm.astro`
 
-Secțiunea de contact: textul în coloanele 1–5, formularul în 7–12 de la 960 px; pe mobil, unul sub altul. Fundalul e
-`surface` (nu mai e `bg-charcoal`).
+Câmpurile și valorile sunt cele din **ADR-0013** (`docs/DECISIONS.md`): un singur formular, endpoint `/api/lead`,
+implementarea în T9. Secțiunea de contact: textul în coloanele 1–5, formularul în 7–12 de la 960 px; pe mobil, unul
+sub altul. Fundalul e `surface` (nu mai e `bg-charcoal`).
 
 | Câmp | Element | Obligatoriu | Detalii |
 |---|---|---|---|
 | `name` | `input type=text`, `autocomplete=name` | da | eticheta „Nume și prenume” (azi „Prenume și Nume”: sentence case, ordinea obișnuită) |
 | `email` | `input type=email`, `autocomplete=email` | da | |
 | `phone` | `input type=tel`, `inputmode=tel`, `autocomplete=tel` | nu | indiciul de azi („ex. 0722 123 456 sau +44 20 7946 0958”) sub câmp, legat cu `aria-describedby` |
-| `interest` | `fieldset` + `legend` „Mă interesează”, 3 radio | da | grup de trei câmpuri lipite (Arhitectură, Topografie, Altceva), 48 px; opțiunea aleasă: fundal grafit, text deschis, pătrat cyan de 8 px; valorile de azi (`arhitectura`, `topografie`, `altceva`) |
-| `service` | `select`, `autocomplete=off` | nu | **nou.** „Nu știu încă” + serviciile din colecția `services`, grupate pe `grupa` (`optgroup`), ordonate după `ordine`; valoarea e `slug`. Se precompletează când vizitatorul vine de pe pagina unui serviciu (§3.6) |
-| `message` | `textarea`, 5 rânduri, `maxlength=2000` | da | **nou.** Indiciu: „Clădirea sau terenul, localitatea și ce decizie pregătești. Cel mult 2000 de caractere.” |
+| `interest` | `fieldset` + `legend` „Mă interesează”, 4 radio | da | Ofertă, Educație, Colaborare, Altceva (`oferta` \| `educatie` \| `colaborare` \| `altceva`); grup de câmpuri lipite de 48 px, 2 × 2 sub 480 px, 4 pe un rând de la 480 px; opțiunea aleasă: fundal grafit, text deschis, pătrat cyan de 8 px |
+| `service` | `fieldset` + `legend` „Serviciul (opțional)”, 3 radio | nu | Arhitectură, Topografie, Nu știu încă (`arhitectura` \| `topografie` \| `nu-stiu`), același grup de câmpuri, pe 3 coloane. **Doar la `interest=oferta`**: la celelalte interese grupul e ascuns (`hidden`) și dezactivat (`disabled`), deci valoarea nu pleacă |
+| `message` | `textarea`, 5 rânduri, `maxlength=2000` | da | indiciu: „Pentru o ofertă: clădirea sau terenul, localitatea și ce decizie pregătești. Nu scrie date despre copii. Cel mult 2000 de caractere.” |
 | `company` | `input type=text`, `autocomplete=organization` | nu | câmpul de azi, același stil |
+| `page` | `input type=hidden` | — | pagina sursă (ADR-0013) |
 | `gdpr` | `checkbox`, nebifat | da | textul de azi (`form.gdprConsent`) cu linkul spre politică; căsuță de 24 px, eticheta întreagă e ținta (≥ 44 px) |
 | Turnstile | widget `interaction-only` | da | ca azi: scriptul se încarcă doar la trimitere, iar widgetul apare deasupra butonului numai dacă cere o bifă; deplasarea vine după acțiunea vizitatorului, deci nu intră în CLS |
 | capcana `hp_x7` | ascuns | — | neschimbată |
@@ -334,7 +336,12 @@ Stil:
 - Etichete deasupra câmpurilor, Inter 500 / 15 px `fg`; „(opțional)” în `fg-muted`, normal. Fără placeholder în loc
   de etichetă.
 - Câmpuri: 48 px, padding 11 / 14 px, fundal `surface`, chenar 1 px `line-strong`, rază 4 px, 16 px; hover chenar
-  `fg`; focus inel 2 px `accent` + chenar `accent`. Săgeata selectului e desenată în CSS (fără imagine).
+  `fg`; focus inel 2 px `accent` + chenar `accent`.
+- Grupurile de opțiuni: câmpurile sunt lipite, iar liniile dintre ele sunt fundalul `line-strong` care se vede prin
+  spațiul de 1 px (merge la 2 × 2 și la un rând fără reguli pe poziție). Focusul din tastatură: inel `accent` în
+  interiorul câmpului (`accent-inverse` pe opțiunea aleasă).
+- Apariția grupului „Serviciul” la alegerea ofertei e instantanee (fără animație de înălțime): nu mută brusc
+  câmpurile de sub cursor, pentru că apare sub grupul pe care vizitatorul tocmai l-a folosit.
 - Eroare pe câmp: `aria-invalid="true"`, chenar 2 px `danger`, mesajul sub câmp în `danger` (14 px), legat prin
   `aria-describedby`; la trimitere, focusul merge pe primul câmp greșit. Textele de eroare de azi din `ro.json` rămân.
 - Eroarea generală (`#form-error`): panou cu linie stângă de 3 px `danger`, text `fg`. Succesul (`#form-success`):
@@ -342,16 +349,18 @@ Stil:
   `#ff8080`) dispar.
 - Butonul: „Trimite cererea” (`.btn-primary`); în timpul cererii „Se trimite…” și `aria-disabled`.
 
-Schimbări de contract (decizia și testele sunt ale arhitectului, nu ale șablonului):
+Contractul (ADR-0013, implementat în T9; aici doar ce atinge șablonul):
 
-- `service` și `message` nu există azi nici în formular, nici în `server/lead.js`, nici în `FIELD_CODES` din
-  `src/lib/lead-form.js`; `docs/DB_MAP.md` are deja `mesaj` ca obligatoriu. Cer: validare pe server (lungime maximă,
-  fără caractere de control, text simplu în notificare), cod de eroare nou, `tests/capture-form-contract.test.mjs`.
-- `service` se validează pe server contra listei de slug-uri publicate; o valoare necunoscută se ignoră, nu se
-  scrie în notificare.
-- **Precompletarea din URL** (`?serviciu=<slug>`) e intrare din afară: scriptul caută o opțiune cu exact acea
-  valoare și setează doar `select.value`; nu scrie niciodată parametrul în DOM sau în text. Alegerea unui serviciu
-  bifează și grupa lui în `interest`.
+- Azi, formularul și `server/lead.js` au încă `interest` = `arhitectura` | `topografie` | `altceva` și nu au
+  `service`, `message`, `page`. T9 le schimbă împreună: `FIELD_CODES` din `src/lib/lead-form.js`, validarea din
+  server (lungimea maximă a mesajului, fără caractere de control, text simplu în notificare) și
+  `tests/capture-form-contract.test.mjs`.
+- Serverul primește `service` doar la `interest=oferta` și doar cu una din cele trei valori; altfel îl ignoră.
+- **Preselecția din URL** (`?interes=…&serviciu=…`, canonical `/contact/`) e intrare din afară: scriptul bifează
+  radio-ul care are exact acea valoare, dacă există, și nu scrie niciodată parametrul în DOM sau în text. Fără
+  parametru, nimic nu e preselectat (macheta arată starea „Ofertă”, în care ajungi din „Solicită o ofertă”).
+- Apelurile la acțiune duc la formular cu interesul lor: „Solicită o ofertă” → `?interes=oferta`, „Participă la
+  activitățile educaționale” → `?interes=educatie`; măsurarea (`cta_click`, `generate_lead`) e cea din ADR-0013.
 
 ### 3.5 Șablonul de pagină de text
 
@@ -391,7 +400,7 @@ linkul „Detalii” spre pagina serviciului.
 | Problema | eticheta mono „Problema” + `problema` | coloanele 1–8, `text-body`, `fg` |
 | Livrabile | eticheta mono „Ce primești” + `livrabile` (cel puțin unul) | listă-riglă: linie `rule` între rânduri, număr mono `accent` 01, 02…, text `fg` |
 | Limite | eticheta mono „Limitele metodei” + `limite` | panou `surface-alt`, listă cu pătrate `accent`, text `fg-muted`; dacă lista e goală, zona lipsește |
-| Rezumatul (coloanele 10–12, lipicios) | grupa, numărul de livrabile, butonul „Solicită o ofertă” | butonul duce la formular cu `?serviciu=<slug>` (pe `/contact/` dacă e live, altfel `/?serviciu=<slug>#contact`) |
+| Rezumatul (coloanele 10–12, lipicios) | grupa, numărul de livrabile, butonul „Solicită o ofertă” | butonul duce la formular cu `?interes=oferta&serviciu=<grupa>` (`arhitectura` sau `topografie`; pe `/contact/` dacă e live, altfel pe formularul din Acasă) |
 
 Pe mobil, rezumatul devine un bloc după capul paginii, cu butonul pe toată lățimea.
 
@@ -404,7 +413,8 @@ nu există la lansare.
 
 - Hero-ul de la 960 px: `min-height: calc(100dvh - var(--nav-h))`, conținutul centrat vertical.
 - Linkurile din Acasă respectă rutele live: „Vezi serviciile” duce la `/servicii/` dacă ruta e live, altfel la
-  `#servicii`; „Participă la activitățile educaționale” duce la formular.
+  `#servicii`; „Solicită o ofertă” și „Participă la activitățile educaționale” duc la formular cu interesul lor
+  (§3.4).
 - Reveal-urile (`data-reveal`, `data-reveal-stagger`, `data-reveal-item`) urmează `storyboard-B.json`.
 
 ## 4. Scena „Macheta”: planul tehnic
@@ -529,7 +539,7 @@ Fiecare pas se termină cu testele existente verzi, `pre-commit` curat și o cap
 2. Butoanele și linkurile (§3.3), inclusiv `MotionToggle.astro`.
 3. Antetul (§3.1) și subsolul (§3.2). Criteriu: 0, 1, 2 și 6 elemente de meniu fără suprapuneri la 320–1280 px;
    panoul se închide cu Escape; Label in Name corect.
-4. Formularul (§3.4), întâi stilul pe câmpurile existente, apoi `service` și `message` după decizia de contract.
+4. Formularul (§3.4): întâi stilul pe câmpurile existente, apoi câmpurile din ADR-0013, odată cu T9.
 5. Acasă (§3.7) cu scena (§4). Criteriu: verificările de la §4.6 și lista iOS de la §4.5.
 6. Șabloanele de text și de serviciu (§3.5, §3.6), pe măsură ce rutele devin live.
 7. `lighthouserc.json` (§5).
@@ -545,8 +555,10 @@ Fiecare pas se termină cu testele existente verzi, `pre-commit` curat și o cap
   producție fără nicio eroare de build.
 - **Scriptul sincron din `<head>`** adaugă o cerere pe calea critică (mică, același domeniu, cache); alternativa
   fără el arată scena finală, apoi o resetează.
-- **Câmpurile noi** `service` și `message` ating contractul formular–server și datele personale (mesajul poate
-  conține orice): validare pe server, text simplu în email, fără reflectarea parametrului din URL.
+- **Câmpurile din ADR-0013** (`interest` cu valori noi, `service` condiționat, `message`, `page`) schimbă contractul
+  formular–server și ating date personale (mesajul poate conține orice): validare pe server, text simplu în email,
+  preselecția din URL fără reflectarea parametrului. Șablonul și T9 trebuie livrate împreună, altfel formularul
+  trimite valori pe care serverul de azi le respinge.
 - **Fonturile:** fără subset, Acasă încarcă zece fișiere de font (≈ 197 KB); bugetul de la §5 pică.
 - **REVEAL de 650 ms** e în afara intervalelor din manual (§1.5); dacă review-ul final cere 300 ms, se schimbă o
   singură constantă în `motion-system.ts`.

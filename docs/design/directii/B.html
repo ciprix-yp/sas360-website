@@ -300,16 +300,16 @@
   .input:hover { border-color: var(--graphite); }
   .input:focus-visible { outline: 2px solid var(--cyan-ink); outline-offset: 1px; border-color: var(--cyan-ink); }
   textarea.input { min-height: 144px; resize: vertical; }
-  .select-wrap { position: relative; }
-  .select-wrap::after { content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; border-right: 1.5px solid var(--graphite); border-bottom: 1.5px solid var(--graphite); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
-  select.input { appearance: none; padding-right: 44px; cursor: pointer; }
-  /* Interesul: grup de opțiuni ca o riglă cu trei câmpuri; opțiunea aleasă e plină (grafit), cu pătratul cyan al etichetelor */
+  /* Interesul și serviciul (ADR-0013): grupuri de opțiuni ca o riglă cu câmpuri lipite; opțiunea aleasă e plină (grafit),
+     cu pătratul cyan al etichetelor. Liniile dintre câmpuri sunt fundalul Steel care se vede prin spațiul de 1 px. */
   .choice-group { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
-  .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--steel); border-radius: var(--radius); overflow: hidden; }
+  .choice-group[hidden] { display: none; }
+  .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--steel); border: 1px solid var(--steel); border-radius: var(--radius); overflow: hidden; }
+  .choices-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 480px) { .choices-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .choice { position: relative; display: block; cursor: pointer; }
-  .choice + .choice { border-left: 1px solid var(--steel); }
   .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .choice span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px; color: var(--steel); font-weight: 500; font-size: 0.9375rem; text-align: center; transition: background-color var(--t-fast) var(--ease-signature), color var(--t-fast) var(--ease-signature); }
+  .choice span { display: flex; align-items: center; justify-content: center; gap: 8px; height: 100%; min-height: 48px; padding: 8px; background: var(--white); color: var(--steel); font-weight: 500; font-size: 0.9375rem; text-align: center; transition: background-color var(--t-fast) var(--ease-signature), color var(--t-fast) var(--ease-signature); }
   .choice:hover span { color: var(--graphite); }
   .choice input:checked + span { background: var(--graphite); color: var(--white); }
   .choice input:checked + span::before { content: ""; width: 8px; height: 8px; background: var(--cyan); flex: none; }
@@ -540,36 +540,31 @@
           <input class="input" id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="f-phone-hint">
           <p class="hint" id="f-phone-hint">ex. 0722 123 456 sau +44 20 7946 0958</p>
         </div>
+        <!-- ADR-0013: interest e obligatoriu; în machetă e preselectat „Ofertă”, starea în care ajungi din „Solicită o ofertă” (?interes=oferta). -->
         <fieldset class="choice-group">
           <legend>Mă interesează</legend>
-          <div class="choices">
-            <label class="choice"><input type="radio" name="interest" value="arhitectura" required><span>Arhitectură</span></label>
-            <label class="choice"><input type="radio" name="interest" value="topografie"><span>Topografie</span></label>
+          <div class="choices choices-4">
+            <label class="choice"><input type="radio" name="interest" value="oferta" required checked><span>Ofertă</span></label>
+            <label class="choice"><input type="radio" name="interest" value="educatie"><span>Educație</span></label>
+            <label class="choice"><input type="radio" name="interest" value="colaborare"><span>Colaborare</span></label>
             <label class="choice"><input type="radio" name="interest" value="altceva"><span>Altceva</span></label>
           </div>
         </fieldset>
-        <div class="field">
-          <label class="field-label" for="f-service">Serviciul <span class="optional">(opțional)</span></label>
-          <div class="select-wrap">
-            <select class="input" id="f-service" name="service" aria-describedby="f-service-hint">
-              <option value="">Nu știu încă</option>
-              <optgroup label="Arhitectură">
-                <option value="scanare-3d">Scanare 3D și nori de puncte</option>
-                <option value="releveu">Relevee și documentarea clădirilor</option>
-              </optgroup>
-              <optgroup label="Topografie">
-                <option value="gnss-rtk">Măsurători GNSS RTK</option>
-                <option value="geoscanare">Investigarea subsolului prin geoscanare</option>
-              </optgroup>
-            </select>
+        <!-- service: opțional, doar la ofertă; ascuns și dezactivat la celelalte interese (?serviciu=… îl preselectează). -->
+        <fieldset class="choice-group" data-service-group>
+          <legend>Serviciul <span class="optional">(opțional)</span></legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="service" value="arhitectura"><span>Arhitectură</span></label>
+            <label class="choice"><input type="radio" name="service" value="topografie"><span>Topografie</span></label>
+            <label class="choice"><input type="radio" name="service" value="nu-stiu"><span>Nu știu încă</span></label>
           </div>
-          <p class="hint" id="f-service-hint">Se completează singur când vii de pe pagina unui serviciu.</p>
-        </div>
+        </fieldset>
         <div class="field">
           <label class="field-label" for="f-message">Mesaj</label>
           <textarea class="input" id="f-message" name="message" rows="5" maxlength="2000" required aria-describedby="f-message-hint"></textarea>
-          <p class="hint" id="f-message-hint">Clădirea sau terenul, localitatea și ce decizie pregătești. Cel mult 2000 de caractere.</p>
+          <p class="hint" id="f-message-hint">Pentru o ofertă: clădirea sau terenul, localitatea și ce decizie pregătești. Nu scrie date despre copii. Cel mult 2000 de caractere.</p>
         </div>
+        <input type="hidden" name="page" value="/">
         <label class="consent"><input type="checkbox" name="gdpr" required><span>Sunt de acord ca SAS 360 să folosească datele din formular ca să mă contacteze în legătură cu cererea mea. Cum folosim datele: <a href="#acasa">Politica de confidențialitate</a>.</span></label>
         <!-- Turnstile (interaction-only) se încarcă doar la trimitere și apare aici numai dacă verificarea cere o bifă. -->
         <div class="form-actions">
@@ -661,9 +656,20 @@
       });
     }
 
-    // Formularul din machetă nu trimite nimic.
+    // Formularul din machetă nu trimite nimic. Serviciul apare doar la interesul „ofertă” (ADR-0013);
+    // ascuns, grupul e și dezactivat, deci valoarea lui nu pleacă la trimitere.
     const form = document.querySelector('[data-demo-form]');
-    if (form) form.addEventListener('submit', (event) => event.preventDefault());
+    if (form) {
+      form.addEventListener('submit', (event) => event.preventDefault());
+      const serviceGroup = form.querySelector('[data-service-group]');
+      const syncService = () => {
+        const isOffer = form.querySelector('input[name="interest"]:checked')?.value === 'oferta';
+        serviceGroup.hidden = !isOffer;
+        serviceGroup.disabled = !isOffer;
+      };
+      form.addEventListener('change', (event) => { if (event.target.name === 'interest') syncService(); });
+      syncService();
+    }
 
     // Scena „Macheta”: demonstrație de ≈ 1,8 s, pornită o singură dată când macheta e vizibilă.
     // Reduced-motion: clasa motion-ok lipsește, deci macheta rămâne în starea finală și nimic nu pornește.
