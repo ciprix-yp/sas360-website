@@ -6,7 +6,7 @@
 import { isValidEmail } from '../src/lib/email.js';
 import { parsePhone, assumedRomanianPrefix } from '../src/lib/phone.js';
 import { buildConfirmEmail, confirmIdempotencyKey } from './confirm-email.js';
-import { INTERESTS, SERVICES, cleanText, parseMessage, sanitizePage } from '../src/lib/lead-contract.js';
+import { INTERESTS, SERVICES, NAME_MAX_CHARS, COMPANY_MAX_CHARS, cleanText, parseMessage, sanitizePage } from '../src/lib/lead-contract.js';
 
 // 16 KB: un mesaj de 2000 de caractere poate ajunge la 8000 de octeți (4 octeți pe caracter) înainte de JSON și celelalte câmpuri.
 export const MAX_BODY_BYTES = 16 * 1024;
@@ -149,7 +149,7 @@ export function parseLead(payload) {
   // Regula de text din src/lib/lead-contract.js (aceeași la client): invizibilele de copy-paste se scot, restul interzis se respinge.
   const cleanName = cleanText(payload.name);
   const name = cleanName.ok ? cleanName.text : '';
-  if (!cleanName.ok || name.length < 1 || name.length > 120) return { ok: false, error: 'name' };
+  if (!cleanName.ok || name.length < 1 || name.length > NAME_MAX_CHARS) return { ok: false, error: 'name' };
   const email = trimmed(payload.email);
   if (!isValidEmail(email)) return { ok: false, error: 'email' };
   // Telefon optional (src/lib/phone.js, aceleasi reguli ca la client): lipsa/null/gol => null; format gresit sau
@@ -173,7 +173,7 @@ export function parseLead(payload) {
     const cleanCompany = cleanText(payload.company);
     if (!cleanCompany.ok) return { ok: false, error: 'company' };
     company = cleanCompany.text || null;
-    if (company !== null && company.length > 200) return { ok: false, error: 'invalid' };
+    if (company !== null && company.length > COMPANY_MAX_CHARS) return { ok: false, error: 'company' };
   }
   // Limba formularului: optionala, doar 'ro' sau 'en' (sensibil la majuscule); lipsa sau null => 'ro'; orice altceva => invalid.
   let lang = 'ro';

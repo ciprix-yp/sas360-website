@@ -11,7 +11,7 @@ const RO = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.ur
 
 test('markup: interest cu 4 radio (ADR-0013) în fieldset/legend; 2 × 2 sub 480 px, 4 pe rând de la 480 px', () => {
   // Componenta face `map` peste listele din src/lib/lead-contract.js; fiecare valoare are cheie de text în ro.json.
-  assert.match(MARKUP, /import \{ INTERESTS, SERVICES, MESSAGE_MAX_CHARS \} from '\.\.\/lib\/lead-contract\.js'/);
+  assert.match(MARKUP, /import \{ INTERESTS, SERVICES, MESSAGE_MAX_CHARS, NAME_MAX_CHARS, COMPANY_MAX_CHARS \} from '\.\.\/lib\/lead-contract\.js'/);
   assert.match(MARKUP, /\{INTERESTS\.map\(\(value\) => \(/);
   for (const value of INTERESTS) assert.ok(MARKUP.includes(`${value}: t(lang, 'form.interest`) && RO[`form.interest${value[0].toUpperCase()}${value.slice(1)}`], value);
   assert.match(MARKUP, /<legend id="interest-legend"/);
