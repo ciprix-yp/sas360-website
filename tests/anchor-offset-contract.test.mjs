@@ -1,7 +1,7 @@
 // Ancorele de secțiune nu trebuie să rămână sub antetul fix (NavBar.astro, hide-on-scroll: la scroll în sus reapare).
 // Contract pe sursă: regula `section[id]` din global.css scade un offset din --nav-h, iar fiecare secțiune cu id are
 // padding sus suficient ca titlul să rămână sub antet la cele trei intervale de lățime (nav-h și padding se schimbă la
-// 640 px și, pentru padding, la 768 px). Măsurătoarea reală în browser (antet vs --nav-h): tests/nav-height-browser.mjs.
+// 640 px și, pentru padding, la 720 px). Măsurătoarea reală în browser (antet vs --nav-h): tests/nav-height-browser.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -68,8 +68,8 @@ test('ancore: titlul fiecărei secțiuni cu id rămâne sub antet la toate lăț
   }
   const bands = [
     ['sub 640 px', narrow, (s) => s.py],
-    ['640–767 px', wide, (s) => s.py],
-    ['de la 768 px', wide, (s) => s.mdPy],
+    ['640–719 px', wide, (s) => s.py],
+    ['de la 720 px (pragul `md` din @theme)', wide, (s) => s.mdPy],
   ];
   for (const s of secs) {
     for (const [label, nav, pad] of bands) {

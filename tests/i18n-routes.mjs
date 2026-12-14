@@ -82,7 +82,7 @@ test('pagina 404: lang ro, noindex, fără hreflang, buton spre pagina principal
   assert.match(html, /<meta name="robots" content="noindex"/);
   assert.ok(!html.includes('rel="alternate"'));
   assert.equal(decode(html.match(/<title>([^<]*)<\/title>/)[1]), RO['notFound.metaTitle']);
-  assert.match(html, /<a href="\/" class="btn-primary[^"]*">/);
+  assert.match(html, /<a href="\/" class="btn btn-primary[^"]*">/);
 });
 
 test('niciun link intern nu duce la o pagină existentă fără slash final (fără 308)', () => {

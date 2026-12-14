@@ -25,6 +25,9 @@ export default defineConfig({
   // Astro 7 compression drops spaces between words and inline elements
   // (visible in innerText); keep the markup whitespace as authored.
   compressHTML: false,
+  // CSP-ul din public/_headers are `style-src 'self'`: un <style> în pagină e blocat în producție fără nicio eroare.
+  // Astro pune implicit în HTML foile mici, deci toate stilurile ies în fișiere (testul din tests/no-inline-style.test.mjs).
+  build: { inlineStylesheets: 'never' },
   integrations: [
     sitemap({
       // hreflang alternate (xhtml:link) între /… și /en/… ; fără pagini /en/ (EN închis) nu apare nimic.

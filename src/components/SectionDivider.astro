@@ -6,11 +6,11 @@
 <div class="divider-wrap relative w-full overflow-hidden" aria-hidden="true">
   <div
     class="absolute inset-0"
-    style="background: linear-gradient(to bottom, var(--color-ink) 0%, rgba(42,42,42,0.4) 50%, rgba(42,42,42,0.95) 100%);"
+    style="background: linear-gradient(to bottom, var(--color-surface) 0%, var(--color-surface-alt) 100%);"
   ></div>
 
   <div class="absolute inset-0 flex items-end justify-center px-6 pb-4 md:pb-6">
-    <p class="divider-text font-sans font-bold text-sand text-center" style="font-size: 0.75rem; text-transform: uppercase;">
+    <p class="divider-text font-mono text-fg-muted text-mono-xs text-center">
       <slot />
     </p>
   </div>
@@ -21,17 +21,9 @@
     height: 120px;
   }
 
-  .divider-text {
-    letter-spacing: 0.05em;
-  }
-
   @media (min-width: 768px) {
     .divider-wrap {
       height: 200px;
-    }
-
-    .divider-text {
-      letter-spacing: 0.2em;
     }
   }
 </style>

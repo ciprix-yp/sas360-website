@@ -1,102 +1,214 @@
 @import "tailwindcss";
 
-/* Barlow (SIL OFL 1.1, public/fonts/OFL.txt), self-hosted. latin-ext conține ș/ț. */
+/* Fonturile din manualul de brand (p. 20), SIL OFL 1.1 (public/fonts/OFL.txt), găzduite local (CSP: font-src 'self').
+   Un fișier pe greutate, subset: Latin de bază + Latin-1 + diacriticele românești (ă â î ș ț, U+0218–U+021B) +
+   punctuația folosită („ ” – — … · © €). Specificația: docs/design/implementare-B.md §1.3. Testul tests/fonts.test.mjs
+   verifică acoperirea. Preload doar pentru Inter 400 și Space Grotesk 700 (BaseLayout.astro). */
 @font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/fonts/barlow-400-latin-ext.woff2) format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/fonts/barlow-400-latin.woff2) format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Barlow";
+  font-family: "Space Grotesk";
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url(/fonts/barlow-600-latin-ext.woff2) format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url(/fonts/space-grotesk-600.woff2) format("woff2");
 }
 @font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(/fonts/barlow-600-latin.woff2) format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Barlow";
+  font-family: "Space Grotesk";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url(/fonts/barlow-700-latin-ext.woff2) format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url(/fonts/space-grotesk-700.woff2) format("woff2");
 }
 @font-face {
-  font-family: "Barlow";
+  font-family: "Inter";
   font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(/fonts/barlow-700-latin.woff2) format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-/* Rezervă de metrici pentru Barlow: Arial redus la lățimea Barlow (măsurat), ca schimbul de font să nu mute rândurile
-   (CLS). Valorile: lățimea Barlow / lățimea Arial pe același text, la 400, 600 și 700. */
-@font-face {
-  font-family: "Barlow Fallback";
   font-weight: 400;
-  src: local("Arial");
-  size-adjust: 97.9%;
+  font-display: swap;
+  src: url(/fonts/inter-400.woff2) format("woff2");
 }
 @font-face {
-  font-family: "Barlow Fallback";
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/inter-500.woff2) format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/ibm-plex-mono-400.woff2) format("woff2");
+}
+
+/* Rezerve de metrici: fontul de sistem (Arial / Courier New) cu lățimea și înălțimea de rând ale fontului real,
+   ca schimbul de font să nu mute rândurile (CLS). Valori măsurate cu fontTools pe fișierele din public/fonts, pe un
+   text românesc (textele din ro.json): size-adjust = lățimea medie a fontului real / a rezervei; ascent / descent =
+   valorile hhea ale fontului real împărțite la size-adjust; line-gap 0 la toate. */
+@font-face {
+  font-family: "Inter Fallback";
+  font-weight: 400;
+  src: local("Arial"), local("Arimo"), local("Liberation Sans");
+  size-adjust: 105.8%;
+  ascent-override: 91.5%;
+  descent-override: 22.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  font-weight: 500;
+  src: local("Arial"), local("Arimo"), local("Liberation Sans");
+  size-adjust: 107%;
+  ascent-override: 90.6%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Space Grotesk Fallback";
   font-weight: 600;
-  src: local("Arial Bold"), local("Arial-BoldMT");
-  size-adjust: 91.9%;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Arimo Bold"), local("Liberation Sans Bold");
+  size-adjust: 100.8%;
+  ascent-override: 97.6%;
+  descent-override: 29%;
+  line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Barlow Fallback";
+  font-family: "Space Grotesk Fallback";
   font-weight: 700;
-  src: local("Arial Bold"), local("Arial-BoldMT");
-  size-adjust: 92.7%;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Arimo Bold"), local("Liberation Sans Bold");
+  size-adjust: 101%;
+  ascent-override: 97.4%;
+  descent-override: 28.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "IBM Plex Mono Fallback";
+  font-weight: 400;
+  src: local("Courier New"), local("CourierNewPSMT"), local("Cousine"), local("Liberation Mono");
+  size-adjust: 100%;
+  ascent-override: 102.5%;
+  descent-override: 27.5%;
+  line-gap-override: 0%;
 }
 
-/* Paletă neutră (gri) până la direcția vizuală din M1; numele culorilor rămân, doar valorile se schimbă. */
-@theme {
-  --color-ink: #1A1A1A;
-  --color-charcoal: #2A2A2A;
-  --color-accent: #BDBDBD;
-  --color-sand: #E6E6E6;
-  --color-grey: #8A8A8A;
-  /* Text gri pe charcoal (#2A2A2A): #8A8A8A are sub 4,5:1; aici 5,2:1 (WCAG AA 4,5:1). */
-  --color-grey-light: #9B9B9B;
-  --color-cream: #F2F2F2;
-  --color-warm: #FAFAFA;
+/* Tokenii direcției B (docs/design/implementare-B.md §1). SINGURUL loc din `src/` cu culori literale: restul codului
+   folosește tokenii (testul tests/no-literal-colors.test.mjs). `static`: toate variabilele ajung în CSS chiar dacă
+   le citesc doar stilurile din componente (acelea nu trec prin Tailwind). Numele vechi (ink, charcoal, sand, grey,
+   cream, warm, accent gri) nu mai există: pe o temă deschisă ar însemna invers. */
+@theme static {
+  --color-*: initial; /* fără paleta implicită Tailwind: nicio culoare din afara manualului */
 
-  --font-sans: "Barlow", "Barlow Fallback", Arial, sans-serif;
-  --font-editorial: Georgia, "Times New Roman", serif;
+  /* Culori pe roluri (§1.1). Contrastul fiecărei perechi: tests/contrast.test.mjs. */
+  --color-surface: #F5F7FA; /* White: fundalul paginii și al câmpurilor */
+  --color-surface-alt: #E5E9EE; /* nuanța 1: benzi, panouri */
+  --color-surface-inverse: #101820; /* Graphite: subsol, butonul principal, opțiunea aleasă */
+  --color-fg: #101820; /* titluri și text principal */
+  --color-fg-muted: #263746; /* Steel: text secundar */
+  --color-accent: #006D78; /* cyan închis. Text: doar pe surface, #FFFFFF, tint-1 și tint-2; grafic: pe toate */
+  --color-line: #A4B3BF; /* Titanium: linii decorative, niciodată singura margine a unei componente */
+  --color-line-strong: #263746; /* marginile componentelor (3:1, WCAG 1.4.11) */
+  --color-rule: #101820; /* riglele groase */
+  --color-fg-inverse: #F5F7FA; /* text pe grafit */
+  --color-fg-inverse-muted: #A4B3BF; /* text secundar pe grafit */
+  --color-accent-inverse: #00D4E8; /* cyan electric: DOAR pe #101820 (1,69:1 pe White) */
+  --color-line-inverse: #263746; /* liniile cartușului din subsol */
+  --color-tint-1: #E5E9EE; /* foile machetei și ilustrațiile; pe 3–5 fără text normal (§2) */
+  --color-tint-2: #DDE3E8;
+  --color-tint-3: #D5DCE2;
+  --color-tint-4: #CCD5DC;
+  --color-tint-5: #C4CED7;
+  --color-danger: #B42318; /* erori de formular; nu e în manual, de confirmat la review-ul final */
+
+  /* Fonturi (§1.3) */
+  --font-display: "Space Grotesk", "Space Grotesk Fallback", Arial, sans-serif;
+  --font-sans: "Inter", "Inter Fallback", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", "IBM Plex Mono Fallback", "Courier New", monospace;
+
+  /* Scara tipografică (§1.3): mărime, interlinie, spațiere, greutate */
+  --text-display: clamp(2.375rem, 1.6rem + 3.2vw, 4rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 700;
+  --text-h1: clamp(2rem, 1.5rem + 2.2vw, 3.25rem);
+  --text-h1--line-height: 1.08;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h1--font-weight: 700;
+  --text-h2: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  --text-h2--line-height: 1.1;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h2--font-weight: 600;
+  --text-h3: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: 0;
+  --text-h3--font-weight: 600;
+  --text-title-s: 1.125rem;
+  --text-title-s--line-height: 1.3;
+  --text-title-s--letter-spacing: 0;
+  --text-title-s--font-weight: 600;
+  --text-wordmark: 1.375rem;
+  --text-wordmark--line-height: 1;
+  --text-wordmark--letter-spacing: 0.01em;
+  --text-wordmark--font-weight: 700;
+  --text-lead: clamp(1.0625rem, 1rem + 0.25vw, 1.125rem);
+  --text-lead--line-height: 1.5;
+  --text-lead--letter-spacing: 0;
+  --text-lead--font-weight: 400;
+  --text-body: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --text-body--line-height: 1.5;
+  --text-body--letter-spacing: 0;
+  --text-body--font-weight: 400;
+  --text-ui: 0.9375rem;
+  --text-ui--line-height: 1.4;
+  --text-ui--letter-spacing: 0;
+  --text-ui--font-weight: 500;
+  --text-btn: 1rem;
+  --text-btn--line-height: 1.2;
+  --text-btn--letter-spacing: 0;
+  --text-btn--font-weight: 500;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-small--letter-spacing: 0;
+  --text-small--font-weight: 400;
+  --text-mono: 0.8125rem;
+  --text-mono--line-height: 1.45;
+  --text-mono--letter-spacing: 0.01em;
+  --text-mono--font-weight: 400;
+  --text-mono-xs: 0.75rem;
+  --text-mono-xs--line-height: 1.45;
+  --text-mono-xs--letter-spacing: 0.01em;
+  --text-mono-xs--font-weight: 400;
+
+  /* Spațiere, grilă (§1.4): unitatea de 4 px e `--spacing` implicit din Tailwind */
+  --spacing: 0.25rem;
+  --section: 5.5rem; /* 88 px, sus și jos */
+  --section-lg: 8.5rem; /* 136 px de la 960 px */
+  --margin: clamp(20px, 5vw, 72px);
+  --radius-field: 4px; /* butoane, câmpuri, grupul de opțiuni */
+  --radius-check: 2px; /* căsuța de bifat */
+
+  /* Praguri (§1.4): doar cele din specificație */
+  --breakpoint-*: initial;
+  --breakpoint-xs: 30rem;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 45rem;
+  --breakpoint-lg: 60rem;
+  --breakpoint-xl: 70rem;
+
+  /* Mișcare (§1.5) */
+  --ease-signature: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --t-fast: 180ms;
+  --t-base: 240ms;
 }
 
 /* Înălțimea antetului fix (NavBar.astro), sursa unică pentru tot ce trebuie să stea sub el (padding-ul de sus al
-   paginilor, scroll-margin). Un singur rând la toate lățimile: 70 px sub 640 px (padding py-3), 86 px de la 640 px
-   (padding py-5). Include linia de 1 px de sub antet (#nav-line) și, după scroll, bordura de 1 px. La schimbarea
-   antetului se actualizează aici. */
+   paginilor, scroll-margin): rândul de 64 px sub 640 px și de 76 px de la 640 px (pragul `sm`), plus linia de 1 px de
+   sub antet (#nav-line), deci 65 / 77 px (§3.1). La schimbarea antetului se actualizează aici. */
 :root {
-  --nav-h: 70px;
+  --nav-h: 65px;
 }
 @media (min-width: 640px) {
   :root {
-    --nav-h: 86px;
+    --nav-h: 77px;
   }
 }
 
@@ -115,9 +227,9 @@ section[id] {
   }
 
   body {
-    background-color: var(--color-ink);
-    color: var(--color-sand);
-    font-family: "Barlow", "Barlow Fallback", Arial, sans-serif;
+    background-color: var(--color-surface);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
     overflow-x: hidden;
   }
 
@@ -127,18 +239,24 @@ section[id] {
     box-sizing: border-box;
   }
 
-  /* Titluri editoriale: rânduri echilibrate, interlinie strânsă pentru corp mare */
-  h1.font-editorial,
-  h2.font-editorial,
-  h3.font-editorial {
-    line-height: 1.2;
+  /* Titluri echilibrate, paragrafe fără rânduri orfane (§1.3) */
+  h1,
+  h2,
+  h3 {
     text-wrap: balance;
   }
+  p {
+    text-wrap: pretty;
+  }
 
-  /* Focus visible - accesibilitate */
+  /* Focus visible: inel de 2 px `accent` (5,66:1 pe surface). Pe grafit (subsol, butonul de pauză) cyanul închis are
+     2,94:1, deci acolo inelul e `accent-inverse` (9,87:1): zonele pe grafit poartă data-surface="inverse". */
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
+  }
+  [data-surface="inverse"] :focus-visible {
+    outline-color: var(--color-accent-inverse);
   }
 
   /* Buton de pauză (MotionToggle): oprește animațiile CSS infinite.
@@ -162,32 +280,129 @@ section[id] {
 }
 
 @layer components {
-  .btn-primary {
+  /* Butoane și linkuri (§3.3). `.btn` e baza (48 px, rază 4 px, Inter 500 / 16 px); variantele se pun lângă ea:
+     `class="btn btn-primary"`. Hover: un strat `::before` care apare din opacitate (240 ms), nu schimbă culoarea
+     fundalului, deci textul nu se mută. Apăsare: scale(0.98). Focus: inelul global de mai sus. Dezactivat:
+     `aria-disabled="true"` (rămâne în ordinea de tab și anunțat) sau `disabled`; WCAG nu cere contrast pe componente
+     inactive. Ținte: 48 px (`.btn`), 44 px (`.btn-small`, `.link`), deasupra minimului de 24 px din WCAG 2.5.8. */
+  .btn {
+    position: relative;
+    isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background-color: var(--color-accent);
-    color: var(--color-ink);
-    font-family: "Barlow", "Barlow Fallback", Arial, sans-serif;
-    font-weight: 700;
-    font-size: 0.9375rem;
-    letter-spacing: 0.02em;
-    padding: 0.875rem 2rem;
-    border: none;
-    cursor: pointer;
-    transition: background-color 0.15s, transform 0.15s;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 12px 22px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-field);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: var(--text-btn);
+    line-height: 1.2;
     text-decoration: none;
+    cursor: pointer;
+    transition: transform var(--t-fast) var(--ease-signature);
+  }
+  .btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity var(--t-base) var(--ease-signature);
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn[aria-disabled="true"],
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn[aria-disabled="true"]:active,
+  .btn:disabled:active {
+    transform: none;
   }
 
-  .btn-primary:hover {
-    background-color: var(--color-sand);
-    transform: scale(1.01);
+  /* Principal: Graphite pe White (16,67:1); la hover stratul Steel (11,39:1 cu textul deschis) */
+  .btn-primary {
+    background-color: var(--color-surface-inverse);
+    color: var(--color-fg-inverse);
+  }
+  .btn-primary::before {
+    background-color: var(--color-line-strong);
+  }
+
+  .btn-small {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-size: var(--text-ui);
+  }
+
+  /* Secundar, conturat: chenar Steel (3:1 cerut, are 11,39:1), text Graphite; la hover chenarul devine cyan închis */
+  .btn-outline {
+    background-color: transparent;
+    border-color: var(--color-line-strong);
+    color: var(--color-fg);
+    font-size: var(--text-ui);
+    transition: transform var(--t-fast) var(--ease-signature), border-color var(--t-base) var(--ease-signature);
+  }
+
+  @media (hover: hover) {
+    .btn:not([aria-disabled="true"]):not(:disabled):hover::before {
+      opacity: 1;
+    }
+    .btn-outline:not([aria-disabled="true"]):not(:disabled):hover {
+      border-color: var(--color-accent);
+    }
+  }
+
+  /* Link: text Graphite cu linia `accent` de 1 px sub text (40% din lățime, 100% la hover). Pentru linkuri de sine
+     stătătoare (un singur rând); în paragraf rămân linkurile subliniate (`text-accent underline`). Înălțime 46 px. */
+  .link {
+    position: relative;
+    display: inline-block;
+    padding-block: 11px;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    color: var(--color-fg);
+    text-decoration: none;
+    transition: transform var(--t-fast) var(--ease-signature);
+  }
+  .link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 10px;
+    height: 1px;
+    background-color: var(--color-accent);
+    transform: scaleX(0.4);
+    transform-origin: left;
+    transition: transform var(--t-base) var(--ease-signature);
+  }
+  .link:active {
+    transform: translateY(1px);
+  }
+  @media (hover: hover) {
+    .link:hover::after {
+      transform: scaleX(1);
+    }
+  }
+  /* Pe grafit (subsol): text deschis, linia cyan electric */
+  [data-surface="inverse"] .link {
+    color: var(--color-fg-inverse);
+  }
+  [data-surface="inverse"] .link::after {
+    background-color: var(--color-accent-inverse);
   }
 
   /* Intrarea textului pe paginile simple (legale, 404): estompare + alunecare (opacity 0 → 1, translateY 16 px → 0,
      0,6 s). FĂRĂ întârziere: animația pornește la prima randare (LCP măsurat, neschimbat). Animație CSS: rulează fără
      JS. Fill-mode `backwards` (nu `both`): după animație elementul revine la starea naturală, deci un :hover cu
-     transform (ex. .btn-primary) nu e bătut de keyframe. Se folosește împreună cu `hero-enter`, clasa pe care regula de
+     transform (ex. .btn:active) nu e bătut de keyframe. Se folosește împreună cu `hero-enter`, clasa pe care regula de
      pauză o exclude (durează sub 1 s). `enter-eyebrow`, `enter-title`, `enter-body`, `enter-cta` sunt etichete
      semantice în markup, fără stil. */
   @keyframes pageEnter {
@@ -204,19 +419,21 @@ section[id] {
     }
   }
 
+  /* Eyebrow: IBM Plex Mono în sentence case, ca în machetă (nu mai e cu majuscule) */
   .eyebrow {
-    font-family: "Barlow", "Barlow Fallback", Arial, sans-serif;
-    font-weight: 700;
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: var(--text-mono);
+    line-height: 1.45;
+    letter-spacing: 0.01em;
     color: var(--color-accent);
   }
 
+  /* Lățimea conținutului: 1280 px + 2 × marginea laterală (§1.4) */
   .section-container {
-    max-width: 1200px;
+    max-width: calc(80rem + 2 * var(--margin));
     margin: 0 auto;
-    padding: 0 1.5rem;
+    padding: 0 var(--margin);
   }
 
   /* Skip to content — accesibilitate */
@@ -224,10 +441,10 @@ section[id] {
     position: absolute;
     top: -100%;
     left: 1rem;
-    background: var(--color-accent);
-    color: var(--color-ink);
+    background: var(--color-surface-inverse);
+    color: var(--color-fg-inverse);
     padding: 0.5rem 1rem;
-    font-weight: 700;
+    font-weight: 500;
     z-index: 9999;
     transition: top 0.2s;
   }
