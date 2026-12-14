@@ -1,5 +1,5 @@
-// Garda de pagini și linkuri pe dist/ (rulată la `astro:build:done`, pe TOATE țintele; vezi build-guards.js).
-// Modul pur, doar `node:fs`: harta de rute și domeniul vin ca argumente, ca să se testeze pe un dist sintetic.
+// Garda de pagini și linkuri pe dist/ (rulată la `astro:build:done`, pe TOATE țintele; vezi dist-guard.js).
+// Modul pur, doar `node:fs` și constanta LEAD_PATH: harta de rute și domeniul vin ca argumente, ca să se testeze pe un dist sintetic.
 //
 // Două verificări:
 // 1. Fiecare pagină HTML din dist/ corespunde unei rute `live` din harta de rute (în limba ei; rutele dinamice se
@@ -8,10 +8,11 @@
 //    `href`, `src`, `srcset`, `poster`, `action` și `content` pe `og:url` / `og:image` / `twitter:image`. Linkurile absolute
 //    spre propriul domeniu (`site`: canonical, og:url, hreflang) sunt interne. Ancora (`#x`) e permisă doar pe o pagină
 //    existentă (id-ul din pagină nu se verifică). Extern (`http(s)` către alt domeniu, `//host`), `mailto:`, `tel:` și
-//    `data:` se ignoră. `action` spre `/api/*` e permis (rutele Worker-ului nu sunt fișiere din dist/).
+//    `data:` se ignoră. `action` spre LEAD_PATH (calea exactă a formularului, server/lead.js) e permis (ruta Worker-ului nu e fișier din dist/).
 // Căile se compară sensibil la majuscule, pe o mulțime construită din `readdirSync` (APFS e insensibil, `existsSync` nu).
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import { LEAD_PATH } from '../../server/lead.js';
 
 const IGNORED_SCHEME = /^(?:mailto|tel|data):/i;
 const ANY_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
@@ -21,8 +22,8 @@ const RAW_TEXT = new Set(Object.keys(RAW_TEXT_CLOSE));
 const REF_ATTRS = new Set(['href', 'src', 'srcset', 'poster', 'action']);
 const META_REFS = new Set(['og:url', 'og:image', 'twitter:image']);
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-/** `action` spre aceste prefixe nu se caută în dist/ (rute ale Worker-ului). */
-export const ACTION_ALLOWED_PREFIXES = Object.freeze(['/api/']);
+/** `action` spre aceste căi EXACTE nu se caută în dist/ (rute ale Worker-ului). Nu prefixe: `/api/leed` trebuie să pice. */
+export const ACTION_ALLOWED_PATHS = Object.freeze([LEAD_PATH]);
 
 /** Toate fișierele de sub `dist` ca mulțime de căi relative cu `/` (sensibilă la majuscule). */
 export function listFiles(dist, prefix = '') {
@@ -44,9 +45,11 @@ export function pageUrlOf(rel) {
 
 /** Fișierul din mulțime pentru o cale URL, sau `null`: fișier exact, `<cale>/index.html` sau `<cale>.html`. */
 export function resolveFile(files, pathname) {
+  // Decodare pe segmente: un `%2F` sau `%5C` codificat nu devine separator de cale (ar putea ascunde o ieșire din dist/).
+  if (/%2f|%5c/i.test(pathname)) return null;
   let decoded;
   try {
-    decoded = decodeURIComponent(pathname);
+    decoded = pathname.split('/').map((segment) => decodeURIComponent(segment)).join('/');
   } catch {
     return null;
   }
@@ -192,7 +195,7 @@ function refProblem(files, page, ref, siteHost, actionAllowed) {
     const target = internalTarget(value, page, siteHost);
     if (target === null) continue;
     if (target.error) return `${value} (${target.error})`;
-    if (ref.attr === 'action' && actionAllowed.some((p) => target.pathname.startsWith(p))) continue;
+    if (ref.attr === 'action' && actionAllowed.includes(target.pathname)) continue;
     if (resolveFile(files, target.pathname) === null) {
       const anchor = target.hash === '' ? '' : `; ancora ${target.hash} e pe o pagină inexistentă`;
       return `${value} (nu duce la nicio pagină sau fișier din dist/${anchor})`;
@@ -207,7 +210,7 @@ function refProblem(files, page, ref, siteHost, actionAllowed) {
  * @param {{ livePaths: readonly string[], site?: string, actionAllowed?: readonly string[] }} options
  *   `livePaths`: adresele rutelor `live` (cu `{slug}` la cele dinamice); `site`: originea propriului domeniu.
  */
-export function distProblems(dist, { livePaths, site, actionAllowed = ACTION_ALLOWED_PREFIXES }) {
+export function distProblems(dist, { livePaths, site, actionAllowed = ACTION_ALLOWED_PATHS }) {
   const files = listFiles(dist);
   const patterns = livePagePatterns(livePaths);
   const siteHost = site === undefined ? undefined : new URL(site).hostname.toLowerCase();

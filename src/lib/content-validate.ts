@@ -55,12 +55,21 @@ function lastSegment(path: string): string | undefined {
   return last === 'en' && segs.length === 1 ? undefined : last;
 }
 
-/** Întoarce lista erorilor (goală = valid). `requiredLangs`: limbile în care fiecare cheie trebuie să existe. */
+/** Limbile cu cel puțin o rută `live` în harta dată. */
+function liveLangsOf(routes: Readonly<Record<string, RouteEntry>>): ContentLang[] {
+  return ROUTE_LANGS.filter((lang) => Object.values(routes).some((r) => r[lang].status === 'live'));
+}
+
+/**
+ * Întoarce lista erorilor (goală = valid). `requiredLangs`: limbile în care fiecare cheie trebuie să existe; implicit,
+ * limbile cu cel puțin o rută `live` în `routes` (deci pe o hartă sintetică, nu pe cea reală).
+ */
 export function validateContent(
   entries: readonly ContentEntryInfo[],
-  requiredLangs: readonly ContentLang[] = REQUIRED_LANGS,
+  requiredLangs?: readonly ContentLang[],
   routes: Readonly<Record<string, RouteEntry>> = ROUTES,
 ): string[] {
+  const required = requiredLangs ?? liveLangsOf(routes);
   const errors: string[] = [];
   const seen = new Map<string, ContentEntryInfo>();
   const slugs = new Map<string, ContentEntryInfo>();
@@ -118,7 +127,7 @@ export function validateContent(
   }
   for (const [k, set] of langs) {
     const [collection, key] = k.split('\0');
-    for (const lang of requiredLangs) {
+    for (const lang of required) {
       if (!set.has(lang)) {
         const missing = `${collection}/${key}.${lang}.md`;
         errors.push(`${missing}: lipsește varianta ${lang.toUpperCase()} a cheii „${key}” din colecția „${collection}” (există doar ${[...set].join(', ').toUpperCase()}).`);

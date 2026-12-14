@@ -171,6 +171,22 @@ test('validator: o pagină cu cheie din afara hărții de rute e respinsă (fail
   assert.deepEqual(validateContentIn(pair('pages', 'about', 'despre', 'about'), BOTH), []);
 });
 
+test('validator: fără limbi cerute explicit, default-ul vine din rutele primite (nu din ROUTES reale)', () => {
+  const live = { path: '/x/', status: 'live' };
+  const synthetic = {
+    x: { ro: live, en: { path: '/en/x/', status: 'live' } },
+  };
+  const onlyRo = [entry('altele', 'x', 'ro', 'x')];
+  // rute sintetice cu EN live: cheia doar în RO pică (cu default-ul vechi, REQUIRED_LANGS = ['ro'], trecea)
+  const errs = validateContentIn(onlyRo, undefined, synthetic);
+  assert.equal(errs.length, 1, errs.join('\n'));
+  assert.match(errs[0], /altele\/x\.en\.md/);
+  // rute sintetice doar RO: o cheie doar în RO trece
+  assert.deepEqual(validateContentIn(onlyRo, undefined, { x: { ro: live, en: { path: '/en/x/', status: 'planned' } } }), []);
+  // cu limbile date explicit, ele câștigă
+  assert.deepEqual(validateContentIn(onlyRo, ['ro'], synthetic), []);
+});
+
 test('validator: pagina principală (rădăcină) nu are slug impus', () => {
   assert.deepEqual(validateContent(pair('pages', 'home', 'acasa', 'home'), BOTH), []);
 });

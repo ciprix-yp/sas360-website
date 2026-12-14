@@ -129,13 +129,11 @@ test('garda, producție: pagină a unei rute live cu stare de-validat oprește b
   assert.match(gateProblems([e('pages', 'about', undefined)], 'production', routesWith(['about']))[0], /lipsă/);
 });
 
-test('garda, producție: pagina aprobată sau cea cu ruta planned trece; cheia din afara hărții e respinsă (fail-closed)', () => {
+test('garda, producție: pagina aprobată sau cea cu ruta planned trece; cheia din afara hărții nu e raportată aici (o raportează validateContent)', () => {
   assert.deepEqual(gateProblems([e('pages', 'about', 'aprobat')], 'production', routesWith(['about'])), []);
   assert.deepEqual(gateProblems([e('pages', 'about', 'de-validat')], 'production', routesWith([])), []);
   for (const stare of ['de-validat', 'aprobat']) {
-    const problems = gateProblems([e('pages', 'nu-e-in-harta', stare)], 'production', routesWith(['about']));
-    assert.equal(problems.length, 1, stare);
-    assert.match(problems[0], /pages\/nu-e-in-harta\.ro\.md: cheia „nu-e-in-harta” nu e o cheie din harta de rute/);
+    assert.deepEqual(gateProblems([e('pages', 'nu-e-in-harta', stare)], 'production', routesWith(['about'])), [], stare);
   }
   assert.deepEqual(gateProblems([e('pages', 'nu-e-in-harta', 'de-validat')], 'preview', routesWith(['about'])), [], 'pe preview nu blochează');
   assert.deepEqual(gateProblems([e('pages', 'about', 'de-validat', 'en')], 'production', routesWith(['about'])), [], 'EN e planned');
@@ -264,5 +262,6 @@ test('check-content: o pagină cu cheie din afara hărții e respinsă pe orice 
     const r = runWith({ 'pages/ceva-nou.ro.md': fm('stare: aprobat\n') }, env);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /pages\/ceva-nou\.ro\.md: cheia „ceva-nou” nu e o cheie din harta de rute/);
+    assert.equal(r.stderr.split('nu e o cheie din harta de rute').length - 1, 1, 'un singur mesaj, nu două (validateContent + garda)');
   }
 });

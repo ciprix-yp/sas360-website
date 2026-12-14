@@ -1,6 +1,6 @@
 // Gărzile de pagini, linkuri și adrese publicate pe build-ul real de preview. NU are sufixul .test.mjs: e importat din
 // capture-form.test.mjs, ca toate build-urile `astro build` să ruleze în serie (refolosește `openBuild`).
-// Garda de linkuri rulează și în build (hook-ul `astro:build:done`, vezi build-guards.js): aici verificăm că dist-ul real
+// Garda de linkuri rulează și în build (hook-ul `astro:build:done`, vezi dist-guard.js): aici verificăm că dist-ul real
 // trece, că o a doua trecere pe el e curată și că registrul adreselor publicate se potrivește cu dist-ul.
 import test from 'node:test';
 import assert from 'node:assert/strict';

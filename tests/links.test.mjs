@@ -1,13 +1,15 @@
-// Teste fără build pentru garda de pagini și linkuri (src/lib/link-check.js, assertDistLinks din build-guards.js), pe un
+// Teste fără build pentru garda de pagini și linkuri (src/lib/link-check.js, assertDistLinks din dist-guard.js), pe un
 // dist sintetic. Testele pe build-ul real sunt în tests/links-build.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { assertDistLinks, distGuardIntegration } from '../src/lib/dist-guard.js';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { LEAD_PATH } from '../server/lead.js';
 import {
+  ACTION_ALLOWED_PATHS,
   distProblems,
   extractRefs,
   listFiles,
@@ -97,6 +99,31 @@ test('linkuri: src, srcset, poster și action sunt verificate; action spre /api/
   assert.deepEqual(problemsOf({ ...BASE, 'index.html': html('<form action="/api/lead"></form>') }, { actionAllowed: [] }).length, 1, 'fără excepții, /api/ nu există în dist');
 });
 
+test('linkuri: action e permis doar pe calea exactă a formularului (LEAD_PATH), nu pe orice prefix /api/', () => {
+  const html = (action) => `<html><form action="${action}"></form></html>`;
+  assert.deepEqual(ACTION_ALLOWED_PATHS, [LEAD_PATH]);
+  assert.deepEqual(problemsOf({ ...BASE, 'index.html': html(LEAD_PATH) }), []);
+  assert.deepEqual(problemsOf({ ...BASE, 'index.html': html('https://sas360.ro/api/lead') }), [], 'absolut spre propriul domeniu, calea exactă');
+  for (const action of ['/api/leed', '/api/lead/', '/api/', '/api/lead/x', '/api/lead.json']) {
+    const problems = problemsOf({ ...BASE, 'index.html': html(action) });
+    assert.equal(problems.length, 1, `${action}: ${problems.join('; ')}`);
+    assert.match(problems[0], new RegExp(`action ${action.replace(/[./]/g, '\\$&')} `));
+  }
+});
+
+test('linkuri: %2F și %5C codificate într-un segment sunt respinse; segmentele se decodează separat', () => {
+  const set = new Set(['index.html', 'legal/cookies/index.html', 'a b/index.html', 'ț/x.css']);
+  assert.equal(resolveFile(set, '/legal%2Fcookies/'), null, '%2F nu devine separator');
+  assert.equal(resolveFile(set, '/legal%2fcookies/'), null);
+  assert.equal(resolveFile(set, '/legal%5Ccookies/'), null);
+  assert.equal(resolveFile(set, '/legal/cookies%2F'), null);
+  assert.equal(resolveFile(set, '/a%20b/'), 'a b/index.html', 'spațiul codificat se decodează');
+  assert.equal(resolveFile(set, '/%C8%9B/x.css'), 'ț/x.css', 'diacritice codificate');
+  assert.equal(resolveFile(set, '/legal/cookies/'), 'legal/cookies/index.html');
+  const problems = problemsOf({ ...BASE, 'index.html': page('/legal%2Fcookies/') });
+  assert.equal(problems.length, 1, problems.join('; '));
+});
+
 test('linkuri: parserul acceptă ghilimele simple, valori fără ghilimele, nume cu majuscule, atribute pe mai multe rânduri', () => {
   const refs = extractRefs("<A HREF='/a/'>x</A><a href=/b/ class=x>y</a><a\n  class=\"c\"\n  Href=\"/c/\">z</a><a href = \"/d/\">w</a><a disabled href=/e/>v</a>");
   assert.deepEqual(refs.map((r) => r.value), ['/a/', '/b/', '/c/', '/d/', '/e/']);
@@ -171,6 +198,21 @@ test('pageUrlOf, resolveFile, pageExists', () => {
     assert.equal(pageExists(set, '/x.css'), false, 'un fișier static nu e pagină');
     assert.equal(pageExists(set, '/despre/'), false);
   });
+});
+
+test('astro.config.mjs: distGuardIntegration({ site: SITE }) e în integrations (fără ea, garda de linkuri nu rulează în build)', () => {
+  // Fără comentarii, ca o linie comentată să nu treacă testul.
+  const source = readFileSync(fileURLToPath(new URL('../astro.config.mjs', import.meta.url)), 'utf8')
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('//'))
+    .join('\n');
+  assert.match(source, /import \{ distGuardIntegration \} from '\.\/src\/lib\/dist-guard\.js';/);
+  assert.match(source, /const SITE = 'https:\/\/sas360\.ro';/);
+  const start = source.indexOf('integrations: [');
+  assert.ok(start !== -1, 'defineConfig are integrations');
+  const end = source.indexOf('vite:', start);
+  const integrations = source.slice(start, end === -1 ? undefined : end);
+  assert.match(integrations, /\bdistGuardIntegration\(\{\s*site:\s*SITE\s*\}\)/);
 });
 
 test('assertDistLinks (hook-ul din build): aruncă cu toate problemele, trece pe un dist valid', () => {
