@@ -221,6 +221,15 @@ test('garda, producție: fiecare rută live e verificată separat, inclusiv 404 
   }
 });
 
+test('garda, producție: fișierul cerut e pages/<cheie> în limba rutei; aceeași cheie în altă colecție sau în altă limbă nu îl înlocuiește', () => {
+  const routes = liveRoutes(['home']);
+  for (const other of [e('services', 'home', 'aprobat'), e('projects', 'home', 'aprobat'), e('pages', 'home', 'aprobat', 'en')]) {
+    const problems = gateProblems([other], 'production', routes);
+    assert.equal(problems.length, 1, `${other.collection}/${other.key}.${other.lang}`);
+    assert.match(problems[0], /^pages\/home\.ro\.md lipsește/);
+  }
+});
+
 test('garda: rutele colecțiilor de ciorne (services, service, projects, project) nu cer fișier în pages; EN planned nu cere nimic', () => {
   assert.deepEqual(gateProblems([e('services', 'a', 'aprobat'), e('projects', 'b', 'aprobat')], 'production', routesWith(['services', 'service', 'projects'])), []);
   assert.deepEqual(gateProblems([], 'production', routesWith([])), []);

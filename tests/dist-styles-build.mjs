@@ -9,8 +9,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { openBuild, PAGES, textFiles, read } from './legal-build.mjs';
-import { stripHtmlComments } from './html-helpers.mjs';
+import { decodeEntities, stripHtmlComments } from './html-helpers.mjs';
 import { CTA_IDS, CTA_LOCS } from '../src/lib/cta-track.js';
+import { BOXES } from '../src/lib/macheta-geometry.js';
 import { inlineFromWidth } from '../src/lib/nav-layout.js';
 import { menuItems } from '../src/i18n/menu.ts';
 
@@ -75,6 +76,27 @@ test('dist: fiecare element cu data-cta-id are un data-cta-loc valid, iar număr
     assert.equal(found.length, (html.match(/data-cta-id/g) ?? []).length, `${page}: data-cta-id în afara unui element`);
     for (const { id, loc } of found) assert.ok(CTA_IDS.includes(id) && CTA_LOCS.includes(loc), `${page}: ${id}/${loc}`);
   }
+});
+
+test('dist: titlul și descrierea din <head> ale paginii Acasă sunt cele din src/content/pages/home.ro.md (nu rezerva din ro.json)', () => {
+  const md = readFileSync(new URL('../src/content/pages/home.ro.md', import.meta.url), 'utf8');
+  const field = (name) => md.split('\n').find((l) => l.startsWith(`${name}: `))?.slice(name.length + 2).trim().replace(/^"|"$/g, '');
+  const html = readFileSync(join(openBuild(), 'index.html'), 'utf8');
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.ok(field('title') && field('description'), 'home.ro.md are title și description');
+  assert.equal(decodeEntities(head.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''), field('title'));
+  assert.equal(decodeEntities(head.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? ''), field('description'));
+  assert.equal(decodeEntities(head.match(/property="og:title" content="([^"]*)"/)?.[1] ?? ''), field('title'));
+});
+
+test('dist: poziția și înălțimea corpurilor machetei din HTML sunt cele din BOXES, cu zecimalele lor (fără rotunjire)', () => {
+  const html = readFileSync(join(openBuild(), 'index.html'), 'utf8');
+  const pct = (f) => `${Number((f * 100).toFixed(2))}%`;
+  for (const b of BOXES) {
+    const style = `left:${pct(b.left)};top:${pct(b.top)};width:${pct(b.width)};height:${pct(b.height)};--h:${b.h}cqw`;
+    assert.ok(html.includes(`class="box box-${b.id}" style="${style}"`), `${b.id}: ${style}`);
+  }
+  assert.ok(html.includes('left:35.87%'), 'zecimalele din BOXES.main.left (0,3587) se păstrează');
 });
 
 test('ajutor: ctaElements nu depinde de ordinea atributelor și prinde un CTA fără data-cta-loc', () => {
