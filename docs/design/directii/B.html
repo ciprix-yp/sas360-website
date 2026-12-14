@@ -63,8 +63,12 @@
   .mono { font-family: var(--font-mono); font-weight: 400; font-size: 0.8125rem; line-height: 1.45; letter-spacing: 0.01em; }
   .eyebrow { color: var(--cyan-ink); }
 
-  .draft-note { border-bottom: 1px solid var(--hairline); color: var(--steel); font-size: 0.875rem; line-height: 1.5; padding-block: 10px; }
+  .draft-note { border-bottom: 1px solid var(--hairline); color: var(--steel); font-size: 0.875rem; line-height: 1.5; padding-block: 8px; }
   .draft-note strong { color: var(--graphite); font-weight: 500; }
+  .draft-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
+  /* Comutatorul există doar în machetă: arată meniul la lansare și cu toate rutele. */
+  .nav-demo { display: inline-flex; align-items: center; gap: 10px; }
+  .nav-demo select { min-height: 44px; padding: 0 10px; background: var(--white); color: var(--graphite); border: 1px solid var(--steel); border-radius: var(--radius); font: 400 0.875rem var(--font-text); }
 
   .btn {
     position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center;
@@ -83,29 +87,50 @@
   .link:hover::after { transform: scaleX(1); }
   .link:active { transform: translateY(1px); }
 
+  /* Antetul: meniul se generează din rutele live (src/i18n/menu.ts), deci are între 0 și 7 elemente.
+     Ordinea e fixă: sigla (Acasă) în stânga, apoi grupul din dreapta: meniul și butonul Contact.
+     data-nav-count = numărul de elemente: 1 element stă în rând la orice lățime, 2 de la 480 px, 3–7 de la 1120 px;
+     sub prag, meniul intră în panoul „Meniu”. Înălțimea rândului nu se schimbă cu numărul de elemente. */
   .site-header { position: relative; border-bottom: 1px solid var(--hairline); }
-  .header-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
-  .wordmark { display: inline-flex; align-items: center; min-height: 44px; font: 700 1.375rem/1 var(--font-display); letter-spacing: 0.01em; text-decoration: none; transition: opacity var(--t-fast) var(--ease-signature); }
+  .header-row { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+  .wordmark { display: inline-flex; align-items: center; min-height: 44px; margin-inline-end: auto; font: 700 1.375rem/1 var(--font-display); letter-spacing: 0.01em; text-decoration: none; transition: opacity var(--t-fast) var(--ease-signature); }
   .wordmark:hover { opacity: 0.78; }
   .wordmark:active { transform: translateY(1px); }
-  .menu-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; background: none; color: var(--graphite); border: 1px solid var(--steel); border-radius: var(--radius); font: 500 1rem var(--font-text); cursor: pointer; transition: transform var(--t-fast) var(--ease-signature); }
+  .menu-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; background: none; color: var(--graphite); border: 1px solid var(--steel); border-radius: var(--radius); font: 500 0.9375rem var(--font-text); cursor: pointer; transition: transform var(--t-fast) var(--ease-signature); }
   .menu-button:hover { border-color: var(--cyan-ink); }
   .menu-button:active { transform: scale(0.98); }
   .nav { display: none; }
   .nav.is-open { display: block; position: absolute; left: 0; right: 0; top: 100%; background: var(--white); border-bottom: 1px solid var(--hairline); padding: 8px var(--margin) 24px; z-index: 10; }
   .nav ul { display: grid; gap: 2px; }
-  .nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--steel); font-weight: 500; font-size: 0.9375rem; }
+  .nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--steel); font-weight: 500; font-size: 0.9375rem; white-space: nowrap; }
   .nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 10px; height: 1px; background: var(--cyan-ink); transform: scaleX(0); transform-origin: left; transition: transform var(--t-base) var(--ease-signature); }
-  .nav a:hover { color: var(--graphite); }
-  .nav a:hover::after { transform: scaleX(1); }
+  .nav a:hover, .nav a[aria-current="page"] { color: var(--graphite); }
+  .nav a:hover::after, .nav a[aria-current="page"]::after { transform: scaleX(1); }
   .nav a:active { transform: translateY(1px); }
-  .header-cta { display: none; }
+  .header-cta { flex: none; }
+  /* Panoul: lista ca o riglă, cu titluri Space Grotesk; se aplică doar sub 1120 px */
+  @media (max-width: 1119.98px) {
+    .nav.is-open ul { gap: 0; }
+    .nav.is-open li + li { border-top: 1px solid var(--hairline); }
+    .nav.is-open a { display: flex; min-height: 52px; color: var(--graphite); font: 600 1.125rem/1.2 var(--font-display); }
+    .nav.is-open a::after { bottom: 12px; }
+  }
+  /* Fără elemente: nici meniu, nici buton */
+  [data-nav-count="0"] .nav, [data-nav-count="0"] .menu-button { display: none; }
+  /* Meniul în rând */
+  [data-nav-count="1"] .menu-button { display: none; }
+  [data-nav-count="1"] .nav { display: block; position: static; padding: 0; background: none; border: 0; }
+  [data-nav-count="1"] .nav ul { display: flex; gap: 24px; }
+  @media (min-width: 480px) {
+    [data-nav-count="2"] .menu-button { display: none; }
+    [data-nav-count="2"] .nav { display: block; position: static; padding: 0; background: none; border: 0; }
+    [data-nav-count="2"] .nav ul { display: flex; gap: 24px; }
+  }
   @media (min-width: 1120px) {
-    .header-row { min-height: 76px; }
+    .header-row { min-height: 76px; gap: 28px; }
     .menu-button { display: none; }
     .nav, .nav.is-open { display: block; position: static; padding: 0; background: none; border: 0; }
-    .nav ul { display: flex; gap: 26px; }
-    .header-cta { display: inline-flex; }
+    .nav ul, [data-nav-count] .nav ul { display: flex; gap: 28px; }
   }
 
   /* Hero */
@@ -118,7 +143,8 @@
   .hero-figure { grid-column: 1 / -1; }
   @media (min-width: 960px) {
     /* width: 100%: în grilă, marginile auto ale lui .wrap l-ar strânge la conținut (macheta are container-type, deci lățime intrinsecă 0). */
-    .hero { padding-block: 32px; min-height: calc(100dvh - 77px - 41px); display: grid; align-items: center; }
+    /* 77 px antetul, 61 px nota de machetă (nu există în implementare: acolo e 100dvh - var(--nav-h)). */
+    .hero { padding-block: 32px; min-height: calc(100dvh - 77px - 61px); display: grid; align-items: center; }
     .hero > .wrap { width: 100%; }
     .hero-copy { grid-column: 1 / 7; }
     .hero-figure { grid-column: 7 / 13; }
@@ -191,7 +217,6 @@
   .section { padding-block: var(--section); }
   .section-head { display: grid; gap: 14px; max-width: 44rem; }
   .section h2 { font-weight: 600; font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem); line-height: 1.1; letter-spacing: -0.015em; }
-  .section-intro { color: var(--steel); max-width: 36em; }
   .note { color: var(--steel); font-size: 0.875rem; }
 
   /* Serviciile (Arhitectură, Topografie): tabel tehnic cu rigle, nu cartele; înlocuiesc cele patru direcții din manual */
@@ -239,25 +264,6 @@
   .equipment-name { font: 600 1.0625rem/1.3 var(--font-display); }
   .equipment p { color: var(--steel); font-size: 1rem; }
 
-  /* Proiecte */
-  .projects { display: grid; gap: 32px; margin-top: 48px; }
-  @media (min-width: 720px) { .projects { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 1120px) { .projects { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); } }
-  .project { display: grid; gap: 12px; text-decoration: none; }
-  .project-media { position: relative; aspect-ratio: 16 / 10; background: var(--tint-1); border: 1px solid var(--hairline); overflow: hidden; transition: transform var(--t-base) var(--ease-signature); }
-  .project-media svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .project-media::after { content: ""; position: absolute; inset: 0; background: rgba(16, 24, 32, 0.05); opacity: 0; transition: opacity var(--t-base) var(--ease-signature); }
-  .project:hover .project-media::after { opacity: 1; }
-  .project:active .project-media { transform: scale(0.99); }
-  .media-tag { position: absolute; left: 10px; bottom: 10px; padding: 4px 8px; background: var(--white); color: var(--steel); }
-  .project .mono { color: var(--cyan-ink); }
-  .project h3 { font-size: 1.25rem; line-height: 1.25; }
-  .project:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-  .project p { color: var(--steel); font-size: 1rem; }
-  .ill { fill: none; stroke: var(--cyan-ink); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
-  .ill-soft { fill: none; stroke: var(--titanium); stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .more { margin-top: 28px; }
-
   /* Oameni și comunități */
   .people { border-top: 1px solid var(--hairline); }
   .people-grid { display: grid; gap: 40px; margin-top: 48px; }
@@ -271,58 +277,113 @@
   .reserved .mono { color: var(--cyan-ink); }
   .reserved p { color: var(--steel); font-size: 1rem; }
 
-  /* Contact */
+  /* Contact: textul în stânga, formularul în dreapta (de la 960 px); pe mobil, unul sub altul */
   .contact { border-top: 1px solid var(--graphite); }
-  .contact .inner { max-width: 44rem; display: grid; gap: 20px; justify-items: start; }
-  .contact h2 { font-weight: 700; font-size: clamp(1.875rem, 1.3rem + 2.4vw, 3.25rem); line-height: 1.08; letter-spacing: -0.02em; }
-  .contact p { color: var(--steel); }
+  .contact .grid { row-gap: 40px; }
+  .contact-copy { grid-column: 1 / -1; display: grid; gap: 20px; align-content: start; justify-items: start; }
+  .contact-form { grid-column: 1 / -1; }
+  @media (min-width: 960px) { .contact-copy { grid-column: 1 / 6; } .contact-form { grid-column: 7 / 13; } }
+  .contact h2 { font-weight: 700; }
+  .contact-copy p { color: var(--steel); }
   .contact .small { font-size: 0.9375rem; }
   .placeholder { border-bottom: 1px dashed var(--steel); color: var(--graphite); }
+
+  /* Formular: etichete deasupra câmpurilor, chenar Steel (contrast ≥ 3:1 pentru limitele câmpului), 16 px în câmpuri (iOS nu mărește pagina) */
+  .form { display: grid; gap: 24px; }
+  .field { display: grid; gap: 8px; }
+  .field-label, .choice-group legend { padding: 0; font: 500 0.9375rem/1.4 var(--font-text); color: var(--graphite); }
+  .optional { font-weight: 400; color: var(--steel); }
+  .hint { color: var(--steel); font-size: 0.875rem; }
+  .input { width: 100%; min-height: 48px; padding: 11px 14px; background: var(--white); color: var(--graphite); border: 1px solid var(--steel); border-radius: var(--radius); font: 400 1rem/1.5 var(--font-text); transition: border-color var(--t-fast) var(--ease-signature); }
+  .input:hover { border-color: var(--graphite); }
+  .input:focus-visible { outline: 2px solid var(--cyan-ink); outline-offset: 1px; border-color: var(--cyan-ink); }
+  textarea.input { min-height: 144px; resize: vertical; }
+  .select-wrap { position: relative; }
+  .select-wrap::after { content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; border-right: 1.5px solid var(--graphite); border-bottom: 1.5px solid var(--graphite); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+  select.input { appearance: none; padding-right: 44px; cursor: pointer; }
+  /* Interesul: grup de opțiuni ca o riglă cu trei câmpuri; opțiunea aleasă e plină (grafit), cu pătratul cyan al etichetelor */
+  .choice-group { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--steel); border-radius: var(--radius); overflow: hidden; }
+  .choice { position: relative; display: block; cursor: pointer; }
+  .choice + .choice { border-left: 1px solid var(--steel); }
+  .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .choice span { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px; color: var(--steel); font-weight: 500; font-size: 0.9375rem; text-align: center; transition: background-color var(--t-fast) var(--ease-signature), color var(--t-fast) var(--ease-signature); }
+  .choice:hover span { color: var(--graphite); }
+  .choice input:checked + span { background: var(--graphite); color: var(--white); }
+  .choice input:checked + span::before { content: ""; width: 8px; height: 8px; background: var(--cyan); flex: none; }
+  .choice input:focus-visible + span { outline: 2px solid var(--cyan-ink); outline-offset: -4px; }
+  .choice input:checked:focus-visible + span { outline-color: var(--cyan); }
+  .consent { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; color: var(--steel); font-size: 0.9375rem; cursor: pointer; }
+  .consent input { appearance: none; display: grid; place-content: center; width: 24px; height: 24px; margin: 0; background: var(--white); border: 1px solid var(--steel); border-radius: 2px; cursor: pointer; }
+  .consent input::before { content: ""; width: 12px; height: 7px; border-left: 2px solid var(--white); border-bottom: 2px solid var(--white); transform: translateY(-2px) rotate(-45deg); opacity: 0; }
+  .consent input:checked { background: var(--graphite); border-color: var(--graphite); }
+  .consent input:checked::before { opacity: 1; }
+  .consent a { color: var(--graphite); text-decoration-color: var(--cyan-ink); text-underline-offset: 3px; }
+  /* Turnstile ocupă 300 × 65 px: locul e rezervat, ca formularul să nu sară (CLS) */
+  .captcha-slot { width: 300px; max-width: 100%; height: 65px; display: grid; place-items: center; border: 1px dashed var(--steel); color: var(--steel); }
+  .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 
   /* Subsol grafit, ca un cartuș de planșă; zona de finanțare e o celulă rezervată (p. 27). Cyanul electric e permis aici. */
   .site-footer { background: var(--graphite); color: var(--white); padding-block: 56px 40px; font-size: 1rem; }
   .site-footer :focus-visible { outline-color: var(--cyan); }
+  /* Celulele sunt fixe (sigla, pagini, contact, legal, finanțare, date firmă); doar lista de pagini își schimbă lungimea cu rutele live. */
   .cartus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--steel); }
-  .cell { padding: 20px; border-bottom: 1px solid var(--steel); }
-  .cell:nth-child(even) { border-right: 1px solid var(--steel); }
-  .cell-brand { grid-column: 1 / -1; border-right: 0 !important; display: grid; gap: 8px; }
+  .cell { min-width: 0; padding: 20px; border-bottom: 1px solid var(--steel); }
+  .cell-brand, .cell-legal-col, .cell-funding, .cell-legal { grid-column: 1 / -1; }
+  .cell-pages { border-right: 1px solid var(--steel); }
+  .cell-brand { display: grid; gap: 8px; align-content: start; }
+  .cell-brand .wordmark { font-size: 1.375rem; }
   .cell-brand p { color: var(--titanium); }
-  .cell-funding { grid-column: 1 / -1; border-right: 0 !important; display: grid; gap: 10px; }
-  .cell-legal { grid-column: 1 / -1; border-right: 0 !important; border-bottom: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; color: var(--titanium); font-size: 0.875rem; }
+  .cell-funding { display: grid; gap: 10px; scroll-margin-top: 24px; }
+  .cell-legal { border-bottom: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; color: var(--titanium); font-size: 0.875rem; }
+  .cell-contact h2 { margin-bottom: 14px; }
+  .cell-contact p { display: grid; gap: 2px; margin-bottom: 12px; color: var(--white); font-size: 0.9375rem; overflow-wrap: anywhere; }
+  .cell-contact .mono { color: var(--titanium); font-size: 0.75rem; }
   @media (min-width: 960px) {
     .cartus { grid-template-columns: 4fr 3fr 3fr 2fr; }
-    .cell { border-right: 1px solid var(--steel); }
-    .cell-brand { grid-column: auto; border-right: 1px solid var(--steel) !important; }
-    .cell-legal-col { border-right: 0 !important; }
+    .cell-brand, .cell-legal-col { grid-column: auto; }
+    .cell-brand, .cell-pages, .cell-contact { border-right: 1px solid var(--steel); }
   }
   .cell h2 { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 400; color: var(--titanium); margin-bottom: 6px; }
-  .cell a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--white); font-size: 0.9375rem; }
+  .cell a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; text-decoration: none; color: var(--white); font-size: 0.9375rem; }
   .cell a:hover { text-decoration: underline; text-decoration-color: var(--cyan); text-underline-offset: 4px; }
   .cell a:active { transform: translateY(1px); }
   .cell-funding .mono { color: var(--cyan); }
   .cell-funding p { color: var(--titanium); font-size: 0.9375rem; max-width: 48em; }
   .funding-logos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
-  .funding-logos span { width: 104px; height: 52px; display: grid; place-items: center; border: 1px dashed var(--titanium); color: var(--titanium); font-family: var(--font-mono); font-size: 0.75rem; }
+  .funding-logos span { width: 88px; height: 44px; display: grid; place-items: center; border: 1px dashed var(--titanium); color: var(--titanium); font-family: var(--font-mono); font-size: 0.75rem; }
+  @media (min-width: 720px) { .funding-logos span { width: 104px; height: 52px; } }
 </style>
 </head>
 <body>
-<header class="site-header">
-  <div class="draft-note" role="note"><div class="wrap"><strong>Macheta B, „Macheta”.</strong> Serviciile și sloganul sunt stabilite; descrierile sunt text de lucru, sigla e în lucru. Imaginile sunt provizorii.</div></div>
+<header class="site-header" data-nav-count="1" data-site-header>
+  <div class="draft-note" role="note">
+    <div class="wrap draft-row">
+      <p><strong>Macheta B, „Macheta”, direcția aleasă.</strong> Descrierile sunt text de lucru, sigla e în lucru, imaginile sunt provizorii.</p>
+      <label class="nav-demo"><span>Meniul afișat</span>
+        <select data-nav-demo>
+          <option value="lansare" selected>La lansare: Servicii</option>
+          <option value="finantare">La lansare, cu Finanțare</option>
+          <option value="complet">Toate rutele, fără Proiecte</option>
+        </select>
+      </label>
+    </div>
+  </div>
   <div class="wrap header-row">
-    <a class="wordmark" href="#acasa" aria-label="SAS 360, pagina principală">SAS 360</a>
+    <a class="wordmark" href="#acasa" aria-label="SAS 360, Acasă">SAS 360</a>
     <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-principal" data-menu-button>Meniu</button>
+    <!-- Elementele vin din menuItems() (ordinea din MENU_KEYS); în machetă, rutele planificate au atributul hidden. Proiecte lipsește: /proiecte/ e planificată la lansare. -->
     <nav class="nav" id="nav-principal" aria-label="Navigare principală">
       <ul>
-        <li><a href="#despre">Despre noi</a></li>
-        <li><a href="#servicii">Servicii</a></li>
-        <li><a href="#tehnologii">Tehnologii</a></li>
-        <li><a href="#proiecte">Proiecte</a></li>
-        <li><a href="#impact">Impact social</a></li>
-        <li><a href="#academy">Academy</a></li>
-        <li><a href="#contact">Contact</a></li>
+        <li data-route="about" hidden><a href="#despre">Despre noi</a></li>
+        <li data-route="services"><a href="#servicii">Servicii</a></li>
+        <li data-route="technologies" hidden><a href="#tehnologii">Tehnologii</a></li>
+        <li data-route="socialImpact" hidden><a href="#impact">Impact social</a></li>
+        <li data-route="education" hidden><a href="#academy">Academy</a></li>
+        <li data-route="funding" hidden><a href="#finantare">Finanțare</a></li>
       </ul>
     </nav>
-    <a class="btn btn-primary btn-small header-cta" href="#contact">Solicită o ofertă</a>
+    <a class="btn btn-primary btn-small header-cta" href="#contact" aria-label="Contact: mergi la formular">Contact</a>
   </div>
 </header>
 
@@ -335,7 +396,7 @@
         <p class="lead">Transformăm realitatea fizică în informații utile proiectelor tale și tehnologia în oportunități pentru oameni.</p>
         <div class="actions">
           <a class="btn btn-primary" href="#contact">Solicită o ofertă</a>
-          <a class="link" href="#proiecte">Descoperă proiectele</a>
+          <a class="link" href="#servicii">Vezi serviciile</a>
         </div>
       </div>
 
@@ -417,7 +478,7 @@
       </ol>
       <p class="note">Rezultatul depinde de condițiile de teren și de metodă; limitele se explică odată cu livrabilul.</p>
       <div class="tech" id="tehnologii">
-        <p class="mono">Tehnologii: echipamentele cu care lucrăm (text de lucru)</p>
+        <p class="mono">Tehnologii: echipamentele din dotarea proprie (text de lucru)</p>
         <ul class="equipment">
           <li><span class="mono">Scanare 3D</span><span class="equipment-name">Scaner portabil SLAM</span><p>Scanarea 3D și documentarea unui spațiu.</p></li>
           <li><span class="mono">Geoscanare</span><span class="equipment-name">Sistem de geoscanare montat pe cărucior</span><p>Investigarea subsolului.</p></li>
@@ -425,71 +486,6 @@
           <li><span class="mono">Robotică</span><span class="equipment-name">Robot patruped</span><p>Robotică și testarea tehnologiilor emergente.</p></li>
         </ul>
       </div>
-    </div>
-  </section>
-
-  <section class="section" id="proiecte" aria-labelledby="proiecte-title">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="mono eyebrow">Proiecte</p>
-        <h2 id="proiecte-title">De la problemă la rezultat</h2>
-        <p class="section-intro">Fiecare proiect arată contextul, nevoia, metoda, livrabilele, limitele și rezultatele documentate. Publicăm numai date aprobate.</p>
-      </div>
-      <ul class="projects">
-        <li>
-          <a class="project" href="#proiecte">
-            <div class="project-media">
-              <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-                <defs><pattern id="dots-b" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#006D78"/></pattern></defs>
-                <path d="M96 168V72l64-28 64 28v96Z" fill="url(#dots-b)"/>
-                <path d="M118 96h18v22h-18zM150 96h18v22h-18zM182 96h18v22h-18zM118 132h18v22h-18zM182 132h18v22h-18z" fill="#E5E9EE"/>
-                <path class="ill-soft" d="M40 168H280"/>
-              </svg>
-              <span class="mono media-tag">Ilustrație conceptuală</span>
-            </div>
-            <span class="mono">Arhitectură / localitate</span>
-            <h3>Studiu de caz 1 (de completat)</h3>
-            <p>Context, nevoie, metodă și livrabile, după aprobarea beneficiarului.</p>
-          </a>
-        </li>
-        <li>
-          <a class="project" href="#proiecte">
-            <div class="project-media">
-              <!-- Secțiunea de subsol: căruciorul de geoscanare la suprafață, straturile și reflexiile (hiperbole) obiectelor îngropate -->
-              <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-                <path class="ill-soft" d="M20 112C90 104 170 120 300 108M20 150C100 142 200 158 300 146"/>
-                <path class="ill-soft" d="M158 76V182" stroke-dasharray="2 4"/>
-                <path class="ill" d="M20 70H300"/>
-                <path class="ill" d="M140 54h36v10h-36zM176 56l18-16"/>
-                <circle class="ill" cx="146" cy="66" r="4"/><circle class="ill" cx="170" cy="66" r="4"/>
-                <path class="ill" d="M76 134Q110 86 144 134M188 168Q220 114 252 168"/>
-                <circle cx="110" cy="110" r="3" fill="#006D78"/><circle cx="220" cy="141" r="3" fill="#006D78"/>
-              </svg>
-              <span class="mono media-tag">Ilustrație conceptuală</span>
-            </div>
-            <span class="mono">Topografie / localitate</span>
-            <h3>Studiu de caz 2 (de completat)</h3>
-            <p>Teren, metodă de măsurare și limitele ei, cu date aprobate.</p>
-          </a>
-        </li>
-        <li>
-          <a class="project" href="#proiecte">
-            <div class="project-media">
-              <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-                <circle class="ill-soft" cx="160" cy="100" r="76"/><circle class="ill-soft" cx="160" cy="100" r="50"/><circle class="ill-soft" cx="160" cy="100" r="24"/>
-                <path class="ill-soft" d="M70 100H250M160 10V190"/>
-                <path class="ill" d="M160 100L212 48"/><path class="ill" d="M198 30A76 76 0 0 1 233 78"/>
-                <circle cx="160" cy="100" r="3.5" fill="#006D78"/><circle cx="199" cy="62" r="3" fill="#006D78"/>
-              </svg>
-              <span class="mono media-tag">Ilustrație conceptuală</span>
-            </div>
-            <span class="mono">Tehnologii / localitate</span>
-            <h3>Studiu de caz 3 (de completat)</h3>
-            <p>Tehnologia testată, contextul real și rezultatul evaluat.</p>
-          </a>
-        </li>
-      </ul>
-      <div class="more"><a class="link" href="#proiecte">Descoperă proiectele</a></div>
     </div>
   </section>
 
@@ -504,7 +500,7 @@
           <div class="photo-slot mono">Fotografie: oameni în activități reale, cu acordul lor de imagine</div>
           <h3 id="academy-title">Tehnologia devine accesibilă</h3>
           <p>Descoperă prin demonstrații și activități practice cum funcționează scanarea 3D, robotica și măsurătorile de teren.</p>
-          <p class="mono academy-meta">Workshopuri gratuite: scanare 3D, robotică, măsurători de teren</p>
+          <p class="mono academy-meta">Workshopuri gratuite, cu echipamentele din dotarea proprie: scanare 3D, robotică, măsurători de teren</p>
           <div><a class="link" href="#contact">Participă la activitățile educaționale</a></div>
         </article>
         <article class="impact" aria-labelledby="impact-title">
@@ -520,14 +516,65 @@
   </section>
 
   <section class="section contact" id="contact" aria-labelledby="contact-title">
-    <div class="wrap">
-      <div class="inner">
+    <div class="wrap grid">
+      <div class="contact-copy">
         <p class="mono eyebrow">Contact</p>
         <h2 id="contact-title">Ce informații îți sunt necesare pentru proiect?</h2>
         <p>Descrie pe scurt clădirea sau terenul și decizia pe care o pregătești. Rezultatul depinde de condițiile de teren și de metodă; discutăm limitele înainte de ofertă.</p>
-        <a class="btn btn-primary" href="#contact">Solicită o ofertă</a>
         <p class="small">Sau scrie-ne la <span class="placeholder">adresa de email (de completat)</span>.</p>
       </div>
+
+      <!-- Formularul din machetă nu trimite nimic. În implementare: CaptureForm.astro, cu câmpurile interest, service și message (vezi implementare-B.md). -->
+      <form class="form contact-form" aria-label="Formular de contact" novalidate data-demo-form>
+        <div class="field">
+          <label class="field-label" for="f-name">Nume și prenume</label>
+          <input class="input" id="f-name" name="name" type="text" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="f-email">Email</label>
+          <input class="input" id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="f-phone">Telefon <span class="optional">(opțional)</span></label>
+          <input class="input" id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="f-phone-hint">
+          <p class="hint" id="f-phone-hint">ex. 0722 123 456 sau +44 20 7946 0958</p>
+        </div>
+        <fieldset class="choice-group">
+          <legend>Mă interesează</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="interest" value="arhitectura" required><span>Arhitectură</span></label>
+            <label class="choice"><input type="radio" name="interest" value="topografie"><span>Topografie</span></label>
+            <label class="choice"><input type="radio" name="interest" value="altceva"><span>Altceva</span></label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label class="field-label" for="f-service">Serviciul <span class="optional">(opțional)</span></label>
+          <div class="select-wrap">
+            <select class="input" id="f-service" name="service" aria-describedby="f-service-hint">
+              <option value="">Nu știu încă</option>
+              <optgroup label="Arhitectură">
+                <option value="scanare-3d">Scanare 3D și nori de puncte</option>
+                <option value="releveu">Relevee și documentarea clădirilor</option>
+              </optgroup>
+              <optgroup label="Topografie">
+                <option value="gnss-rtk">Măsurători GNSS RTK</option>
+                <option value="geoscanare">Investigarea subsolului prin geoscanare</option>
+              </optgroup>
+            </select>
+          </div>
+          <p class="hint" id="f-service-hint">Se completează singur când vii de pe pagina unui serviciu.</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="f-message">Mesaj</label>
+          <textarea class="input" id="f-message" name="message" rows="5" maxlength="2000" required aria-describedby="f-message-hint"></textarea>
+          <p class="hint" id="f-message-hint">Clădirea sau terenul, localitatea și ce decizie pregătești. Cel mult 2000 de caractere.</p>
+        </div>
+        <label class="consent"><input type="checkbox" name="gdpr" required><span>Sunt de acord ca SAS 360 să folosească datele din formular ca să mă contacteze în legătură cu cererea mea. Cum folosim datele: <a href="#acasa">Politica de confidențialitate</a>.</span></label>
+        <div class="captcha-slot mono" aria-hidden="true">Verificare anti-spam (Turnstile)</div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Trimite cererea</button>
+        </div>
+      </form>
     </div>
   </section>
 </main>
@@ -536,22 +583,33 @@
   <div class="wrap">
     <div class="cartus">
       <div class="cell cell-brand">
-        <a class="wordmark" href="#acasa" aria-label="SAS 360, pagina principală">SAS 360</a>
+        <a class="wordmark" href="#acasa" aria-label="SAS 360, Acasă">SAS 360</a>
         <p>Dincolo de vizibil.</p>
       </div>
-      <nav class="cell" aria-labelledby="f-servicii">
-        <h2 id="f-servicii">Servicii</h2>
-        <ul><li><a href="#servicii">Arhitectură</a></li><li><a href="#servicii">Topografie</a></li><li><a href="#tehnologii">Tehnologii</a></li></ul>
+      <!-- Aceleași rute ca meniul (menuItems), plus Acasă și Contact; lista își schimbă lungimea, celula nu. -->
+      <nav class="cell cell-pages" aria-labelledby="f-pagini">
+        <h2 id="f-pagini">Pagini</h2>
+        <ul>
+          <li><a href="#acasa">Acasă</a></li>
+          <li data-route="about" hidden><a href="#despre">Despre noi</a></li>
+          <li data-route="services"><a href="#servicii">Servicii</a></li>
+          <li data-route="technologies" hidden><a href="#tehnologii">Tehnologii</a></li>
+          <li data-route="socialImpact" hidden><a href="#impact">Impact social</a></li>
+          <li data-route="education" hidden><a href="#academy">Academy</a></li>
+          <li data-route="funding" hidden><a href="#finantare">Finanțare</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
       </nav>
-      <nav class="cell" aria-labelledby="f-sas">
-        <h2 id="f-sas">SAS 360</h2>
-        <ul><li><a href="#despre">Despre noi</a></li><li><a href="#proiecte">Proiecte</a></li><li><a href="#impact">Impact social</a></li><li><a href="#academy">Academy</a></li><li><a href="#contact">Contact</a></li></ul>
-      </nav>
+      <div class="cell cell-contact">
+        <h2>Contact</h2>
+        <p><span class="mono">Email</span><span>de completat</span></p>
+        <p><span class="mono">Telefon</span><span>de completat</span></p>
+      </div>
       <nav class="cell cell-legal-col" aria-labelledby="f-legal">
         <h2 id="f-legal">Legal</h2>
-        <ul><li><a href="#acasa">Politica de confidențialitate</a></li><li><a href="#acasa">Politica de cookie-uri</a></li></ul>
+        <ul><li><a href="#acasa">Politica de confidențialitate</a></li><li><a href="#acasa">Politica de cookies</a></li></ul>
       </nav>
-      <section class="cell cell-funding" aria-labelledby="finantare-title">
+      <section class="cell cell-funding" id="finantare" aria-labelledby="finantare-title">
         <span class="mono" id="finantare-title">Loc rezervat: vizibilitatea finanțării</span>
         <p>Siglele și mențiunile obligatorii se aplică după ghidul finanțatorului și aprobările proiectului. Conținutul și dimensiunile vin din ghid, nu se inventează.</p>
         <div class="funding-logos" aria-hidden="true"><span>sigla 1</span><span>sigla 2</span><span>sigla 3</span></div>
@@ -566,16 +624,45 @@
 
 <script>
   (() => {
-    // Meniul de pe mobil
+    // Meniul ca panou (sub pragul din data-nav-count): se închide cu Escape, la clic în afară și la alegerea unui link.
+    const header = document.querySelector('[data-site-header]');
     const menuButton = document.querySelector('[data-menu-button]');
     const nav = document.getElementById('nav-principal');
+    const setOpen = (open) => {
+      menuButton.setAttribute('aria-expanded', String(open));
+      nav.classList.toggle('is-open', open);
+    };
     if (menuButton && nav) {
-      menuButton.addEventListener('click', () => {
-        const open = menuButton.getAttribute('aria-expanded') === 'true';
-        menuButton.setAttribute('aria-expanded', String(!open));
-        nav.classList.toggle('is-open', !open);
+      menuButton.addEventListener('click', () => setOpen(menuButton.getAttribute('aria-expanded') !== 'true'));
+      nav.addEventListener('click', (event) => { if (event.target.closest('a')) setOpen(false); });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && nav.classList.contains('is-open')) { setOpen(false); menuButton.focus(); }
+      });
+      document.addEventListener('click', (event) => {
+        if (nav.classList.contains('is-open') && !header.contains(event.target)) setOpen(false);
       });
     }
+
+    // Doar în machetă: comutatorul arată meniul și lista din subsol la lansare sau cu toate rutele.
+    // În implementare nu există: NavBar.astro primește doar rutele live și scrie data-nav-count la build.
+    const states = {
+      lansare: ['services'],
+      finantare: ['services', 'funding'],
+      complet: ['about', 'services', 'technologies', 'socialImpact', 'education', 'funding'],
+    };
+    const demo = document.querySelector('[data-nav-demo]');
+    if (demo && header) {
+      demo.addEventListener('change', () => {
+        const live = states[demo.value] || states.lansare;
+        document.querySelectorAll('[data-route]').forEach((item) => { item.hidden = !live.includes(item.dataset.route); });
+        header.dataset.navCount = String(live.length);
+        setOpen(false);
+      });
+    }
+
+    // Formularul din machetă nu trimite nimic.
+    const form = document.querySelector('[data-demo-form]');
+    if (form) form.addEventListener('submit', (event) => event.preventDefault());
 
     // Scena „Macheta”: demonstrație de ≈ 1,8 s, pornită o singură dată când macheta e vizibilă.
     // Reduced-motion: clasa motion-ok lipsește, deci macheta rămâne în starea finală și nimic nu pornește.
