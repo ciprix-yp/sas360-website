@@ -6,7 +6,7 @@
 
 ## 1. Misiune
 
-Cine caută servicii de arhitectură sau de topografie găsește SAS 360 în Google și în răspunsurile
+Cine caută servicii de arhitectură și topografie în Satu Mare, cu scanare 3D, relevee, măsurători GNSS și investigații de subsol găsește SAS 360 în Google și în răspunsurile
 asistenților AI, înțelege în câteva secunde ce face firma și trimite o cerere care ajunge direct pe
 emailul firmei. Site-ul costă 0 € pe lună (singurul cost recurent: reînnoirea domeniului).
 
@@ -22,7 +22,9 @@ Măsurăm: cererile din formular, paginile indexate, Core Web Vitals și apariț
 - Fără A/B testing, CRM, chat, newsletter.
 - Fără embed-uri terțe (hartă interactivă, Calendly, video de pe alte platforme): link sau imagine statică.
 - Fără GA4 sau pixeli de reclamă înainte de acordul vizitatorului (ADR-0004).
-- Fără texte copiate de pe stebingar.ro: de acolo luăm fapte, formularea e nouă (altfel e conținut duplicat).
+- Fără pagini „în curând”: o rută `planned` nu apare nicăieri (nici pagină, nici sitemap, nici meniu, nici link) (ADR-0012).
+- Fără înscrieri individuale sau date despre copii prin formular (ADR-0013).
+- Fără texte copiate de pe alte site-uri, inclusiv de pe site-urile existente ale clientului: din surse luăm fapte, formularea e nouă (altfel e conținut duplicat).
 - Nicio afirmație despre firmă fără sursă (§11).
 - Contractul nu e treaba echipei: recepția, procesele-verbale, rapoartele către client și campania le gestionează Ciprian separat.
 
@@ -33,19 +35,20 @@ Măsurăm: cererile din formular, paginile indexate, Core Web Vitals și apariț
 | **Fază** | planificare → M0 (fundația) |
 | **Milestone curent** | M0 — repo, Worker, formular simulat, primul preview |
 | **Decizii cerute lui Ciprian** | niciuna deschisă; pe 2026-12-14 a decis: repo public, conturile pe firmă înainte de publicare, roboții de antrenare blocați, doar română (ADR-0006/0007/0008/0010) |
+| **Structura site-ului** | D9 / ADR-0012: harta de rute după activitate, peste structura cu 7 secțiuni din manualul de brand aprobat de client; formularul unic cu interes: ADR-0013 |
 
 ## 4. Stack
 
 | Strat | Alegere | Note |
 |---|---|---|
-| Runtime | Node 22.23.4 + pnpm 12.4.1 | `mise exec node@22.23.4 pnpm@12.4.1 -- <cmd>` (ca la ai17hub) |
-| Framework | Astro 7 static, Tailwind 4, TypeScript | pornit din ai17hub @ `d254d69`, fără istoria lui (ADR-0001) |
+| Runtime | Node 22.23.4 + pnpm 12.4.1 | `mise exec node@22.23.4 pnpm@12.4.1 -- <cmd>` (versiuni fixate, ca în proiectul-sursă intern) |
+| Framework | Astro 7 static, Tailwind 4, TypeScript | pornit dintr-un cod intern existent, fără istoria lui (ADR-0001) |
 | Mișcare | GSAP 3 + ScrollTrigger, Lenis, View Transitions native | ADR-0009 |
 | Găzduire | Cloudflare Workers cu static assets + Worker pe `/api/*` | ADR-0002, spike în M0 |
 | Formular | Turnstile → Worker → Resend → inboxul firmei (Zoho) | ADR-0003 |
 | Măsurare | GA4 cu acord (Consent Mode v2) + Cloudflare Web Analytics | ADR-0004 |
 | CMS (M4) | Decap 3.18.0, backend GitHub | ADR-0005 |
-| CI | GitHub Actions: `ci`, `security`, `content-guard` + Lighthouse CI | din ai17hub |
+| CI | GitHub Actions: `ci`, `security`, `content-guard` + Lighthouse CI | model preluat din proiectul-sursă |
 
 **Constrângeri ferme:** 0 €/lună; termenele din §14; conturile sunt ale firmei (ADR-0007); emailul firmei e pe
 Zoho: MX, SPF și DKIM nu se modifică (la mutarea zonei se copiază identic și se verifică).
@@ -53,7 +56,7 @@ Zoho: MX, SPF și DKIM nu se modifică (la mutarea zonei se copiază identic și
 ## 5. Arhitectură
 
 Astro generează tot site-ul static în `dist/`. Cloudflare servește fișierele statice direct; doar
-`/api/*` ajunge la Worker (`run_worker_first`). `POST /api/contact` verifică originea, câmpul-capcană,
+`/api/*` ajunge la Worker (`run_worker_first`). `POST /api/lead` verifică originea, câmpul-capcană,
 câmpurile și Turnstile, apoi trimite prin Resend o notificare către inboxul firmei și o confirmare către
 vizitator. Nu se stochează nimic. Conținutul stă în colecții Markdown din repo; din M4, editorul Decap
 le modifică prin PR-uri, iar fiecare merge în `main` se publică prin Workers Builds.
@@ -66,8 +69,9 @@ le modifică prin PR-uri, iar fiecare merge în `main` se publică prin Workers 
 ## 6. Harta repo-ului (țintă după M0)
 
 ```
-src/pages/        rutele; harta unică în src/i18n/routes.ts (URL-urile se îngheață în M0)
-src/content/      servicii, proiecte (portofoliu), pagini — Markdown validat cu zod
+src/pages/        rutele; harta unică în src/i18n/routes.ts (rutele `live`/`planned`, ADR-0012)
+src/i18n/         routes.ts și published-urls.json (registrul adreselor publicate: o adresă publicată nu dispare fără 301)
+src/content/      colecțiile `pages`, `services` (`grupa`: arhitectura | topografie), `projects` — Markdown validat cu zod
 src/components/   componente Astro; mișcarea în src/lib/motion-*.ts
 src/lib/          seo.ts (JSON-LD), firm.js (datele firmei), contact.ts, i18n
 server/           logica formularului, fără dependențe, testabilă în Node
@@ -79,7 +83,7 @@ docs/             arhitectură, ADR, date, ghiduri de produs (docs/produs/)
 cms/              editorul (M4), copiat în build doar pe mediul de editare
 ```
 
-**Nu atinge fără decizie:** `src/i18n/routes.ts` după înghețare (un slug schimbat cere 301);
+**Nu atinge fără decizie:** `src/i18n/routes.ts` și `src/i18n/published-urls.json` (un slug publicat și schimbat cere 301);
 `public/_headers` fără `expert-securitate`; zona DNS sas360.ro.
 
 ## 7. Comenzi (se confirmă în M0)
@@ -155,14 +159,15 @@ Lighthouse CI pe fiecare tip de pagină; QA-ul Cinematic Web pe scena-semnătur�
 
 **Secrete:** Keychain prin `secret` (proiectul `sas360-site`); în Cloudflare, ca secrete ale Worker-ului.
 `.env.example` are doar nume. Niciun secret în GitHub Actions (deploy-ul îl face Workers Builds).
-**Date personale:** doar din formular (nume, email, telefon opțional, mesaj, sursa campaniei); IP-ul doar
-tranzitoriu (Turnstile, limită de rată). Detalii și retenție: `docs/DB_MAP.md`.
+**Date personale:** doar din formular (nume, email, telefon și firmă opționale, interesul, mesaj, pagina sursă și sursa campaniei); IP-ul doar
+tranzitoriu (Turnstile, limită de rată). Fără date despre copii prin formular. Detalii și retenție: `docs/DB_MAP.md`.
 **Regim:** GDPR (operator: SAS 360 SRL); cookie-uri: consimțământ înainte de GA4.
-**Suprafața de atac:** `POST /api/contact` (injecție în email, spam, epuizarea cotei Resend), CSP-ul cu
+**Suprafața de atac:** `POST /api/lead` (injecție în email, spam, epuizarea cotei Resend), CSP-ul cu
 scripturile Google, editorul CMS (M4). Până la mutarea în contul firmei (ADR-0007), contul Cloudflare e
 comun cu alte proiecte: atingi DOAR resursele `sas360-*` și zona sas360.ro.
-**Conținut:** fiecare fișier din `src/content/` are `sursa` (client | stebingar.ro | derivat) și `stare`
-(de-validat | aprobat). Build-ul de producție pică pe orice `de-validat` sau `{{…}}`. Fără cifre,
+**Conținut:** fiecare fișier din `src/content/` are `sursa` (`client` = furnizat sau aprobat de client |
+`derivat` = redactat de echipă din sursele clientului), `stare` (de-validat | aprobat) și `aprobatLa`
+(dată ISO, obligatorie la `aprobat`); `services` au în plus `grupa` (arhitectura | topografie). Build-ul de producție pică pe orice `{{…}}` și pe conținut `de-validat` al unei rute `live`. Ciornele de servicii și proiecte nu se generează în producție (ADR-0012). Fără cifre,
 premii sau afirmații pe care nu le avem dintr-o sursă.
 
 ## 12. Livrare
@@ -186,9 +191,9 @@ Merge în `main` → Workers Builds publică.
 ## 13. Operare
 
 **Loguri:** Workers Logs, fără date personale. **Trafic:** Cloudflare Web Analytics, GA4, Search Console.
-**Alertă:** workflow zilnic (cron în Actions): pagina principală 200, `GET /api/contact` → 405,
+**Alertă:** workflow zilnic (cron în Actions): pagina principală 200, `GET /api/lead` → 405,
 certificatul valid; eșecul trimite notificarea GitHub.
-**Smoke după publicare:** `/`, o pagină de serviciu, un proiect, `/contact/` (trimitere reală, anunțată),
+**Smoke după publicare:** `/`, `/servicii/`, o pagină de serviciu (dacă e `live`), `/contact/` (trimitere reală, anunțată), `/finantare/` (dacă e `live`),
 `/robots.txt`, `/sitemap-index.xml`, antetele de securitate (`curl -I`).
 **Backup:** sursa de adevăr e git; nu există bază de date. Restaurare = redeploy din `main`.
 **Incident:** formular căzut peste o oră = critic → post-mortem fără vinovați, în jurnalul greșelilor.
@@ -197,9 +202,9 @@ certificatul valid; eșecul trimite notificarea GitHub.
 
 | # | Milestone | Livrează | Verificat prin | Țintă |
 |---|---|---|---|---|
-| M0 | Fundația | repo fără istoria AI17, Worker + static assets pe preview, CI și porți, rute înghețate, colecții, `firm.js`, formular simulat | preview live; CI verde; `curl -I`; teste | 15.12 |
-| M1 | Macheta | direcția vizuală; Acasă, un serviciu, portofoliu (listă + proiect), contact; scena-semnătură cu storyboard | 3 runde de design; Lighthouse; capturi la Ciprian | 17.12 |
-| M2 | Site complet pe preview | toate paginile, formular, politici + banner + GA4, SEO de bază, GEO, texte aprobate; zona și conturile pe firmă | tabelul din §15; QA pe telefon și desktop | 21.12 |
+| M0 | Fundația | repo fără istoria proiectului-sursă, Worker + static assets pe preview, CI și porți, rute înghețate, colecții, `firm.js`, formular simulat | preview live; CI verde; `curl -I`; teste | 15.12 |
+| M1 | Macheta | macheta pe manualul de brand: Acasă, hub-ul de servicii cu un serviciu, contact, meniul pe mobil; scena-semnătură cu storyboard | 3 runde de design; Lighthouse; capturi la Ciprian | 17.12 |
+| M2 | Site complet pe preview | toate rutele `live` din hartă, formular, politici + banner + GA4, SEO de bază, GEO, texte aprobate; zona și conturile pe firmă | tabelul din §15; QA pe telefon și desktop | 21.12 |
 | GL | Publicare | sas360.ro live; Search Console, Bing, GA4, sitemap trimis | smoke §13; OK Ciprian | 22.12 |
 | M3 | SEO după lansare | profil Google Business, indexarea verificată în Search Console, remedierile, conversia „cerere trimisă” în GA4, primul set de întrebări AI | capturi din conturi; conversia vizibilă în GA4 | 23.12–15.01 |
 | M4 | Editorul de conținut | editorul CMS + ghidul editorului; `CONTURI.md` la zi | sesiune de probă cu editorul | 29.01 |
@@ -210,7 +215,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 
 | Cerință | M | Cum se verifică |
 |---|---|---|
-| Pagini: prezentare, arhitectură, topografie, portofoliu, contact | M1–M2 | test de build: fiecare rută `live` din hartă există |
+| Pagini: rutele `live` din `routes.ts` (minimul: `/`, `/servicii/`, `/servicii/arhitectura/`, `/servicii/topografie/`, `/contact/`, legal, `/finantare/` dacă e cerută) | M1–M2 | test de build: fiecare rută `live` din hartă există; niciun link spre rute inexistente |
 | Formular → emailul firmei + confirmare | M0–M2 | teste `server/` + o trimitere reală după publicare |
 | Adaptat pentru mobil | M2 | teste în browser la 320–1440 px; capturi |
 | Politici de confidențialitate și cookies | M2 | test de build; banner verificat în browser curat |
@@ -228,8 +233,9 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 
 | Presupunere | Se validează prin | Stare |
 |---|---|---|
-| SAS 360 folosește brandul SAS (sigla de pe stebingar.ro) | materialele clientului | deschisă |
-| Proiectele de pe stebingar.ro se pot arăta, cu atribuirea corectă | confirmarea clientului | deschisă |
+| Structura, serviciile și textul de prezentare sunt aprobate de client (manualul de brand); sloganul și sigla finală: de confirmat | confirmarea clientului | parțial închisă |
+| Există studii de caz publicabile, cu permisiune | confirmarea clientului | deschisă |
+| Finanțarea cere o pagină de descriere a proiectului | ghidul de vizibilitate | deschisă |
 | Inboxul firmei e pe Zoho (MX-ul e Zoho; adresa exactă, nu) | clientul | deschisă |
 | `_headers` și `_redirects` funcționează pe Workers static assets | spike M0 (`curl -I`) | deschisă |
 | Go-live pe 22.12 e posibil dacă materialele vin până la 17.12 | STARE.md | deschisă |
@@ -241,6 +247,8 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 - [ ] Adresa care deține conturile firmei — blochează: contul Cloudflare al firmei (ADR-0007).
 - [ ] Contul Google al firmei (GA4, Search Console, Business) — blochează: M3.
 - [ ] Elementele de afișat cerute de o finanțare, dacă există (le dă Ciprian); pictogramele ANPC — de verificat juridic.
+- [ ] Ghidul de vizibilitate al finanțării (decide dacă `/finantare/` devine `live`) — blochează: minimul din ADR-0012.
+- [ ] Sigla finală și sloganul — blochează: M1.
 
 <!-- Context intern: există doar pe mașina lui Ciprian; în alte clone importul lipsește. -->
 @../sas360-intern/CLAUDE.intern.md
