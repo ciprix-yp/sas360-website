@@ -5,11 +5,11 @@
 // Ordinea: build cu cheia reala -> pnpm check:deploy (cu aceeasi cheie in env) -> deploy.
 //   secret run sas360-site -- pnpm build
 //   secret run sas360-site -- pnpm check:deploy
-// Opreste si artefactul cu campuri {{...}} necompletate (datele firmei, contactul, textele legale) sau construit cu
-// override-uri de test (FIRM_TEST, FIRM_*): garda din firm() cade doar in CF_PAGES=1 pe main, iar la deploy manual
-// CF_PAGES lipseste.
-// Opreste si mediul in care etapa rezolvata (resolveStage: PUBLIC_SITE_STAGE sau CF_PAGES_BRANCH=cms-sandbox) nu e
-// production, si o linie de antet `X-Robots-Tag` in `_headers` (marca unui build `preview`, noindex): comentariile nu conteaza.
+// In Workers Builds ruleaza dupa build, in aceeasi comanda: `pnpm build && pnpm check:deploy`.
+// Tinta vine din resolveTarget (src/lib/site-stage.js), aceeasi ca la build. In afara productiei verifica doar ca
+// dist/_headers are noindex pe /*. In productie opreste: artefactul cu campuri {{...}} necompletate (datele firmei,
+// contactul, textele legale), mediul cu override-uri de test (FIRM_*), versiunea de consimtamant necompletata
+// (CONSENT_VERSION, DATA_PUBLICARII) si o linie de antet `X-Robots-Tag` in `_headers` (comentariile nu conteaza).
 // Nu afiseaza valori de chei. DIST_DIR (optional) schimba folderul verificat (folosit de teste).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
