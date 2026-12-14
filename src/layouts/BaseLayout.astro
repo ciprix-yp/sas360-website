@@ -66,7 +66,8 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonicalURL} />
+    {/* Ca și canonical: pagina noindex (404) nu are adresă canonică; `/404/` nici nu există în dist (garda de linkuri). */}
+    {!noindex && <meta property="og:url" content={canonicalURL} />}
     <meta property="og:title" content={ogTitle} />
     <meta property="og:description" content={ogDescription} />
     {ogImage && <meta property="og:image" content={ogImage} />}
