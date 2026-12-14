@@ -5,7 +5,8 @@
 # the source is a superset (adds workflow_dispatch, persist-credentials: false, a digest-pinned
 # semgrep image, semgrep-dist and the `actions` CodeQL language). No Pages-specific
 # steps were present, so nothing was removed. The `.semgrep/` house rules (URL host checks by
-# string prefix, from CodeQL findings in tests) run in the `semgrep` job; rule tests:
+# string prefix, from CodeQL findings in tests) run in the `semgrep` job, which also scans tests/
+# (the explicit .semgrepignore does not skip it, unlike semgrep's default list); rule tests:
 # semgrep --test --config .semgrep/url-host-substring.yaml .semgrep/url-host-substring.js
 name: security
 
