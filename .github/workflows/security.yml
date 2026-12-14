@@ -4,8 +4,9 @@
 # Ported from an earlier internal project; compared with the shift-left template:
 # the source is a superset (adds workflow_dispatch, persist-credentials: false, a digest-pinned
 # semgrep image, semgrep-dist and the `actions` CodeQL language). No Pages-specific
-# steps were present, so nothing was removed. The template's `.semgrep/` house rules are not
-# used here (no `.semgrep/` directory in this repo).
+# steps were present, so nothing was removed. The `.semgrep/` house rules (URL host checks by
+# string prefix, from CodeQL findings in tests) run in the `semgrep` job; rule tests:
+# semgrep --test --config .semgrep/url-host-substring.yaml .semgrep/url-host-substring.js
 name: security
 
 on:
@@ -42,7 +43,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - run: semgrep scan --config p/default --config p/owasp-top-ten --error
+      - run: semgrep scan --config p/default --config p/owasp-top-ten --config .semgrep/ --error
 
   # Semgrep does not parse .astro files, so client scripts inside them are never scanned.
   # This job builds the site and scans the generated output (dist/) instead.

@@ -1,7 +1,7 @@
 # Shift-left Stage 2 — commit gate.
 # Runs automatically through the global shift-left git hook.
 # Refresh pins with `pre-commit autoupdate`.
-# Differences from the shift-left template: no house rules (.semgrep/), no Python linters.
+# Differences from the shift-left template: house rules live in .semgrep/ (URL host checks by string prefix), no Python linters.
 repos:
   # Generic hygiene
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -30,5 +30,5 @@ repos:
     rev: v1.181.0
     hooks:
       - id: semgrep
-        args: ["--config", "p/default", "--config", "p/owasp-top-ten", "--error", "--skip-unknown-extensions"]
+        args: ["--config", "p/default", "--config", "p/owasp-top-ten", "--config", ".semgrep/", "--error", "--skip-unknown-extensions"]
         require_serial: true # one scan, one report (semgrep parallelises internally)
