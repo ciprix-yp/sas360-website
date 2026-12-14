@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { openBuild, PAGES, textFiles, read } from './legal-build.mjs';
 import { stripHtmlComments } from './html-helpers.mjs';
 import { inlineFromWidth } from '../src/lib/nav-layout.js';
+import { menuItems } from '../src/i18n/menu.ts';
 
 /** Există un element <style> (început de tag, nu text) într-un HTML, fără comentarii? */
 export function hasStyleElement(html) {
@@ -111,7 +112,7 @@ export function cssRules(css, minPx = 0, out = []) {
       const m = /(\d+(?:\.\d+)?)rem/.exec(head);
       cssRules(body, m ? Number(m[1]) * 16 : minPx, out);
     } else if (head.startsWith('@layer') || head.startsWith('@supports')) cssRules(body, minPx, out);
-    else if (!head.startsWith('@')) out.push({ minPx, selector: head, body: body.replace(/\s+/g, '') });
+    else if (!head.startsWith('@')) out.push({ minPx, selector: head.replace(/\[data-astro-cid-[\w-]+\]/g, ''), body: body.replace(/\s+/g, '') });
     i = j;
   }
   return out;
@@ -140,8 +141,24 @@ test('dist: CSS-ul antetului leagă fiecare data-nav-count de pragul din nav-lay
     assert.deepEqual(displayThresholds(rules, '.nav-panel', 'block', scope), [from], `${count} elemente: meniul în rând de la ${from}px`);
     assert.deepEqual(displayThresholds(rules, '.menu-button', 'none', scope), [from], `${count} elemente: butonul „Meniu” dispare de la ${from}px`);
   }
-  // 0 elemente: nu există nici panou, nici buton în HTML
-  assert.ok(!read(dir, 'index.html').includes('data-menu-button'), 'fără elemente de meniu, fără buton');
+  // butonul „Meniu” există în HTML doar cu cel puțin 2 elemente de meniu live (azi 0, dar nu pică la a doua rută live)
+  assert.equal(menuItems().length >= 2, read(dir, 'index.html').includes('data-menu-button'), 'butonul „Meniu” doar cu ≥ 2 elemente');
+});
+
+test('dist: antetul ascuns animă doar `transform`, iar meniul în rând are spațiere de 1.5rem', () => {
+  const dir = openBuild();
+  const cssDir = join(dir, '_astro');
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+  const rules = cssRules(css);
+  const hidden = rules.filter((r) => r.selector === '#navbar.is-hidden' && r.body.includes('transition:'));
+  assert.ok(hidden.length >= 1, 'regula #navbar.is-hidden cu transition');
+  for (const r of hidden) {
+    const value = /transition:([^;}]*)/.exec(r.body)[1];
+    assert.ok(value.startsWith('transform') && !value.includes('background') && !value.includes(','), `doar transform: ${value}`);
+  }
+  assert.ok(rules.some((r) => r.selector.includes('#navbar.is-hidden:has(:focus-visible)') && r.body.includes('transform:none')), 'focus-visible oprește ascunderea');
+  const gaps = rules.filter((r) => r.selector.includes('.nav-panel') && r.selector.includes(' ul') && !r.selector.includes('.is-open') && r.body.includes('gap:'));
+  assert.ok(gaps.length >= 1 && gaps.every((r) => r.body.includes('gap:1.5rem')), 'spațiere 1.5rem la meniul în rând');
 });
 
 test('ajutor: cssRules și displayThresholds găsesc pragul și nu confundă contextele', () => {

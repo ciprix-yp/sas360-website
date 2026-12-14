@@ -10,7 +10,7 @@
 // - FUNDING (src/lib/funding.js) e null sau incomplet (fundingProblems): vizibilitatea finanțării e obligatorie.
 // Marcajele din dist/ le prinde integrarea site-target la finalul lui `astro build` (src/lib/build-guards.js).
 // Local, în GitHub Actions și pe preview garda nu cere nimic în plus. Nu afișează valori de chei.
-import { existsSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { consentProblems, scanPlaceholders } from '../src/lib/build-guards.js';
@@ -18,6 +18,15 @@ import { resolveTarget } from '../src/lib/site-stage.js';
 
 const TEST_SITE_KEY = '1x00000000000000000000AA';
 const SERVER_DIR = fileURLToPath(new URL('../server/', import.meta.url));
+
+/** Fișier obișnuit (nu director); lipsa => false. @param {string} path */
+const isFile = (path) => {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+};
 
 /** @param {string} message */
 const fail = (message) => {
@@ -51,6 +60,6 @@ if (target === 'production') {
   const { FUNDING, fundingProblems, fundingAssetProblems } = await import('../src/lib/funding.js');
   problems.push(...fundingProblems(FUNDING));
   const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
-  problems.push(...fundingAssetProblems(FUNDING, (rel) => existsSync(join(publicDir, rel))));
+  problems.push(...fundingAssetProblems(FUNDING, (rel) => isFile(join(publicDir, rel))));
   if (problems.length > 0) fail(problems.join('\n'));
 }

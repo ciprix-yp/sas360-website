@@ -4,6 +4,9 @@
 import { inlineFromWidth } from './nav-layout.js';
 import { PANEL_CLOSED, panelNext } from './nav-panel.js';
 
+/** @type {WeakMap<object, { hide(): void, isOpen(): boolean, destroy(): void }>} instanța pe buton (garda de idempotență) */
+const instances = new WeakMap();
+
 /**
  * @typedef {object} NavPanelEnv
  * @property {{ contains(node: unknown): boolean }} navbar
@@ -16,9 +19,14 @@ import { PANEL_CLOSED, panelNext } from './nav-panel.js';
 
 /**
  * @param {NavPanelEnv} env
- * @returns {{ hide(): void, isOpen(): boolean }} `hide`: antetul s-a ascuns la scroll
+ * @returns {{ hide(): void, isOpen(): boolean, destroy(): void }} `hide`: antetul s-a ascuns la scroll
  */
 export function initNavPanel({ navbar, button, panel, doc, win, count }) {
+  // Idempotent: a doua inițializare pe același buton întoarce instanța existentă (fără handlere duble).
+  const existing = instances.get(button);
+  if (existing) return existing;
+  const controller = new AbortController();
+  const { signal } = controller;
   let state = PANEL_CLOSED;
 
   /** @param {import('./nav-panel.js').PanelEvent} event */
@@ -33,26 +41,34 @@ export function initNavPanel({ navbar, button, panel, doc, win, count }) {
 
   // Fără JS butonul rămâne `hidden`: linkurile sunt în lista „Pagini” din subsol.
   button.hidden = false;
-  button.addEventListener('click', () => send('toggle'));
+  button.addEventListener('click', () => send('toggle'), { signal });
   panel.addEventListener('click', (e) => {
     const target = /** @type {{ closest?: (sel: string) => unknown } | null} */ (e.target);
     if (target?.closest?.('a')) send('link');
-  });
+  }, { signal });
   doc.addEventListener('keydown', (e) => {
     if (/** @type {KeyboardEvent} */ (e).key === 'Escape' && state.open) send('escape');
-  });
+  }, { signal });
   doc.addEventListener('click', (e) => {
     if (state.open && !navbar.contains(e.target)) send('outside');
-  });
+  }, { signal });
   // La trecerea peste prag meniul stă în rând: panoul se închide (pragul în rem, ca media query din CSS)
   const from = inlineFromWidth(count);
   if (from !== null) {
     win.matchMedia(`(min-width: ${from / 16}rem)`).addEventListener('change', (e) => {
       if (/** @type {MediaQueryListEvent} */ (e).matches) send('inline');
-    });
+    }, { signal });
   }
 
-  return {
+  const api = {
+    // Scoate toate handlerele, închide panoul și permite o nouă inițializare.
+    destroy() {
+      controller.abort();
+      instances.delete(button);
+      state = PANEL_CLOSED;
+      panel.classList.toggle('is-open', false);
+      button.setAttribute('aria-expanded', 'false');
+    },
     // Antetul se ascunde: panoul se închide; dacă focusul era în panou, trece pe buton (nu rămâne pe un element invizibil).
     hide() {
       if (!state.open) return;
@@ -62,4 +78,6 @@ export function initNavPanel({ navbar, button, panel, doc, win, count }) {
     },
     isOpen: () => state.open,
   };
+  instances.set(button, api);
+  return api;
 }

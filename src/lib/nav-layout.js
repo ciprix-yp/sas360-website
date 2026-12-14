@@ -37,6 +37,16 @@ export function isMenuInline(count, width) {
   return from !== null && width >= from;
 }
 
+/** De la câți px de scroll se poate ascunde antetul (la scroll în jos). */
+export const HIDE_AFTER_PX = 80;
+
+/**
+ * Se ascunde antetul fix? Doar la scroll în jos (`diff` > 0) și după 80 px de la început; la scroll în sus revine.
+ * @param {number} scrollY poziția curentă
+ * @param {number} diff diferența față de poziția anterioară (pozitivă = în jos)
+ */
+export const shouldHideHeader = (scrollY, diff) => scrollY > HIDE_AFTER_PX && diff > 0;
+
 /** Există butonul „Meniu” în pagină? Doar cu cel puțin 2 elemente (cu 1 element meniul stă mereu în rând). */
 export const hasMenuButton = (/** @type {number} */ count) => inlineFromWidth(count) !== null && count >= 2;
 

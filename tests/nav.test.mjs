@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BREAKPOINT_XL, BREAKPOINT_XS, NAV_MAX_ITEMS, hasMenuButton, inlineFromWidth, isMenuButtonVisible, isMenuInline } from '../src/lib/nav-layout.js';
+import { HIDE_AFTER_PX, shouldHideHeader, BREAKPOINT_XL, BREAKPOINT_XS, NAV_MAX_ITEMS, hasMenuButton, inlineFromWidth, isMenuButtonVisible, isMenuInline } from '../src/lib/nav-layout.js';
 import { PANEL_CLOSED, panelNext } from '../src/lib/nav-panel.js';
 import { MENU_KEYS } from '../src/i18n/menu.ts';
 
@@ -45,6 +45,15 @@ test('pragurile din CSS-ul antetului (rem) sunt cele din nav-layout.js', () => {
   assert.ok(NAVBAR.includes('data-nav-count={items.length}'));
 });
 
+test('shouldHideHeader: doar la scroll în jos și peste 80 px (limite 80/81, diff 0/pozitiv/negativ)', () => {
+  assert.equal(shouldHideHeader(80, 10), false, '80 nu e > 80');
+  assert.equal(shouldHideHeader(81, 1), true);
+  assert.equal(shouldHideHeader(81, 0), false, 'diff 0');
+  assert.equal(shouldHideHeader(500, -5), false, 'scroll în sus');
+  assert.equal(shouldHideHeader(0, 10), false);
+  assert.equal(HIDE_AFTER_PX, 80);
+});
+
 test('panoul: toggle deschide cu focus în panou, apoi închide cu focus pe buton', () => {
   const opened = panelNext(PANEL_CLOSED, 'toggle');
   assert.deepEqual(opened, { open: true, focus: 'panel' });
@@ -76,7 +85,8 @@ test('antetul: fără aria-label pe sigla, fără stil inline pe linie, butonul 
 
 test('antetul: panoul are data-lenis-prevent, antetul cu focus înăuntru nu se ascunde, linia de accent doar pe meniul în rând', () => {
   assert.ok(NAVBAR.includes('data-nav-panel data-lenis-prevent'));
-  assert.ok(NAVBAR.includes('#navbar.is-hidden:focus-within'));
+  assert.ok(NAVBAR.includes('#navbar.is-hidden:has(:focus-visible)') && !NAVBAR.includes(':focus-within'), 'doar focus-visible, nu focus-within');
+  assert.match(NAVBAR, /prefers-reduced-motion: reduce\) \{[^]*\.nav-panel:not\(\.is-open\) a::after \{\s*transition: none;/, 'reduced-motion cu aceeași specificitate ca regula liniei');
   assert.ok(NAVBAR.includes('.nav-panel:not(.is-open) a::after'));
   assert.match(NAVBAR, /\.nav-panel\.is-open a \{[^}]*min-height: 52px;/, 'rândurile panoului au 52 px');
   assert.match(NAVBAR, /\.nav-panel a \{[^}]*min-height: 44px;/, 'linkurile din rând au 44 px');

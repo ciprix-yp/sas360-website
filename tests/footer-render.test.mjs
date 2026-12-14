@@ -20,7 +20,9 @@ let container;
 before(async () => {
   // vite nu e dependență directă: se rezolvă prin astro (care îl aduce), fără dependențe noi
   const { createServer } = createRequire(createRequire(import.meta.url).resolve('astro/package.json'))('vite');
-  const config = await getViteConfig({})({ command: 'serve', mode: 'development' });
+  // Pluginul Astro își creează aplicația de dev asincron, după pornire; testul n-o folosește și o închide imediat, ceea ce
+  // ar scrie în log o eroare inofensivă. Al doilea argument pune nivelul de log al lui Astro pe „silent”.
+  const config = await getViteConfig({}, { logLevel: 'silent' })({ command: 'serve', mode: 'development' });
   server = await createServer({ ...config, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
   Footer = (await server.ssrLoadModule('/src/components/Footer.astro')).default;
   container = await AstroContainer.create();

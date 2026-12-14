@@ -36,6 +36,7 @@ const run = (env, { server = CLEAN_SERVER, script = readFileSync(SCRIPT, 'utf8')
   const root = mkdtempSync(join(tmpdir(), 'guard-build-'));
   try {
     for (const dir of ['scripts', 'src/lib', 'server', 'public']) mkdirSync(join(root, dir), { recursive: true });
+    mkdirSync(join(root, 'public', 'director'), { recursive: true });
     writeFileSync(join(root, 'public', 'x.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
     writeFileSync(join(root, 'scripts', 'guard-build.mjs'), script);
     for (const name of ['site-stage.js', 'build-guards.js']) writeFileSync(join(root, 'src', 'lib', name), readFileSync(join(LIB, name)));
@@ -153,7 +154,9 @@ test('mutație: fără consentProblems în guard-build, dată greșită trece (t
 test('producție: FUNDING null sau incomplet oprește build-ul cu mesaj despre finanțare; non-producție trece', () => {
   const incomplete = withFunding(COMPLETE_FUNDING.replace("logos: [{ src: '/x.svg', alt: 'Sigla', width: 10, height: 10 }]", 'logos: []'));
   const missingFile = withFunding(COMPLETE_FUNDING.replace('/x.svg', '/lipsa.svg'));
-  for (const funding of [withFunding(NULL_FUNDING), incomplete, missingFile]) {
+  const rootSrc = withFunding(COMPLETE_FUNDING.replace('/x.svg', '/'));
+  const dirSrc = withFunding(COMPLETE_FUNDING.replace('/x.svg', '/director'));
+  for (const funding of [withFunding(NULL_FUNDING), incomplete, missingFile, rootSrc, dirSrc]) {
     const r = run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { funding });
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /FUNDING/);

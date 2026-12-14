@@ -85,6 +85,32 @@ test('trecerea peste prag închide; matches=false (înapoi sub prag) nu face nim
   assert.equal(s.panel.open, false);
 });
 
+test('a doua inițializare pe același buton întoarce aceeași instanță, fără handlere duble', () => {
+  const s = setup();
+  let focusCalls = 0;
+  const original = s.link.focus;
+  s.link.focus = () => { focusCalls++; original(); };
+  const again = initNavPanel({ navbar: { contains: () => true }, button: s.button, panel: s.panel, doc: s.doc, win: { matchMedia: () => s.mq }, count: 3 });
+  assert.equal(again, s.api);
+  s.button.dispatchEvent(evt('click'));
+  assert.equal(focusCalls, 1, 'un singur toggle');
+  assert.equal(s.panel.open, true, 'două handlere ar fi deschis și închis');
+});
+
+test('destroy: scoate handlerele, închide panoul și permite o nouă inițializare', () => {
+  const s = setup();
+  s.button.dispatchEvent(evt('click'));
+  s.api.destroy();
+  assert.deepEqual([s.panel.open, s.button.attrs['aria-expanded']], [false, 'false']);
+  s.button.dispatchEvent(evt('click'));
+  s.doc.dispatchEvent(evt('keydown', { key: 'Escape' }));
+  assert.equal(s.panel.open, false, 'click-ul nu mai deschide panoul');
+  const fresh = initNavPanel({ navbar: { contains: () => true }, button: s.button, panel: s.panel, doc: s.doc, win: { matchMedia: () => s.mq }, count: 3 });
+  assert.notEqual(fresh, s.api);
+  s.button.dispatchEvent(evt('click'));
+  assert.equal(s.panel.open, true, 'instanța nouă funcționează, o singură dată');
+});
+
 test('hide: închide panoul; cu focusul în panou îl mută pe buton, altfel nu atinge focusul; închis, nu face nimic', () => {
   const s = setup();
   s.api.hide();

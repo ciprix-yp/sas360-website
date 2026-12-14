@@ -64,7 +64,8 @@ const labels = menuLabels(lang);
 <style>
   /* Antetul fix (§3.1): fundal plin `surface` după scroll, fără backdrop-filter; ascunderea și revenirea doar prin
      `transform`, 240 ms (`ease-exit` la ascundere, `ease-signature` la revenire). Starea vine din clase puse de script,
-     nu din stiluri inline. */
+     nu din stiluri inline. Cu focus de tastatură înăuntru (`:focus-visible`, nu și după clic cu mouse-ul) antetul nu se
+     ascunde (WCAG 2.4.11). */
   #navbar {
     transition: transform var(--t-base) var(--ease-signature), background-color var(--t-base) var(--ease-signature);
   }
@@ -74,7 +75,7 @@ const labels = menuLabels(lang);
     transform: translateY(-100%);
     transition: transform var(--t-base) var(--ease-exit);
   }
-  #navbar.is-hidden:focus-within {
+  #navbar.is-hidden:has(:focus-visible) {
     transform: none;
   }
   #navbar.is-scrolled {
@@ -214,7 +215,7 @@ const labels = menuLabels(lang);
     #navbar,
     #navbar.is-hidden,
     .nav-line,
-    .nav-panel a::after {
+    .nav-panel:not(.is-open) a::after {
       transition: none;
     }
   }
@@ -222,6 +223,7 @@ const labels = menuLabels(lang);
 
 <script>
   import { initNavPanel } from '../lib/nav-panel-init.js';
+  import { shouldHideHeader } from '../lib/nav-layout.js';
 
   const navbar = document.getElementById('navbar') as HTMLElement;
   const button = navbar.querySelector<HTMLButtonElement>('[data-menu-button]');
@@ -240,7 +242,7 @@ const labels = menuLabels(lang);
       const diff = scrollY - lastScrollY;
 
       // Ascunde la scroll în jos (>80px de la top), arată la scroll în sus; panoul deschis se închide odată cu antetul
-      const hidden = scrollY > 80 && diff > 0;
+      const hidden = shouldHideHeader(scrollY, diff);
       navbar.classList.toggle('is-hidden', hidden);
       if (hidden) nav?.hide();
 
