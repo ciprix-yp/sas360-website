@@ -1,0 +1,189 @@
+// Gărzile de build legate de țintă (src/lib/site-stage.js), folosite de astro.config.mjs și de scripts/check-deploy.mjs.
+//
+// noindex în afara producției (CLAUDE.md §12): orice build care nu e `production` (preview pe Workers Builds, GitHub
+// Actions, local) primește în dist/_headers un bloc `/*` cu `X-Robots-Tag: noindex, nofollow`, ca un preview publicat
+// să nu intre în index. Build-ul `production` nu-l primește. public/_headers rămâne sursa antetelor comune; blocul se
+// adaugă doar în artefact.
+//
+// Marcaje în producție (CLAUDE.md §11): build-ul `production` pică pe orice `{{…}}` rămas în dist/ (aici, la
+// astro:build:done) și în server/ (scripts/guard-build.mjs, înainte de build); guard-build și check:deploy verifică
+// și CONSENT_VERSION / DATA_PUBLICARII (consentProblems). noindex urmează ținta detectată, nu SITE_TARGET.
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { detectTarget, resolveTarget } from './site-stage.js';
+
+/** Blocul adăugat în dist/_headers pe țintele care nu sunt `production`. */
+export const NOINDEX_BLOCK = '/*\n  X-Robots-Tag: noindex, nofollow\n';
+
+/**
+ * Liniile de antet din `_headers`: { path, name, value } (nume cu litere mici), fără comentarii și linii goale.
+ * O linie neindentată deschide un bloc de cale; o linie indentată `Nume: valoare` e un antet al blocului curent.
+ * @param {string} text
+ */
+function headerLines(text) {
+  /** @type {{ path: string, name: string, value: string }[]} */
+  const out = [];
+  let path = '';
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/\r$/, '');
+    const trimmed = line.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+    if (!/^\s/.test(line)) {
+      path = trimmed;
+      continue;
+    }
+    const colon = trimmed.indexOf(':');
+    if (colon <= 0) continue;
+    out.push({ path, name: trimmed.slice(0, colon).trim().toLowerCase(), value: trimmed.slice(colon + 1).trim().toLowerCase() });
+  }
+  return out;
+}
+
+/**
+ * Are `_headers` vreo linie X-Robots-Tag (în orice bloc, indentată sau nu)? Comentariile nu contează.
+ * @param {string} text
+ */
+export function hasRobotsTag(text) {
+  return text.split('\n').some((raw) => {
+    const line = raw.trim().toLowerCase();
+    const colon = line.indexOf(':');
+    return !line.startsWith('#') && colon > 0 && line.slice(0, colon).trim() === 'x-robots-tag';
+  });
+}
+
+/**
+ * Are `_headers` noindex pe toate paginile (bloc `/*` cu X-Robots-Tag care conține noindex)?
+ * @param {string} text
+ */
+export function hasNoindexEverywhere(text) {
+  return headerLines(text).some((h) => h.path === '/*' && h.name === 'x-robots-tag' && h.value.split(/[,\s]+/).includes('noindex'));
+}
+
+/**
+ * Textul `_headers` cu blocul noindex adăugat la final (o singură dată).
+ * @param {string | null} text conținutul existent sau `null` dacă fișierul lipsește
+ * @param {string} target ținta, pentru comentariu
+ */
+export function withNoindex(text, target) {
+  const base = text ?? '';
+  if (hasNoindexEverywhere(base)) return base;
+  const sep = base === '' || base.endsWith('\n') ? '' : '\n';
+  return `${base}${sep}\n# Adăugat la build (ținta ${target}, nu production): preview-urile nu intră în index.\n${NOINDEX_BLOCK}`;
+}
+
+/** Marcajele de conținut necompletat: `{{NUME_CÂMP}}` (litere mari și `_`). */
+export const PLACEHOLDER = /\{\{[A-Z_]+\}\}/g;
+
+/**
+ * Marcajele distincte dintr-un text, în ordinea apariției.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function findPlaceholders(text) {
+  return [...new Set(text.match(PLACEHOLDER) ?? [])];
+}
+
+/**
+ * Fișierele (recursiv) din `dir` al căror nume se potrivește cu `include`, care conțin marcaje:
+ * [`<cale>: {{A}} {{B}}`]. Directorul lipsă => listă goală.
+ * @param {string} dir
+ * @param {RegExp} include
+ * @returns {string[]}
+ */
+export function scanPlaceholders(dir, include) {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error)?.code === 'ENOENT') return [];
+    throw error;
+  }
+  return entries.flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return scanPlaceholders(full, include);
+    if (!include.test(entry.name)) return [];
+    const found = findPlaceholders(readFileSync(full, 'utf8'));
+    return found.length > 0 ? [`${full}: ${found.join(' ')}`] : [];
+  });
+}
+
+/**
+ * Fișierele text din dist/ verificate pentru marcaje (CLAUDE.md §11: „orice `{{…}}`”): pagini, scripturi, stiluri,
+ * sitemap, robots.txt, llms.txt, manifeste și antetele/redirecturile Cloudflare. Fonturile și imaginile raster nu.
+ */
+export const DIST_SCANNED = /\.(html|js|mjs|css|xml|txt|json|webmanifest|svg)$|^_(headers|redirects)$/;
+
+/**
+ * Este `value` o dată calendaristică reală în forma YYYY-MM-DD?
+ * @param {string} value
+ */
+export function isIsoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/**
+ * Problemele versiunii de consimțământ pentru producție: CONSENT_VERSION (server/lead.js) fără marcaje,
+ * DATA_PUBLICARII (src/lib/firm.js) în forma YYYY-MM-DD și cele două în pas. Mesajele nu conțin valorile.
+ * @param {{ consentVersion: string, dataPublicarii: string }} values
+ * @returns {string[]}
+ */
+export function consentProblems({ consentVersion, dataPublicarii }) {
+  const problems = [];
+  if (findPlaceholders(consentVersion).length > 0) {
+    problems.push('CONSENT_VERSION din server/lead.js conține un marcaj {{…}}; completează data publicării politicii.');
+  }
+  if (!isIsoDate(dataPublicarii)) {
+    problems.push('DATA_PUBLICARII din src/lib/firm.js nu e o dată YYYY-MM-DD.');
+  }
+  if (consentVersion !== `confidentialitate-${dataPublicarii}`) {
+    problems.push("CONSENT_VERSION din server/lead.js nu e 'confidentialitate-' + DATA_PUBLICARII din src/lib/firm.js.");
+  }
+  return problems;
+}
+
+/** @param {string} path */
+function readIfExists(path) {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error)?.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+/**
+ * Aplică ținta pe dist-ul gata construit: în ținta finală `production`, orice marcaj {{…}} din dist/ oprește build-ul
+ * (CLAUDE.md §11). noindex se decide din ținta DETECTATĂ: un build care nu e detectat ca producție (preview, local)
+ * primește blocul noindex în `_headers`, chiar dacă SITE_TARGET i-a înăsprit gărzile la `production`.
+ * @param {string} distDir
+ * @param {import('./site-stage.js').SiteTarget} target ținta finală (după SITE_TARGET)
+ * @param {import('./site-stage.js').SiteTarget} [detected] ținta detectată; implicit `target`
+ */
+export function applyTargetToDist(distDir, target, detected = target) {
+  if (target === 'production') {
+    const unfilled = scanPlaceholders(distDir, DIST_SCANNED);
+    if (unfilled.length > 0) {
+      throw new Error(`site-target: build de producție oprit, dist/ conține marcaje {{…}} necompletate:\n  ${unfilled.join('\n  ')}`);
+    }
+  }
+  if (detected === 'production') return;
+  const file = join(distDir, '_headers');
+  writeFileSync(file, withNoindex(readIfExists(file), detected));
+}
+
+/**
+ * Integrarea Astro: după build, aplică ținta pe dist. Ținta se citește din `env` la final de build.
+ * @param {Record<string, string | undefined>} [env]
+ */
+export function siteTargetIntegration(env = process.env) {
+  return {
+    name: 'site-target',
+    hooks: {
+      /** @param {{ dir: URL }} options */
+      'astro:build:done': ({ dir }) => applyTargetToDist(fileURLToPath(dir), resolveTarget(env), detectTarget(env)),
+    },
+  };
+}

@@ -1,0 +1,418 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { TARGET_VARS, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
+
+const SCRIPT = fileURLToPath(new URL('../scripts/check-deploy.mjs', import.meta.url));
+const TEST_KEY = '1x00000000000000000000AA';
+const REAL_KEY = '0x4AAAAAAAfake-site-key-for-tests';
+
+// Fiecare rulare primeste un sandbox: scripts/check-deploy.mjs (copie) + src/lib/firm.js (fixture) + dist/.
+// Scriptul isi importa firm.js relativ la propria locatie, deci fixture-ul decide ce campuri sunt completate.
+// Valori cu caractere care se escapeaza in HTML (&, ghilimele, apostrof, <>) si cu diacritice.
+const VALUES = {
+  FIRMA_DENUMIRE: 'Firma "Șoșea" & Fiul O\'Neil <SRL>',
+  FIRMA_SEDIU: 'Str. Țării nr. 1, Oraș',
+  FIRMA_RC: 'J00/000/2000',
+  FIRMA_CUI: 'RO1234567',
+  FIRMA_CAPITAL: '200 lei',
+};
+// Aceleasi valori, in forma in care le scrie Astro in HTML.
+const ESCAPED = { ...VALUES, FIRMA_DENUMIRE: 'Firma &quot;Șoșea&quot; &amp; Fiul O&#39;Neil &lt;SRL&gt;' };
+// Fixture-ul firm.js e cod CONSTANT (fără interpolare de date în cod); datele stau într-un JSON alăturat, citit la import.
+const FIRM_MODULE = `import { readFileSync } from 'node:fs';
+const data = JSON.parse(readFileSync(new URL('./firm-fixture.json', import.meta.url), 'utf8'));
+export const emptyFirmFields = () => data.empty;
+export const firmFileValues = () => data.values;
+export const FIRMA_SEDIU_EN = data.sediuEn;
+export const DATA_PUBLICARII = data.dataPublicarii;
+`;
+// Fixture-ul server/lead.js: doar CONSENT_VERSION, din același JSON.
+const LEAD_MODULE = `import { readFileSync } from 'node:fs';
+const data = JSON.parse(readFileSync(new URL('../src/lib/firm-fixture.json', import.meta.url), 'utf8'));
+export const CONSENT_VERSION = data.consentVersion;
+`;
+const DATA = '2026-01-15';
+const firmSource = (empty, values = VALUES, consent = {}) => ({
+  empty,
+  values,
+  sediuEn: '',
+  dataPublicarii: DATA,
+  consentVersion: `confidentialitate-${DATA}`,
+  ...consent,
+});
+const FIRM_FILLED = firmSource([]);
+const FIRM_EMPTY = firmSource(['FIRMA_DENUMIRE', 'FIRMA_CUI']);
+const FOOTER = ['FIRMA_DENUMIRE', 'FIRMA_SEDIU', 'FIRMA_RC', 'FIRMA_CUI', 'FIRMA_CAPITAL'];
+/** Cele 2 pagini pe care scriptul le verifica, cu valorile (escapate ca in Astro) in subsol. */
+function goodPages(escaped = ESCAPED) {
+  const row = FOOTER.map((f) => escaped[f]).join(' · ');
+  return {
+    'index.html': `<footer>${row}</footer>`,
+    'legal/confidentialitate/index.html': `<main>${row}</main>`,
+  };
+}
+const SCRIPT_SRC = readFileSync(SCRIPT, 'utf8');
+const STAGE_SRC = readFileSync(fileURLToPath(new URL('../src/lib/site-stage.js', import.meta.url)), 'utf8');
+const GUARDS_SRC = readFileSync(fileURLToPath(new URL('../src/lib/build-guards.js', import.meta.url)), 'utf8');
+
+function sandbox(root, script, source) {
+  mkdirSync(join(root, 'scripts'), { recursive: true });
+  mkdirSync(join(root, 'src', 'lib'), { recursive: true });
+  mkdirSync(join(root, 'server'), { recursive: true });
+  writeFileSync(join(root, 'server', 'lead.js'), LEAD_MODULE);
+  writeFileSync(join(root, 'scripts', 'check-deploy.mjs'), script);
+  writeFileSync(join(root, 'src', 'lib', 'firm.js'), FIRM_MODULE);
+  writeFileSync(join(root, 'src', 'lib', 'firm-fixture.json'), JSON.stringify(source));
+  // site-stage.js e modulul real (fara dependente): check:deploy trebuie sa foloseasca aceeasi logica de etapa.
+  writeFileSync(join(root, 'src', 'lib', 'site-stage.js'), STAGE_SRC);
+  writeFileSync(join(root, 'src', 'lib', 'build-guards.js'), GUARDS_SRC);
+  return join(root, 'scripts', 'check-deploy.mjs');
+}
+
+function run(files, env, extra = {}, { source = FIRM_FILLED, script = SCRIPT_SRC, pages = goodPages() } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'check-deploy-'));
+  const dir = join(root, 'dist');
+  try {
+    const scriptPath = sandbox(root, script, source);
+    mkdirSync(dir);
+    if (files) {
+      mkdirSync(join(dir, '_astro'));
+      for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, '_astro', name), content);
+    }
+    for (const [name, content] of Object.entries({ ...pages, ...extra })) {
+      mkdirSync(join(dir, name, '..'), { recursive: true });
+      writeFileSync(join(dir, name), content);
+    }
+    const result = spawnSync(process.execPath, [scriptPath], {
+      cwd: root,
+      env: { PATH: process.env.PATH, DIST_DIR: dir, ...env },
+      encoding: 'utf8',
+    });
+    return { code: result.status, out: `${result.stdout}${result.stderr}` };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+// Mediul de bază: Workers Builds pe main (ținta production), cu cheia reală.
+const PAGES_OK = { ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY };
+
+test('dist cu cheia reala din env: ok', () => {
+  const r = run({ 'a.js': `const k="${REAL_KEY}";` }, PAGES_OK);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /ok/);
+});
+
+test('lipsa cheii in env => esec', () => {
+  const r = run({ 'a.js': 'x' }, WORKERS_PRODUCTION);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /PUBLIC_TURNSTILE_SITE_KEY lipseste/);
+});
+
+test('cheia de test in env => esec', () => {
+  const r = run({ 'a.js': TEST_KEY }, { ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: TEST_KEY });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /cheia de test/);
+});
+
+test('env corect dar dist construit cu cheia de test => esec', () => {
+  const r = run({ 'a.js': `x="${TEST_KEY}"`, 'b.js': `y="${REAL_KEY}"` }, PAGES_OK);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /cheia de test/);
+});
+
+test('env corect dar cheia nu apare in dist => esec', () => {
+  assert.equal(run({ 'a.js': 'nimic' }, PAGES_OK).code, 1);
+});
+
+test('fara dist/_astro => esec', () => {
+  assert.equal(run(null, PAGES_OK).code, 1);
+});
+
+test('nu afiseaza valori de chei', () => {
+  for (const [files, env] of [
+    [{ 'a.js': TEST_KEY }, PAGES_OK],
+    [{ 'a.js': 'x' }, PAGES_OK],
+    [{ 'a.js': 'x' }, { ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: TEST_KEY }],
+  ]) {
+    const r = run(files, env);
+    assert.ok(!r.out.includes(REAL_KEY) && !r.out.includes(TEST_KEY));
+  }
+});
+
+test('pagina cu {{FIRMA_CUI}} => esec, numeste fisierul si campul', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'legal/termeni/index.html': '<p>CUI {{FIRMA_CUI}}</p>' });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /termeni/);
+  assert.match(r.out, /\{\{FIRMA_CUI\}\}/);
+});
+
+test('{{...}} intr-un .js din dist => esec', () => {
+  const r = run({ 'a.js': `${REAL_KEY} "{{FIRMA_SEDIU}}"` }, PAGES_OK);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /FIRMA_SEDIU/);
+});
+
+test('dist curat (html + js fara {{...}}) => ok', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'legal/cookies/index.html': '{ nu e camp }', 'despre/index.html': '<p>CUI RO123</p>' });
+  assert.equal(r.code, 0, r.out);
+});
+
+test('FIRM_TEST sau FIRM_* in mediu => esec', () => {
+  for (const env of [{ FIRM_TEST: '1' }, { FIRM_FIRMA_DENUMIRE: 'x' }]) {
+    const r = run({ 'a.js': REAL_KEY }, { ...PAGES_OK, ...env });
+    assert.equal(r.code, 1, JSON.stringify(Object.keys(env)));
+    assert.match(r.out, /override-uri de test/);
+    assert.ok(!r.out.includes('x\n'));
+  }
+});
+
+test('mutatie: fara scanarea {{...}} testele de mai sus pica', () => {
+  const mutant = SCRIPT_SRC.replace('unfilled.length > 0', 'false');
+  assert.notEqual(mutant, SCRIPT_SRC);
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'despre/index.html': '{{FIRMA_CUI}}' }, { script: mutant });
+  assert.equal(r.code, 0, 'mutantul (fara scanare) trece => testele reale detecteaza lipsa scanarii');
+});
+
+test('firm.js cu campuri goale => esec, numeste campurile goale', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { source: FIRM_EMPTY });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /firm\.js/);
+  assert.match(r.out, /FIRMA_DENUMIRE, FIRMA_CUI/);
+});
+
+test('firm.js completat => ok', () => {
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { source: FIRM_FILLED }).code, 0);
+});
+
+test('mutatie: fara verificarea firm.js, fixture-ul gol trece (testul real o detecteaza)', () => {
+  const mutant = SCRIPT_SRC.replace('emptyFields.length > 0', 'false');
+  assert.notEqual(mutant, SCRIPT_SRC);
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { source: FIRM_EMPTY, script: mutant }).code, 0);
+});
+
+test('valorile din firm.js apar in dist, cu escaping HTML: ok si cu forma bruta', () => {
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}).code, 0);
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: goodPages(VALUES) }).code, 0, 'forma bruta e acceptata');
+});
+
+test('dist construit cu alte valori decat cele din firm.js => esec, numeste pagina si campul, fara valori', () => {
+  const other = { ...ESCAPED, FIRMA_CUI: 'RO9999999', FIRMA_CAPITAL: '1 leu' };
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: goodPages(other) });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: FIRMA_CUI FIRMA_CAPITAL/);
+  assert.match(r.out, /legal\/confidentialitate\/index\.html: FIRMA_CUI FIRMA_CAPITAL/);
+  for (const v of ['RO9999999', 'RO1234567', '1 leu']) assert.ok(!r.out.includes(v), 'fara valori in mesaj');
+});
+
+test('valoarea din subsol lipseste doar din politica => esec pe pagina respectiva', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'legal/confidentialitate/index.html': '<main>nimic</main>' });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /legal\/confidentialitate\/index\.html: FIRMA_DENUMIRE/);
+});
+
+test('pagina cu o singura valoare partiala (FIRMA_DENUMIRE trunchiata) => esec; fara pagini => esec', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'index.html': '<footer>Firma "Șoșea" & Fiul</footer>' });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: FIRMA_DENUMIRE/);
+  const missing = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: {} });
+  assert.equal(missing.code, 1);
+  assert.match(missing.out, /index\.html: lipseste din dist/);
+});
+
+test('mutatie: fara verificarea valorilor, un dist cu alte valori trece (testele de mai sus o detecteaza)', () => {
+  const mutant = SCRIPT_SRC.replace('missingValues.length > 0', 'false');
+  assert.notEqual(mutant, SCRIPT_SRC);
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { script: mutant, pages: goodPages({ ...ESCAPED, FIRMA_CUI: 'altceva' }) });
+  assert.equal(r.code, 0);
+});
+
+test('firm.js real: emptyFirmFields numeste exact campurile care raman goale in build fara override', async () => {
+  const { emptyFirmFields, FIRM_FIELDS, firm } = await import('../src/lib/firm.js');
+  const KEYS = [...TARGET_VARS, 'FIRM_TEST', ...FIRM_FIELDS.map((f) => `FIRM_${f}`)];
+  const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
+  try {
+    for (const k of KEYS) delete process.env[k];
+    // Adevarul din fisier, obtinut pe alta cale: un camp gol apare in firm() ca {{NUME}}.
+    const expected = FIRM_FIELDS.filter((f) => firm(f) === `{{${f}}}`);
+    assert.deepEqual(emptyFirmFields(), expected);
+    // Ignora suprascrierile din mediu, chiar si cu toate campurile completate prin override.
+    process.env.FIRM_TEST = '1';
+    for (const f of FIRM_FIELDS) process.env[`FIRM_${f}`] = `v-${f}`;
+    assert.deepEqual(emptyFirmFields(), expected);
+  } finally {
+    for (const k of KEYS) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  }
+});
+
+test('emptyFirmFields pe valori sintetice (independent de continutul real): gol, spatii, lipsa => gol; completat => nu', async () => {
+  const { emptyFirmFields, FIRM_FIELDS } = await import('../src/lib/firm.js');
+  const all = Object.fromEntries(FIRM_FIELDS.map((f) => [f, 'x']));
+  assert.deepEqual(emptyFirmFields(all), []);
+  assert.deepEqual(emptyFirmFields({ ...all, FIRMA_CUI: '' }), ['FIRMA_CUI']);
+  assert.deepEqual(emptyFirmFields({ ...all, FIRMA_RC: '   \t', FIRMA_CAPITAL: '' }), ['FIRMA_RC', 'FIRMA_CAPITAL']);
+  const { FIRMA_SEDIU: _omitted, ...withoutOne } = all;
+  assert.deepEqual(emptyFirmFields(withoutOne), ['FIRMA_SEDIU']);
+  assert.deepEqual(emptyFirmFields({}), [...FIRM_FIELDS]);
+  // Suprascrierile din mediu nu intra in calcul.
+  process.env.FIRM_TEST = '1';
+  for (const f of FIRM_FIELDS) process.env[`FIRM_${f}`] = 'v';
+  try {
+    assert.deepEqual(emptyFirmFields({}), [...FIRM_FIELDS]);
+  } finally {
+    delete process.env.FIRM_TEST;
+    for (const f of FIRM_FIELDS) delete process.env[`FIRM_${f}`];
+  }
+});
+
+// Matrice pe tinta (resolveTarget). Productie: dist fara X-Robots-Tag trece, cu noindex pica. In afara productiei:
+// invers (noindex obligatoriu). O tinta nedeterminabila pica oricum.
+const KEY = { PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY };
+const PROD_HEADERS = '/*\n  X-Frame-Options: DENY\n';
+const NOINDEX_HEADERS = `${PROD_HEADERS}\n/*\n  X-Robots-Tag: noindex, nofollow\n`;
+const TARGET_CASES = [
+  ['Workers Builds, main', WORKERS_PRODUCTION, 'production'],
+  ['Pages, main', { CF_PAGES: '1', CF_PAGES_BRANCH: 'main' }, 'production'],
+  ['local cu SITE_TARGET=production', { SITE_TARGET: 'production' }, 'production'],
+  ['local', {}, 'local-refused'],
+  ['GitHub Actions', { CI: 'true', GITHUB_ACTIONS: 'true' }, 'preview'],
+  ['Workers Builds, alt branch', WORKERS_PREVIEW, 'preview'],
+  ['Pages, alt branch', { CF_PAGES: '1', CF_PAGES_BRANCH: 'feat/x' }, 'preview'],
+  ['CI necunoscut', { CI: 'true' }, 'throws'],
+  ['Workers Builds fara branch', { WORKERS_CI: '1' }, 'throws'],
+  ['SITE_TARGET mai permisiv pe main', { ...WORKERS_PRODUCTION, SITE_TARGET: 'local' }, 'throws'],
+  ['SITE_TARGET necunoscut', { SITE_TARGET: 'weird' }, 'throws'],
+];
+
+for (const [label, env, target] of TARGET_CASES) {
+  test(`tinta: ${label} (${target}) => ${{ production: 'noindex interzis', preview: 'noindex obligatoriu', 'local-refused': 'refuzata', throws: 'refuzata' }[target]}`, () => {
+    const withProd = run({ 'a.js': REAL_KEY }, { ...env, ...KEY }, { _headers: PROD_HEADERS });
+    const withNoindex = run({ 'a.js': REAL_KEY }, { ...env, ...KEY }, { _headers: NOINDEX_HEADERS });
+    const without = run({ 'a.js': REAL_KEY }, { ...env, ...KEY });
+    for (const r of [withProd, withNoindex, without]) {
+      assert.ok(!r.out.includes('weird') && !r.out.includes(REAL_KEY), 'nu afiseaza valori');
+    }
+    if (target === 'throws') {
+      for (const r of [withProd, withNoindex, without]) {
+        assert.equal(r.code, 1);
+        assert.match(r.out, /site-target:/);
+      }
+      return;
+    }
+    if (target === 'local-refused') {
+      // Un build local nu se certifica, cu sau fara noindex.
+      for (const r of [withProd, withNoindex, without]) {
+        assert.equal(r.code, 1);
+        assert.match(r.out, /tinta e local: deploy-ul in productie se face doar prin Workers Builds pe main/);
+      }
+      return;
+    }
+    if (target === 'production') {
+      assert.equal(withProd.code, 0, withProd.out);
+      assert.equal(without.code, 0, without.out);
+      assert.equal(withNoindex.code, 1);
+      assert.match(withNoindex.out, /X-Robots-Tag/);
+      return;
+    }
+    assert.equal(withNoindex.code, 0, withNoindex.out);
+    assert.match(withNoindex.out, new RegExp(`ok \\(tinta ${target}: noindex prezent\\)`));
+    for (const r of [withProd, without]) {
+      assert.equal(r.code, 1);
+      assert.match(r.out, new RegExp(`tinta e ${target}, dar dist/_headers nu are X-Robots-Tag: noindex`));
+    }
+  });
+}
+
+test('preview: noindex doar intr-un bloc care nu e /* sau fara valoarea noindex => esec', () => {
+  for (const headers of ['/en/*\n  X-Robots-Tag: noindex\n', '/*\n  X-Robots-Tag: nofollow\n', '# /*\n#  X-Robots-Tag: noindex\n']) {
+    assert.equal(run({ 'a.js': 'x' }, WORKERS_PREVIEW, { _headers: headers }).code, 1, JSON.stringify(headers));
+  }
+  assert.equal(run({ 'a.js': 'x' }, WORKERS_PREVIEW, { _headers: '/*\r\n  x-robots-tag: NOINDEX\r\n' }).code, 0, 'CRLF si litere mari');
+});
+
+test('mutatie: fara verificarea noindex in afara productiei, un preview fara noindex trece', () => {
+  const mutant = SCRIPT_SRC.replace('headersText === null || !hasNoindexEverywhere(headersText)', 'false');
+  assert.notEqual(mutant, SCRIPT_SRC);
+  assert.equal(run({ 'a.js': 'x' }, WORKERS_PREVIEW, {}, { script: mutant }).code, 0);
+});
+
+// Build-ul preview (noindex) nu are voie in productie: conteaza doar o LINIE de antet X-Robots-Tag din _headers.
+test('dist cu X-Robots-Tag in _headers (bloc /*) => esec; _headers obisnuit => ok', () => {
+  const files = { 'a.js': REAL_KEY };
+  const bad = run(files, PAGES_OK, { _headers: '/*\n  X-Frame-Options: DENY\n\n/*\n  X-Robots-Tag: noindex, nofollow\n' });
+  assert.equal(bad.code, 1);
+  assert.match(bad.out, /X-Robots-Tag/);
+  assert.equal(run(files, PAGES_OK, { _headers: '/*\n  X-Frame-Options: DENY\n' }).code, 0);
+});
+
+test('noindex: X-Robots-Tag cu litere mici/mari, fara newline final sau cu CRLF in _headers => esec', () => {
+  const files = { 'a.js': REAL_KEY };
+  for (const body of ['/*\n  X-Frame-Options: DENY\n\n/*\n  x-robots-tag: noindex', '/*\n  X-ROBOTS-TAG: none\n', '/*\r\n  X-Robots-Tag : noindex\r\n']) {
+    assert.equal(run(files, PAGES_OK, { _headers: body }).code, 1, JSON.stringify(body));
+  }
+});
+
+test('noindex: un comentariu care pomeneste X-Robots-Tag nu e fals pozitiv', () => {
+  const files = { 'a.js': REAL_KEY };
+  assert.equal(run(files, PAGES_OK, { _headers: '# nu se pune X-Robots-Tag: noindex in productie\n/*\n  X-Frame-Options: DENY\n' }).code, 0);
+  assert.equal(run(files, PAGES_OK, { _headers: '# nu se pune X-Robots-Tag in productie\n/*\n  X-Frame-Options: DENY\n' }).code, 0);
+});
+
+test('noindex: robots.txt nu se verifica (Disallow: / pentru * nu opreste check:deploy)', () => {
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, { 'robots.txt': 'User-agent: *\nDisallow: /\n' }).code, 0);
+});
+
+test('noindex: fara _headers si fara robots.txt in dist => check:deploy nu se plange de noindex', () => {
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK).code, 0);
+});
+
+// Versiunea de consimtamant (server/lead.js) si data publicarii (src/lib/firm.js): nu sunt in dist, se verifica din cod.
+const withConsent = (consent) => ({ source: firmSource([], VALUES, consent) });
+
+test('CONSENT_VERSION cu marcaj => esec, fara valoarea in mesaj', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withConsent({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}' }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /CONSENT_VERSION din server\/lead\.js conține un marcaj/);
+});
+
+test('situatia actuala (CONSENT_VERSION si DATA_PUBLICARII ambele marcaj) => esec', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withConsent({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}', dataPublicarii: '{{DATA_PUBLICARII}}' }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /CONSENT_VERSION/);
+  assert.match(r.out, /DATA_PUBLICARII din src\/lib\/firm\.js nu e o dată YYYY-MM-DD/);
+});
+
+test('DATA_PUBLICARII care nu e YYYY-MM-DD valida => esec', () => {
+  for (const data of ['15.01.2026', '2026-1-15', '2026-02-30', '2026-13-01', '', ' 2026-01-15']) {
+    const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withConsent({ dataPublicarii: data, consentVersion: `confidentialitate-${data}` }));
+    assert.equal(r.code, 1, JSON.stringify(data));
+    assert.match(r.out, /YYYY-MM-DD/);
+  }
+});
+
+test('CONSENT_VERSION si DATA_PUBLICARII nu sunt in pas => esec', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withConsent({ consentVersion: 'confidentialitate-2025-12-01' }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /nu e 'confidentialitate-' \+ DATA_PUBLICARII/);
+  assert.ok(!r.out.includes('2025-12-01'), 'fara valori in mesaj');
+});
+
+test('consimtamantul nu se verifica in afara productiei (preview cu noindex trece)', () => {
+  const r = run({ 'a.js': 'x' }, WORKERS_PREVIEW, { _headers: NOINDEX_HEADERS }, withConsent({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}' }));
+  assert.equal(r.code, 0, r.out);
+});
+
+test('mutatie: fara verificarea consimtamantului, CONSENT_VERSION cu marcaj trece', () => {
+  const mutant = SCRIPT_SRC.replace('consent.length > 0', 'false');
+  assert.notEqual(mutant, SCRIPT_SRC);
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { ...withConsent({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}' }), script: mutant });
+  assert.equal(r.code, 0);
+});

@@ -1,0 +1,57 @@
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+import tailwindcss from '@tailwindcss/vite';
+
+import { ROUTE_KEYS, isDynamicRoute, isLive, pathFor } from './src/i18n/routes.ts';
+import { siteTargetIntegration } from './src/lib/build-guards.js';
+
+// Perechile RO ↔ EN (unele pagini au slug-uri diferite, deci integrarea sitemap, care potrivește după cale fără
+// prefixul de limbă, nu le leagă singură). Se deduc din harta `src/i18n/routes.ts`: chei statice `live` în ambele
+// limbi, fără pagina principală (o leagă integrarea singură) și fără 404 (nu intră în sitemap). Rutele dinamice sunt
+// excluse până la prima rută dinamică live (perechile lor vin din conținut). Cât timp nicio rută EN nu e `live`
+// (ADR-0010), lista e goală și niciun alternate hreflang nu se emite.
+const SITE = 'https://sas360.ro';
+const BILINGUAL_PAIRS = ROUTE_KEYS.filter(
+  (key) => key !== 'home' && key !== '404' && !isDynamicRoute(key) && isLive(key, 'ro') && isLive(key, 'en'),
+).map((key) => [`${SITE}${pathFor(key, 'ro')}`, `${SITE}${pathFor(key, 'en')}`]);
+// Paginile care ajung în sitemap (le notează `filter`, care rulează înaintea `serialize`): un alternate se emite doar
+// dacă și perechea există (EN închis => nicio pagină /en/ => niciun alternate).
+const emitted = new Set();
+
+export default defineConfig({
+  site: SITE,
+  output: 'static',
+  // Astro 7 compression drops spaces between words and inline elements
+  // (visible in innerText); keep the markup whitespace as authored.
+  compressHTML: false,
+  integrations: [
+    sitemap({
+      // hreflang alternate (xhtml:link) între /… și /en/… ; fără pagini /en/ (EN închis) nu apare nimic.
+      i18n: { defaultLocale: 'ro', locales: { ro: 'ro', en: 'en' } },
+      // Paginile 404 (RO și EN) nu intră în sitemap.
+      filter: (page) => {
+        if (/\/404\/?$/.test(page)) return false;
+        emitted.add(page);
+        return true;
+      },
+      // Alternate (xhtml:link) între paginile legale cu slug-uri diferite.
+      serialize: (item) => {
+        const pair = BILINGUAL_PAIRS.find(([ro, en]) => item.url === ro || item.url === en);
+        if (pair?.every((url) => emitted.has(url))) {
+          item.links = [
+            { url: pair[0], lang: 'ro' },
+            { url: pair[1], lang: 'en' },
+          ];
+        }
+        return item;
+      },
+    }),
+    // Ținta build-ului (src/lib/site-stage.js): în afara producției, dist/_headers primește X-Robots-Tag: noindex.
+    siteTargetIntegration(),
+  ],
+  vite: {
+    plugins: [tailwindcss()],
+    // Never inline scripts into HTML: keeps own code in files (scanned by semgrep-dist, CSP-friendly).
+    build: { assetsInlineLimit: 0 },
+  },
+});

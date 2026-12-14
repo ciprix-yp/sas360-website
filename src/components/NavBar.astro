@@ -1,0 +1,92 @@
+---
+import { t, homePath, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'ro' } = Astro.props;
+
+// Antetul are UN singur rând la toate lățimile (logo-ul ia restul, apoi butonul principal). Ancora formularului
+// există doar pe pagina principală: de pe orice altă pagină duce acolo.
+const ctaHref = `${homePath(lang)}#contact`;
+---
+
+<header id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-[transform,background-color,opacity] duration-300">
+  <nav class="nav-row section-container py-3 sm:py-5" aria-label={t(lang, 'nav.mainAria')}>
+
+    <!-- Logo-ul grafic vine în M1; până atunci, numele site-ului ca text -->
+    <a href={homePath(lang)} aria-label={t(lang, 'nav.logoAria')} class="nav-home flex items-center min-w-0 font-sans font-bold text-sand">
+      {t(lang, 'nav.logoAlt')}
+    </a>
+
+    <a
+      href={ctaHref}
+      class="nav-cta btn-primary text-sm px-4 sm:px-5 py-3"
+      aria-label={t(lang, 'nav.ctaAria')}
+    >
+      {t(lang, 'nav.cta')}
+    </a>
+  </nav>
+
+  <!-- Linia de 1 px de sub antet (intră în --nav-h) — apare după scroll -->
+  <div id="nav-line" class="h-px w-full opacity-0 transition-opacity duration-500 overflow-hidden"></div>
+</header>
+
+<style>
+  /* Un singur rând la toate lățimile: logo-ul ia restul (flex: 1 + min-width: 0, se micșorează), butonul are lățime
+     proprie. Fără înfășurare pe rânduri: nimic nu cade pe un al doilea rând. */
+  .nav-row {
+    display: flex;
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+  .nav-home { flex: 1 1 0; }
+  .nav-cta { flex: none; }
+</style>
+
+<script>
+  const navbar = document.getElementById('navbar') as HTMLElement;
+  const navLine = document.getElementById('nav-line') as HTMLElement;
+
+  // Tranziție pentru hide/show
+  navbar.style.transition = 'transform 0.35s cubic-bezier(0.16,1,0.3,1), background 0.3s, opacity 0.3s';
+
+  let lastScrollY = 0;
+  let ticking = false;
+
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+
+    requestAnimationFrame(() => {
+      const scrollY = window.scrollY;
+      const diff = scrollY - lastScrollY;
+
+      // Ascunde la scroll în jos (>80px de la top), arată la scroll în sus
+      if (scrollY > 80 && diff > 0) {
+        navbar.style.transform = 'translateY(-100%)';
+      } else {
+        navbar.style.transform = 'translateY(0)';
+      }
+
+      // Fundal blur după 20px
+      if (scrollY > 20) {
+        navbar.style.background = 'rgba(26,26,26,0.88)';
+        navbar.style.backdropFilter = 'blur(14px)';
+        navbar.style.setProperty('-webkit-backdrop-filter', 'blur(14px)');
+        navbar.style.borderBottom = '1px solid rgba(255,255,255,0.06)';
+        navLine.style.opacity = '1';
+      } else {
+        navbar.style.background = '';
+        navbar.style.backdropFilter = '';
+        navbar.style.removeProperty('-webkit-backdrop-filter');
+        navbar.style.borderBottom = '';
+        navLine.style.opacity = '0';
+      }
+
+      lastScrollY = scrollY;
+      ticking = false;
+    });
+  }, { passive: true });
+</script>

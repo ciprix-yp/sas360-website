@@ -1,0 +1,145 @@
+// Garda de deploy: verifica ARTEFACTUL din dist/, nu doar variabila de mediu.
+// Build-ul incorporeaza PUBLIC_TURNSTILE_SITE_KEY in JS-ul din dist/_astro; un dist construit cu cheia de test
+// (sau fara cheie) ar face formularul sa esueze in productie, chiar daca env-ul curent arata bine.
+//
+// Deploy-ul in productie se face DOAR prin Workers Builds (GitHub -> Cloudflare) pe `main`, care ruleaza dupa build,
+// in aceeasi comanda, pe toate branch-urile: `pnpm build && pnpm check:deploy`. Un build local nu se certifica.
+// Tinta vine din resolveTarget (src/lib/site-stage.js), aceeasi ca la build:
+// - local: esec (nu exista drum de deploy local);
+// - preview: ok doar daca dist/_headers are noindex pe /*;
+// - production: opreste: artefactul cu campuri {{...}} necompletate (datele firmei,
+// contactul, textele legale), mediul cu override-uri de test (FIRM_*), versiunea de consimtamant necompletata
+// (CONSENT_VERSION, DATA_PUBLICARII) si o linie de antet `X-Robots-Tag` in `_headers` (comentariile nu conteaza).
+// Nu afiseaza valori de chei. DIST_DIR (optional) schimba folderul verificat (folosit de teste).
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { CONSENT_VERSION } from '../server/lead.js';
+import { consentProblems, DIST_SCANNED, hasNoindexEverywhere, hasRobotsTag, scanPlaceholders } from '../src/lib/build-guards.js';
+import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
+import { resolveTarget } from '../src/lib/site-stage.js';
+
+const TEST_SITE_KEY = '1x00000000000000000000AA';
+const key = (process.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
+const distDir = process.env.DIST_DIR || 'dist';
+const assetsDir = join(distDir, '_astro');
+
+const fail = (message) => {
+  console.error(`check:deploy: ${message}`);
+  process.exit(1);
+};
+
+/** Textul unui fisier, sau `null` daca nu exista (citire directa, fara verificare prealabila a caii). */
+function readIfExists(path) {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+/** Numele fisierelor dintr-un director, sau `null` daca directorul nu exista. */
+function listIfExists(dir) {
+  try {
+    return readdirSync(dir);
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+// Tinta (resolveTarget, aceeasi ca la build); o detectie imposibila pica (fail-closed).
+let target;
+try {
+  target = resolveTarget(process.env);
+} catch (error) {
+  fail(error.message);
+}
+// noindex in ambele sensuri. robots.txt nu se verifica (build-ul nu il schimba dupa tinta).
+const headersText = readIfExists(join(distDir, '_headers'));
+if (target === 'local') {
+  fail('tinta e local: deploy-ul in productie se face doar prin Workers Builds pe main; un build local nu se certifica.');
+}
+// Pe preview, dist/_headers trebuie sa aiba noindex pe toate paginile (blocul `/*` scris de integrarea site-target
+// din astro.config.mjs); restul verificarilor sunt doar pentru productie.
+if (target !== 'production') {
+  if (headersText === null || !hasNoindexEverywhere(headersText)) {
+    fail(`tinta e ${target}, dar dist/_headers nu are X-Robots-Tag: noindex pe /*; un preview fara noindex ar intra in index. Reconstruieste (pnpm build).`);
+  }
+  console.log(`check:deploy: ok (tinta ${target}: noindex prezent)`);
+  process.exit(0);
+}
+// In productie, o linie de antet `X-Robots-Tag` in dist/_headers (nu un comentariu) ar scoate sas360.ro din index.
+if (headersText !== null && hasRobotsTag(headersText)) {
+  fail('dist/_headers contine o linie X-Robots-Tag: dist-ul e construit pentru alta tinta (noindex); reconstruieste pe branch-ul main.');
+}
+const testOverrides = Object.keys(process.env).filter((name) => name.startsWith('FIRM_'));
+if (testOverrides.length > 0) {
+  fail(`in mediu sunt setate override-uri de test pentru datele firmei (${testOverrides.join(', ')}); scoate-le si reconstruieste.`);
+}
+// Versiunea de consimtamant salvata cu fiecare cerere (server/lead.js) nu e in dist/: se verifica din cod.
+// CONSENT_VERSION fara marcaje, DATA_PUBLICARII in forma YYYY-MM-DD, cele doua in pas. Nu afiseaza valorile.
+const consent = consentProblems({ consentVersion: CONSENT_VERSION, dataPublicarii: DATA_PUBLICARII });
+if (consent.length > 0) {
+  fail(`versiunea de consimtamant nu e gata de productie:\n  ${consent.join('\n  ')}`);
+}
+if (key === '') fail('PUBLIC_TURNSTILE_SITE_KEY lipseste din mediu.');
+if (key === TEST_SITE_KEY) fail('PUBLIC_TURNSTILE_SITE_KEY este cheia de test Cloudflare; foloseste cheia reala.');
+const files = listIfExists(assetsDir)?.filter((name) => name.endsWith('.js'));
+if (files === undefined) fail(`nu exista ${assetsDir}; ruleaza intai pnpm build.`);
+
+if (files.length === 0) fail(`nu exista fisiere .js in ${assetsDir}.`);
+
+let hasTestKey = false;
+let hasRealKey = false;
+for (const name of files) {
+  const text = readFileSync(join(assetsDir, name), 'utf8');
+  if (text.includes(TEST_SITE_KEY)) hasTestKey = true;
+  if (text.includes(key)) hasRealKey = true;
+}
+
+if (hasTestKey) fail('dist/ contine cheia de test Cloudflare: reconstruieste cu cheia reala (pnpm build).');
+if (!hasRealKey) fail('dist/ nu contine cheia din PUBLIC_TURNSTILE_SITE_KEY: dist-ul e vechi sau construit cu alta cheie; reconstruieste (pnpm build).');
+// Toate fisierele .html si .js din dist/ (nu doar cateva pagini): numeste fisierul si campul, nu alte valori.
+const unfilled = scanPlaceholders(distDir, DIST_SCANNED);
+if (unfilled.length > 0) {
+  fail(`dist/ contine campuri necompletate; completeaza-le (src/lib/firm.js, src/lib/contact.ts, src/i18n/ro.json, textele legale) si reconstruieste:\n  ${unfilled.join('\n  ')}`);
+}
+// Campurile din src/lib/firm.js (valorile din fisier, fara override din mediu) trebuie sa fie completate: un dist
+// construit cu override-uri, urmat de check:deploy din alt shell, ar trece altfel de verificarea de mai sus.
+const emptyFields = emptyFirmFields();
+if (emptyFields.length > 0) {
+  fail(`campuri goale in src/lib/firm.js: ${emptyFields.join(', ')}; completeaza-le si reconstruieste.`);
+}
+// Valorile din src/lib/firm.js trebuie sa apara efectiv in dist (subsol si politica de confidentialitate, in fiecare
+// limba cu pagina `live`): un dist construit cu override-uri de test (FIRM_TEST/FIRM_* intr-un alt shell) are alte
+// valori si nu trece. Textul din HTML e escapat de Astro (& < > " '), deci se accepta forma bruta sau cea escapata.
+// Nu afiseaza valori. Nu e sanitizare de input: doar forma pe care o produce Astro, ca sa cautam valoarea din fisier
+// in HTML-ul generat.
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** @param {string} text */
+const escapeHtml = (text) => text.replace(/[&<>"']/g, (ch) => ENTITIES[ch]);
+const FOOTER_FIELDS = ['FIRMA_DENUMIRE', 'FIRMA_SEDIU', 'FIRMA_RC', 'FIRMA_CUI', 'FIRMA_CAPITAL'];
+// Doar paginile RO: engleza e `planned` (ADR-0010). Cand o ruta EN devine `live`, se adauga aici perechea ei
+// (`en/index.html`, `en/legal/privacy/index.html`, cu `lang: 'en'`).
+const PAGES_CHECKED = [
+  { page: 'index.html', lang: 'ro', fields: FOOTER_FIELDS },
+  { page: 'legal/confidentialitate/index.html', lang: 'ro', fields: FOOTER_FIELDS },
+];
+const fileValues = firmFileValues();
+const missingValues = [];
+for (const { page, lang, fields } of PAGES_CHECKED) {
+  const html = readIfExists(join(distDir, page));
+  if (html === null) {
+    missingValues.push(`${page}: lipseste din dist`);
+    continue;
+  }
+  // Paginile EN afiseaza sediul in forma EN (FIRMA_SEDIU_EN), daca e completata.
+  const expected = (name) => (name === 'FIRMA_SEDIU' && lang === 'en' && FIRMA_SEDIU_EN !== '' ? FIRMA_SEDIU_EN : fileValues[name]);
+  const absent = fields.filter((name) => !html.includes(expected(name)) && !html.includes(escapeHtml(expected(name))));
+  if (absent.length > 0) missingValues.push(`${page}: ${absent.join(' ')}`);
+}
+if (missingValues.length > 0) {
+  fail(`dist/ nu contine valorile din src/lib/firm.js (build cu override-uri de test sau cu alte valori?); reconstruieste fara FIRM_*:\n  ${missingValues.join('\n  ')}`);
+}
+console.log('check:deploy: ok');

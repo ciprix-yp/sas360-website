@@ -1,0 +1,15 @@
+---
+import LegalDoc from '../../components/LegalDoc.astro';
+import { t } from '../../lib/i18n';
+
+// Textul politicii SAS 360 vine în M2 (aprobat de client); până atunci LegalDoc randează textul de rezervă.
+// Data = DATA_PUBLICARII din src/lib/firm.js; CONSENT_VERSION din server/lead.js trebuie să rămână
+// 'confidentialitate-' + DATA_PUBLICARII (verificat de test).
+const doc = {
+  title: t('ro', 'legal.privacyTitle'),
+  description: t('ro', 'legal.privacyDescription'),
+  heading: t('ro', 'legal.privacyTitle'),
+};
+---
+
+<LegalDoc lang="ro" doc={doc} />

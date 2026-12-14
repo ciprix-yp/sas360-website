@@ -1,0 +1,53 @@
+---
+import { firm } from '../lib/firm.js';
+import { CONTACT_EMAIL, CONTACT_TELEPHONE } from '../lib/contact';
+import { t, legalLink, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'ro' } = Astro.props;
+
+const firmLinkClass = 'text-grey underline underline-offset-2 hover:text-sand transition-colors inline-block py-1.5';
+
+const legalLinks = [
+  { label: t(lang, 'footer.legalPrivacy'), ...legalLink(lang, 'privacy') },
+  { label: t(lang, 'footer.legalCookies'), ...legalLink(lang, 'cookies') },
+];
+---
+
+{/* Jos pe telefon: 144 px (pb-36) = butonul de pauză (bottom 24 px + 44 px înălțime) + loc de respirație, ca la derulare maximă ultimul rând să rămână deasupra butonului fix. */}
+<footer class="pt-12 pb-36 sm:pb-28 md:pt-16 md:pb-20 bg-ink" aria-label={t(lang, 'footer.footerAria')}>
+
+  <div class="section-container">
+    <nav aria-label={t(lang, 'footer.legalAria')} class="mb-8">
+      <ul class="flex flex-wrap gap-x-6 gap-y-1">
+        {legalLinks.map((link) => (
+          <li>
+            <a
+              href={link.href}
+              hreflang={link.romanian ? 'ro' : undefined}
+              class="font-sans text-grey text-sm hover:text-sand transition-colors inline-block py-1.5"
+            >
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <!-- Linie separator -->
+    <div class="h-px mb-6" style="background: rgba(255,255,255,0.08);" aria-hidden="true"></div>
+
+    <!-- Datele firmei (pe toate paginile) -->
+    <p class="font-sans text-grey text-xs mb-4" style="line-height: 1.9;" id="firm-details">
+      {firm('FIRMA_DENUMIRE')} · {t(lang, 'footer.firmSeat')} {firm('FIRMA_SEDIU', lang)} · {t(lang, 'footer.firmRegistry')} {firm('FIRMA_RC')} · {t(lang, 'footer.firmCui')} {firm('FIRMA_CUI')} · {t(lang, 'footer.firmCapital')} {firm('FIRMA_CAPITAL')} · <a href={`mailto:${CONTACT_EMAIL}`} class={firmLinkClass}>{CONTACT_EMAIL}</a> · <a href={`tel:${CONTACT_TELEPHONE.replace(/\s+/g, '')}`} class={firmLinkClass}>{CONTACT_TELEPHONE}</a>
+    </p>
+
+    <!-- Bara finală -->
+    <p class="font-sans text-grey text-xs">
+      {t(lang, 'footer.copyright')}
+    </p>
+  </div>
+</footer>

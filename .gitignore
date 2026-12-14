@@ -1,0 +1,16 @@
+dist/
+.output/
+.vercel/
+.netlify/
+node_modules/
+.env
+.env.local
+.dev.vars
+.dev.vars.*
+.DS_Store
+*.log
+.astro/
+.wrangler/
+.lighthouseci/
+.claude/settings.local.json
+coverage/
