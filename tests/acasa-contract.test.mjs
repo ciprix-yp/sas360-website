@@ -17,6 +17,21 @@ test('Acasă: fiecare CTA duce la interesul lui (oferta, educatie) prin variabil
   assert.match(INDEX, /href=\{educationHref\} data-cta-id="participa_educatie" data-cta-loc="impact"/);
 });
 
+test('home.css: Impact e un tabel cu rigle (riglă sus pe tabel, riglă jos pe fiecare rând), ca la Servicii', () => {
+  const block = (selector) => read('../src/styles/home.css').split('}').find((b) => b.includes(selector)) ?? '';
+  assert.match(block('.people-grid {'), /border-top: 1px solid var\(--color-rule\)/);
+  assert.match(block('.academy,\n.impact {'), /border-bottom: 1px solid var\(--color-line\)/);
+});
+
+test('paginile legale transmit `noindex` din pages/<cheie>.ro.md către layout (nu o valoare fixă)', () => {
+  for (const file of ['confidentialitate', 'cookies']) {
+    const page = read(`../src/pages/legal/${file}.astro`);
+    assert.ok(page.includes('noindex: meta.noindex,'), `${file}.astro: noindex din pageMeta`);
+  }
+  assert.ok(read('../src/components/LegalDoc.astro').includes('noindex={doc.noindex}'));
+  assert.ok(read('../src/components/NotFoundPage.astro').includes('noindex={meta.noindex}'));
+});
+
 test('Acasă: parametrul din link e cel citit de formular (interes), nu alt nume', () => {
   assert.match(HOME_LINKS, /`\?interes=\$\{encodeURIComponent\(interest\)\}`/);
   const form = read('../src/components/CaptureForm.astro');

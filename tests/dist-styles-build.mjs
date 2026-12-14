@@ -6,9 +6,10 @@
 // HTML conține un element <style>. Atributele `style=` NU se testează: `style-src-attr 'unsafe-inline'` le permite.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openBuild, PAGES, textFiles, read } from './legal-build.mjs';
+import { build, openBuild, PAGES, textFiles, read } from './legal-build.mjs';
 import { decodeEntities, stripHtmlComments } from './html-helpers.mjs';
 import { CTA_IDS, CTA_LOCS } from '../src/lib/cta-track.js';
 import { BOXES } from '../src/lib/macheta-geometry.js';
@@ -97,6 +98,19 @@ test('dist: poziția și înălțimea corpurilor machetei din HTML sunt cele din
     assert.ok(html.includes(`class="box box-${b.id}" style="${style}"`), `${b.id}: ${style}`);
   }
   assert.ok(html.includes('left:35.87%'), 'zecimalele din BOXES.main.left (0,3587) se păstrează');
+});
+
+// Ajutorul de build de producție lucrează pe o copie `.test-build-*` în rădăcina proiectului: copia trebuie ștearsă și
+// când copierea eșuează la jumătate (altfel rămâne în repo). Aici, nu într-un fișier separat: importul lui
+// legal-build.mjs înregistrează și testele lui, iar build-urile astro nu au voie să ruleze în paralel.
+test('legal-build: copia .test-build-* se șterge și când copierea eșuează (rădăcină fără src/)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'legal-build-root-'));
+  try {
+    assert.throws(() => build({ production: true, root }), /ENOENT/);
+    assert.deepEqual(readdirSync(root).filter((name) => name.startsWith('.test-build-')), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('ajutor: ctaElements nu depinde de ordinea atributelor și prinde un CTA fără data-cta-loc', () => {
