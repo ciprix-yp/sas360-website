@@ -110,7 +110,7 @@ test('src/content/**: toate fișierele respectă schemele zod și validarea înc
 
 // --- dovada că verificarea prinde cazurile reale, pe un director temporar -------------------------------------------------
 
-const PAGE = (extra) => `---\nslug: proba\ntitle: Probă\n${extra}---\nText.\n`;
+const PAGE = (extra) => `---\nslug: proba\ntitle: Probă\nsursa: derivat\nstare: de-validat\n${extra}---\nText.\n`;
 
 /** Creează un director de conținut temporar cu fișierele date ({ 'pages/proba.ro.md': text }). */
 function withContent(files, run) {
@@ -141,7 +141,7 @@ test('EN fără `description` (cazul real din editor) e prins, cu fișier, limb�
 
 test('descriere prea lungă, slug invalid și corp gol sunt prinse; perechea EN lipsește doar când EN e cerută', () => {
   const files = {
-    'pages/proba.ro.md': `---\nslug: Probă\ntitle: Probă\ndescription: ${'a'.repeat(301)}\n---\n`,
+    'pages/proba.ro.md': `---\nslug: Probă\ntitle: Probă\nsursa: derivat\nstare: de-validat\ndescription: ${'a'.repeat(301)}\n---\n`,
     'pages/doar-ro.ro.md': PAGE('description: Descriere.\n').replace('slug: proba', 'slug: doar-ro'),
   };
   const text = withContent(files, (root) => contentProblems(root, BOTH)).join('\n');
@@ -157,7 +157,7 @@ test('descriere prea lungă, slug invalid și corp gol sunt prinse; perechea EN 
 });
 
 test('YAML stricat e raportat pe fișier, fără mesaj dublu despre perechea lipsă', () => {
-  const ok = '---\nslug: a\ntitle: A\ndescription: D\n---\nText.\n';
+  const ok = '---\nslug: a\ntitle: A\ndescription: D\nsursa: derivat\nstare: de-validat\n---\nText.\n';
   const problems = withContent(
     { 'pages/a.ro.md': ok, 'pages/a.en.md': ok, 'pages/b.ro.md': '---\ntitle: [\n---\n', 'pages/b.en.md': ok.replace('slug: a', 'slug: b') },
     (root) => contentProblems(root, BOTH),

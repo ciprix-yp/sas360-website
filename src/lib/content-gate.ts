@@ -1,0 +1,83 @@
+// Garda de conținut pe țintă (D9): ce se întâmplă cu intrările `stare: de-validat` în producție.
+// Modul pur, fără Astro și fără citit din mediu: ținta (`resolveTarget`, src/lib/site-stage.js) vine ca argument.
+// Doar pe `production` garda blochează sau filtrează; pe `preview` și `local` ciornele se văd și nu opresc nimic.
+//
+// Reguli în producție:
+// 1. O intrare `pages` a cărei cheie e o rută `live` (în limba fișierului) cu `stare: de-validat` oprește build-ul.
+// 2. Intrările `de-validat` din `services` și `projects` sunt ciorne: nu se generează și nu se listează
+//    (`publishableEntries`). Dacă ruta colecției (`services`/`service`, `projects`/`project`) e `live` într-o limbă și
+//    colecția nu are nicio intrare `aprobat` în acea limbă, build-ul se oprește.
+//
+// Se aplică în două locuri: `scripts/check-content.mjs` (rulat de `pnpm build` înaintea lui `astro build`, deci
+// build-ul pică înainte să se genereze ceva) și `getContent` din `content.ts` (filtrarea listelor din pagini).
+import { ROUTES, type RouteEntry, type RouteLang } from '../i18n/routes.ts';
+import type { SiteTarget } from './site-stage.js';
+
+export interface GateEntry {
+  readonly collection: string;
+  readonly key: string;
+  readonly lang: RouteLang;
+  /** `undefined` dacă frontmatter-ul nu o are (schema o cere oricum): se tratează ca `de-validat`. */
+  readonly stare: string | undefined;
+}
+
+type RouteMap = Readonly<Record<string, RouteEntry>>;
+
+/** Colecțiile cu ciorne: cheile de rută (listă, detaliu) pe care le deservesc. */
+export const DRAFT_COLLECTIONS: Readonly<Record<string, readonly string[]>> = {
+  services: ['services', 'service'],
+  projects: ['projects', 'project'],
+};
+
+const isApproved = (e: GateEntry): boolean => e.stare === 'aprobat';
+const file = (e: GateEntry): string => `${e.collection}/${e.key}.${e.lang}.md`;
+
+const isLiveIn = (routes: RouteMap, key: string, lang: RouteLang): boolean =>
+  Object.hasOwn(routes, key) && routes[key][lang].status === 'live';
+
+/** Intrarea poate fi generată/listată pe țintă? În producție, ciornele din `services` și `projects` nu. */
+export function isPublishable(entry: GateEntry, target: SiteTarget): boolean {
+  if (target !== 'production') return true;
+  return !Object.hasOwn(DRAFT_COLLECTIONS, entry.collection) || isApproved(entry);
+}
+
+/** Intrările care se generează/listează pe țintă (fără ciornele `services`/`projects` în producție). */
+export function publishableEntries<T extends GateEntry>(entries: readonly T[], target: SiteTarget): T[] {
+  return entries.filter((e) => isPublishable(e, target));
+}
+
+/** Erorile care opresc build-ul pe țintă (listă goală = trece). Pe `preview` și `local` nu blochează niciodată. */
+export function gateProblems(entries: readonly GateEntry[], target: SiteTarget, routes: RouteMap = ROUTES): string[] {
+  if (target !== 'production') return [];
+  const problems: string[] = [];
+
+  for (const e of entries) {
+    if (e.collection === 'pages' && isLiveIn(routes, e.key, e.lang) && !isApproved(e)) {
+      problems.push(
+        `${file(e)}: ruta „${e.key}” (${routes[e.key][e.lang].path}) e live, dar pagina are stare „${e.stare ?? 'lipsă'}”; ` +
+          'aprobă conținutul (stare: aprobat și aprobatLa) sau treci ruta pe planned.',
+      );
+    }
+  }
+
+  for (const [collection, routeKeys] of Object.entries(DRAFT_COLLECTIONS)) {
+    for (const lang of ['ro', 'en'] as const) {
+      const live = routeKeys.filter((key) => isLiveIn(routes, key, lang));
+      if (live.length === 0) continue;
+      const approved = entries.some((e) => e.collection === collection && e.lang === lang && isApproved(e));
+      if (!approved) {
+        problems.push(
+          `colecția „${collection}” (${lang.toUpperCase()}): ruta ${live.map((k) => `„${k}”`).join(', ')} e live, dar nu există nicio intrare aprobată; ` +
+            'build-ul de producție s-ar publica fără conținut (ciornele nu se generează).',
+        );
+      }
+    }
+  }
+  return problems;
+}
+
+/** Aruncă o eroare cu toate problemele găsite, dacă există. */
+export function assertGate(entries: readonly GateEntry[], target: SiteTarget, routes: RouteMap = ROUTES): void {
+  const problems = gateProblems(entries, target, routes);
+  if (problems.length > 0) throw new Error(`Garda de conținut (producție):\n- ${problems.join('\n- ')}`);
+}

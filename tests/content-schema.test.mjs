@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { z } from 'astro/zod';
 import { COLLECTIONS, makeSchemas } from '../src/lib/content-schemas.ts';
 import { REQUIRED_LANGS, langFromFilePath, keyFromFilePath, validateContent } from '../src/lib/content-validate.ts';
@@ -25,6 +25,9 @@ function parseFrontmatter(text) {
 function loadFixtures() {
   const out = [];
   for (const collection of COLLECTIONS) {
+    // Fixture-urile `.md` există doar pentru `pages`; `services` și `projects` au fixture-uri obiect în content-d9.test.mjs
+    // (frontmatter-ul lor are liste, pe care parserul simplu de aici nu le citește).
+    if (!existsSync(new URL(`${collection}/`, FIXTURES))) continue;
     for (const name of readdirSync(new URL(`${collection}/`, FIXTURES))) {
       const filePath = `${collection}/${name}`;
       out.push({ collection, filePath, data: parseFrontmatter(readFileSync(new URL(filePath, FIXTURES), 'utf8')) });
@@ -36,8 +39,8 @@ function loadFixtures() {
 const fixtures = loadFixtures();
 const dataOf = (collection) => fixtures.find((f) => f.collection === collection && f.filePath.endsWith('.ro.md')).data;
 
-test('fiecare colecție are fixture-uri și toate trec schema', () => {
-  for (const c of COLLECTIONS) assert.ok(fixtures.some((f) => f.collection === c), `fără fixture pentru ${c}`);
+test('fiecare fixture `.md` trece schema colecției lui; `pages` are fixture-uri', () => {
+  assert.ok(fixtures.some((f) => f.collection === 'pages'), 'fără fixture pentru pages');
   for (const f of fixtures) {
     const r = schemas[f.collection].safeParse(f.data);
     assert.ok(r.success, `${f.filePath}: ${r.error?.message}`);
@@ -48,9 +51,9 @@ test('fixture-urile sunt marcate ca exemple', () => {
   for (const f of fixtures) assert.match(f.data.title, /^(Exemplu|Example)/, f.filePath);
 });
 
-test('în M0 există o singură colecție, `pages`', () => {
-  assert.deepEqual([...COLLECTIONS], ['pages']);
-  assert.deepEqual(Object.keys(schemas), ['pages']);
+test('colecțiile D9: pages, services, projects (și schemele lor)', () => {
+  assert.deepEqual([...COLLECTIONS], ['pages', 'services', 'projects']);
+  assert.deepEqual(Object.keys(schemas), ['pages', 'services', 'projects']);
 });
 
 test('slug cu diacritice sau majuscule e respins', () => {
