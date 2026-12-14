@@ -17,6 +17,14 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const REDIRECTS = join(ROOT, 'public', '_redirects');
 const redirectsText = () => (existsSync(REDIRECTS) ? readFileSync(REDIRECTS, 'utf8') : '');
 const options = { livePaths: liveRoutes().map((r) => r.path), site: 'https://sas360.ro' };
+/** Originea unui URL absolut (parsat, nu prefix de șir), sau `null` dacă valoarea nu e un URL absolut. */
+const originOf = (value) => {
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+};
 
 test('linkuri: dist-ul real are doar rute live și fiecare referință internă duce la o pagină sau la un fișier existent', { timeout: 300_000 }, () => {
   const dist = openBuild();
@@ -25,7 +33,7 @@ test('linkuri: dist-ul real are doar rute live și fiecare referință internă 
   assert.ok(pages.length >= 4, 'dist/ are paginile (index, legal x2, 404)');
   const refs = pages.flatMap((f) => extractRefs(readFileSync(join(dist, f), 'utf8')));
   assert.ok(refs.some((r) => r.attr === 'href') && refs.some((r) => r.attr === 'src'), 'garda vede linkuri (nu trece pe gol)');
-  assert.ok(refs.some((r) => r.value.startsWith('https://sas360.ro')), 'canonical-ul absolut e verificat ca intern');
+  assert.ok(refs.some((r) => originOf(r.value) === options.site), 'canonical-ul absolut e verificat ca intern');
   const problems = distProblems(dist, options);
   assert.deepEqual(problems, [], `pagini sau linkuri invalide:\n- ${problems.join('\n- ')}`);
 });
