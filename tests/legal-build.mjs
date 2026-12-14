@@ -111,10 +111,20 @@ test('build de producție cu câmpuri goale pică și numește câmpurile lipsă
   }
 });
 
-test('build de producție cu toate câmpurile: reușește; nicio urmă de {{FIRMA_*}}, restul marcajelor sunt cele cunoscute', { timeout: 300_000 }, () => {
+// Cu datele firmei completate, garda din firm.js trece; build-ul de producție pică totuși la astro:build:done
+// (integrarea site-target, CLAUDE.md §11) cât timp rămân celelalte marcaje (OTHER_PLACEHOLDERS). dist/ e deja scris
+// când pică, deci conținutul se verifică în continuare. Când nu mai rămâne niciun marcaj, build-ul trebuie să reușească.
+test('build de producție cu toate câmpurile: nicio urmă de {{FIRMA_*}}; pică doar pe marcajele cunoscute rămase', { timeout: 300_000 }, () => {
   const r = build({ production: true, filled: true });
   try {
-    assert.equal(r.status, 0, r.output);
+    const left = textFiles(r.dir).some((p) => /\{\{[A-Z_]+\}\}/.test(readFileSync(p, 'utf8')));
+    if (left) {
+      assert.notEqual(r.status, 0, 'producția cu marcaje în dist/ trebuie să pice');
+      assert.match(r.output, /build de producție oprit, dist\/ conține marcaje/);
+      assert.ok(!/\{\{FIRMA_[A-Z_]+\}\}/.test(r.output), 'niciun câmp de firmă în lista de marcaje');
+    } else {
+      assert.equal(r.status, 0, r.output);
+    }
     for (const p of textFiles(r.dir)) {
       const found = [...readFileSync(p, 'utf8').matchAll(/\{\{([^}]*)\}\}/g)].map((m) => m[1]);
       for (const name of found) assert.ok(OTHER_PLACEHOLDERS.includes(name), `${p}: {{${name}}} necunoscut sau câmp de firmă rămas necompletat`);
@@ -168,7 +178,10 @@ test('build cu valorile REALE din firm.js (producție): paginile afișează denu
       assert.notEqual(r.status, 0, 'cu câmpuri goale în firm.js, build-ul de producție pică');
       return;
     }
-    assert.equal(r.status, 0, r.output);
+    // Alte marcaje rămase în dist/ opresc build-ul de producție (site-target), dar dist/ e scris: se verifică datele.
+    const left = textFiles(r.dir).some((p) => /\{\{[A-Z_]+\}\}/.test(readFileSync(p, 'utf8')));
+    if (left) assert.match(r.output, /build de producție oprit, dist\/ conține marcaje/);
+    else assert.equal(r.status, 0, r.output);
     for (const page of PAGES) {
       const text = decodeEntities(visibleText(read(r.dir, page))).replace(/\s+/g, ' ');
       for (const f of FIELDS) assert.ok(text.includes(v[f]), `${page}: lipsește ${f}`);
