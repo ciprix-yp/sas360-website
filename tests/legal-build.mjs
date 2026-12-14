@@ -26,8 +26,8 @@ export const FILLED = {
 };
 // Marcajele care rămân în pagini până la M1/M2 (nu sunt câmpuri din firm.js): textele, contactul și datele juridice.
 export const OTHER_PLACEHOLDERS = [
-  'AN', 'DATA_PUBLICARII', 'DESCRIERE_AFACERE', 'DESCRIERE_IMAGINE_SOCIAL', 'DESCRIERE_SITE', 'DESCRIERE_SOCIAL',
-  'LOCALITATE', 'NUME_AFACERE', 'NUME_SITE', 'STRADA', 'TEXT_JURIDIC', 'TEXT_PAGINA',
+  'DATA_PUBLICARII', 'DESCRIERE_AFACERE', 'DESCRIERE_IMAGINE_SOCIAL', 'DESCRIERE_SITE', 'DESCRIERE_SOCIAL',
+  'TEXT_JURIDIC', 'TEXT_PAGINA',
   'TITLU_PAGINA', 'TITLU_SITE', 'TITLU_SOCIAL',
 ];
 
@@ -184,7 +184,8 @@ test('build cu valorile REALE din firm.js (producție): paginile afișează denu
     else assert.equal(r.status, 0, r.output);
     for (const page of PAGES) {
       const text = decodeEntities(visibleText(read(r.dir, page))).replace(/\s+/g, ' ');
-      for (const f of FIELDS) assert.ok(text.includes(v[f]), `${page}: lipsește ${f}`);
+      // `\s` include și spațiul fix (U+00A0), deci textul din pagină și valoarea se compară cu spații normalizate.
+      for (const f of FIELDS) assert.ok(text.includes(v[f].replace(/\s+/g, ' ')), `${page}: lipsește ${f}`);
     }
   } finally {
     rmSync(r.dir, { recursive: true, force: true });

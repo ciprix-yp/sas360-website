@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { t, segments, tSegments, alternateUrl, parseEnEnabled, legalLink, homePath, EN_ENABLED } from '../src/lib/i18n.ts';
+import { t, segments, tSegments, alternateUrl, parseEnEnabled, legalLink, homePath, EN_ENABLED, fillFirmTokens } from '../src/lib/i18n.ts';
+import { firm, NUME_SITE, FIRMA_STRADA, FIRMA_LOCALITATE } from '../src/lib/firm.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -92,8 +93,22 @@ test('i18n: cheile cu marcaje {{CÂMP}} nu au și marcaje {link}/{strong}/parame
     if (!/\{\{[A-Z_]+\}\}/.test(value)) continue;
     assert.ok(!/\{\/?(?:link|strong)\}/.test(value), `${key}: {{CÂMP}} împreună cu {link}/{strong}`);
     assert.ok(!RENDERED_RICH.has(key), `${key}: cheie randată prin segmente/tf conține {{CÂMP}}`);
-    // În t() simplu cheia se întoarce neschimbată.
-    assert.equal(t('ro', key), value);
+    // În t() simplu cheia se întoarce cu marcajele de firmă completate; celelalte marcaje rămân.
+    assert.equal(t('ro', key), fillFirmTokens(value));
+  }
+});
+
+test('i18n: marcajele cu date de firmă vin din sursa unică; cele de conținut și juridice rămân marcaje', () => {
+  const year = String(new Date().getFullYear());
+  assert.equal(fillFirmTokens('{{NUME_SITE}}'), NUME_SITE);
+  assert.equal(NUME_SITE, 'SAS 360');
+  assert.equal(fillFirmTokens('{{NUME_AFACERE}}'), firm('FIRMA_DENUMIRE'));
+  assert.equal(fillFirmTokens('{{STRADA}}'), FIRMA_STRADA);
+  assert.equal(fillFirmTokens('{{LOCALITATE}}'), FIRMA_LOCALITATE);
+  assert.equal(fillFirmTokens('{{AN}}'), year);
+  assert.equal(t('ro', 'footer.copyright'), `© ${year} · SAS 360 · Toate drepturile rezervate`);
+  for (const keep of ['TITLU_SITE', 'DESCRIERE_SITE', 'DESCRIERE_AFACERE', 'TEXT_PAGINA', 'TEXT_JURIDIC', 'TITLU_PAGINA', 'TITLU_SOCIAL', 'DATA_PUBLICARII', 'NECUNOSCUT']) {
+    assert.equal(fillFirmTokens(`{{${keep}}}`), `{{${keep}}}`, keep);
   }
 });
 // Chei randate prin segmente (RichText / tSegments / tf): acolo {{CÂMP}} ar face fill() să arunce.
@@ -103,7 +118,7 @@ const RENDERED_RICH = new Set(
 
 test('i18n: engleza e planned: EN_ENABLED fals, iar t("en", …) cade pe română pentru orice cheie', () => {
   assert.equal(EN_ENABLED, false, 'nicio rută EN nu e live (ADR-0010)');
-  for (const key of Object.keys(RO)) assert.equal(t('en', key), RO[key], key);
+  for (const key of Object.keys(RO)) assert.equal(t('en', key), fillFirmTokens(RO[key]), key);
 });
 
 test('i18n: regulile de text românesc (ghilimele „ ”, diacritice cu virgulă, fără „...”, NBSP între număr și monedă)', () => {

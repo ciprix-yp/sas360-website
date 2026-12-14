@@ -2,7 +2,7 @@
 //
 // - Datele firmei vin din firm.js, contactul din contact.ts, textele paginii din i18n; nimic nu e scris de mână în layout.
 // - Doar `localBusiness` e emis azi de BaseLayout; restul constructorilor sunt gata pentru paginile viitoare.
-import { firm } from './firm.js';
+import { firm, FIRMA_JUDET } from './firm.js';
 import { CONTACT_EMAIL, CONTACT_TELEPHONE_INTL } from './contact.ts';
 import { t, EN_ENABLED, type Lang } from './i18n.ts';
 import { pathFor, type RouteKey } from '../i18n/routes.ts';
@@ -69,6 +69,7 @@ export function localBusiness(lang: Lang, { enEnabled = EN_ENABLED }: LocalBusin
       '@type': 'PostalAddress',
       streetAddress: t(lang, 'meta.schemaStreet'),
       addressLocality: t(lang, 'meta.schemaLocality'),
+      addressRegion: FIRMA_JUDET,
       addressCountry: 'RO',
     },
     parentOrganization: legalOperator(),
