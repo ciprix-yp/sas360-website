@@ -238,6 +238,25 @@ test('notificarea e sincrona: daca Resend cade, cererea esueaza (500); la 5xx se
   assert.equal((await quiet(() => flaky.run(makeRequest(validBody())))).res.status, 200);
 });
 
+test('siteverify non-200 sau exceptie de retea => 500 server, fara email', async () => {
+  const s = setup();
+  const sent = [];
+  const guarded = (inner) => async (url, init) => {
+    if (hostOf(url) === 'api.resend.com') sent.push(url);
+    return inner(url, init);
+  };
+  const non200 = guarded(async () => new Response('{}', { status: 503 }));
+  const boom = guarded(async () => {
+    throw new Error('retea');
+  });
+  for (const fetchFn of [non200, boom]) {
+    const res = await quiet(() => handleLead(makeRequest(validBody()), s.env, { fetchFn, now: () => NOW, sleep: async () => {} }));
+    assert.equal(res.status, 500);
+    assert.deepEqual(await res.json(), { ok: false, error: 'server' });
+  }
+  assert.equal(sent.length, 0, 'nicio notificare cand siteverify nu raspunde');
+});
+
 test('daca notificarea pica, confirmarea nu pleaca niciodata', async () => {
   const { fetchFn, run } = setup({}, { resend: () => 500 });
   await quiet(() => run(makeRequest(validBody())));
@@ -299,11 +318,23 @@ test('UTM cu format invalid se arunca, restul cererii trece', () => {
 });
 
 test('caractere de control sau bidi in nume/companie => respins; TAB se transforma in spatiu', () => {
-  for (const bad of ['Ion\u0000X', 'Ion\u202eX', 'Ion\u200bX', 'Ion\u2028X', 'Ion\u2029X', 'Ion\nX']) {
-    assert.deepEqual(parseLead({ ...validBody(), name: bad }), { ok: false, error: 'name' }, JSON.stringify(bad));
-    assert.deepEqual(parseLead({ ...validBody(), company: bad }), { ok: false, error: 'invalid' }, JSON.stringify(bad));
+  // Lista completa din sursa (12) + cazurile adaugate la port: NUL, LF, DEL, NEL, LRE-RLO, LRI/RLI/FSI/PDI, LS/PS,
+  // ZWSP/ZWNJ/ZWJ/LRM/RLM, ALM, BOM.
+  const bad = [
+    '\u0000', '\n', '\u007f', '\u0085',
+    '\u202a', '\u202b', '\u202c', '\u202d', '\u202e',
+    '\u2066', '\u2067', '\u2068', '\u2069',
+    '\u2028', '\u2029',
+    '\u200b', '\u200c', '\u200d', '\u200e', '\u200f',
+    '\u061c', '\ufeff',
+  ].map((c) => `Ion${c}X`);
+  for (const value of bad) {
+    assert.deepEqual(parseLead({ ...validBody(), name: value }), { ok: false, error: 'name' }, JSON.stringify(value));
+    assert.deepEqual(parseLead({ ...validBody(), company: value }), { ok: false, error: 'invalid' }, JSON.stringify(value));
   }
   assert.equal(parseLead({ ...validBody(), name: 'Ion\tPopescu' }).lead.name, 'Ion Popescu');
+  const diacritics = parseLead({ ...validBody(), name: '\u0218tefan \u021a\u0103ranu-\u00ceng\u00e2mfat', company: '\u0218&\u021a SRL' });
+  assert.equal(diacritics.ok, true, 'diacriticele legitime trec');
 });
 
 test('corp mare trimis in bucati, fara Content-Length: 413; corp valid trimis in bucati: acceptat', async () => {
