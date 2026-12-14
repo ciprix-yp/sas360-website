@@ -47,6 +47,7 @@ test('mutații: fără verificările noi / fără ancora ^, testele detectează'
   const lib = fileURLToPath(new URL('../src/lib/', import.meta.url));
   try {
     writeFileSync(join(dir, 'firm.js'), readFileSync(join(lib, 'firm.js')));
+    writeFileSync(join(dir, 'site-stage.js'), readFileSync(join(lib, 'site-stage.js')));
     const src = readFileSync(join(lib, 'legal-text.js'), 'utf8');
     const mutants = {
       'fara-text-strict': src.replace('if (stray) {', 'if (false) {'),

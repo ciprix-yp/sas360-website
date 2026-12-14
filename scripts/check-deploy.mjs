@@ -14,7 +14,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
-import { resolveStage } from '../src/lib/site-stage.js';
+import { resolveTarget } from '../src/lib/site-stage.js';
 
 const PLACEHOLDER = /\{\{[A-Z_]+\}\}/g;
 
@@ -52,16 +52,15 @@ const testOverrides = Object.keys(process.env).filter((name) => name === 'FIRM_T
 if (testOverrides.length > 0) {
   fail(`in mediu sunt setate override-uri de test pentru datele firmei (${testOverrides.join(', ')}); scoate-le si reconstruieste.`);
 }
-// Etapa: doar production merge in productie. `preview` (PUBLIC_SITE_STAGE=preview sau CF_PAGES_BRANCH=cms-sandbox in
-// mediu) e zona de test; o valoare necunoscuta e tratata la fel (fail-closed). Nu afiseaza valori.
-let stage;
+// Tinta (resolveTarget, aceeasi ca la build): doar `production` trece; o detectie imposibila pica (fail-closed).
+let target;
 try {
-  stage = resolveStage(process.env);
-} catch {
-  fail('PUBLIC_SITE_STAGE are o valoare necunoscuta; un artefact de productie se construieste fara variabila sau cu production.');
+  target = resolveTarget(process.env);
+} catch (error) {
+  fail(error.message);
 }
-if (stage !== 'production') {
-  fail('etapa rezolvata din mediu nu e production (PUBLIC_SITE_STAGE=preview sau CF_PAGES_BRANCH pe branch-ul de preview); un artefact de productie se construieste fara ele.');
+if (target !== 'production') {
+  fail(`tinta rezolvata din mediu e ${target}, nu production; artefactul de productie se construieste si se verifica pe branch-ul main (sau cu SITE_TARGET=production).`);
 }
 if (key === '') fail('PUBLIC_TURNSTILE_SITE_KEY lipseste din mediu.');
 if (key === TEST_SITE_KEY) fail('PUBLIC_TURNSTILE_SITE_KEY este cheia de test Cloudflare; foloseste cheia reala.');

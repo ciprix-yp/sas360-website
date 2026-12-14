@@ -1,41 +1,94 @@
-// Etapa site-ului, deduse la BUILD. JS pur, fara dependente: se importa din astro.config.mjs si din scripts/.
+// Ținta build-ului (production | preview | local), dedusă din mediul de build. JS pur, fără dependențe: se importă din
+// astro.config.mjs, src/lib/firm.js și scripts/ (guard-build, check-deploy). E singurul loc care citește variabilele CI.
 //
-// - Cu un wrangler.toml care are pages_build_output_dir, variabilele plain din dashboard NU ajung la build, deci
-//   etapa nu poate depinde de ele. Cloudflare Pages ofera singur CF_PAGES_BRANCH la build: branch-ul `cms-sandbox`
-//   (si doar el, comparatie exacta) construieste etapa `preview` (editorul CMS); orice altceva e `production`.
-// - PUBLIC_SITE_STAGE ramane o suprascriere explicita optionala (are prioritate), mai ales pentru build local.
-//   resolveStage()/parseStage() sunt fail-closed: o valoare necunoscuta opreste build-ul, nu cade pe nicio etapa.
-// - Runtime-ul (Pages Functions, server/cms-oauth.js) NU citeste nicio variabila de etapa: se gardeaza singur pe
-//   originea cererii si pe credentialele OAuth.
+// Detecția (CLAUDE.md §12, ADR-0002):
+// - Cloudflare Workers Builds (publicarea): WORKERS_CI=1 și WORKERS_CI_BRANCH = branch-ul din push.
+//   Branch-ul `main` => production; orice alt branch => preview.
+//   https://developers.cloudflare.com/workers/ci-cd/builds/configuration (secțiunea „Default variables”)
+// - Cloudflare Pages (fallback-ul din ADR-0002): CF_PAGES=1 și CF_PAGES_BRANCH; aceeași regulă pe branch.
+// - GitHub Actions (GITHUB_ACTIONS=true) => preview: CI-ul verifică, nu publică.
+// - Nicio variabilă de CI => local.
+//
+// Fail-closed: un CI necunoscut (CI setat fără o platformă cunoscută), două platforme deodată, o valoare neașteptată
+// a marcajului de platformă sau un branch lipsă pe o platformă cunoscută aruncă o eroare, iar build-ul pică.
+// SITE_TARGET (opțional) poate doar să facă ținta MAI strictă (local < preview < production): o valoare mai
+// permisivă decât ținta detectată sau o valoare necunoscută aruncă. Mesajele nu afișează valorile din mediu.
 
-/** @typedef {'production'|'preview'} SiteStage */
+/** @typedef {'production'|'preview'|'local'} SiteTarget */
 
-/** Etapele valide. */
-export const STAGES = Object.freeze(['production', 'preview']);
+/** Țintele, de la cea mai permisivă la cea mai strictă (indicele = strictețea). */
+export const TARGETS = Object.freeze(/** @type {SiteTarget[]} */ (['local', 'preview', 'production']));
 
-/** Branch-ul Git care construieste etapa `preview` pe Cloudflare Pages (comparatie exacta). */
-export const PREVIEW_BRANCH = 'cms-sandbox';
+/** Branch-ul care publică în producție. */
+export const PRODUCTION_BRANCH = 'main';
 
 /**
- * Interpreteaza valoarea lui PUBLIC_SITE_STAGE la build. undefined / '' / 'production' => 'production';
- * 'preview' => 'preview'; orice altceva arunca o eroare (nu afiseaza valoarea primita).
- * @param {string | undefined} value
- * @returns {SiteStage}
+ * @typedef {Record<string, string | undefined>} BuildEnv
  */
-export function parseStage(value) {
-  if (value === undefined || value === '' || value === 'production') return 'production';
-  if (value === 'preview') return 'preview';
-  throw new Error(`PUBLIC_SITE_STAGE are o valoare necunoscuta; valorile valide sunt: ${STAGES.join(', ')} (sau gol).`);
+
+/** @param {string | undefined} value */
+const isSet = (value) => value !== undefined && value.trim() !== '';
+
+/**
+ * Ținta după branch, pe o platformă Cloudflare. Branch lipsă sau gol aruncă.
+ * @param {string} platform numele platformei (pentru mesaj)
+ * @param {string} branchVar numele variabilei cu branch-ul
+ * @param {string | undefined} branch
+ * @returns {SiteTarget}
+ */
+function targetFromBranch(platform, branchVar, branch) {
+  if (!isSet(branch)) {
+    throw new Error(`site-target: ${platform} detectat, dar ${branchVar} lipsește sau e gol; ținta nu se poate decide.`);
+  }
+  return branch === PRODUCTION_BRANCH ? 'production' : 'preview';
 }
 
 /**
- * Etapa build-ului. PUBLIC_SITE_STAGE definit si nevid => parseStage(valoarea) (explicit are prioritate; valoare
- * necunoscuta arunca); altfel CF_PAGES_BRANCH === PREVIEW_BRANCH => 'preview'; altfel 'production'.
- * @param {{ PUBLIC_SITE_STAGE?: string, CF_PAGES_BRANCH?: string } | null | undefined} env
- * @returns {SiteStage}
+ * Ținta detectată din variabilele platformei, fără SITE_TARGET.
+ * @param {BuildEnv} env
+ * @returns {SiteTarget}
  */
-export function resolveStage(env) {
-  const explicit = env?.PUBLIC_SITE_STAGE;
-  if (explicit !== undefined && explicit !== '') return parseStage(explicit);
-  return env?.CF_PAGES_BRANCH === PREVIEW_BRANCH ? 'preview' : 'production';
+function detectTarget(env) {
+  const markers = [
+    ['WORKERS_CI', '1'],
+    ['CF_PAGES', '1'],
+    ['GITHUB_ACTIONS', 'true'],
+  ].filter(([name]) => isSet(env[name]));
+  for (const [name, expected] of markers) {
+    if (env[name] !== expected) {
+      throw new Error(`site-target: ${name} are o valoare neașteptată (se așteaptă ${expected}).`);
+    }
+  }
+  if (markers.length > 1) {
+    throw new Error(`site-target: mai multe platforme de CI deodată (${markers.map(([name]) => name).join(', ')}).`);
+  }
+  const platform = markers[0]?.[0];
+  if (platform === 'WORKERS_CI') return targetFromBranch('Workers Builds', 'WORKERS_CI_BRANCH', env.WORKERS_CI_BRANCH);
+  if (platform === 'CF_PAGES') return targetFromBranch('Cloudflare Pages', 'CF_PAGES_BRANCH', env.CF_PAGES_BRANCH);
+  if (platform === 'GITHUB_ACTIONS') return 'preview';
+  if (isSet(env.CI)) {
+    throw new Error('site-target: CI necunoscut (CI e setat, dar nu WORKERS_CI, CF_PAGES sau GITHUB_ACTIONS).');
+  }
+  return 'local';
+}
+
+/**
+ * Ținta build-ului. SITE_TARGET, dacă e setat, trebuie să fie una din TARGETS și cel puțin la fel de strictă ca
+ * ținta detectată; altfel aruncă.
+ * @param {BuildEnv | null | undefined} env de regulă `process.env`
+ * @returns {SiteTarget}
+ */
+export function resolveTarget(env) {
+  const vars = env ?? {};
+  const detected = detectTarget(vars);
+  const override = vars.SITE_TARGET;
+  if (override === undefined || override === '') return detected;
+  const wanted = /** @type {SiteTarget} */ (override);
+  if (!TARGETS.includes(wanted)) {
+    throw new Error(`site-target: SITE_TARGET are o valoare necunoscută; valorile valide sunt: ${TARGETS.join(', ')}.`);
+  }
+  if (TARGETS.indexOf(wanted) < TARGETS.indexOf(detected)) {
+    throw new Error(`site-target: SITE_TARGET poate doar să facă ținta mai strictă; aici ținta detectată e ${detected}.`);
+  }
+  return wanted;
 }

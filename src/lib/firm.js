@@ -1,8 +1,8 @@
 // Datele firmei, într-un singur loc. Se completează AICI, când vin datele de la client.
 //
 // - Câmpurile goale se văd în pagină ca {{NUME_CÂMP}} în orice build care nu e de producție.
-// - Build-ul de PRODUCȚIE (CF_PAGES=1 pe branch-ul main: aceeași detecție ca scripts/guard-build.mjs) pică cu o
-//   eroare care numește câmpurile lipsă, ca să nu apară niciodată text necompletat pe site-ul live.
+// - Build-ul de PRODUCȚIE (ținta `production` din src/lib/site-stage.js, aceeași ca în scripts/guard-build.mjs) pică
+//   cu o eroare care numește câmpurile lipsă, ca să nu apară niciodată text necompletat pe site-ul live.
 // - Sursele datelor se notează aici când se completează (denumire, CUI, sediu, număr de înregistrare: ANAF /
 //   Registrul Comerțului; entitatea Zoho: pagina oficială Zoho).
 // - Politicile numesc doar operatorul (FIRMA_DENUMIRE).
@@ -12,6 +12,8 @@
 // Doar pentru teste: cu FIRM_TEST=1, câmpurile se pot suprascrie din process.env.FIRM_<NUME_CÂMP>
 // (ex. FIRM_FIRMA_DENUMIRE). Fără FIRM_TEST=1 suprascrierile sunt ignorate, deci o variabilă
 // rătăcită din mediu nu poate schimba textele legale.
+
+import { resolveTarget } from './site-stage.js';
 
 /**
  * @typedef {'FIRMA_DENUMIRE'|'FIRMA_SEDIU'|'FIRMA_RC'|'FIRMA_CUI'|'FIRMA_CAPITAL'} FirmField
@@ -83,7 +85,7 @@ function resolve(name) {
 }
 
 function isProduction() {
-  return process.env.CF_PAGES === '1' && process.env.CF_PAGES_BRANCH === 'main';
+  return resolveTarget(process.env) === 'production';
 }
 
 /**

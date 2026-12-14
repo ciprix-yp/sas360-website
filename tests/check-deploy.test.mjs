@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { TARGET_VARS, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/check-deploy.mjs', import.meta.url));
 const TEST_KEY = '1x00000000000000000000AA';
@@ -80,7 +81,8 @@ function run(files, env, extra = {}, { source = FIRM_FILLED, script = SCRIPT_SRC
   }
 }
 
-const PAGES_OK = { PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY };
+// Mediul de bază: Workers Builds pe main (ținta production), cu cheia reală.
+const PAGES_OK = { ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY };
 
 test('dist cu cheia reala din env: ok', () => {
   const r = run({ 'a.js': `const k="${REAL_KEY}";` }, PAGES_OK);
@@ -89,11 +91,15 @@ test('dist cu cheia reala din env: ok', () => {
 });
 
 test('lipsa cheii in env => esec', () => {
-  assert.equal(run({ 'a.js': 'x' }, {}).code, 1);
+  const r = run({ 'a.js': 'x' }, WORKERS_PRODUCTION);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /PUBLIC_TURNSTILE_SITE_KEY lipseste/);
 });
 
 test('cheia de test in env => esec', () => {
-  assert.equal(run({ 'a.js': TEST_KEY }, { PUBLIC_TURNSTILE_SITE_KEY: TEST_KEY }).code, 1);
+  const r = run({ 'a.js': TEST_KEY }, { ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: TEST_KEY });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /cheia de test/);
 });
 
 test('env corect dar dist construit cu cheia de test => esec', () => {
@@ -114,7 +120,7 @@ test('nu afiseaza valori de chei', () => {
   for (const [files, env] of [
     [{ 'a.js': TEST_KEY }, PAGES_OK],
     [{ 'a.js': 'x' }, PAGES_OK],
-    [{ 'a.js': 'x' }, { PUBLIC_TURNSTILE_SITE_KEY: TEST_KEY }],
+    [{ 'a.js': 'x' }, { ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: TEST_KEY }],
   ]) {
     const r = run(files, env);
     assert.ok(!r.out.includes(REAL_KEY) && !r.out.includes(TEST_KEY));
@@ -210,7 +216,7 @@ test('mutatie: fara verificarea valorilor, un dist cu alte valori trece (testele
 
 test('firm.js real: emptyFirmFields numeste exact campurile care raman goale in build fara override', async () => {
   const { emptyFirmFields, FIRM_FIELDS, firm } = await import('../src/lib/firm.js');
-  const KEYS = ['CF_PAGES', 'CF_PAGES_BRANCH', 'FIRM_TEST', ...FIRM_FIELDS.map((f) => `FIRM_${f}`)];
+  const KEYS = [...TARGET_VARS, 'FIRM_TEST', ...FIRM_FIELDS.map((f) => `FIRM_${f}`)];
   const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
   try {
     for (const k of KEYS) delete process.env[k];
@@ -249,42 +255,31 @@ test('emptyFirmFields pe valori sintetice (independent de continutul real): gol,
   }
 });
 
-// Zona de test (stage preview) nu are voie in artefactul de productie.
-test('PUBLIC_SITE_STAGE=preview (sau valoare necunoscuta) in mediu => esec; production/gol => ok', () => {
-  for (const stage of ['preview', 'weird']) {
-    const r = run({ 'a.js': REAL_KEY }, { ...PAGES_OK, PUBLIC_SITE_STAGE: stage });
-    assert.equal(r.code, 1, stage);
-    assert.match(r.out, /PUBLIC_SITE_STAGE/);
-    assert.ok(!r.out.includes('weird'), 'nu afiseaza valoarea');
-  }
-  for (const stage of ['production', '']) {
-    assert.equal(run({ 'a.js': REAL_KEY }, { ...PAGES_OK, PUBLIC_SITE_STAGE: stage }).code, 0, `stage=${JSON.stringify(stage)}`);
-  }
-});
+// Matrice pe tinta (resolveTarget): un dist bun trece doar cand tinta e production; o tinta nedeterminabila pica.
+const KEY = { PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY };
+const TARGET_CASES = [
+  ['Workers Builds, main', WORKERS_PRODUCTION, 'production'],
+  ['Pages, main', { CF_PAGES: '1', CF_PAGES_BRANCH: 'main' }, 'production'],
+  ['local cu SITE_TARGET=production', { SITE_TARGET: 'production' }, 'production'],
+  ['local', {}, 'local'],
+  ['GitHub Actions', { CI: 'true', GITHUB_ACTIONS: 'true' }, 'preview'],
+  ['Workers Builds, alt branch', WORKERS_PREVIEW, 'preview'],
+  ['Pages, alt branch', { CF_PAGES: '1', CF_PAGES_BRANCH: 'feat/x' }, 'preview'],
+  ['CI necunoscut', { CI: 'true' }, 'throws'],
+  ['Workers Builds fara branch', { WORKERS_CI: '1' }, 'throws'],
+  ['SITE_TARGET mai permisiv pe main', { ...WORKERS_PRODUCTION, SITE_TARGET: 'local' }, 'throws'],
+  ['SITE_TARGET necunoscut', { SITE_TARGET: 'weird' }, 'throws'],
+];
 
-test('matrice etapa: PUBLIC_SITE_STAGE x CF_PAGES_BRANCH; trece doar daca etapa rezolvata e production', () => {
-  const stages = ['production', 'preview', '', undefined, 'weird'];
-  const branches = ['cms-sandbox', 'main', 'feat/x', undefined, 'cms-sandbox-2', 'CMS-SANDBOX'];
-  for (const stage of stages) {
-    for (const branch of branches) {
-      const env = { ...PAGES_OK };
-      if (stage !== undefined) env.PUBLIC_SITE_STAGE = stage;
-      if (branch !== undefined) env.CF_PAGES_BRANCH = branch;
-      const production = stage === 'production' || ((stage === '' || stage === undefined) && branch !== 'cms-sandbox');
-      const r = run({ 'a.js': REAL_KEY }, env);
-      const label = `${JSON.stringify(stage)} x ${JSON.stringify(branch)}`;
-      assert.equal(r.code, production ? 0 : 1, label);
-      if (!production) assert.match(r.out, /etapa|PUBLIC_SITE_STAGE/, label);
-      assert.ok(!r.out.includes('weird') && !r.out.includes(REAL_KEY), label);
-    }
-  }
-});
-
-test('CF_PAGES_BRANCH=cms-sandbox in mediu (fara PUBLIC_SITE_STAGE) => esec cu mesaj clar', () => {
-  const r = run({ 'a.js': REAL_KEY }, { ...PAGES_OK, CF_PAGES_BRANCH: 'cms-sandbox' });
-  assert.equal(r.code, 1);
-  assert.match(r.out, /etapa rezolvata/);
-});
+for (const [label, env, target] of TARGET_CASES) {
+  test(`tinta: ${label} => ${target === 'production' ? 'ok' : 'esec'}`, () => {
+    const r = run({ 'a.js': REAL_KEY }, { ...env, ...KEY });
+    assert.equal(r.code, target === 'production' ? 0 : 1, r.out);
+    if (target === 'throws') assert.match(r.out, /site-target:/);
+    else if (target !== 'production') assert.match(r.out, new RegExp(`tinta rezolvata din mediu e ${target}`));
+    assert.ok(!r.out.includes('weird') && !r.out.includes(REAL_KEY), 'nu afiseaza valori');
+  });
+}
 
 // Build-ul preview (noindex) nu are voie in productie: conteaza doar o LINIE de antet X-Robots-Tag din _headers.
 test('dist cu X-Robots-Tag in _headers (bloc /*) => esec; _headers obisnuit => ok', () => {

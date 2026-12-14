@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeEntities, stripElements } from './html-helpers.mjs';
+import { targetEnv, WORKERS_PRODUCTION } from './target-env.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ASTRO = join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs');
@@ -32,16 +33,11 @@ export const OTHER_PLACEHOLDERS = [
 /** Rulează `astro build` într-un director temporar. Întoarce { status, output, dir }; apelantul șterge dir. */
 export function build({ production = false, filled = false, real = false, extraEnv = {}, root = ROOT } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'site-legal-'));
-  const env = { ...process.env, PUBLIC_TURNSTILE_SITE_KEY: TEST_KEY };
-  for (const k of Object.keys(env)) if (k.startsWith('FIRM_') || k === 'PUBLIC_EN_ENABLED' || k === 'PUBLIC_SITE_STAGE') delete env[k];
-  // Nu se mosteneste nimic din procesul parinte; CF_PAGES* vin doar din `production` sau din extraEnv.
-  delete env.CF_PAGES;
-  delete env.CF_PAGES_BRANCH;
+  // Ținta nu se moștenește din procesul părinte: vine doar din `production` (Workers Builds pe main) sau din extraEnv.
+  const env = targetEnv(process.env, { PUBLIC_TURNSTILE_SITE_KEY: TEST_KEY });
+  for (const k of Object.keys(env)) if (k.startsWith('FIRM_') || k === 'PUBLIC_EN_ENABLED') delete env[k];
   Object.assign(env, extraEnv);
-  if (production) {
-    env.CF_PAGES = '1';
-    env.CF_PAGES_BRANCH = 'main';
-  }
+  if (production) Object.assign(env, WORKERS_PRODUCTION);
   // Build-urile de test nu depind de ce e completat în src/lib/firm.js: sau toate câmpurile completate cu FILLED,
   // sau toate goale, prin override-urile de test din firm.js. `real`: fără nicio suprascriere.
   if (!real) {

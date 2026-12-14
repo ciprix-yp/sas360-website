@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { firm, FIRM_FIELDS, FIRMA_SEDIU_EN, firmFileValues, emptyFirmFields, DATA_PUBLICARII, DATA_PUBLICARII_RO, DATA_PUBLICARII_EN } from '../src/lib/firm.js';
 
+import { TARGET_VARS, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
+
 // firm() citește mediul la fiecare apel, deci testele pot seta și restaura variabilele.
-const KEYS = ['CF_PAGES', 'CF_PAGES_BRANCH', 'FIRM_TEST', 'FIRM_FIRMA_SEDIU_EN', ...FIRM_FIELDS.map((f) => `FIRM_${f}`)];
+const KEYS = [...TARGET_VARS, 'FIRM_TEST', 'FIRM_FIRMA_SEDIU_EN', ...FIRM_FIELDS.map((f) => `FIRM_${f}`)];
 
 function withRawEnv(env, fn) {
   const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
@@ -34,22 +36,40 @@ test('non-producție: câmp gol => {{NUME}}; câmp necunoscut aruncă', () => {
   });
 });
 
-test('producție (CF_PAGES=1 + branch main): aruncă și numește câmpurile lipsă, fără valori', () => {
-  withEnv({ CF_PAGES: '1', CF_PAGES_BRANCH: 'main' }, () => {
-    assert.throws(
-      () => firm('FIRMA_CUI'),
-      (e) => {
-        const m = String(e.message);
-        for (const f of FIRM_FIELDS) assert.ok(m.includes(f), f);
-        return true;
-      },
-    );
-  });
-});
+// Matrice pe ținta din resolveTarget (src/lib/site-stage.js): doar `production` oprește build-ul pe câmpuri goale.
+const TARGET_CASES = [
+  ['local', {}],
+  ['GitHub Actions', { CI: 'true', GITHUB_ACTIONS: 'true' }],
+  ['Workers Builds, alt branch', WORKERS_PREVIEW],
+  ['Pages, alt branch', { CF_PAGES: '1', CF_PAGES_BRANCH: 'fix/exemplu' }],
+  ['branch main fără platformă', { WORKERS_CI_BRANCH: 'main', CF_PAGES_BRANCH: 'main' }],
+  ['Workers Builds, main', WORKERS_PRODUCTION, 'production'],
+  ['Pages, main', { CF_PAGES: '1', CF_PAGES_BRANCH: 'main' }, 'production'],
+  ['local cu SITE_TARGET=production', { SITE_TARGET: 'production' }, 'production'],
+];
 
-test('alt branch sau fără CF_PAGES nu e producție', () => {
-  withEnv({ CF_PAGES: '1', CF_PAGES_BRANCH: 'fix/exemplu' }, () => assert.equal(firm('FIRMA_CUI'), '{{FIRMA_CUI}}'));
-  withEnv({ CF_PAGES_BRANCH: 'main' }, () => assert.equal(firm('FIRMA_CUI'), '{{FIRMA_CUI}}'));
+for (const [label, env, target] of TARGET_CASES) {
+  test(`câmpuri goale, ${label}: ${target === 'production' ? 'aruncă și numește câmpurile lipsă' : '{{NUME}}'}`, () => {
+    withEnv(env, () => {
+      if (target !== 'production') {
+        assert.equal(firm('FIRMA_CUI'), '{{FIRMA_CUI}}');
+        return;
+      }
+      assert.throws(
+        () => firm('FIRMA_CUI'),
+        (e) => {
+          const m = String(e.message);
+          for (const f of FIRM_FIELDS) assert.ok(m.includes(f), f);
+          return /producție/.test(m);
+        },
+      );
+    });
+  });
+}
+
+test('ținta nedeterminabilă (CI necunoscut, branch lipsă) oprește firm() (fail-closed)', () => {
+  withEnv({ CI: 'true' }, () => assert.throws(() => firm('FIRMA_CUI'), /CI necunoscut/));
+  withEnv({ WORKERS_CI: '1' }, () => assert.throws(() => firm('FIRMA_CUI'), /WORKERS_CI_BRANCH/));
 });
 
 test('suprascriere din FIRM_* doar cu FIRM_TEST=1', () => {
@@ -62,7 +82,7 @@ test('suprascriere din FIRM_* doar cu FIRM_TEST=1', () => {
 });
 
 test('producție cu toate câmpurile completate (override de test) nu aruncă', () => {
-  const env = { CF_PAGES: '1', CF_PAGES_BRANCH: 'main', FIRM_TEST: '1' };
+  const env = { ...WORKERS_PRODUCTION, FIRM_TEST: '1' };
   for (const f of FIRM_FIELDS) env[`FIRM_${f}`] = `v-${f}`;
   withEnv(env, () => assert.equal(firm('FIRMA_RC'), 'v-FIRMA_RC'));
 });

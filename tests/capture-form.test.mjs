@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mentionsHost } from './html-helpers.mjs';
+import { targetEnv } from './target-env.mjs';
 
 // Rulează `astro build` direct (nu `pnpm build`, ca să nu intre garda). Valoarea din mediul procesului
 // (chiar și goală) are prioritate față de orice .env local, deci testul e determinist.
@@ -16,9 +17,8 @@ const TEST_KEY = '1x00000000000000000000AA';
 function buildHome(key) {
   const out = mkdtempSync(join(tmpdir(), 'site-build-'));
   try {
-    const env = { ...process.env, PUBLIC_TURNSTILE_SITE_KEY: key };
-    delete env.CF_PAGES;
-    delete env.CF_PAGES_BRANCH;
+    // Ținta `local`, oricare ar fi mediul procesului (în GitHub Actions ar fi `preview`).
+    const env = targetEnv(process.env, { PUBLIC_TURNSTILE_SITE_KEY: key });
     const r = spawnSync(process.execPath, [ASTRO, 'build', '--outDir', out], {
       cwd: ROOT,
       env,
