@@ -63,7 +63,7 @@ test('limita de 254 se aplica inainte de regex; 254 trece, 255 nu', () => {
 });
 
 test('serverul foloseste aceeasi regula: parseLead respinge ce respinge isValidEmail', () => {
-  const base = { name: 'Ion', interest: 'arhitectura', gdpr: true };
+  const base = { name: 'Ion', interest: 'oferta', message: 'Mesaj', gdpr: true };
   for (const email of GOOD) assert.equal(parseLead({ ...base, email }).ok, true, email);
   for (const [why, email] of BAD) {
     // parseLead taie spatiile de la capete (trim include si BOM-ul): acolo regexul nu mai e cel care decide

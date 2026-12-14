@@ -13,7 +13,7 @@ const NOW = new Date('2026-12-02T10:00:00.000Z');
 const VISITOR = 'ion@firmata.ro';
 
 const body = (over = {}) => ({
-  name: 'Ion Popescu', email: VISITOR, interest: 'arhitectura', company: 'Firma SRL', gdpr: true, turnstileToken: 'tok', hp_x7: '', ...over,
+  name: 'Ion Popescu', email: VISITOR, interest: 'oferta', message: 'Mesaj', company: 'Firma SRL', gdpr: true, turnstileToken: 'tok', hp_x7: '', ...over,
 });
 const req = (payload = body(), origin = ORIGIN) =>
   new Request(`${origin}/api/lead`, {

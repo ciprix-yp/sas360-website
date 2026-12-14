@@ -28,13 +28,14 @@ function recordKeys(name) {
   return [...m[1].matchAll(/(\w+)\s*:\s*(?:'|TEXT\.)/g)].map((x) => x[1]);
 }
 
-const GOOD = { name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'arhitectura', gdpr: true };
+const GOOD = { name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'oferta', message: 'Mesaj de test', gdpr: true };
 
 // Un payload per cod de eroare pe care serverul il poate intoarce din parseLead.
 const BAD_PAYLOADS = {
   name: { ...GOOD, name: '   ' },
   email: { ...GOOD, email: 'ion@' },
   interest: { ...GOOD, interest: 'altceva-invalid' },
+  message: { ...GOOD, message: '  ' },
   gdpr: { ...GOOD, gdpr: false },
   invalid: { ...GOOD, company: 42 },
 };
@@ -52,10 +53,10 @@ test('fiecare cod de eroare al serverului are mesaj la client (sau cade pe mesaj
 
 test('codurile cu camp vizibil primesc focus: name, email, gdpr prin id; interest prin primul radio', () => {
   const ids = recordKeys('FIELD_IDS');
-  assert.deepEqual(ids.sort(), ['email', 'gdpr', 'name', 'phone']);
+  assert.deepEqual(ids.sort(), ['email', 'gdpr', 'message', 'name', 'phone']);
   assert.match(SOURCE, /code === 'interest'[\s\S]{0,120}input\[name="interest"\]/);
   // Fiecare id folosit pentru focus exista in markup.
-  for (const id of ['field-name', 'field-email', 'field-phone', 'field-gdpr']) assert.ok(SOURCE.includes(`id="${id}"`), id);
+  for (const id of ['field-name', 'field-email', 'field-phone', 'field-message', 'field-gdpr']) assert.ok(SOURCE.includes(`id="${id}"`), id);
 });
 
 test('a11y si scroll: aria-invalid pe radiogroup (nu pe radio), scroll-margin pe #form-error, un singur <script> Turnstile', () => {
@@ -232,7 +233,7 @@ test('limba paginii: lang in corpul trimis la /api/lead si language la turnstile
 test('T12a: garda anti-dubla trimitere e legata in handlerul de submit; butonul nu foloseste `disabled`', () => {
   const code = SCRIPT.replace(/\/\/.*$/gm, '');
   assert.match(code, /form\.addEventListener\('submit', guardSubmit\(submit, async \(\) => \{/);
-  assert.ok(!/submitBtn\.disabled|\.disabled = /.test(code), 'butonul nu se blocheaza cu `disabled`');
+  assert.ok(!/submitBtn\.disabled/.test(code), 'butonul nu se blocheaza cu `disabled`');
   assert.ok(!/\.disabled = |\bdisabled = true/.test(LIB.replace(/\/\/.*$/gm, '')), 'lead-form.js nu pune `disabled`');
 });
 

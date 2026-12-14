@@ -24,7 +24,8 @@ const NOW = new Date('2026-11-25T10:00:00.000Z');
 const validBody = () => ({
   name: 'Ion Popescu',
   email: 'ion@firmata.ro',
-  interest: 'arhitectura',
+  interest: 'oferta',
+  message: 'Vreau un releveu 3D pentru o clădire din Satu Mare.',
   company: 'Firma SRL',
   gdpr: true,
   utm_source: 'qr',
@@ -94,7 +95,7 @@ test('cerere valida: 200 {ok:true}, notificare catre firma (Reply-To vizitator) 
   assert.deepEqual(mails[0].to, [NOTIFY_TO]);
   assert.equal(mails[0].from, MAIL_FROM);
   assert.equal(mails[0].reply_to, 'ion@firmata.ro');
-  assert.equal(mails[0].subject, '[sas360] Cerere nouă (arhitectura): Ion Popescu');
+  assert.equal(mails[0].subject, '[sas360] Cerere nouă (oferta): Ion Popescu');
   assert.deepEqual(mails[1].to, ['ion@firmata.ro']);
   assert.equal(mails[1].reply_to, NOTIFY_TO);
   assert.ok(!mails[1].text.includes('Ion Popescu'), 'confirmarea nu contine campurile vizitatorului');
@@ -118,6 +119,11 @@ test('validare: coduri pe camp, inaintea Turnstile (fara apeluri externe)', asyn
     [{ email: `${'a'.repeat(250)}@b.ro` }, 'email'],
     [{ interest: 'altceva-invalid' }, 'interest'],
     [{ interest: undefined }, 'interest'],
+    [{ message: undefined }, 'message'],
+    [{ message: '   ' }, 'message'],
+    [{ message: 5 }, 'message'],
+    [{ message: 'a\u0000b' }, 'message'],
+    [{ message: 'x'.repeat(2001) }, 'message'],
     [{ gdpr: false }, 'gdpr'],
     [{ gdpr: 'true' }, 'gdpr'],
     [{ company: 'c'.repeat(201) }, 'invalid'],
@@ -131,11 +137,17 @@ test('validare: coduri pe camp, inaintea Turnstile (fara apeluri externe)', asyn
   }
 });
 
-test('interesele acceptate sunt cele din formular: arhitectura, topografie, altceva', async () => {
-  assert.deepEqual([...INTERESTS], ['arhitectura', 'topografie', 'altceva']);
+test('interesele acceptate sunt cele din ADR-0013: oferta, educatie, colaborare, altceva', async () => {
+  assert.deepEqual([...INTERESTS], ['oferta', 'educatie', 'colaborare', 'altceva']);
   for (const interest of INTERESTS) {
     const { res } = await setup().run(makeRequest({ ...validBody(), interest }));
     assert.equal(res.status, 200, interest);
+  }
+  // Valorile vechi nu mai sunt interese.
+  for (const interest of ['arhitectura', 'topografie']) {
+    const { res, json } = await setup().run(makeRequest({ ...validBody(), interest }));
+    assert.equal(res.status, 400, interest);
+    assert.deepEqual(json, { ok: false, error: 'interest' });
   }
 });
 
@@ -323,7 +335,7 @@ test('injectie de header: CR/LF din nume nu ajung in subiect; notificarea e text
 
 test('campuri extra ignorate: momentul acordului, sursa si versiunea consimtamantului le pune serverul', () => {
   const { lead } = parseLead({ ...validBody(), consentAt: '1999', source: 'evil', consent_version: 'x' });
-  assert.deepEqual(Object.keys(lead).sort(), ['company', 'email', 'interest', 'lang', 'name', 'phone', 'phoneInput', 'utm_campaign', 'utm_medium', 'utm_source']);
+  assert.deepEqual(Object.keys(lead).sort(), ['company', 'email', 'interest', 'lang', 'message', 'name', 'page', 'phone', 'phoneInput', 'service', 'utm_campaign', 'utm_medium', 'utm_source']);
   const { text } = notifyEmail({ ...lead, consentAt: NOW.toISOString(), id: 'i' });
   assert.ok(text.includes(`Acord GDPR: ${NOW.toISOString()} (${CONSENT_VERSION})`), text);
   assert.match(text, /Sursa: site/);

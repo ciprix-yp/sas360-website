@@ -113,29 +113,62 @@ const contactLinkClass =
         <!-- Interes -->
         <fieldset class="form-field">
           <legend id="interest-legend" class="form-label">{t(lang, 'form.interestLabel')}</legend>
-          <div class="space-y-1" role="radiogroup" aria-labelledby="interest-legend">
+          <div class="choices choices-4" role="radiogroup" aria-labelledby="interest-legend">
             {[
-              { value: 'arhitectura', label: t(lang, 'form.interestArhitectura') },
-              { value: 'topografie', label: t(lang, 'form.interestTopografie') },
+              { value: 'oferta', label: t(lang, 'form.interestOferta') },
+              { value: 'educatie', label: t(lang, 'form.interestEducatie') },
+              { value: 'colaborare', label: t(lang, 'form.interestColaborare') },
               { value: 'altceva', label: t(lang, 'form.interestAltceva') },
             ].map((opt) => (
-              <label class="flex items-center gap-3 cursor-pointer group/radio min-h-[44px]">
-                <input
-                  type="radio"
-                  name="interest"
-                  value={opt.value}
-                  class="form-radio sr-only"
-                  required
-                />
-                <span class="radio-custom" aria-hidden="true"></span>
-                <span class="font-sans text-fg-muted text-small group-has-[:checked]/radio:text-fg transition-colors">
-                  {opt.label}
-                </span>
+              <label class="choice">
+                <input type="radio" name="interest" value={opt.value} required />
+                <span>{opt.label}</span>
               </label>
             ))}
           </div>
           <p id="error-interest" class="field-error" hidden></p>
         </fieldset>
+
+        <!-- Serviciul (opțional): doar la „Ofertă”; la celelalte interese grupul e ascuns și dezactivat, deci valoarea nu pleacă -->
+        <fieldset class="form-field" id="service-group" hidden disabled>
+          <legend id="service-legend" class="form-label">
+            {t(lang, 'form.serviceLabel')}
+            <span class="form-optional">{t(lang, 'form.optional')}</span>
+          </legend>
+          <div class="choices choices-3" role="radiogroup" aria-labelledby="service-legend">
+            {[
+              { value: 'arhitectura', label: t(lang, 'form.serviceArhitectura') },
+              { value: 'topografie', label: t(lang, 'form.serviceTopografie') },
+              { value: 'nu-stiu', label: t(lang, 'form.serviceNuStiu') },
+            ].map((opt) => (
+              <label class="choice">
+                <input type="radio" name="service" value={opt.value} />
+                <span>{opt.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <!-- Mesaj (obligatoriu) -->
+        <div class="form-field">
+          <label for="field-message" class="form-label">{t(lang, 'form.messageLabel')}</label>
+          <textarea
+            id="field-message"
+            name="message"
+            class="form-input"
+            rows="5"
+            maxlength="2000"
+            required
+            aria-required="true"
+            aria-describedby="message-help"
+            data-help-id="message-help"
+          ></textarea>
+          <p id="message-help" class="form-hint">{t(lang, 'form.messageHelp')}</p>
+          <p id="error-message" class="field-error" hidden></p>
+        </div>
+
+        <!-- Pagina sursă: pusă la build din Astro.url.pathname (serverul o tratează oricum ca intrare din afară) -->
+        <input type="hidden" name="page" value={Astro.url.pathname} />
 
         <!-- Companie (opțional) -->
         <div class="form-field">
@@ -379,25 +412,100 @@ const contactLinkClass =
     overflow: hidden;
   }
 
-  /* Radio custom */
-  .radio-custom {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    border: 1.5px solid var(--color-line-strong);
-    flex-shrink: 0;
-    transition: border-color 0.2s, background-color 0.2s;
+  .form-field[hidden] {
+    display: none;
+  }
+
+  /* Grupuri de opțiuni (interes, serviciu): câmpuri de 48 px lipite; liniile dintre ele sunt fundalul `line-strong`
+     care se vede prin spațiul de 1 px (§3.4). Interes: 2 × 2 sub 480 px, 4 pe un rând de la 480 px; serviciu: 3 coloane. */
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--color-line-strong);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-field);
+    overflow: hidden;
+  }
+
+  .choices-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: 480px) {
+    .choices-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .choices[aria-invalid='true'] {
+    border: 2px solid var(--color-danger);
+  }
+
+  .choice {
     position: relative;
+    display: block;
+    cursor: pointer;
   }
 
-  .form-radio:checked + .radio-custom {
-    border-color: var(--color-accent);
-    background-color: var(--color-accent);
+  /* Radio-ul nativ acoperă tot câmpul, invizibil: tastatura și cititoarele de ecran îl văd, mouse-ul îl lovește */
+  .choice input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
   }
 
-  .form-radio:focus-visible + .radio-custom {
+  .choice span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 100%;
+    min-height: 48px;
+    padding: 8px;
+    background: var(--color-surface);
+    color: var(--color-fg-muted);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: var(--text-ui);
+    text-align: center;
+    transition: background-color var(--t-fast) var(--ease-signature), color var(--t-fast) var(--ease-signature);
+  }
+
+  .choice:hover span {
+    color: var(--color-fg);
+  }
+
+  .choice input:checked + span {
+    background: var(--color-surface-inverse);
+    color: var(--color-fg-inverse);
+  }
+
+  .choice input:checked + span::before {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    background: var(--color-accent-inverse);
+  }
+
+  /* Focus de la tastatură: inel în interiorul câmpului (accent; accent-inverse pe opțiunea aleasă) */
+  .choice input:focus-visible + span {
     outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+    outline-offset: -4px;
+  }
+
+  .choice input:checked:focus-visible + span {
+    outline-color: var(--color-accent-inverse);
+  }
+
+  textarea.form-input {
+    min-height: 144px;
+    resize: vertical;
   }
 
   /* Acord GDPR: eticheta întreagă e ținta (cel puțin 44 px), căsuța are 24 px */

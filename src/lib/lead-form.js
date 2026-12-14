@@ -2,7 +2,55 @@
 // Tot ce ține de browser (fetch, timere, tokenul Turnstile, butonul) intră prin parametri.
 
 /** Codurile de câmp pe care serverul le poate întoarce (server/lead.js, parseLead); orice alt cod => mesajul tehnic. */
-export const FIELD_CODES = ['name', 'email', 'phone', 'interest', 'gdpr'];
+export const FIELD_CODES = ['name', 'email', 'phone', 'interest', 'message', 'gdpr'];
+
+/** Valorile din ADR-0013: aceleași ca în server/lead.js (INTERESTS, SERVICES); tests/capture-form-contract.test.mjs le compară. */
+export const INTERESTS = ['oferta', 'educatie', 'colaborare', 'altceva'];
+export const SERVICES = ['arhitectura', 'topografie', 'nu-stiu'];
+export const MESSAGE_MAX_CHARS = 2000;
+
+/** Lungimea în code points (ca serverul), nu în unități UTF-16. */
+export const charCount = (text) => [...text].length;
+
+/**
+ * Preselecția din URL (`?interes=…&serviciu=…`): intrare din afară. Se întoarce DOAR o valoare din liste (comparație exactă),
+ * altfel `null`; textul din URL nu e folosit în niciun alt scop (nu intră în DOM, în text sau în atribute).
+ * `serviciu` contează doar împreună cu `interes=oferta`.
+ * @param {string} search `location.search`
+ * @returns {{ interest: string | null, service: string | null }}
+ */
+export function preselectionFromSearch(search) {
+  const params = new URLSearchParams(search);
+  const rawInterest = params.get('interes');
+  const rawService = params.get('serviciu');
+  const interest = INTERESTS.find((value) => value === rawInterest) ?? null;
+  const service = interest === 'oferta' ? (SERVICES.find((value) => value === rawService) ?? null) : null;
+  return { interest, service };
+}
+
+/**
+ * Parametrii evenimentului `generate_lead` (ADR-0013): doar interesul, serviciul și pagina sursă, valori din liste sau
+ * cale pe site; niciodată nume, email, telefon, companie sau mesaj.
+ * @param {{ interest: string, service?: string | null, page?: string | null }} lead
+ */
+export function leadEventParams({ interest, service, page }) {
+  return {
+    interes: INTERESTS.includes(interest) ? interest : 'necunoscut',
+    serviciu: service && SERVICES.includes(service) ? service : 'nespecificat',
+    pagina_sursa: typeof page === 'string' && page.startsWith('/') && !page.startsWith('//') && page.length <= 200 ? page : '/',
+  };
+}
+
+/**
+ * Pune evenimentul `generate_lead` în `dataLayer`. Nu încarcă niciun script și nu face nicio cerere: GA4 (ADR-0004) se
+ * încarcă doar după acordul vizitatorului (Consent Mode v2), iar până atunci coada rămâne neconsumată.
+ * @param {{ dataLayer?: unknown[] }} win
+ * @param {{ interest: string, service?: string | null, page?: string | null }} lead
+ */
+export function trackLead(win, lead) {
+  win.dataLayer = win.dataLayer ?? [];
+  win.dataLayer.push({ event: 'generate_lead', ...leadEventParams(lead) });
+}
 
 export const TOKEN_TIMEOUT_MS = 60_000;
 export const SCRIPT_LOAD_TIMEOUT_MS = 12_000;

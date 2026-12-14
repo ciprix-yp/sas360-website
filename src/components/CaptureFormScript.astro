@@ -22,6 +22,7 @@ const texts = {
   errorEmail: t(lang, 'form.errorEmail'),
   errorPhone: t(lang, 'form.errorPhone'),
   errorInterest: t(lang, 'form.errorInterest'),
+  errorMessage: t(lang, 'form.errorMessage'),
   errorGdpr: t(lang, 'form.errorGdpr'),
   // Șabloane cu {mail}: scriptul îl transformă în text + link (createElement, fără innerHTML).
   errorRate: t(lang, 'form.errorRate'),
@@ -34,7 +35,7 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
 <script type="application/json" id="form-texts" is:inline set:html={textsJson} />
 
 <script>
-  import { submitLead, guardScriptLoad, turnstileFailure, createSubmitButton, guardSubmit, clearConsentErrorOnCheck } from '../lib/lead-form.js';
+  import { submitLead, guardScriptLoad, turnstileFailure, createSubmitButton, guardSubmit, clearConsentErrorOnCheck, preselectionFromSearch, charCount, MESSAGE_MAX_CHARS, trackLead } from '../lib/lead-form.js';
   import { isValidEmail } from '../lib/email.js';
   import { parsePhone } from '../lib/phone.js';
 
@@ -64,6 +65,7 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       errorEmail: string;
       errorPhone: string;
       errorInterest: string;
+      errorMessage: string;
       errorGdpr: string;
       errorRate: string;
       errorTechnical: string;
@@ -76,18 +78,43 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
     const PRODUCTION_HOSTNAMES = ['sas360.ro', 'www.sas360.ro'];
     const allowSimulated = !PRODUCTION_HOSTNAMES.includes(window.location.hostname);
 
-    // Permite debifarea unui radio prin click din nou
-    let lastCheckedRadio: HTMLInputElement | null = null;
-    document.querySelectorAll<HTMLInputElement>('input[name="interest"]').forEach((radio) => {
+    // Serviciul apare doar la „Ofertă”: instantaneu, fără animație. La alt interes grupul e `hidden` și `disabled`
+    // (un fieldset dezactivat nu trimite nimic) și opțiunea aleasă se golește.
+    const serviceGroup = document.getElementById('service-group') as HTMLFieldSetElement | null;
+    const interestRadios = document.querySelectorAll<HTMLInputElement>('input[name="interest"]');
+    const serviceRadios = document.querySelectorAll<HTMLInputElement>('input[name="service"]');
+    function syncServiceGroup() {
+      if (!serviceGroup) return;
+      const offer = document.querySelector<HTMLInputElement>('input[name="interest"]:checked')?.value === 'oferta';
+      serviceGroup.hidden = !offer;
+      serviceGroup.disabled = !offer;
+      if (!offer) serviceRadios.forEach((radio) => (radio.checked = false));
+    }
+    interestRadios.forEach((radio) => radio.addEventListener('change', syncServiceGroup));
+
+    // Serviciul e opțional: un click pe opțiunea deja aleasă o debifează.
+    let lastService: HTMLInputElement | null = null;
+    serviceRadios.forEach((radio) => {
       radio.addEventListener('click', () => {
-        if (lastCheckedRadio === radio) {
+        if (lastService === radio) {
           radio.checked = false;
-          lastCheckedRadio = null;
+          lastService = null;
         } else {
-          lastCheckedRadio = radio;
+          lastService = radio;
         }
       });
     });
+
+    // Preselecția din URL (`?interes=…&serviciu=…`): se bifează doar radio-ul cu valoarea exactă din listă; parametrul
+    // în sine nu se scrie nicăieri (preselectionFromSearch întoarce doar valori din liste).
+    const preselected = preselectionFromSearch(window.location.search);
+    const pickRadio = (radios: NodeListOf<HTMLInputElement>, value: string | null) => {
+      for (const radio of radios) if (value !== null && radio.value === value) radio.checked = true;
+    };
+    pickRadio(interestRadios, preselected.interest);
+    syncServiceGroup();
+    pickRadio(serviceRadios, preselected.service);
+    lastService = document.querySelector<HTMLInputElement>('input[name="service"]:checked');
 
     const submit = createSubmitButton(submitBtn, { label: TEXT.submit, busyLabel: TEXT.submitting });
     // Emailul public vine din frontmatter (data-*): o singură sursă pentru el (src/lib/contact.ts).
@@ -112,11 +139,12 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       email: TEXT.errorEmail,
       phone: TEXT.errorPhone,
       interest: TEXT.errorInterest,
+      message: TEXT.errorMessage,
       gdpr: TEXT.errorGdpr,
     };
 
     // Câmpul care primește focusul când e respins (interest are radio-uri: primul din grup).
-    const FIELD_IDS: Record<string, string> = { name: 'field-name', email: 'field-email', phone: 'field-phone', gdpr: 'field-gdpr' };
+    const FIELD_IDS: Record<string, string> = { name: 'field-name', email: 'field-email', phone: 'field-phone', message: 'field-message', gdpr: 'field-gdpr' };
     function fieldFor(code: string): HTMLElement | null {
       if (code === 'interest') return document.querySelector<HTMLInputElement>('input[name="interest"]');
       const fieldId = FIELD_IDS[code];
@@ -316,6 +344,10 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       // Telefon opțional: gol => nu se trimite; altfel aceleași reguli ca serverul (src/lib/phone.js), serverul normalizează.
       const phone = ((data.get('phone') as string | null) ?? '').trim();
       const interest = data.get('interest') as string;
+      // Un fieldset dezactivat nu intră în FormData: `service` există doar la „Ofertă”.
+      const service = (data.get('service') as string | null) || null;
+      const message = ((data.get('message') as string | null) ?? '').trim();
+      const page = (data.get('page') as string | null) ?? '/';
       const company = (data.get('company') as string)?.trim() || null;
       const gdpr = data.get('gdpr') === 'on';
 
@@ -325,6 +357,7 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       if (!email || !isValidEmail(email)) invalid.push({ code: 'email', message: FIELD_MESSAGES.email });
       if (phone && !parsePhone(phone).ok) invalid.push({ code: 'phone', message: FIELD_MESSAGES.phone });
       if (!interest) invalid.push({ code: 'interest', message: FIELD_MESSAGES.interest });
+      if (!message || charCount(message) > MESSAGE_MAX_CHARS) invalid.push({ code: 'message', message: FIELD_MESSAGES.message });
       if (!gdpr) invalid.push({ code: 'gdpr', message: FIELD_MESSAGES.gdpr });
       if (invalid.length > 0) return showFieldErrors(invalid);
 
@@ -338,6 +371,9 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
           email,
           ...(phone ? { phone } : {}),
           interest,
+          ...(service ? { service } : {}),
+          message,
+          page,
           company,
           gdpr: true,
           utm_source: params.get('utm_source'),
@@ -369,6 +405,8 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
           successDiv.classList.remove('hidden');
           // Focusul nu rămâne într-un formular ascuns; role="status" anunță mesajul.
           successDiv.focus();
+          // Măsurare (ADR-0013): doar interes, serviciu și pagina sursă, fără date personale.
+          trackLead(window as unknown as { dataLayer?: unknown[] }, { interest, service, page });
           break;
         case 'rate':
           showError(RATE_ERROR);

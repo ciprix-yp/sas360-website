@@ -7,7 +7,7 @@ import { parsePhone, MAX_PHONE_LENGTH } from '../src/lib/phone.js';
 // limita de 30 de caractere, 6/15 cifre cu prefix 00, NBSP și caractere bidi, tipuri non-string prin handler,
 // valori ostile care nu trebuie să ajungă în notificare, idempotența normalizării.
 
-const GOOD = { name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'arhitectura', gdpr: true };
+const GOOD = { name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'oferta', message: 'Mesaj', gdpr: true };
 
 test('limita de lungime: exact 30 de caractere trece (15 cifre + separatori), 31 pică', () => {
   const thirty = '+1-2-3-4-5-6-7-8-9-0-1-2-3-4-5';
@@ -139,7 +139,7 @@ test('handler: corp peste limită cu un telefon uriaș nu e acceptat și nu trim
 });
 
 test('subiectul notificării nu conține telefonul, nici măcar pe un singur rând cu nume lung', () => {
-  const lead = { name: 'N'.repeat(120), email: 'a@b.ro', phone: '+40722123456', interest: 'topografie', lang: 'ro', consentAt: 'x', id: 'i' };
+  const lead = { name: 'N'.repeat(120), email: 'a@b.ro', phone: '+40722123456', interest: 'oferta', lang: 'ro', consentAt: 'x', id: 'i' };
   const { subject, text } = notifyEmail(lead);
   assert.ok(!subject.includes('722123456'));
   assert.ok(subject.length <= 180);
