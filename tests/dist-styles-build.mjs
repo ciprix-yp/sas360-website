@@ -83,27 +83,28 @@ test('dist: aceleași patru pagini, fiecare cu foaia de stil ca fișier din /_as
   }
 });
 
-test('dist: CSS-ul final are tokenii și cele cinci @font-face, fără Barlow și fără paleta veche', () => {
+test('dist: CSS-ul final are tokenii și cele șase @font-face, fără Barlow și fără paleta veche', () => {
   const dir = openBuild();
   const cssDir = join(dir, '_astro');
   const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
   assert.ok(!css.includes('Barlow'));
   for (const name of ['--color-surface:', '--color-fg:', '--color-accent:', '--nav-h:', '--font-sans:']) assert.ok(css.includes(name), name);
-  assert.equal((css.match(/@font-face\s*\{[^}]*url\(/g) ?? []).length, 5);
+  assert.equal((css.match(/@font-face\s*\{[^}]*url\(/g) ?? []).length, 6);
   for (const old of ['--color-ink', '--color-charcoal', '--color-sand', '--color-cream']) assert.ok(!css.includes(old), old);
 });
 
-test('dist: exact cinci fișiere de font, ≤ 110 KB în total, fără Barlow; preload și theme-color pe toate paginile', () => {
+test('dist: exact șase fișiere de font (4 subseturi + Plex latin și latin-ext), ≤ 110 KB, fără Barlow; preload și theme-color', () => {
   const dir = openBuild();
   const fonts = readdirSync(join(dir, 'fonts')).filter((f) => f.endsWith('.woff2'));
-  assert.equal(fonts.length, 5, fonts.join(', '));
+  assert.equal(fonts.length, 6, fonts.join(', '));
+  assert.ok(fonts.every((f) => f.includes('.v1.')), 'nume cu versiune (servite immutable)');
   assert.ok(!fonts.some((f) => f.includes('barlow')));
   const total = fonts.reduce((sum, f) => sum + statSync(join(dir, 'fonts', f)).size, 0);
   assert.ok(total <= 110 * 1024, `${total} octeți`);
   for (const page of PAGES) {
     const html = read(dir, page);
     assert.ok(html.includes('<meta name="theme-color" content="#F5F7FA"'), `${page}: theme-color`);
-    assert.ok(html.includes('href="/fonts/inter-400.woff2"') && html.includes('href="/fonts/space-grotesk-700.woff2"'), `${page}: preload`);
+    assert.ok(html.includes('href="/fonts/inter-400.v1.woff2"') && html.includes('href="/fonts/space-grotesk-700.v1.woff2"'), `${page}: preload`);
     assert.equal((html.match(/rel="preload"/g) ?? []).length, 2, `${page}: exact două preload-uri`);
   }
 });

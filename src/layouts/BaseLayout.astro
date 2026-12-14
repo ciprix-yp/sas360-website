@@ -91,9 +91,9 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
     <!-- Fonturile din primul ecran (textul și titlul): doar Inter 400 și Space Grotesk 700; restul se cer la nevoie.
          `crossorigin` e obligatoriu și pentru fonturile de pe același domeniu, altfel preload-ul nu se potrivește. -->
     <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- font de pe același domeniu (/fonts, font-src 'self'); SRI nu se aplică -->
-    <link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-400.v1.woff2" as="font" type="font/woff2" crossorigin />
     <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- font de pe același domeniu (/fonts, font-src 'self'); SRI nu se aplică -->
-    <link rel="preload" href="/fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/space-grotesk-700.v1.woff2" as="font" type="font/woff2" crossorigin />
 
     <!-- JSON-LD Structured Data -->
     <script type="application/ld+json" set:html={jsonLd}></script>

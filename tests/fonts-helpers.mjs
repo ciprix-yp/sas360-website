@@ -8,13 +8,17 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const FONT_DIR = join(ROOT, 'public/fonts');
 
-export const FONT_FILES = [
-  'space-grotesk-600.woff2',
-  'space-grotesk-700.woff2',
-  'inter-400.woff2',
-  'inter-500.woff2',
-  'ibm-plex-mono-400.woff2',
+// Subseturile noastre (Space Grotesk și Inter, fără Reserved Font Name): fiecare fișier acoperă singur tot ce trebuie.
+export const SUBSET_FILES = [
+  'space-grotesk-600.v1.woff2',
+  'space-grotesk-700.v1.woff2',
+  'inter-400.v1.woff2',
+  'inter-500.v1.woff2',
 ];
+// IBM Plex Mono are Reserved Font Name „Plex”: fișierele Fontsource NEMODIFICATE (latin + latin-ext, unicode-range);
+// caracterele necesare sunt cerute pe reuniunea lor. SHA-256 din public/fonts/OFL.txt.
+export const PLEX_FILES = ['ibm-plex-mono-400-latin.v1.woff2', 'ibm-plex-mono-400-latin-ext.v1.woff2'];
+export const FONT_FILES = [...SUBSET_FILES, ...PLEX_FILES];
 
 // Tagurile cunoscute din specificația WOFF2 (indexul din flags → tag); doar cele de care avem nevoie ca să sărim tabele.
 const KNOWN_TAGS = [

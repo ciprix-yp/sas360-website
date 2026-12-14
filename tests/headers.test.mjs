@@ -46,6 +46,10 @@ test('/_astro/* ramane cache imutabil', () => {
   assert.deepEqual(block('/_astro/*').rules, [['Cache-Control', 'public, max-age=31536000, immutable']]);
 });
 
-test('doar cele doua blocuri, in ordine (fara blocuri de CMS pana in M4)', () => {
-  assert.deepEqual(blocks.map((b) => b.path), ['/*', '/_astro/*']);
+test('/fonts/* are cache imutabil (fisierele au versiune in nume: .v1.woff2)', () => {
+  assert.deepEqual(block('/fonts/*').rules, [['Cache-Control', 'public, max-age=31536000, immutable']]);
+});
+
+test('doar blocurile cunoscute, in ordine (fara blocuri de CMS pana in M4)', () => {
+  assert.deepEqual(blocks.map((b) => b.path), ['/*', '/_astro/*', '/fonts/*']);
 });

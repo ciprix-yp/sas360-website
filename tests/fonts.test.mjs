@@ -1,11 +1,13 @@
-// Fonturile direcției B (docs/design/implementare-B.md §1.3): cinci fișiere woff2, câte unul pe greutate, subsetate pe
-// Latin + diacriticele românești + punctuația folosită, în total ≤ 110 KB. Testul citește tabela `cmap` din fiecare
+// Fonturile direcției B (docs/design/implementare-B.md §1.3, §5): șase fișiere woff2, în total ≤ 110 KB. Space Grotesk
+// și Inter: câte un subset pe greutate (Latin + diacriticele românești + punctuația folosită). IBM Plex Mono are
+// Reserved Font Name „Plex”, deci se livrează nemodificat (latin + latin-ext), nu subsetat. Testul citește tabela `cmap` din fiecare
 // woff2 (container WOFF2 → brotli → cmap, fără dependențe) și cere fiecare caracter necesar, inclusiv U+0218–U+021B.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { FONT_DIR, FONT_FILES, ROOT, woff2CodePoints } from './fonts-helpers.mjs';
+import { createHash } from 'node:crypto';
+import { FONT_DIR, FONT_FILES, PLEX_FILES, ROOT, SUBSET_FILES, woff2CodePoints } from './fonts-helpers.mjs';
 
 const CSS = readFileSync(join(ROOT, 'src/styles/global.css'), 'utf8');
 const BUDGET_BYTES = 110 * 1024;
@@ -22,17 +24,46 @@ const REQUIRED = new Map([
   ['ș ț cu sedilă (taste vechi): ş ţ Ş Ţ', [0x015f, 0x0163, 0x015e, 0x0162]],
 ]);
 
-for (const file of FONT_FILES) {
+function missingFrom(codes) {
+  const out = [];
+  for (const [label, list] of REQUIRED) {
+    const missing = list.filter((c) => !codes.has(c)).map((c) => `U+${c.toString(16).toUpperCase().padStart(4, '0')}`);
+    if (missing.length > 0) out.push(`${label}: ${missing.join(' ')}`);
+  }
+  return out;
+}
+
+for (const file of SUBSET_FILES) {
   test(`font ${file}: conține diacriticele românești, ghilimelele și semnele din specificație`, () => {
     const codes = woff2CodePoints(readFileSync(join(FONT_DIR, file)));
-    for (const [label, list] of REQUIRED) {
-      const missing = list.filter((c) => !codes.has(c)).map((c) => `U+${c.toString(16).toUpperCase().padStart(4, '0')}`);
-      assert.deepEqual(missing, [], `${file}: lipsesc ${label}: ${missing.join(' ')}`);
-    }
+    assert.deepEqual(missingFrom(codes), [], file);
   });
 }
 
-test('fonturi: exact cinci woff2 + OFL.txt în public/fonts, fără Barlow', () => {
+test('IBM Plex Mono (nemodificat, latin + latin-ext): reuniunea fișierelor conține ș ț Ș Ț, ă, â î și ghilimelele românești', () => {
+  const union = new Set();
+  for (const file of PLEX_FILES) for (const c of woff2CodePoints(readFileSync(join(FONT_DIR, file)))) union.add(c);
+  assert.deepEqual(missingFrom(union), []);
+  // ș ț stau în latin-ext, nu în latin: de aceea două fișiere cu unicode-range
+  const latin = woff2CodePoints(readFileSync(join(FONT_DIR, PLEX_FILES[0])));
+  assert.ok(!latin.has(0x219) && !latin.has(0x21b), 'ș ț nu sunt în fișierul latin');
+});
+
+test('IBM Plex Mono: fișierele sunt cele din pachet (SHA-256 notat în OFL.txt) și OFL.txt spune adevărul despre ele', () => {
+  const ofl = readFileSync(join(FONT_DIR, 'OFL.txt'), 'utf8');
+  for (const file of PLEX_FILES) {
+    const sum = createHash('sha256').update(readFileSync(join(FONT_DIR, file))).digest('hex');
+    assert.ok(ofl.includes(`${sum}  ${file}`), `${file}: SHA-256 ${sum} lipsește din OFL.txt`);
+  }
+  assert.ok(ofl.includes('Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"'));
+  assert.ok(ofl.includes('MODIFICAT: NU'));
+  assert.ok(ofl.includes('@fontsource/ibm-plex-mono 5.3.2'));
+  for (const file of SUBSET_FILES) assert.ok(ofl.includes(file), `OFL.txt nu pomenește ${file}`);
+  assert.ok(ofl.includes('pyftsubset'), 'comanda de subsetare');
+  assert.ok(!ofl.includes('nemodificate din pachetele Fontsource'), 'afirmația veche (fals pentru subseturi)');
+});
+
+test('fonturi: exact șase woff2 + OFL.txt în public/fonts, fără Barlow', () => {
   const files = readdirSync(FONT_DIR).sort();
   assert.deepEqual(files, ['OFL.txt', ...FONT_FILES].sort());
   assert.ok(!readdirSync(FONT_DIR).some((f) => f.toLowerCase().includes('barlow')));
@@ -47,8 +78,12 @@ test(`fonturi: total ≤ ${BUDGET_BYTES} de octeți (110 KB)`, () => {
 test('global.css: un @font-face pe fișier, font-display: swap, fără Barlow, rezerve de metrici pentru fiecare familie', () => {
   const faces = CSS.match(/@font-face\s*\{[^}]*\}/g) ?? [];
   const real = faces.filter((f) => f.includes('url('));
-  assert.equal(real.length, 5);
+  assert.equal(real.length, 6);
   for (const file of FONT_FILES) assert.ok(real.some((f) => f.includes(`url(/fonts/${file})`)), `@font-face pentru ${file}`);
+  // Plex: latin + latin-ext cu unicode-range, ca latin-ext (ș ț ă) să se descarce doar când e nevoie
+  for (const file of PLEX_FILES) {
+    assert.ok(real.find((f) => f.includes(file)).includes('unicode-range:'), `${file}: lipsește unicode-range`);
+  }
   for (const face of real) assert.ok(face.includes('font-display: swap'), face);
   assert.ok(!CSS.includes('Barlow'));
   const fallbacks = faces.filter((f) => f.includes('local('));
@@ -77,7 +112,7 @@ test('BaseLayout: preload doar pentru Inter 400 și Space Grotesk 700, cu crosso
   const links = layout.match(/<link rel="preload"[^>]*>/g) ?? [];
   assert.equal(links.length, 2);
   const hrefs = links.map((l) => l.match(/href="([^"]+)"/)[1]).sort();
-  assert.deepEqual(hrefs, ['/fonts/inter-400.woff2', '/fonts/space-grotesk-700.woff2']);
+  assert.deepEqual(hrefs, ['/fonts/inter-400.v1.woff2', '/fonts/space-grotesk-700.v1.woff2']);
   for (const link of links) {
     assert.ok(link.includes('as="font"') && link.includes('type="font/woff2"') && link.includes('crossorigin'), link);
   }
@@ -86,7 +121,7 @@ test('BaseLayout: preload doar pentru Inter 400 și Space Grotesk 700, cu crosso
 
 // Mutație (verificată o dată): un subset făcut fără U+0219 (ș) face testul de mai sus să pice cu „lipsesc Ș ș Ț ț”.
 test('ajutor: cititorul de cmap găsește literele românești într-un fișier real și respinge un fișier care nu e woff2', () => {
-  const codes = woff2CodePoints(readFileSync(join(FONT_DIR, 'inter-400.woff2')));
+  const codes = woff2CodePoints(readFileSync(join(FONT_DIR, 'inter-400.v1.woff2')));
   assert.ok(codes.has(0x219) && codes.has(0x21b) && codes.has(0x103));
   assert.ok(!codes.has(0x4e2d), 'ideogramă chinezească: nu trebuie să fie în subset');
   assert.throws(() => woff2CodePoints(Buffer.from('nu e un font, doar text de patruzeci și opt de octeți!!')));

@@ -105,9 +105,16 @@ Space Grotesk 600 și 700 (titluri), Inter 400 și 500 (text), IBM Plex Mono 400
 
 - **Subset românesc.** Literele ă, â, î, ș, ț stau în fișierele `latin-ext`, deci azi orice pagină în română încarcă
   zece fișiere (≈ 197 KB). În M1: câte un fișier pe greutate, cu Latin de bază + diacriticele românești + ghilimelele
-  „” și semnele uzuale (`pyftsubset` sau `glyphhanger`, `--flavor=woff2`, `--layout-features='*'`): cinci fișiere,
-  țintă ≤ 110 KB în total. Un test nou verifică că fiecare fișier conține U+0218–U+021B (Ș ș Ț ț), U+0102–U+0103
-  (Ă ă), Â â Î î și „ ”.
+  „” și semnele uzuale (`pyftsubset` sau `glyphhanger`, `--flavor=woff2`, `--layout-features='*'`): țintă ≤ 110 KB
+  în total. Un test verifică că fiecare fișier conține U+0218–U+021B (Ș ș Ț ț), U+0102–U+0103 (Ă ă), Â â Î î și „ ”.
+  **Excepție: IBM Plex Mono.** Fontul are Reserved Font Name „Plex” (`Copyright © 2017 IBM Corp. with Reserved Font
+  Name "Plex"`, depozitul IBM/plex); un subset e Versiune Modificată (OFL §3) și nu poate purta numele rezervat. Se
+  livrează deci fișierele Fontsource nemodificate, `latin` și `latin-ext`, cu `unicode-range` în `@font-face` (latin-ext
+  se descarcă doar când apare ș, ț sau ă). Total: **șase fișiere** (patru subseturi Space Grotesk / Inter + două Plex),
+  ≈ 88 KB. Testul cere ș ț Ș Ț și ghilimelele pe reuniunea fișierelor Plex. Inter și Space Grotesk nu au Reserved Font
+  Name și rămân subseturi. Sursele, comenzile și mențiunile de copyright: `public/fonts/OFL.txt`.
+- **Nume cu versiune.** Fișierele se numesc `*.v1.woff2` și se servesc `immutable` (`/fonts/*` în `_headers`); la
+  schimbarea unui fișier se schimbă numele.
 - **Preload** doar pentru Inter 400 și Space Grotesk 700 (textul și titlul din primul ecran), `font-display: swap`.
 - **Fonturi de rezervă cu metrici potrivite** (ca „Barlow Fallback” de azi): „Inter Fallback” = Arial cu
   `size-adjust: 107%` (din machetă) plus `ascent-override` / `descent-override` măsurate; la fel „Space Grotesk
@@ -514,8 +521,8 @@ CLS ≤ 0,1, TBT ≤ 200 ms). Se adaugă bugete pe resurse și avertismente mai 
 | `largest-contentful-paint` | error / warn | ≤ 2500 / ≤ 2000 ms | elementul LCP e h1 (text), nu scena |
 | `cumulative-layout-shift` | error / warn | ≤ 0,1 / ≤ 0,05 | fonturi cu metrici potrivite, dimensiuni declarate pentru imagini |
 | `total-blocking-time` | error | ≤ 200 ms | INP nu se măsoară în laborator; TBT e aproximarea |
-| `resource-summary:font:size` | error | ≤ 112640 (110 KB) | cinci fișiere subset (§1.3) |
-| `resource-summary:font:count` | error | ≤ 5 | |
+| `resource-summary:font:size` | error | ≤ 112640 (110 KB) | patru subseturi + două fișiere Plex Mono nemodificate (§1.3) |
+| `resource-summary:font:count` | error | ≤ 6 | Plex Mono are Reserved Font Name: nu se subsetează, deci latin + latin-ext (§1.3) |
 | `resource-summary:script:size` | error | ≤ 92160 (90 KB) | GSAP + ScrollTrigger + Lenis + codul propriu; Turnstile se încarcă doar la trimitere (`CaptureFormScript.astro`), deci nu intră în buget |
 | `resource-summary:image:size` | warn | ≤ 307200 (300 KB) | fotografiile vin în M2 |
 | `total-byte-weight` | error | ≤ 512000 (500 KB) | |
