@@ -14,7 +14,8 @@ import {
   BUSINESS_ID,
   SITE_ORIGIN,
 } from '../src/lib/seo.ts';
-import { CONTACT_TELEPHONE, CONTACT_EMAIL } from '../src/lib/contact.ts';
+import { CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL, CONTACT_EMAIL } from '../src/lib/contact.ts';
+import { parsePhone } from '../src/lib/phone.js';
 import { firm } from '../src/lib/firm.js';
 
 const read = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8');
@@ -37,12 +38,17 @@ test('organization: operatorul juridic din firm.js', () => {
   assert.equal(organization('en').address.streetAddress, firm('FIRMA_SEDIU', 'en'));
 });
 
+test('contact: forma afișată a telefonului și cea internațională sunt același număr', () => {
+  assert.deepEqual(parsePhone(CONTACT_TELEPHONE), { ok: true, value: CONTACT_TELEPHONE_INTL });
+});
+
 test('localBusiness: telefon și email din config, parentOrganization, fără @id cu EN închis', () => {
   const ro = localBusiness('ro', { enEnabled: false });
   assert.equal(ro['@type'], 'LocalBusiness');
   assert.equal(ro['@id'], undefined);
   assert.equal(ro.knowsLanguage, 'ro');
-  assert.equal(ro.telephone, CONTACT_TELEPHONE);
+  assert.equal(ro.telephone, CONTACT_TELEPHONE_INTL);
+  assert.equal(ro.telephone, '+40744523220');
   assert.equal(ro.email, CONTACT_EMAIL);
   assert.deepEqual(ro.parentOrganization, { '@type': 'Organization', name: firm('FIRMA_DENUMIRE') });
   assert.equal(ro.url, 'https://sas360.ro/');

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { escapeRegExp } from './regex-helpers.mjs';
 import { submitLead, withTimeout, createSubmitButton, clearConsentErrorOnCheck, guardScriptLoad, turnstileFailure, CaptchaUnavailableError, SCRIPT_LOAD_TIMEOUT_MS, FIELD_CODES } from '../src/lib/lead-form.js';
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -283,7 +284,7 @@ test('busy se apeleaza o data, inaintea tokenului; reenable/resetWidget/busy lip
   assert.deepEqual(order, ['busy', 'token']);
   for (const name of ['busy', 'reenable', 'resetWidget']) {
     const { calls, promise } = run({ [name]: undefined });
-    await assert.rejects(promise, new RegExp(`„${name}” e obligatoriu`));
+    await assert.rejects(promise, new RegExp(`„${escapeRegExp(name)}” e obligatoriu`));
     assert.equal(calls.fetch.length, 0, `fara ${name} nu pleaca nicio cerere`);
   }
   await assert.rejects(submitLead({ payload: {}, getToken: async () => 'tok' }), TypeError);

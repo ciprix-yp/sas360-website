@@ -36,9 +36,8 @@ test('fara cheie Turnstile: bloc de contact direct, fara formular', { timeout: 3
   assert.ok(!html.includes('id="capture-form"'), 'formularul nu trebuie randat');
   assert.ok(html.includes('id="contact"'), 'sectiunea #contact ramane');
   assert.ok(html.includes('id="direct-contact"'));
-  // Pana la completarea datelor reale, contactul public e un marcaj {{...}} (blocat la deploy de check:deploy).
-  assert.ok(html.includes('mailto:{{EMAIL_PUBLIC}}'));
-  assert.ok(html.includes('href="tel:{{TELEFON_PUBLIC}}"'));
+  assert.ok(html.includes('mailto:contact@sas360.ro'));
+  assert.ok(html.includes('href="tel:+40744523220"'));
   assert.ok(!mentionsHost(html, 'wa.me'), 'fara WhatsApp');
   // Scriptul formularului nu se livreaza deloc fara cheie (altfel ar rula pe un DOM fara #form-error).
   assert.ok(!html.includes('CaptureFormScript'), 'scriptul formularului nu trebuie referit in HTML fara cheie');
@@ -75,7 +74,7 @@ test('varianta fara cheie: linkurile de contact au forma corecta, fara href="#" 
   const html = buildHome('');
   const block = html.slice(html.indexOf('id="direct-contact"'), html.indexOf('</section>', html.indexOf('id="direct-contact"')));
   const hrefs = [...block.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-  assert.deepEqual(hrefs, ['mailto:{{EMAIL_PUBLIC}}', 'tel:{{TELEFON_PUBLIC}}']);
+  assert.deepEqual(hrefs, ['mailto:contact@sas360.ro', 'tel:+40744523220']);
   assert.ok(!/href="#"/.test(html));
   assert.ok(!mentionsHost(html, 'challenges.cloudflare.com'), 'nicio referinta Turnstile in HTML fara cheie');
   assert.ok(!html.includes('id="turnstile-box"'));

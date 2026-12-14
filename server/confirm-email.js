@@ -6,12 +6,12 @@
 /** Datele firmei: COPIE a valorilor din src/lib/firm.js (serverul nu importa build-ul site-ului);
  *  tests/lead-confirm.test.mjs pica daca difera. Un camp gol lipseste din subsolul emailului. */
 export const CONFIRM_FIRM = Object.freeze({
-  denumire: '',
-  sediu: '',
+  denumire: 'SAS 360 S.R.L.',
+  sediu: 'Str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare, jud. Satu Mare',
   // Forma EN (email EN); copie a FIRMA_SEDIU_EN din src/lib/firm.js. Serverul nu citeste override-uri din mediu.
-  sediuEn: '',
-  rc: '',
-  cui: '',
+  sediuEn: 'Str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare, Satu Mare County, Romania',
+  rc: 'J2025049076009',
+  cui: '52105000',
 });
 
 const SITE_URL = 'https://sas360.ro/';

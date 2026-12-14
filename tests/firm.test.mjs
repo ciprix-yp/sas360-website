@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { firm, FIRM_FIELDS, FIRMA_SEDIU_EN, firmFileValues, emptyFirmFields, DATA_PUBLICARII, DATA_PUBLICARII_RO, DATA_PUBLICARII_EN } from '../src/lib/firm.js';
+import { firm, FIRM_FIELDS, FIRMA_SEDIU_EN, FIRMA_STRADA, FIRMA_LOCALITATE, FIRMA_JUDET, firmFileValues, emptyFirmFields, DATA_PUBLICARII, DATA_PUBLICARII_RO, DATA_PUBLICARII_EN } from '../src/lib/firm.js';
 
 import { TARGET_VARS, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
 
@@ -138,6 +138,17 @@ test('sediul EN: FIRM_FIRMA_SEDIU suprascrie ambele limbi; FIRM_FIRMA_SEDIU_EN d
     assert.notEqual(firm('FIRMA_SEDIU', 'en'), 'yy');
     assert.notEqual(firm('FIRMA_SEDIU', 'ro'), 'zz');
   });
+});
+
+test('capitalul social: spațiu fix (U+00A0) între sumă și monedă', () => {
+  const capital = firmFileValues().FIRMA_CAPITAL;
+  assert.equal(capital, '500 lei');
+  assert.ok(!capital.includes(' '), 'fără spațiu obișnuit');
+});
+
+test('sediul din fișier se compune din părțile exportate (sursa unică)', () => {
+  assert.equal(firmFileValues().FIRMA_SEDIU, `${FIRMA_STRADA}, ${FIRMA_LOCALITATE}, jud. ${FIRMA_JUDET}`);
+  assert.ok(FIRMA_SEDIU_EN.startsWith(`${FIRMA_STRADA}, ${FIRMA_LOCALITATE}, `));
 });
 
 test('sediul EN din fișier: fără traducere completată, EN afișează sediul ca atare', () => {

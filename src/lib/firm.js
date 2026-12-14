@@ -5,6 +5,9 @@
 //   cu o eroare care numește câmpurile lipsă, ca să nu apară niciodată text necompletat pe site-ul live.
 // - Sursele datelor se notează aici când se completează (denumire, CUI, sediu, număr de înregistrare: ANAF /
 //   Registrul Comerțului; entitatea Zoho: pagina oficială Zoho).
+//   Sursele valorilor de acum: denumire, CUI (fără prefixul RO: neplătitoare de TVA), Nr. Reg. Com. și sediu din
+//   API-ul public ANAF (PlatitorTvaRest v9), verificate pe 2026-12-14; capitalul social (500 lei), confirmat
+//   de client, 14.12.2026. Diacriticele cu virgulă (ț) sunt cele standard; ANAF le întoarce cu sedilă.
 // - Politicile numesc doar operatorul (FIRMA_DENUMIRE).
 // - DATA_PUBLICARII trebuie ținută în pas cu CONSENT_VERSION din server/lead.js
 //   ('confidentialitate-' + DATA_PUBLICARII); un test verifică asta.
@@ -19,13 +22,21 @@ import { resolveTarget } from './site-stage.js';
  * @typedef {'FIRMA_DENUMIRE'|'FIRMA_SEDIU'|'FIRMA_RC'|'FIRMA_CUI'|'FIRMA_CAPITAL'} FirmField
  */
 
+/** Părțile adresei sediului (sursa unică: FIRMA_SEDIU și JSON-LD le compun de aici). Codul poștal lipsește: nu e confirmat dintr-o sursă oficială. */
+export const FIRMA_STRADA = 'Str. Gavril Lazăr de Purcăreți nr. 12';
+export const FIRMA_LOCALITATE = 'Satu Mare';
+export const FIRMA_JUDET = 'Satu Mare';
+/** Numele site-ului (marca), cum apare în titluri, logo și JSON-LD. */
+export const NUME_SITE = 'SAS 360';
+
 /** @type {Readonly<Record<FirmField, string>>} */
 const VALUES = Object.freeze({
-  FIRMA_DENUMIRE: '',
-  FIRMA_SEDIU: '',
-  FIRMA_RC: '',
-  FIRMA_CUI: '',
-  FIRMA_CAPITAL: '',
+  FIRMA_DENUMIRE: 'SAS 360 S.R.L.',
+  FIRMA_SEDIU: `${FIRMA_STRADA}, ${FIRMA_LOCALITATE}, jud. ${FIRMA_JUDET}`,
+  FIRMA_RC: 'J2025049076009',
+  FIRMA_CUI: '52105000',
+  // Spațiu fix (U+00A0) între sumă și monedă: „500 lei” nu se rupe la capăt de rând.
+  FIRMA_CAPITAL: '500 lei',
 });
 
 /**
@@ -37,7 +48,7 @@ const VALUES = Object.freeze({
  * partea cu strada e aceeași în RO și EN, iar tests/lead-confirm.test.mjs că `CONFIRM_FIRM.sediuEn` din
  * server/confirm-email.js e identică cu ea.
  */
-export const FIRMA_SEDIU_EN = '';
+export const FIRMA_SEDIU_EN = 'Str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare, Satu Mare County, Romania';
 
 /** @type {ReadonlyArray<FirmField>} */
 export const FIRM_FIELDS = Object.freeze(/** @type {FirmField[]} */ (Object.keys(VALUES)));

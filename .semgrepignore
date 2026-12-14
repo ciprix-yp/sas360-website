@@ -1,0 +1,15 @@
+# Înlocuiește lista implicită a lui semgrep, care sare și `tests/` (exact locul unde a apărut problema
+# js/incomplete-url-substring-sanitization). Păstrăm excluderile implicite utile; `tests/` și `.semgrep/` NU sunt excluse
+# (exemplele din .semgrep/ sunt excluse de regula casei prin `paths.exclude`).
+:include .gitignore
+
+node_modules/
+dist/
+.astro/
+.git/
+.wrangler/
+coverage/
+*.min.js
+*.min.css
+pnpm-lock.yaml
+*.lock

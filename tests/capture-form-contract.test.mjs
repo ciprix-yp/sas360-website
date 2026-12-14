@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parseLead } from '../server/lead.js';
 import { FIELD_CODES } from '../src/lib/lead-form.js';
 import { mentionsHost, stripHtmlComments } from './html-helpers.mjs';
+import { escapeRegExp } from './regex-helpers.mjs';
 
 // Contractul dintre server/lead.js si scriptul din CaptureForm.astro, plus cazurile limita ale variantei fara
 // cheie Turnstile. Fara browser: sursa componentei se citeste ca text. Testele care ruleaza build-ul real sunt in
@@ -192,9 +193,10 @@ test('legatura script -> submitLead: busy, reenable si resetWidget sunt date, bu
 test('submitLead nu are valori implicite pentru busy/reenable/resetWidget (omisiunea se prinde la tipuri si la rulare)', () => {
   const signature = LIB.slice(LIB.indexOf('export async function submitLead'), LIB.indexOf('}) {', LIB.indexOf('export async function submitLead')));
   for (const name of ['busy', 'reenable', 'resetWidget']) {
-    assert.match(signature, new RegExp(`\\b${name},`), `${name} lipseste din parametri`);
-    assert.ok(!new RegExp(`\\b${name}\\s*=`).test(signature), `${name} nu are voie sa aiba valoare implicita`);
-    assert.match(LIB, new RegExp(`@param \\{\\(\\) => void\\} options\\.${name}\\b`), `JSDoc: ${name} obligatoriu (fara [])`);
+    const id = escapeRegExp(name);
+    assert.match(signature, new RegExp(`\\b${id},`), `${name} lipseste din parametri`);
+    assert.ok(!new RegExp(`\\b${id}\\s*=`).test(signature), `${name} nu are voie sa aiba valoare implicita`);
+    assert.match(LIB, new RegExp(`@param \\{\\(\\) => void\\} options\\.${id}\\b`), `JSDoc: ${name} obligatoriu (fara [])`);
   }
 });
 
@@ -254,9 +256,9 @@ test('Turnstile before-interactive-callback: scrollIntoView centrat, auto cu pre
 
 test('Turnstile timeout-callback si unsupported-callback: aceeasi cale ca error-callback (captcha_unavailable)', () => {
   for (const [name, reason, returnsTrue] of [['timeout-callback', 'timeout', false], ['unsupported-callback', 'unsupported', true]]) {
-    const cb = SCRIPT.match(new RegExp(`'${name}': \\(\\) => \\{([\\s\\S]*?)\\n          \\},`));
+    const cb = SCRIPT.match(new RegExp(`'${escapeRegExp(name)}': \\(\\) => \\{([\\s\\S]*?)\\n          \\},`));
     assert.ok(cb, `${name} lipseste`);
-    assert.match(cb[1], new RegExp(`pending\\?\\.reject\\(turnstileFailure\\('${reason}'\\)\\)`));
+    assert.match(cb[1], new RegExp(`pending\\?\\.reject\\(turnstileFailure\\('${escapeRegExp(reason)}'\\)\\)`));
     assert.equal(/return true;/.test(cb[1]), returnsTrue, name);
     assert.ok(!/new Error\(/.test(cb[1]), name);
   }

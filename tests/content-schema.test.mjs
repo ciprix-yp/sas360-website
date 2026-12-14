@@ -5,6 +5,7 @@ import { z } from 'astro/zod';
 import { COLLECTIONS, makeSchemas } from '../src/lib/content-schemas.ts';
 import { REQUIRED_LANGS, langFromFilePath, keyFromFilePath, validateContent as validateContentIn } from '../src/lib/content-validate.ts';
 import { ROUTES } from '../src/i18n/routes.ts';
+import { escapeRegExp } from './regex-helpers.mjs';
 
 // Cheile din teste ('x', 'y', 'exemplu', 'ceva-nou') nu sunt rute reale: harta de test le adaugă ca rute dinamice
 // (fără slug impus). Regula „cheia de pagină trebuie să fie o rută” se testează separat, pe harta reală.
@@ -164,11 +165,27 @@ test('validator: o pagină cu cheie din afara hărții de rute e respinsă (fail
   for (const key of ['ceva-nou', 'sub', 'privacy-x']) {
     const errs = validateContentIn(pair('pages', key, 'orice', 'anything'), BOTH);
     assert.equal(errs.length, 2, errs.join('\n'));
-    assert.match(errs[0], new RegExp(`pages/${key}\\.ro\\.md: cheia „${key}” nu e o cheie din harta de rute`));
+    assert.match(errs[0], new RegExp(`pages/${escapeRegExp(key)}\\.ro\\.md: cheia „${escapeRegExp(key)}” nu e o cheie din harta de rute`));
   }
   // colecțiile nelegate de hartă rămân libere, iar cheile din hartă trec
   assert.deepEqual(validateContentIn(pair('altele', 'ceva-nou', 'orice', 'anything'), BOTH), []);
   assert.deepEqual(validateContentIn(pair('pages', 'about', 'despre', 'about'), BOTH), []);
+});
+
+test('validator: fără limbi cerute explicit, default-ul vine din rutele primite (nu din ROUTES reale)', () => {
+  const live = { path: '/x/', status: 'live' };
+  const synthetic = {
+    x: { ro: live, en: { path: '/en/x/', status: 'live' } },
+  };
+  const onlyRo = [entry('altele', 'x', 'ro', 'x')];
+  // rute sintetice cu EN live: cheia doar în RO pică (cu default-ul vechi, REQUIRED_LANGS = ['ro'], trecea)
+  const errs = validateContentIn(onlyRo, undefined, synthetic);
+  assert.equal(errs.length, 1, errs.join('\n'));
+  assert.match(errs[0], /altele\/x\.en\.md/);
+  // rute sintetice doar RO: o cheie doar în RO trece
+  assert.deepEqual(validateContentIn(onlyRo, undefined, { x: { ro: live, en: { path: '/en/x/', status: 'planned' } } }), []);
+  // cu limbile date explicit, ele câștigă
+  assert.deepEqual(validateContentIn(onlyRo, ['ro'], synthetic), []);
 });
 
 test('validator: pagina principală (rădăcină) nu are slug impus', () => {

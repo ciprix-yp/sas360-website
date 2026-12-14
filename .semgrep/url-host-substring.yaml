@@ -1,0 +1,58 @@
+rules:
+  - id: url-host-check-by-string-prefix
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Verificarea unei gazde sau a unui URL prin startsWith/includes/indexOf/endsWith pe un literal de gazdă
+      (`https://sas360.ro`, `sas360.ro`) e incompletă: `https://sas360.ro.evil.example`, `https://sas360.ro@evil.example`
+      și `evil-sas360.ro` o trec (CodeQL js/incomplete-url-substring-sanitization). Parsează adresa și compară
+      originea sau gazda exactă: `new URL(x).origin === 'https://sas360.ro'` sau `new URL(x).hostname === 'sas360.ro'`.
+      Verificarea doar a schemei (`href.startsWith('https://')`) sau a unei căi (`x.startsWith('/legal/')`) nu e semnalată.
+      Dacă `x` e un șir fix din test (nu o adresă primită), suprimă cu `// nosemgrep: url-host-check-by-string-prefix — <motiv>`.
+    paths:
+      exclude:
+        - .semgrep/
+    metadata:
+      category: security
+      cwe: "CWE-20: Improper Input Validation"
+    patterns:
+      - pattern-either:
+          - pattern: $X.startsWith($LIT, ...)
+          - pattern: $X.includes($LIT, ...)
+          - pattern: $X.indexOf($LIT, ...)
+          - pattern: $X.lastIndexOf($LIT, ...)
+          - pattern: $X.endsWith($LIT, ...)
+      # Un array literal nu e un șir: `['https://a.ro'].includes(x)` e o căutare exactă în listă.
+      - pattern-not: "[...].$METHOD(...)"
+      - metavariable-regex:
+          metavariable: $LIT
+          # Literal (ghilimele simple, duble sau template fără interpolare), fără diferență de majuscule, fie
+          #   - `http(s)://<gazdă>[:port]`, fără nimic după gazdă (nici `/`), fie
+          #   - gazdă fără schemă (`sas360.ro`, `.sas360.ro`) care se termină într-un TLD cunoscut
+          #     (ro, com, net, org, eu, dev, io), ca `endsWith('index.html')` să nu fie prins.
+          regex: ^(?i)(["'])(https?://[a-z0-9.-]+(:[0-9]+)?|\.?[a-z0-9-]+(\.[a-z0-9-]+)*\.(ro|com|net|org|eu|dev|io))\1$
+
+  # Aceeași regulă pentru template literal fără interpolare: `$LIT` nu se leagă la template-uri, deci tiparul
+  # `...` din paranteze se combină cu un regex pe textul apelului. Cu `${…}` în șir nu se potrivește (nu e literal de gazdă).
+  - id: url-host-check-by-string-prefix-template
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Verificarea unei gazde sau a unui URL prin startsWith/includes/indexOf/endsWith pe un template literal de gazdă
+      (`https://sas360.ro`) e incompletă, la fel ca pe un șir obișnuit. Parsează adresa și compară originea sau gazda exactă:
+      `new URL(x).origin === 'https://sas360.ro'` sau `new URL(x).hostname === 'sas360.ro'`.
+    paths:
+      exclude:
+        - .semgrep/
+    metadata:
+      category: security
+      cwe: "CWE-20: Improper Input Validation"
+    patterns:
+      - pattern-either:
+          - pattern: $X.startsWith(`...`, ...)
+          - pattern: $X.includes(`...`, ...)
+          - pattern: $X.indexOf(`...`, ...)
+          - pattern: $X.lastIndexOf(`...`, ...)
+          - pattern: $X.endsWith(`...`, ...)
+      - pattern-not: "[...].$METHOD(...)"
+      - pattern-regex: (?i)\(\s*`(https?://[a-z0-9.-]+(:[0-9]+)?|\.?[a-z0-9-]+(\.[a-z0-9-]+)*\.(ro|com|net|org|eu|dev|io))`\s*[,)]

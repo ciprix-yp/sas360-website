@@ -63,9 +63,8 @@ export function gateProblems(entries: readonly GateEntry[], target: SiteTarget, 
   const problems: string[] = [];
 
   for (const e of entries) {
-    if (e.collection === 'pages' && !Object.hasOwn(routes, e.key)) {
-      problems.push(`${file(e)}: cheia „${e.key}” nu e o cheie din harta de rute; o pagină fără rută ocolește garda de stare.`);
-    }
+    // O cheie `pages` din afara hărții nu se raportează aici: `validateContent` (rulat pe toate țintele) o respinge deja,
+    // ca să nu apară două mesaje pentru aceeași problemă. `isLiveIn` tratează cheia necunoscută ca neexistentă.
     if (e.collection === 'pages' && isLiveIn(routes, e.key, e.lang) && !isApproved(e)) {
       problems.push(
         `${file(e)}: ruta „${e.key}” (${routes[e.key][e.lang].path}) e live, dar pagina are stare „${e.stare ?? 'lipsă'}”; ` +

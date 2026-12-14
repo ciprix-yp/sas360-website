@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { TARGET_VARS, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
+import { escapeRegExp } from './regex-helpers.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/check-deploy.mjs', import.meta.url));
 const TEST_KEY = '1x00000000000000000000AA';
@@ -323,10 +324,10 @@ for (const [label, env, target] of TARGET_CASES) {
       return;
     }
     assert.equal(withNoindex.code, 0, withNoindex.out);
-    assert.match(withNoindex.out, new RegExp(`ok \\(tinta ${target}: noindex prezent\\)`));
+    assert.match(withNoindex.out, new RegExp(`ok \\(tinta ${escapeRegExp(target)}: noindex prezent\\)`));
     for (const r of [withProd, without]) {
       assert.equal(r.code, 1);
-      assert.match(r.out, new RegExp(`tinta e ${target}, dar dist/_headers nu are X-Robots-Tag: noindex`));
+      assert.match(r.out, new RegExp(`tinta e ${escapeRegExp(target)}, dar dist/_headers nu are X-Robots-Tag: noindex`));
     }
   });
 }

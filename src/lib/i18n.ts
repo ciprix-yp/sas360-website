@@ -9,6 +9,7 @@
 // - Textele cu marcaje trec prin `segments()`: `{link}…{/link}`, `{strong}…{/strong}`, `{n}` (parametri) și `\n`
 //   (rând nou). Componenta randează segmentele cu <a>/<strong>/<br />, fără `set:html`.
 import roJson from '../i18n/ro.json' with { type: 'json' };
+import { firm, NUME_SITE, FIRMA_STRADA, FIRMA_LOCALITATE } from './firm.js';
 
 import { alternatesFor, isLive, keyForPath, liveRoutes, pathFor } from '../i18n/routes.ts';
 
@@ -37,10 +38,29 @@ export function parseEnEnabled(value: unknown): boolean {
  */
 export const EN_ENABLED: boolean = parseEnEnabled(import.meta.env?.PUBLIC_EN_ENABLED) && liveRoutes().some((r) => r.lang === 'en');
 
+/**
+ * Marcajele cu date de firmă din ro.json (`{{NUME_SITE}}` etc.) se completează la build din sursa unică (firm.js),
+ * fără să se copieze valorile în JSON. Celelalte marcaje (titluri, descrieri, texte) rămân neatinse: vin cu conținutul
+ * aprobat și le oprește garda de producție. `AN` e anul curent la build, nu literal.
+ */
+const FIRM_TOKENS: Readonly<Record<string, () => string>> = {
+  NUME_SITE: () => NUME_SITE,
+  NUME_AFACERE: () => firm('FIRMA_DENUMIRE'),
+  STRADA: () => FIRMA_STRADA,
+  LOCALITATE: () => FIRMA_LOCALITATE,
+  AN: () => String(new Date().getFullYear()),
+};
+
+/** Înlocuiește marcajele de firmă dintr-un text; orice alt `{{…}}` rămâne ca atare. */
+export function fillFirmTokens(text: string): string {
+  return text.replace(/\{\{([A-Z_]+)\}\}/g, (whole, name: string) => FIRM_TOKENS[name]?.() ?? whole);
+}
+
 /** Textul cheii în limba cerută. Aruncă dacă cheia lipsește în RO sau (cu EN activat) dacă EN e gol. */
 export function t(lang: Lang, key: TextKey): string {
-  const ro = RO[key];
-  if (ro === undefined) throw new Error(`i18n: cheia „${key}” lipsește din ro.json`);
+  const raw = RO[key];
+  if (raw === undefined) throw new Error(`i18n: cheia „${key}” lipsește din ro.json`);
+  const ro = fillFirmTokens(raw);
   if (lang === 'ro') return ro;
   const en = EN[key];
   if (en !== undefined && en !== '') return en;

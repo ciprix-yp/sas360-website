@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { handleLead, HONEYPOT_FIELD } from '../server/lead.js';
+import { escapeRegExp } from './regex-helpers.mjs';
 
 const ORIGIN = 'https://sas360.ro';
 const NOW = new Date('2026-11-25T10:00:00.000Z');
@@ -121,9 +122,10 @@ test('honeypot: numele e identic in server, markup si script si nu e un nume cun
   assert.equal(HONEYPOT_FIELD, 'hp_x7');
   const markup = readFileSync(new URL('../src/components/CaptureForm.astro', import.meta.url), 'utf8');
   const script = readFileSync(new URL('../src/components/CaptureFormScript.astro', import.meta.url), 'utf8');
-  assert.match(markup, new RegExp(`name="${HONEYPOT_FIELD}"`));
-  assert.match(script, new RegExp(`input\\[name="${HONEYPOT_FIELD}"\\]`));
-  assert.match(script, new RegExp(`${HONEYPOT_FIELD}: honeypot\\?\\.value`));
+  const hp = escapeRegExp(HONEYPOT_FIELD);
+  assert.match(markup, new RegExp(`name="${hp}"`));
+  assert.match(script, new RegExp(`input\\[name="${hp}"\\]`));
+  assert.match(script, new RegExp(`${hp}: honeypot\\?\\.value`));
   // `phone` nu mai e în listă: e câmp real al formularului (field-phone); capcana rămâne `hp_x7`, nume neutru.
   for (const old of ['website', 'url', 'address', 'fax', 'nickname']) {
     assert.ok(!markup.includes(`name="${old}"`), old);
