@@ -38,8 +38,10 @@ const { lang = 'ro' } = Astro.props;
     cursor: pointer;
     transition: border-color var(--t-base) var(--ease-signature), transform var(--t-fast) var(--ease-signature);
   }
-  .motion-toggle:hover {
-    border-color: var(--color-accent-inverse);
+  @media (hover: hover) {
+    .motion-toggle:hover {
+      border-color: var(--color-accent-inverse);
+    }
   }
   .motion-toggle:active {
     transform: scale(0.98);

@@ -26,7 +26,7 @@ export default defineConfig({
   // (visible in innerText); keep the markup whitespace as authored.
   compressHTML: false,
   // CSP-ul din public/_headers are `style-src 'self'`: un <style> în pagină e blocat în producție fără nicio eroare.
-  // Astro pune implicit în HTML foile mici, deci toate stilurile ies în fișiere (testul din tests/no-inline-style.test.mjs).
+  // Astro pune implicit în HTML foile mici, deci toate stilurile ies în fișiere (testul din tests/dist-styles-build.mjs).
   build: { inlineStylesheets: 'never' },
   integrations: [
     sitemap({
