@@ -529,7 +529,7 @@ export async function handleLead(request, env, deps = {}) {
   try {
     await sendNotify(env, fetchFn, lead, sleep);
   } catch (error) {
-    console.error('lead: notificarea a esuat', error);
+    console.error(`lead: notificarea a esuat (${safeErrorLabel(error)})`);
     return fail('server', 500);
   }
   // 7. Confirmarea catre vizitator pleaca DOAR dupa o notificare reusita, in fundal (nu intarzie si nu schimba raspunsul).

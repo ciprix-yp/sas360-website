@@ -257,6 +257,25 @@ test('siteverify non-200 sau exceptie de retea => 500 server, fara email', async
   assert.equal(sent.length, 0, 'nicio notificare cand siteverify nu raspunde');
 });
 
+test('notificarea esuata: jurnalul are doar eticheta sigura, nu mesajul erorii (adresa vizitatorului)', async () => {
+  const lines = [];
+  const saved = { log: console.log, warn: console.warn, error: console.error };
+  for (const k of Object.keys(saved)) console[k] = (...a) => lines.push(a.map(String).join(' '));
+  let res;
+  try {
+    const fetchFn = async (url) => {
+      if (hostOf(url) === 'challenges.cloudflare.com') return new Response(JSON.stringify({ success: true, hostname: 'sas360.ro' }), { status: 200 });
+      throw new TypeError('retea jos pentru ion@firmata.ro');
+    };
+    res = await handleLead(makeRequest(validBody()), prodEnv(), { fetchFn, now: () => NOW, randomId: () => 'id-1', sleep: async () => {} });
+  } finally {
+    Object.assign(console, saved);
+  }
+  assert.equal(res.status, 500);
+  assert.ok(lines.some((l) => l.includes('notificarea a esuat') && l.includes('TypeError')), 'calea de notificare logheaza eticheta');
+  assert.ok(!lines.some((l) => l.includes('ion@firmata.ro')), 'adresa nu ajunge in jurnal');
+});
+
 test('daca notificarea pica, confirmarea nu pleaca niciodata', async () => {
   const { fetchFn, run } = setup({}, { resend: () => 500 });
   await quiet(() => run(makeRequest(validBody())));
