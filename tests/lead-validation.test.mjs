@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cleanText, parseMessage, sanitizePage } from '../src/lib/lead-contract.js';
+import { cleanText, parseMessage, sanitizePage, NAME_MAX_CHARS, COMPANY_MAX_CHARS } from '../src/lib/lead-contract.js';
 import { validateLeadForm, FIELD_CODES } from '../src/lib/lead-form.js';
 import { parseLead } from '../server/lead.js';
 
@@ -51,7 +51,7 @@ test('ZWJ doar între emoji; ZWNJ mereu scos; invizibilele fără categorie se r
 
 test('sanitizePage: % doar cu 2 cifre hex; fără dublă codare, overlong sau %u', () => {
   for (const bad of ['/%252e%252e/x', '/%2', '/%25', `/%c0${'%ae'}`, '/%C1%9C', '/%u002e', '/a%', '/a%zz', '/%2e%2e/x']) assert.equal(sanitizePage(bad), null, bad);
-  for (const ok of ['/%C8%99', '/a%20b', '/', '/servicii/topografie/']) assert.equal(sanitizePage(ok), ok, ok);
+  for (const ok of ['/%C8%99', '/', '/servicii/topografie/']) assert.equal(sanitizePage(ok), ok, ok);
 });
 
 test('validateLeadForm: erori în ordinea câmpurilor, aceleași reguli ca serverul', () => {
@@ -95,9 +95,18 @@ test('script: validarea rulează o singură dată, din validateLeadForm, ÎNAINT
 });
 
 test('company: cod propriu, text în ro.json, același cod la server', () => {
-  assert.equal(RO['form.errorCompany'], 'Numele companiei conține caractere speciale invizibile. Rescrie-l fără ele.');
+  assert.equal(RO['form.errorCompany'], 'Numele companiei trebuie să aibă cel mult 200 de caractere, fără caractere speciale invizibile.');
   assert.ok(FIELD_CODES.includes('company'));
   assert.deepEqual(parseLead({ name: 'Ion', company: `X${c(0x202e)}`, email: 'a@b.ro', interest: 'altceva', message: 'x', gdpr: true }), { ok: false, error: 'company' });
-  // Companie prea lungă rămâne `invalid` (nu e o problemă de caractere).
-  assert.deepEqual(parseLead({ name: 'Ion', company: 'a'.repeat(201), email: 'a@b.ro', interest: 'altceva', message: 'x', gdpr: true }), { ok: false, error: 'invalid' });
+  // Companie prea lungă: același cod `company`, la server și la client.
+  assert.deepEqual(parseLead({ name: 'Ion', company: 'a'.repeat(201), email: 'a@b.ro', interest: 'altceva', message: 'x', gdpr: true }), { ok: false, error: 'company' });
+  assert.deepEqual(validateLeadForm({ ...GOOD_FORM, company: 'a'.repeat(COMPANY_MAX_CHARS + 1) }), ['company']);
+  assert.deepEqual(validateLeadForm({ ...GOOD_FORM, company: 'a'.repeat(COMPANY_MAX_CHARS) }), []);
+  assert.deepEqual(validateLeadForm({ ...GOOD_FORM, name: 'a'.repeat(NAME_MAX_CHARS + 1) }), ['name']);
+  assert.equal(NAME_MAX_CHARS, 120);
+  assert.equal(COMPANY_MAX_CHARS, 200);
+  // Limitele vin dintr-o singură sursă: markup-ul nu mai are cifre fixe.
+  const markup = readFileSync(new URL('../src/components/CaptureForm.astro', import.meta.url), 'utf8');
+  assert.match(markup, /id="field-name"[\s\S]{0,80}maxlength=\{NAME_MAX_CHARS\}/);
+  assert.match(markup, /id="field-company"[\s\S]{0,80}maxlength=\{COMPANY_MAX_CHARS\}/);
 });

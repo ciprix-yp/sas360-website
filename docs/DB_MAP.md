@@ -44,11 +44,30 @@ Câmpurile exacte sunt cele din cod (`/api/lead`); lista de mai sus e aliniată 
 singură sursă, `src/lib/lead-contract.js`, importată de server și de formular. Preselecția vine din `?interes=…&serviciu=…`; canonical
 rămâne `/contact/`. Textul de ajutor de la mesaj cere să nu se treacă date despre copii.
 
-Regula de text, în detaliu: ZWNJ se scoate mereu; ZWJ se păstrează doar între emoji (👨‍💻, 🏳️‍🌈), în rest se scoate;
-selectorii de variație FE00–FE0F se acceptă cel mult unul, imediat după un caracter care nu e selector (❤️), iar
-E0100–E01EF se resping (ascundere de text în spatele unui emoji); U+034F, U+115F, U+1160, U+3164, U+FFA0, U+2800 și U+2065
-se resping explicit (nu cu `\p{Cn}`, care depinde de versiunea Unicode a browserului). Limită cunoscută: drapelele
-Angliei, Scoției și Țării Galilor sunt secvențe de caractere tag și rămân respinse (`message_chars`).
+Regula de text, în detaliu, este o LISTĂ DE CARACTERE PERMISE (nu una de interzise): trec doar literele, cifrele,
+punctuația, simbolurile și spațiul (`\p{L}`, `\p{N}`, `\p{P}`, `\p{S}`, U+0020) și `\n` doar în mesaj. Orice altceva se
+respinge. Înainte se scot fără eroare U+00AD, 200B, 200E, 200F, 061C, 2060–2064, FEFF și ZWNJ; orice `\p{Zs}` (NBSP,
+NNBSP, 2000–200A, 3000 etc.) devine U+0020, TAB devine spațiu, CRLF și CR devin `\n`. Excepții cu context:
+- semne combinate (`\p{M}`): doar cele din blocurile 0300–036F, 1AB0–1AFF, 1DC0–1DFF, 20D0–20FF și FE20–FE2F, doar după o
+  literă sau după alt semn acceptat, cel mult 4 la rând (orice `\p{M}` se numără, dar FE0E/FE0F și U+20E3 nu intră în contor); U+034F e respins explicit. Restul
+  (selectoare de variație, Mongolian FVS, Khmer, U+16FE4, semne după cifră sau spațiu, `❤️` + semn) se respinge;
+- keycap U+20E3: doar după `[0-9#*]` sau `[0-9#*]` + FE0F;
+- U+FE0E și FE0F: după `[0-9#*]` doar înaintea keycap-ului, altfel doar după o pictogramă (`Extended_Pictographic`) sau
+  un emoji din blocul 1F000–1FAFF; un FE0F urmat de un ton al pielii se scoate (`✌️🏽` devine `✌🏽`);
+- ZWJ doar între emoji (👨‍💻, 🏳️‍🌈), în rest se scoate; modificatorii de ton 1F3FB–1F3FF doar după un emoji care îi acceptă;
+- tot blocul U+1F000–1FAFF se acceptă, chiar dacă browserul îl vede ca nealocat (emoji noi pe browsere vechi);
+- se resping explicit U+115F, 1160, 3164, FFA0 (litere care se afișează goale), 2800 (braille gol) și 1D159.
+
+Limite cunoscute:
+- drapelele Angliei, Scoției și Țării Galilor sunt secvențe de caractere tag și rămân respinse (`message_chars`);
+- scrierile care folosesc alte semne combinate (thai, devanagari, arabă cu harakat, ebraică cu niqqud) sunt respinse;
+  site-ul e RO/EN;
+- semnele combinate fără bază (la început, după cifră sau după spațiu) sunt respinse;
+- risc rezidual acceptat: code points nealocate din 1F000–1FAFF și U+FFFC se văd ca simboluri și nu ascund nimic.
+
+Limitele numelui (120) și ale companiei (200) sunt în `lead-contract.js`; la depășire compania primește codul `company`.
+`page` se validează și după decodare (`decodeURIComponent`): UTF-8 invalid sau overlong dă „-”, iar valoarea decodată
+trebuie să fie o cale din litere, cifre și `. _ ~ / -` (fără `?`, `#`, `:`, `@`, spații, caractere de control sau bidi).
 Validarea din browser vine dintr-o singură funcție, `validateLeadForm`, aceleași reguli ca serverul.
 
 ## Unde rămân datele

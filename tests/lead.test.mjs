@@ -126,7 +126,7 @@ test('validare: coduri pe camp, inaintea Turnstile (fara apeluri externe)', asyn
     [{ message: 'x'.repeat(2001) }, 'message'],
     [{ gdpr: false }, 'gdpr'],
     [{ gdpr: 'true' }, 'gdpr'],
-    [{ company: 'c'.repeat(201) }, 'invalid'],
+    [{ company: 'c'.repeat(201) }, 'company'],
   ];
   for (const [patch, code] of cases) {
     const { fetchFn, run } = setup();

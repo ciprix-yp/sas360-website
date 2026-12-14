@@ -2,14 +2,12 @@
 // Tot ce ține de browser (fetch, timere, tokenul Turnstile, butonul) intră prin parametri.
 
 // Listele și regulile de text vin din src/lib/lead-contract.js, aceeași sursă ca la server.
-import { INTERESTS, SERVICES, cleanText, parseMessage, sanitizePage } from './lead-contract.js';
+import { INTERESTS, SERVICES, NAME_MAX_CHARS, COMPANY_MAX_CHARS, cleanText, parseMessage, sanitizePage } from './lead-contract.js';
 import { isValidEmail } from './email.js';
 import { parsePhone } from './phone.js';
 
 /** Codurile de câmp pe care serverul le poate întoarce (server/lead.js, parseLead); orice alt cod => mesajul tehnic. */
 export const FIELD_CODES = ['name', 'email', 'phone', 'interest', 'message', 'message_chars', 'company', 'gdpr'];
-
-const NAME_MAX_CHARS = 120;
 
 /**
  * Validarea formularului, o singură funcție pură: scriptul o apelează ÎNAINTE de `submitLead` și de Turnstile.
@@ -30,7 +28,7 @@ export function validateLeadForm(values) {
   const message = parseMessage(values.message);
   if (!message.ok) errors.push(message.error);
   const company = values.company === undefined || values.company === null || values.company === '' ? null : cleanText(values.company);
-  if (company && !company.ok) errors.push('company');
+  if (company && (!company.ok || company.text.length > COMPANY_MAX_CHARS)) errors.push('company');
   if (values.gdpr !== true && values.gdpr !== 'on') errors.push('gdpr');
   return errors;
 }
