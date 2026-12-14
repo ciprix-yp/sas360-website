@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Fonturile din manualul de brand (p. 20), SIL OFL 1.1 (public/fonts/OFL.txt), găzduite local (CSP: font-src 'self').
+/* Fonturile din manualul de brand (p. 20), SIL OFL 1.1 (public/fonts/OFL.v1.txt), găzduite local (CSP: font-src 'self').
    Space Grotesk și Inter (fără Reserved Font Name): un subset pe greutate, Latin de bază + Latin-1 + diacriticele
    românești (ă â î ș ț, U+0218–U+021B) + punctuația folosită („ ” – — … · © €). IBM Plex Mono (Reserved Font Name
    „Plex”): fișierele Fontsource NEMODIFICATE, latin + latin-ext cu unicode-range (latin-ext se descarcă doar când apare

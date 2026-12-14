@@ -16,7 +16,7 @@ export const SUBSET_FILES = [
   'inter-500.v1.woff2',
 ];
 // IBM Plex Mono are Reserved Font Name „Plex”: fișierele Fontsource NEMODIFICATE (latin + latin-ext, unicode-range);
-// caracterele necesare sunt cerute pe reuniunea lor. SHA-256 din public/fonts/OFL.txt.
+// caracterele necesare sunt cerute pe reuniunea lor. SHA-256 din public/fonts/OFL.v1.txt.
 export const PLEX_FILES = ['ibm-plex-mono-400-latin.v1.woff2', 'ibm-plex-mono-400-latin-ext.v1.woff2'];
 export const FONT_FILES = [...SUBSET_FILES, ...PLEX_FILES];
 

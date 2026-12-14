@@ -392,6 +392,6 @@ Se scot conținutul, textele, datele firmei, resursele vizuale și orice referin
 ### Consecințe
 **Costuri:** fixurile ulterioare din proiectul-sursă se aduc manual, prin decizie. **Câștig:** M0 în ~o zi, nu o săptămână.
 **Licențe:** codul preluat e MIT, titular `ciprix-yp`; `LICENSE` rămâne pentru cod, iar fonturile reluate își
-păstrează `OFL.txt`. Textele, fotografiile și sigla clientului nu intră sub MIT: `LICENSE` și README spun
+păstrează `OFL.v1.txt`. Textele, fotografiile și sigla clientului nu intră sub MIT: `LICENSE` și README spun
 explicit că sunt © SAS 360 SRL, toate drepturile rezervate. Fără mențiune, licența repo-ului ar putea fi
 citită ca acoperind și materialele clientului, pe care nu avem dreptul să le licențiem.

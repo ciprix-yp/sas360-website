@@ -32,9 +32,10 @@ export function disallowedInlineScripts(html) {
   const out = [];
   for (const m of text.matchAll(/<script\b([^>]*)>/gi)) {
     const attrs = m[1];
-    if (/\bsrc\s*=/i.test(attrs)) continue;
-    const type = /\btype\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1]?.toLowerCase();
-    const id = /\bid\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1];
+    // `(?:^|\s)`, nu `\b`: `data-src=` și `data-type=` nu sunt `src=` și `type=`.
+    if (/(?:^|\s)src\s*=/i.test(attrs)) continue;
+    const type = /(?:^|\s)type\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1]?.toLowerCase();
+    const id = /(?:^|\s)id\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1];
     if (type === 'application/ld+json') continue;
     if (type === 'application/json' && id === 'form-texts') continue;
     out.push(m[0]);
@@ -58,6 +59,8 @@ test('ajutor: disallowedInlineScripts permite src, JSON-LD și #form-texts; prin
   assert.deepEqual(disallowedInlineScripts('<script is:inline>x</script>'), ['<script is:inline>']);
   assert.deepEqual(disallowedInlineScripts('<script type="application/json" id="altceva">{}</script>'), ['<script type="application/json" id="altceva">']);
   assert.deepEqual(disallowedInlineScripts('<script type="text/javascript">x</script>'), ['<script type="text/javascript">']);
+  assert.deepEqual(disallowedInlineScripts('<script data-src="/x.js">x</script>'), ['<script data-src="/x.js">'], 'data-src nu e src');
+  assert.deepEqual(disallowedInlineScripts('<script data-type="application/ld+json">x</script>'), ['<script data-type="application/ld+json">'], 'data-type nu e type');
   assert.deepEqual(disallowedInlineScripts('<!-- <script>x</script> --><p>script</p>'), [], 'comentariile se ignoră');
 });
 
