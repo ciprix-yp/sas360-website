@@ -155,7 +155,7 @@ Nu se întreține de mână.
 
 | Temă | Abordare |
 |---|---|
-| Autentificare | niciuna pe site; editorul (M4) prin GitHub App (OAuth), ca la ai17hub |
+| Autentificare | niciuna pe site; editorul (M4) prin GitHub App (OAuth), ca în proiectul-sursă |
 | Autorizare | publicarea trece doar prin PR + porți; editorul atinge doar `src/content/**` și imaginile (content-guard) |
 | Configurare și secrete | `wrangler.jsonc` pentru variabile publice; secretele ca secrete ale Worker-ului; local în Keychain (`secret`) |
 | Tratarea erorilor | formularul întoarce coduri JSON clare; la eroare, pagina arată emailul și telefonul firmei |
@@ -169,7 +169,7 @@ Nu se întreține de mână.
 
 | Slăbiciune | De ce o acceptăm | Când revenim |
 |---|---|---|
-| Fără stocarea cererilor: dacă emailul pică, cererea se pierde (vizitatorul vede eroarea) | 0 €, fără date personale stocate, la fel ca la ai17hub | primul incident sau cererea clientului → D1 (UE) |
+| Fără stocarea cererilor: dacă emailul pică, cererea se pierde (vizitatorul vede eroarea) | 0 €, fără date personale stocate, ca în proiectul-sursă | primul incident sau cererea clientului → D1 (UE) |
 | GA4 vede doar vizitatorii care acceptă cookie-urile | e legal; Cloudflare Web Analytics dă totalurile | măsurarea unei campanii cere mai mult |
 | Planul gratuit Resend are o limită zilnică | volumul de cereri al unei firme de servicii de nișă e, probabil, mic [neverificat: nu avem o estimare de la client] | apropierea de limită în loguri |
 | Volumul cererilor poate crește peste așteptări (campanie de reclame, educație, colaborări), iar fără stocare cererile peste limită se pierd | un singur formular (`/api/lead`, ADR-0013) și 0 € la lansare | prima apropiere de limita Resend sau prima cerere pierdută → jurnal în D1 (ADR-0003, varianta B) |

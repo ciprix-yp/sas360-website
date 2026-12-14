@@ -144,29 +144,29 @@ Nicio cerință nu cere altă limbă. Engleza dublează textele și verificarea,
 | B — RO acum, harta de rute pregătită pentru EN | fără cost acum; EN se adaugă fără schimbarea URL-urilor RO | — | **ales** |
 
 ### Decizie
-B. Harta de rute din ai17hub (`src/i18n/routes.ts`, stare `live`/`planned` pe limbă) rămâne; EN e `planned`.
+B. Harta de rute din proiectul-sursă intern (`src/i18n/routes.ts`, stare `live`/`planned` pe limbă) rămâne; EN e `planned`. Conținutul hărții: ADR-0012.
 
 ### Consecințe
 **Revenim dacă:** clientul are clienți sau parteneri străini care contează.
 
 ---
 
-## ADR-0009 — Mișcarea: sistemul ai17hub, View Transitions native și metoda Cinematic Web pe scena-semnătură
+## ADR-0009 — Mișcarea: sistemul din proiectul-sursă, View Transitions native și metoda Cinematic Web pe scena-semnătură
 
 **Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa, pe cerința lui Ciprian („motion premium”)
 
 ### Context
 Se cere un design premium, cu tranziții fluide. Mișcarea grea strică Core Web Vitals și accesibilitatea.
-ai17hub are deja un sistem testat (GSAP + ScrollTrigger, standardul REVEAL, butonul de pauză WCAG 2.2.2,
+Proiectul-sursă intern are deja un sistem testat (GSAP + ScrollTrigger, standardul REVEAL, butonul de pauză WCAG 2.2.2,
 reduced-motion tratat în JS). Cinematic Web (`~/Developer/Cinematic-website-builder`) adaugă un
 `storyboard.json` care devine specificație de test și porți măsurate.
 
 ### Opțiuni
 | Opțiune | Pentru | Contra | De ce nu |
 |---|---|---|---|
-| A — doar sistemul ai17hub | testat, ieftin | fără o scenă-semnătură | prea puțin pentru „premium” |
+| A — doar sistemul din proiectul-sursă | testat, ieftin | fără o scenă-semnătură | prea puțin pentru „premium” |
 | B — Cinematic Web pe tot site-ul | coregrafie peste tot | cost și risc de performanță pe fiecare pagină | termenul și CWV |
-| C — ai17hub peste tot + View Transitions native între pagini + Cinematic Web doar pe scena de pe Acasă | premium unde contează, măsurabil | două metode de știut | **ales** |
+| C — sistemul din proiectul-sursă peste tot + View Transitions native între pagini + Cinematic Web doar pe scena de pe Acasă | premium unde contează, măsurabil | două metode de știut | **ales** |
 
 ### Decizie
 C. Animații doar pe `transform` și `opacity`; `data-scene`/`data-el` pe scenele cu storyboard;
@@ -186,7 +186,7 @@ View Transitions native între pagini, ca îmbunătățire progresivă (browsere
 ### Context
 GEO cere ca asistenții AI să poată citi site-ul când un om întreabă. Antrenarea modelelor e altă întrebare.
 Cloudflare are politici proprii pentru roboții AI și poate adăuga un robots.txt gestionat, care se combină
-cu al nostru. ai17hub a ales „căutare da, antrenare nu” (2026-12-01).
+cu al nostru. Proiectul-sursă intern a ales „căutare da, antrenare nu” (2026-12-01).
 
 ### Opțiuni
 | Opțiune | Pentru | Contra | De ce nu |
@@ -196,7 +196,7 @@ cu al nostru. ai17hub a ales „căutare da, antrenare nu” (2026-12-01).
 | C — totul blocat | control total | zero GEO | contrazice cerința |
 
 ### Decizie
-B: `public/robots.txt` din ai17hub, adaptat; politicile Cloudflare pentru roboți AI setate explicit să
+B: `public/robots.txt` din proiectul-sursă, adaptat; politicile Cloudflare pentru roboți AI setate explicit să
 corespundă; robots.txt gestionat de Cloudflare oprit, ca sursa să fie una. Se verifică cu `curl` după publicare.
 
 ### Consecințe
@@ -242,8 +242,8 @@ să nu alunece.
 
 ### Context
 Editorul CMS (M4) e sigur doar cu rulesets aplicate pe GitHub (garda `content-guard`, scrierea restricționată).
-Pe planul gratuit, rulesets-urile se aplică pe repo-uri publice, nu pe cele private. ai17hub a ales public, cu
-documente neutre, pentru același motiv.
+Pe planul gratuit, rulesets-urile se aplică pe repo-uri publice, nu pe cele private. Proiectul-sursă intern a ales public,
+cu documente neutre, pentru același motiv.
 
 ### Opțiuni
 | Opțiune | Pentru | Contra | De ce nu |
@@ -254,27 +254,27 @@ documente neutre, pentru același motiv.
 
 ### Decizie
 A. În repo: cod, `CLAUDE.md`, `docs/` neutre. În `sas360-intern` (repo privat): starea, echipa, materialele
-clientului, conturile. Nimic din AI17 și nimic intern nu intră în repo-ul public.
+clientului, conturile. Nimic din istoria sau din conținutul proiectului-sursă și nimic intern nu intră în repo-ul public.
 
 ### Consecințe
-**Costuri:** disciplina separării; `content-guard` și politica Actions refăcute ca la ai17hub.
+**Costuri:** disciplina separării; `content-guard` și politica Actions refăcute după modelul din proiectul-sursă.
 **Revenim dacă:** clientul refuză codul public → B, cu CMS-ul amânat sau cu alt mecanism de protecție.
 
 ---
 
-## ADR-0005 — CMS-ul: Decap, ca la ai17hub, livrat în M4
+## ADR-0005 — CMS-ul: Decap, ca în proiectul-sursă, livrat în M4
 
 **Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa (cerința: firma își administrează singură site-ul)
 
 ### Context
 Firma trebuie să-și poată schimba singură textele și portofoliul, fără programator.
-ai17hub are Decap 3.18.0 cu backend GitHub, proxy OAuth, CSP separat, `content-guard` și lecțiile din
+Proiectul-sursă are Decap 3.18.0 cu backend GitHub, proxy OAuth, CSP separat, `content-guard` și lecțiile din
 decembrie (Safari, validare, rulesets). Publicarea site-ului nu depinde de CMS.
 
 ### Opțiuni
 | Opțiune | Pentru | Contra | De ce nu |
 |---|---|---|---|
-| A — Decap, refolosit din ai17hub | testat pe același stack | defectele cunoscute de acolo | **ales** |
+| A — Decap, refolosit din proiectul-sursă | testat pe același stack | defectele cunoscute de acolo | **ales** |
 | B — Sveltia CMS | interfață mai nouă | nou pentru echipă; de verificat editorial workflow | rezervă |
 | C — CMS headless pe API | editare comodă | lock-in, cost | respins |
 
@@ -293,7 +293,7 @@ ce există. Editorul rulează pe un mediu separat, cu secretul OAuth doar acolo.
 
 ### Context
 Cerințele includ Google Analytics, iar o campanie are nevoie de conversii. GA4 pune cookie-uri, deci
-cere acordul vizitatorului înainte de încărcare. ai17hub a ales analytics fără cookie-uri și fără banner;
+cere acordul vizitatorului înainte de încărcare. Proiectul-sursă a ales analytics fără cookie-uri și fără banner;
 aici nu se poate.
 
 ### Opțiuni
@@ -322,13 +322,13 @@ remarketing — atunci intră categoria „marketing” în banner, tot cu acord
 
 ### Context
 Emailul firmei e pe Zoho. Trimiterea nativă Cloudflare (Email Routing) livrează doar către adrese
-verificate și cere MX-ul Cloudflare, deci nu poate trimite confirmarea către vizitator și s-ar bate cu Zoho. ai17hub are deja fluxul testat: Turnstile, câmp-capcană,
+verificate și cere MX-ul Cloudflare, deci nu poate trimite confirmarea către vizitator și s-ar bate cu Zoho. Proiectul-sursă are deja fluxul testat: Turnstile, câmp-capcană,
 verificarea originii, validare, Resend cu o reîncercare și cheie de idempotență, confirmare în fundal.
 
 ### Opțiuni
 | Opțiune | Pentru | Contra | De ce nu |
 |---|---|---|---|
-| A — Resend, fără stocare (ca ai17hub) | testat; 0 € la volumul unei firme mici | dacă emailul pică, cererea se pierde (vizitatorul vede eroarea) | **ales** |
+| A — Resend, fără stocare (ca în proiectul-sursă) | testat; 0 € la volumul unei firme mici | dacă emailul pică, cererea se pierde (vizitatorul vede eroarea) | **ales** |
 | B — Resend + jurnal în D1 (UE) | nicio cerere pierdută | date personale stocate, retenție de gestionat | mai târziu, dacă e nevoie |
 | C — serviciu de formulare terț | zero cod | date la terți, branding, limite | respins |
 
@@ -347,47 +347,47 @@ trimitere; MX-ul Zoho rămâne neatins. Pe preview și local, trimiterea e simul
 
 ### Context
 Pentru proiecte noi, Cloudflare recomandă Workers cu static assets; Pages merge în continuare, dar
-funcțiile noi apar pe Workers. ai17hub e pe Pages + Functions.
+funcțiile noi apar pe Workers. Proiectul-sursă e pe Pages + Functions.
 
 ### Opțiuni
 | Opțiune | Pentru | Contra | De ce nu |
 |---|---|---|---|
-| A — Pages + Functions, exact ca ai17hub | testat; `_headers` sigur | platforma în care nu mai investește furnizorul | fallback |
+| A — Pages + Functions, exact ca în proiectul-sursă | testat; `_headers` sigur | platforma în care nu mai investește furnizorul | fallback |
 | B — Workers static assets + Worker pe `/api/*` | recomandarea actuală; un singur deploy; Workers Logs | intrarea Worker-ului se scrie (~30 de linii); `_headers` de verificat | **propus** |
 | C — alt furnizor | — | contrazice cerința și 0 €/lună | respins |
 
 ### Decizie
-B, cu spike în M0: `_headers` și `_redirects` aplicate (`curl -I`), `/api/contact` prin Worker, preview pe
+B, cu spike în M0: `_headers` și `_redirects` aplicate (`curl -I`), endpoint-ul formularului prin Worker (azi `/api/lead`, ADR-0013), preview pe
 branch prin Workers Builds, fără secrete în GitHub Actions. Dacă spike-ul pică, A (costul întoarcerii e mic).
 
 ### Consecințe
-**Câștig:** ai17hub poate folosi proba pentru propria mutare. **Revenim dacă:** spike-ul pică.
+**Câștig:** proiectul-sursă poate folosi proba pentru propria mutare. **Revenim dacă:** spike-ul pică.
 
 ---
 
-## ADR-0001 — Pornim din codul ai17hub, fără istoria lui, plus metoda You Protect
+## ADR-0001 — Pornim dintr-un cod intern existent, fără istoria lui, plus o metodă internă de conținut și SEO
 
 **Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa, pe cerința lui Ciprian (refolosirea modulelor)
 
 ### Context
-ai17hub.ro are stack-ul cerut: Astro 7, Tailwind 4, GSAP + Lenis, formularul Turnstile + Resend, JSON-LD,
-`llms.txt`, robots.txt pentru roboți AI, CSP strict, CI cu porți de securitate, Decap. Istoria lui git
-conține detalii comerciale ale altui client. You Protect are metoda de conținut și SEO (harta
-cuvintelor-cheie, ghidul de conținut), regulile frontend și garda shift-left din `.claude/`.
+Un cod intern existent (proiectul-sursă) are stack-ul cerut: Astro 7, Tailwind 4, GSAP + Lenis, formularul
+Turnstile + Resend, JSON-LD, `llms.txt`, robots.txt pentru roboți AI, CSP strict, CI cu porți de securitate,
+Decap. Istoria lui git nu e potrivită pentru un repo public. Un proiect anterior are o metodă internă de
+conținut și SEO (harta cuvintelor-cheie, ghidul de conținut), regulile frontend și garda shift-left din `.claude/`.
 
 ### Opțiuni
 | Opțiune | Pentru | Contra | De ce nu |
 |---|---|---|---|
 | A — de la zero | curat | reface ce există și e testat | termenul |
-| B — fork cu istoria AI17 | simplu | istorie străină, detalii comerciale în alt repo public | respins |
-| C — copie la commit `d254d69`, istorie nouă, curățată de AI17 | refolosire, fără bagaj | se sincronizează manual fixurile (ex. CMS) | **ales** |
+| B — fork cu istoria proiectului-sursă | simplu | istorie străină într-un repo public | respins |
+| C — copie dintr-un commit al proiectului-sursă, istorie nouă, curățată | refolosire, fără bagaj | se sincronizează manual fixurile (ex. CMS) | **ales** |
 
 ### Decizie
 C. Se păstrează porțile, testele generice, mișcarea, formularul, JSON-LD, harta de rute, gărzile de build.
-Se scot conținutul, textele, datele firmei, resursele vizuale și orice referință AI17.
+Se scot conținutul, textele, datele firmei, resursele vizuale și orice referință la proiectul-sursă.
 
 ### Consecințe
-**Costuri:** fixurile ulterioare din ai17hub se aduc manual, prin decizie. **Câștig:** M0 în ~o zi, nu o săptămână.
+**Costuri:** fixurile ulterioare din proiectul-sursă se aduc manual, prin decizie. **Câștig:** M0 în ~o zi, nu o săptămână.
 **Licențe:** codul preluat e MIT, titular `ciprix-yp`; `LICENSE` rămâne pentru cod, iar fonturile reluate își
 păstrează `OFL.txt`. Textele, fotografiile și sigla clientului nu intră sub MIT: `LICENSE` și README spun
 explicit că sunt © SAS 360 SRL, toate drepturile rezervate. Fără mențiune, licența repo-ului ar putea fi

@@ -41,14 +41,14 @@ Măsurăm: cererile din formular, paginile indexate, Core Web Vitals și apariț
 
 | Strat | Alegere | Note |
 |---|---|---|
-| Runtime | Node 22.23.4 + pnpm 12.4.1 | `mise exec node@22.23.4 pnpm@12.4.1 -- <cmd>` (ca la ai17hub) |
-| Framework | Astro 7 static, Tailwind 4, TypeScript | pornit din ai17hub @ `d254d69`, fără istoria lui (ADR-0001) |
+| Runtime | Node 22.23.4 + pnpm 12.4.1 | `mise exec node@22.23.4 pnpm@12.4.1 -- <cmd>` (versiuni fixate, ca în proiectul-sursă intern) |
+| Framework | Astro 7 static, Tailwind 4, TypeScript | pornit dintr-un cod intern existent, fără istoria lui (ADR-0001) |
 | Mișcare | GSAP 3 + ScrollTrigger, Lenis, View Transitions native | ADR-0009 |
 | Găzduire | Cloudflare Workers cu static assets + Worker pe `/api/*` | ADR-0002, spike în M0 |
 | Formular | Turnstile → Worker → Resend → inboxul firmei (Zoho) | ADR-0003 |
 | Măsurare | GA4 cu acord (Consent Mode v2) + Cloudflare Web Analytics | ADR-0004 |
 | CMS (M4) | Decap 3.18.0, backend GitHub | ADR-0005 |
-| CI | GitHub Actions: `ci`, `security`, `content-guard` + Lighthouse CI | din ai17hub |
+| CI | GitHub Actions: `ci`, `security`, `content-guard` + Lighthouse CI | model preluat din proiectul-sursă |
 
 **Constrângeri ferme:** 0 €/lună; termenele din §14; conturile sunt ale firmei (ADR-0007); emailul firmei e pe
 Zoho: MX, SPF și DKIM nu se modifică (la mutarea zonei se copiază identic și se verifică).
@@ -202,7 +202,7 @@ certificatul valid; eșecul trimite notificarea GitHub.
 
 | # | Milestone | Livrează | Verificat prin | Țintă |
 |---|---|---|---|---|
-| M0 | Fundația | repo fără istoria AI17, Worker + static assets pe preview, CI și porți, rute înghețate, colecții, `firm.js`, formular simulat | preview live; CI verde; `curl -I`; teste | 15.12 |
+| M0 | Fundația | repo fără istoria proiectului-sursă, Worker + static assets pe preview, CI și porți, rute înghețate, colecții, `firm.js`, formular simulat | preview live; CI verde; `curl -I`; teste | 15.12 |
 | M1 | Macheta | macheta pe manualul de brand: Acasă, hub-ul de servicii cu un serviciu, contact, meniul pe mobil; scena-semnătură cu storyboard | 3 runde de design; Lighthouse; capturi la Ciprian | 17.12 |
 | M2 | Site complet pe preview | toate rutele `live` din hartă, formular, politici + banner + GA4, SEO de bază, GEO, texte aprobate; zona și conturile pe firmă | tabelul din §15; QA pe telefon și desktop | 21.12 |
 | GL | Publicare | sas360.ro live; Search Console, Bing, GA4, sitemap trimis | smoke §13; OK Ciprian | 22.12 |

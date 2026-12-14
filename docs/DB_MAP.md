@@ -29,7 +29,7 @@ flowchart LR
 |---|---|---|---|
 | nume | da | text, fără caractere de control | notificare |
 | email | da | format valid, normalizat | notificare; destinatarul confirmării |
-| telefon | nu | format RO/internațional, normalizat E.164 (ca la ai17hub) | doar notificare |
+| telefon | nu | format RO/internațional, normalizat E.164 | doar notificare |
 | firmă (`company`) | nu | text, fără caractere de control | doar notificare |
 | interes (`interest`) | da | listă fixă: oferta, educatie, colaborare, altceva | notificare |
 | serviciu (`service`) | nu; doar la interesul „oferta” | listă fixă: scanare, masuratori, cercetare, nu-stiu | notificare |
@@ -74,7 +74,7 @@ Se trimit doar cu acord și nu conțin date personale.
 | cookie-ul bannerului | site | ține minte alegerea | strict necesar | nu |
 | `_ga`, `_ga_<id>` | Google | statistici GA4 | statistică | da |
 | Turnstile | Cloudflare | verificare anti-bot | strict necesar | nu (de confirmat dacă scrie ceva în browser) |
-| starea butonului de pauză | site | nimic persistent (ca la ai17hub) | — | — |
+| starea butonului de pauză | site | nimic persistent | — | — |
 | token-ul editorului (M4) | GitHub, în `localStorage`, doar la editori | sesiunea editorului | strict necesar | nu |
 
 Tabelul final din politica de cookies se generează din configurația bannerului, ca să nu difere de realitate.
