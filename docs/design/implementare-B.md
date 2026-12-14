@@ -99,7 +99,7 @@ numele vechi se înlocuiesc, nu se reinterpretează. Comentariul se actualizeaz�
 
 ### 1.3 Tipografie
 
-Fonturile din manual (p. 20), licență SIL OFL 1.1, găzduite local (`font-src 'self'`), cu `OFL.txt` lângă ele:
+Fonturile din manual (p. 20), licență SIL OFL 1.1, găzduite local (`font-src 'self'`), cu `OFL.v1.txt` lângă ele:
 Space Grotesk 600 și 700 (titluri), Inter 400 și 500 (text), IBM Plex Mono 400 (date, etichete). Barlow și
 „Barlow Fallback” ies din `global.css`.
 
@@ -112,7 +112,7 @@ Space Grotesk 600 și 700 (titluri), Inter 400 și 500 (text), IBM Plex Mono 400
   livrează deci fișierele Fontsource nemodificate, `latin` și `latin-ext`, cu `unicode-range` în `@font-face` (latin-ext
   se descarcă doar când apare ș, ț sau ă). Total: **șase fișiere** (patru subseturi Space Grotesk / Inter + două Plex),
   ≈ 88 KB. Testul cere ș ț Ș Ț și ghilimelele pe reuniunea fișierelor Plex. Inter și Space Grotesk nu au Reserved Font
-  Name și rămân subseturi. Sursele, comenzile și mențiunile de copyright: `public/fonts/OFL.txt`.
+  Name și rămân subseturi. Sursele, comenzile și mențiunile de copyright: `public/fonts/OFL.v1.txt`.
 - **Nume cu versiune.** Fișierele se numesc `*.v1.woff2` și se servesc `immutable` (`/fonts/*` în `_headers`); la
   schimbarea unui fișier se schimbă numele.
 - **Preload** doar pentru Inter 400 și Space Grotesk 700 (textul și titlul din primul ecran), `font-display: swap`.

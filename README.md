@@ -18,4 +18,4 @@ cunoscută (Workers Builds, Pages, GitHub Actions), build-ul se oprește intenț
 ## Licență
 
 Codul este sub licență MIT (`LICENSE`). Textele, fotografiile și sigla site-ului sunt © SAS 360 SRL, toate drepturile
-rezervate, și nu intră sub licența MIT. Fonturile Barlow din `public/fonts` au licența lor (SIL OFL 1.1, `public/fonts/OFL.txt`).
+rezervate, și nu intră sub licența MIT. Fonturile Barlow din `public/fonts` au licența lor (SIL OFL 1.1, `public/fonts/OFL.v1.txt`).

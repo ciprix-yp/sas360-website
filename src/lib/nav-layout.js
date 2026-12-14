@@ -1,0 +1,58 @@
+// Regulile de layout ale antetului (docs/design/implementare-B.md §3.1), într-un modul pur, ca să se testeze fără browser.
+// CSS-ul din NavBar.astro repetă aceleași praguri (în rem, pentru media query); tests/dist-styles-build.mjs verifică potrivirea pe CSS-ul din dist.
+//
+// Meniul are între 0 și 7 elemente (`menuItems()`):
+//   0        nici meniu, nici buton „Meniu”;
+//   1        în rând la orice lățime, fără buton;
+//   2        în rând de la 480 px (xs); sub 480 px în panoul „Meniu”;
+//   3 – 7    în rând de la 1120 px (xl); sub 1120 px în panoul „Meniu”.
+// Butonul Contact nu face parte din meniu și e vizibil la orice lățime.
+
+/** Numărul maxim de elemente de meniu: cele 6 din `MENU_KEYS` plus Finanțare, dacă ghidul o cere în meniu. */
+export const NAV_MAX_ITEMS = 7;
+/** Pragul `xs`, în px (30rem). */
+export const BREAKPOINT_XS = 480;
+/** Pragul `xl`, în px (70rem). */
+export const BREAKPOINT_XL = 1120;
+
+/**
+ * Lățimea minimă (px) de la care meniul stă în rând; `0` = la orice lățime; `null` = nu există meniu (0 elemente).
+ * @param {number} count
+ * @returns {number | null}
+ */
+export function inlineFromWidth(count) {
+  if (!Number.isInteger(count) || count < 0 || count > NAV_MAX_ITEMS) throw new RangeError(`nav: ${String(count)} elemente de meniu (0–${NAV_MAX_ITEMS})`);
+  if (count === 0) return null;
+  if (count === 1) return 0;
+  return count === 2 ? BREAKPOINT_XS : BREAKPOINT_XL;
+}
+
+/**
+ * Stă meniul în rând la lățimea dată?
+ * @param {number} count
+ * @param {number} width
+ */
+export function isMenuInline(count, width) {
+  const from = inlineFromWidth(count);
+  return from !== null && width >= from;
+}
+
+/** De la câți px de scroll se poate ascunde antetul (la scroll în jos). */
+export const HIDE_AFTER_PX = 80;
+
+/**
+ * Se ascunde antetul fix? Doar la scroll în jos (`diff` > 0) și după 80 px de la început; la scroll în sus revine.
+ * @param {number} scrollY poziția curentă
+ * @param {number} diff diferența față de poziția anterioară (pozitivă = în jos)
+ */
+export const shouldHideHeader = (scrollY, diff) => scrollY > HIDE_AFTER_PX && diff > 0;
+
+/** Există butonul „Meniu” în pagină? Doar cu cel puțin 2 elemente (cu 1 element meniul stă mereu în rând). */
+export const hasMenuButton = (/** @type {number} */ count) => inlineFromWidth(count) !== null && count >= 2;
+
+/**
+ * Butonul „Meniu” se vede la lățimea dată (meniul e în panou, nu în rând)?
+ * @param {number} count
+ * @param {number} width
+ */
+export const isMenuButtonVisible = (count, width) => hasMenuButton(count) && !isMenuInline(count, width);

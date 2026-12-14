@@ -1,53 +1,193 @@
 ---
 import { firm } from '../lib/firm.js';
 import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
-import { t, legalLink, type Lang } from '../lib/i18n';
+import { fundingForFooter, type Funding } from '../lib/funding.js';
+import { t, homePath, legalLink, type Lang } from '../lib/i18n';
+import { contactHref, menuItems } from '../i18n/menu';
+import { menuLabels } from '../i18n/menu-labels';
 
 interface Props {
   lang?: Lang;
+  /** Datele de finanțare; implicit cele din src/lib/funding.js (doar dacă sunt complete). Prop-ul există pentru teste. */
+  funding?: Funding | null;
 }
 
-const { lang = 'ro' } = Astro.props;
+const { lang = 'ro', funding = fundingForFooter() } = Astro.props;
 
-const firmLinkClass = 'text-fg-inverse-muted underline underline-offset-2 hover:text-fg-inverse transition-colors inline-block py-1.5';
+// Subsolul-cartuș (docs/design/implementare-B.md §3.2): celule fixe, cu linii Steel; doar lista „Pagini” își schimbă
+// lungimea (aceleași rute `live` ca meniul din antet, plus Acasă și Contact).
+const items = menuItems(undefined, lang);
+const labels = menuLabels(lang);
+const pages = [
+  { href: homePath(lang), label: t(lang, 'footer.pagesHome') },
+  ...items.map((item) => ({ href: item.path, label: labels[item.key] })),
+  { href: contactHref(`${homePath(lang)}#contact`, undefined, lang), label: t(lang, 'nav.cta') },
+];
 
 const legalLinks = [
   { label: t(lang, 'footer.legalPrivacy'), ...legalLink(lang, 'privacy') },
   { label: t(lang, 'footer.legalCookies'), ...legalLink(lang, 'cookies') },
 ];
+
+// Celula de finanțare apare doar cu datele complete (src/lib/funding.js); în producție build-ul pică fără ele.
 ---
 
 {/* Jos pe telefon: 144 px (pb-36) = butonul de pauză (bottom 24 px + 44 px înălțime) + loc de respirație, ca la derulare maximă ultimul rând să rămână deasupra butonului fix. */}
 <footer class="pt-12 pb-36 sm:pb-28 md:pt-16 md:pb-20 bg-surface-inverse" data-surface="inverse" aria-label={t(lang, 'footer.footerAria')}>
-
   <div class="section-container">
-    <nav aria-label={t(lang, 'footer.legalAria')} class="mb-8">
-      <ul class="flex flex-wrap gap-x-6 gap-y-1">
-        {legalLinks.map((link) => (
+    <div class="cartus">
+      <div class="cell cell-brand">
+        <a href={homePath(lang)} class="tap-link font-display text-wordmark text-fg-inverse">{t(lang, 'nav.logoAlt')}</a>
+        <p class="text-fg-inverse-muted">{t(lang, 'footer.slogan')}</p>
+      </div>
+
+      <nav class="cell cell-pages" aria-labelledby="f-pagini">
+        <h2 id="f-pagini">{t(lang, 'footer.pagesTitle')}</h2>
+        <ul>
+          {pages.map((page) => (
+            <li><a href={page.href} class="cell-link tap-link">{page.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+
+      <div class="cell cell-contact">
+        <h2>{t(lang, 'footer.contactTitle')}</h2>
+        <ul>
           <li>
-            <a
-              href={link.href}
-              hreflang={link.romanian ? 'ro' : undefined}
-              class="tap-link font-sans text-fg-inverse-muted text-small hover:text-fg-inverse transition-colors"
-            >
-              {link.label}
-            </a>
+            <span class="cell-label">{t(lang, 'footer.contactEmail')}</span>
+            <a href={`mailto:${CONTACT_EMAIL}`} class="cell-link tap-link">{CONTACT_EMAIL}</a>
           </li>
-        ))}
-      </ul>
-    </nav>
+          <li>
+            <span class="cell-label">{t(lang, 'footer.contactPhone')}</span>
+            <a href={`tel:${CONTACT_TELEPHONE_INTL}`} class="cell-link tap-link">{CONTACT_TELEPHONE}</a>
+          </li>
+        </ul>
+      </div>
 
-    <!-- Linie separator -->
-    <div class="h-px mb-6 bg-line-inverse" aria-hidden="true"></div>
+      <nav class="cell cell-legal" aria-labelledby="f-legal">
+        <h2 id="f-legal">{t(lang, 'footer.legalTitle')}</h2>
+        <ul>
+          {legalLinks.map((link) => (
+            <li><a href={link.href} hreflang={link.romanian ? 'ro' : undefined} class="cell-link tap-link">{link.label}</a></li>
+          ))}
+        </ul>
+      </nav>
 
-    <!-- Datele firmei (pe toate paginile) -->
-    <p class="font-mono text-fg-inverse-muted text-mono-xs mb-4" style="line-height: 1.9;" id="firm-details">
-      {firm('FIRMA_DENUMIRE')} · {t(lang, 'footer.firmSeat')} {firm('FIRMA_SEDIU', lang)} · {t(lang, 'footer.firmRegistry')} {firm('FIRMA_RC')} · {t(lang, 'footer.firmCui')} {firm('FIRMA_CUI')} · {t(lang, 'footer.firmCapital')} {firm('FIRMA_CAPITAL')} · <a href={`mailto:${CONTACT_EMAIL}`} class={firmLinkClass}>{CONTACT_EMAIL}</a> · <a href={`tel:${CONTACT_TELEPHONE_INTL}`} class={firmLinkClass}>{CONTACT_TELEPHONE}</a>
-    </p>
+      {/* `div`, nu `section`: contractul de ancore din global.css (section[id]) e pentru conținutul paginii; aici scroll-mt-20 (80 px) ≥ --nav-h (77 px) */}
+      {funding && (
+        <div class="cell cell-wide scroll-mt-20" id="finantare" role="group" aria-labelledby="finantare-title">
+          <h2 id="finantare-title" class="text-accent-inverse">{t(lang, 'footer.fundingTitle')}</h2>
+          <p class="text-fg-inverse-muted"><a href={funding.href} class="cell-link tap-link">{funding.program}</a></p>
+          <p class="text-fg-inverse-muted">{funding.notice}</p>
+          <ul class="funding-logos">
+            {funding.logos.map((logo) => (
+              <li><img src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} loading="lazy" decoding="async" /></li>
+            ))}
+          </ul>
+        </div>
+      )}
 
-    <!-- Bara finală -->
-    <p class="font-mono text-fg-inverse-muted text-mono-xs">
-      {t(lang, 'footer.copyright')}
-    </p>
+      <div class="cell cell-wide cell-firm">
+        <!-- Datele firmei (pe toate paginile) -->
+        <p class="font-mono text-fg-inverse-muted text-mono-xs" id="firm-details">
+          {firm('FIRMA_DENUMIRE')} · {t(lang, 'footer.firmSeat')} {firm('FIRMA_SEDIU', lang)} · {t(lang, 'footer.firmRegistry')} {firm('FIRMA_RC')} · {t(lang, 'footer.firmCui')} {firm('FIRMA_CUI')} · {t(lang, 'footer.firmCapital')} {firm('FIRMA_CAPITAL')}
+        </p>
+        <p class="font-mono text-fg-inverse-muted text-mono-xs">{t(lang, 'footer.copyright')}</p>
+      </div>
+    </div>
   </div>
 </footer>
+
+<style>
+  /* Cartușul: 2 coloane sub 960 px, 4 de la 960 px (4fr 3fr 3fr 2fr); liniile sunt Steel pe grafit (decor: linkurile au
+     text). Culorile: doar tokenii. */
+  .cartus {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid var(--color-line-inverse);
+  }
+  .cell {
+    min-width: 0;
+    padding: 1.25rem;
+    border-bottom: 1px solid var(--color-line-inverse);
+    color: var(--color-fg-inverse);
+  }
+  .cell-brand,
+  .cell-wide {
+    grid-column: 1 / -1;
+  }
+  .cell-legal {
+    grid-column: 1 / -1;
+  }
+  .cell-pages {
+    border-right: 1px solid var(--color-line-inverse);
+  }
+  .cell-firm {
+    border-bottom: 0;
+  }
+  .cell-firm p + p {
+    margin-top: 0.5rem;
+  }
+  .cell-brand {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+  }
+  .cell h2 {
+    margin-bottom: 0.375rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--color-fg-inverse-muted);
+  }
+  .cell h2.text-accent-inverse {
+    color: var(--color-accent-inverse);
+  }
+  .cell-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-fg-inverse-muted);
+  }
+  .cell-contact {
+    overflow-wrap: anywhere;
+  }
+  .cell-link {
+    min-width: 44px;
+    color: var(--color-fg-inverse);
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+  .cell-link:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent-inverse);
+    text-underline-offset: 4px;
+  }
+  .funding-logos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+  .funding-logos img {
+    max-width: 100%;
+    height: auto;
+  }
+  @media (min-width: 60rem) {
+    .cartus {
+      grid-template-columns: 4fr 3fr 3fr 2fr;
+    }
+    .cell-brand,
+    .cell-legal {
+      grid-column: auto;
+    }
+    .cell-brand,
+    .cell-pages,
+    .cell-contact {
+      border-right: 1px solid var(--color-line-inverse);
+    }
+    .cell-legal {
+      border-right: 0;
+    }
+  }
+</style>

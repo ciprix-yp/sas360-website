@@ -10,6 +10,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { openBuild, PAGES, textFiles, read } from './legal-build.mjs';
 import { stripHtmlComments } from './html-helpers.mjs';
+import { inlineFromWidth } from '../src/lib/nav-layout.js';
+import { menuItems } from '../src/i18n/menu.ts';
 
 /** Există un element <style> (început de tag, nu text) într-un HTML, fără comentarii? */
 export function hasStyleElement(html) {
@@ -32,9 +34,10 @@ export function disallowedInlineScripts(html) {
   const out = [];
   for (const m of text.matchAll(/<script\b([^>]*)>/gi)) {
     const attrs = m[1];
-    if (/\bsrc\s*=/i.test(attrs)) continue;
-    const type = /\btype\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1]?.toLowerCase();
-    const id = /\bid\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1];
+    // `(?:^|\s)`, nu `\b`: `data-src=` și `data-type=` nu sunt `src=` și `type=`.
+    if (/(?:^|\s)src\s*=/i.test(attrs)) continue;
+    const type = /(?:^|\s)type\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1]?.toLowerCase();
+    const id = /(?:^|\s)id\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1];
     if (type === 'application/ld+json') continue;
     if (type === 'application/json' && id === 'form-texts') continue;
     out.push(m[0]);
@@ -58,6 +61,8 @@ test('ajutor: disallowedInlineScripts permite src, JSON-LD și #form-texts; prin
   assert.deepEqual(disallowedInlineScripts('<script is:inline>x</script>'), ['<script is:inline>']);
   assert.deepEqual(disallowedInlineScripts('<script type="application/json" id="altceva">{}</script>'), ['<script type="application/json" id="altceva">']);
   assert.deepEqual(disallowedInlineScripts('<script type="text/javascript">x</script>'), ['<script type="text/javascript">']);
+  assert.deepEqual(disallowedInlineScripts('<script data-src="/x.js">x</script>'), ['<script data-src="/x.js">'], 'data-src nu e src');
+  assert.deepEqual(disallowedInlineScripts('<script data-type="application/ld+json">x</script>'), ['<script data-type="application/ld+json">'], 'data-type nu e type');
   assert.deepEqual(disallowedInlineScripts('<!-- <script>x</script> --><p>script</p>'), [], 'comentariile se ignoră');
 });
 
@@ -81,6 +86,87 @@ test('dist: aceleași patru pagini, fiecare cu foaia de stil ca fișier din /_as
       assert.ok(existsSync(join(dir, href)), `${page}: lipsește ${href}`);
     }
   }
+});
+
+/**
+ * Regulile din CSS-ul final, cu pragul `min-width` (px) al media query-ului în care stau (0 = fără). Parser simplu pe
+ * acolade; recursează în @media, @layer și @supports.
+ * @param {string} css
+ * @returns {{ minPx: number, selector: string, body: string }[]}
+ */
+export function cssRules(css, minPx = 0, out = []) {
+  let i = 0;
+  while (i < css.length) {
+    const open = css.indexOf('{', i);
+    if (open < 0) break;
+    const head = css.slice(i, open).trim();
+    let depth = 1;
+    let j = open + 1;
+    while (depth > 0 && j < css.length) {
+      if (css[j] === '{') depth++;
+      else if (css[j] === '}') depth--;
+      j++;
+    }
+    const body = css.slice(open + 1, j - 1);
+    if (head.startsWith('@media')) {
+      const m = /(\d+(?:\.\d+)?)rem/.exec(head);
+      cssRules(body, m ? Number(m[1]) * 16 : minPx, out);
+    } else if (head.startsWith('@layer') || head.startsWith('@supports')) cssRules(body, minPx, out);
+    else if (!head.startsWith('@')) out.push({ minPx, selector: head.replace(/\[data-astro-cid-[\w-]+\]/g, ''), body: body.replace(/\s+/g, '') });
+    i = j;
+  }
+  return out;
+}
+
+/** Pragul (px) de la care o regulă `display: <value>` se aplică lui `target` pentru `count` elemente (null = fără count). */
+export function displayThresholds(rules, target, value, count) {
+  return rules
+    .filter((r) => r.body.includes(`display:${value}`))
+    .filter((r) => r.selector.split(',').some((s) => {
+      if (!s.includes(target) || s.includes('.is-open') || s.includes(':not') || s.includes('[hidden]')) return false;
+      const hasCount = s.includes('data-nav-count');
+      return count === null ? !hasCount : s.includes(`data-nav-count="${count}"`) || s.includes(`data-nav-count=${count}`);
+    }))
+    .map((r) => r.minPx);
+}
+
+test('dist: CSS-ul antetului leagă fiecare data-nav-count de pragul din nav-layout.js (meniu în rând și buton „Meniu”)', () => {
+  const dir = openBuild();
+  const cssDir = join(dir, '_astro');
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+  const rules = cssRules(css);
+  // 1 și 2 elemente au reguli proprii; 3–7 folosesc regula generală (fără data-nav-count), de la 1120 px
+  for (const [count, scope] of [[1, 1], [2, 2], [3, null], [7, null]]) {
+    const from = inlineFromWidth(count);
+    assert.deepEqual(displayThresholds(rules, '.nav-panel', 'block', scope), [from], `${count} elemente: meniul în rând de la ${from}px`);
+    assert.deepEqual(displayThresholds(rules, '.menu-button', 'none', scope), [from], `${count} elemente: butonul „Meniu” dispare de la ${from}px`);
+  }
+  // butonul „Meniu” există în HTML doar cu cel puțin 2 elemente de meniu live (azi 0, dar nu pică la a doua rută live)
+  assert.equal(menuItems().length >= 2, read(dir, 'index.html').includes('data-menu-button'), 'butonul „Meniu” doar cu ≥ 2 elemente');
+});
+
+test('dist: antetul ascuns animă doar `transform`, iar meniul în rând are spațiere de 1.5rem', () => {
+  const dir = openBuild();
+  const cssDir = join(dir, '_astro');
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+  const rules = cssRules(css);
+  const hidden = rules.filter((r) => r.selector === '#navbar.is-hidden' && r.body.includes('transition:'));
+  assert.ok(hidden.length >= 1, 'regula #navbar.is-hidden cu transition');
+  for (const r of hidden) {
+    const value = /transition:([^;}]*)/.exec(r.body)[1];
+    assert.ok(value.startsWith('transform') && !value.includes('background') && !value.includes(','), `doar transform: ${value}`);
+  }
+  assert.ok(rules.some((r) => r.selector.includes('#navbar.is-hidden:has(:focus-visible)') && r.body.includes('transform:none')), 'focus-visible oprește ascunderea');
+  const gaps = rules.filter((r) => r.selector.includes('.nav-panel') && r.selector.includes(' ul') && !r.selector.includes('.is-open') && r.body.includes('gap:'));
+  assert.ok(gaps.length >= 1 && gaps.every((r) => r.body.includes('gap:1.5rem')), 'spațiere 1.5rem la meniul în rând');
+});
+
+test('ajutor: cssRules și displayThresholds găsesc pragul și nu confundă contextele', () => {
+  const rules = cssRules('.a{x:1}@media (min-width:30rem){[data-nav-count="2"] .nav-panel{display:block}}@media (min-width: 70rem){.nav-panel{display: block}.menu-button{display:none}}');
+  assert.deepEqual(displayThresholds(rules, '.nav-panel', 'block', 2), [480]);
+  assert.deepEqual(displayThresholds(rules, '.nav-panel', 'block', null), [1120]);
+  assert.deepEqual(displayThresholds(rules, '.nav-panel', 'block', 1), []);
+  assert.deepEqual(displayThresholds(rules, '.menu-button', 'none', null), [1120]);
 });
 
 test('dist: CSS-ul final are tokenii și cele șase @font-face, fără Barlow și fără paleta veche', () => {
