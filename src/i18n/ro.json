@@ -26,8 +26,19 @@
 
   "pause.label": "Pauză animații",
 
-  "home.title": "{{TITLU_PAGINA}}",
-  "home.body": "{{TEXT_PAGINA}}",
+  "home.eyebrow": "Arhitectură / Topografie",
+  "home.title": "Dincolo de vizibil.",
+  "home.body": "Transformăm realitatea fizică în informații utile proiectelor tale și tehnologia în oportunități pentru oameni.",
+  "home.ctaOffer": "Solicită o ofertă",
+  "home.ctaServices": "Vezi serviciile",
+
+  "scene.tagVolume": "Volum reconstruit",
+  "scene.tagContours": "Curbe de nivel",
+  "scene.legendContours": "Curbe de nivel: terenul, foaie cu foaie",
+  "scene.legendVolume": "Volum reconstruit pe platou",
+  "scene.note": "Ilustrație conceptuală: curbele de nivel devin volum",
+  "scene.replay": "Reia demonstrația",
+  "scene.posterAlt": "Ilustrație: șase foi de curbe de nivel ridicate în relief, cu volumul reconstruit al unei clădiri așezat pe foaia de sus.",
 
   "legal.eyebrow": "Legal",
   "legal.updated": "Ultima actualizare:",

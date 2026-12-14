@@ -42,8 +42,14 @@ function walk(dir) {
 
 const files = walk(SRC).filter((p) => CODE_FILE.test(p));
 const publicFiles = walk(PUBLIC).filter((p) => PUBLIC_CODE_FILE.test(p));
-// Excepții documentate pentru public/ (cale relativă la rădăcină → motiv). Azi: niciuna.
-const PUBLIC_EXCEPTIONS = new Map();
+// Excepții documentate pentru public/ (cale relativă la rădăcină → motiv).
+const PUBLIC_EXCEPTIONS = new Map([
+  [
+    'public/img/macheta.v1.svg',
+    'posterul static al scenei „Macheta” (§4.4): un SVG încărcat prin <img> nu citește variabilele CSS ale paginii; '
+      + 'tests/macheta-poster.test.mjs cere ca fiecare culoare să fie un token din @theme',
+  ],
+]);
 
 test('src/: există fișiere de cod de verificat (testul nu trece degeaba)', () => {
   assert.ok(files.length > 10, `doar ${files.length} fișiere`);

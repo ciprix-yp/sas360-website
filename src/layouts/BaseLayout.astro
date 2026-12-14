@@ -95,6 +95,9 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
     <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- font de pe același domeniu (/fonts, font-src 'self'); SRI nu se aplică -->
     <link rel="preload" href="/fonts/space-grotesk-700.v1.woff2" as="font" type="font/woff2" crossorigin />
 
+    <!-- Scripturi sincrone din <head>, doar pe paginile care le cer (ex. poarta de mișcare a scenei „Macheta”) -->
+    <slot name="head" />
+
     <!-- JSON-LD Structured Data -->
     <script type="application/ld+json" set:html={jsonLd}></script>
     {extraJsonLd.map((node) => <script type="application/ld+json" set:html={serializeJsonLd(node)}></script>)}

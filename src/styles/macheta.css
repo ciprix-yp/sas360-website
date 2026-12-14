@@ -1,0 +1,230 @@
+/* Scena „Macheta” (docs/design/implementare-B.md §4; marcajul în src/components/MachetaScene.astro, poarta de mișcare în
+   public/js/macheta.v1.js). Foi de curbe de nivel în axonometrie (fără perspectivă), pe o grilă fină. Starea implicită e
+   cea FINALĂ: fără JS, cu reduced-motion sau cu pauza apăsată macheta e desenată direct așa. Starea de start există doar
+   sub `.motion-ok` (pus de poartă înainte de prima desenare) și doar cât scena nu e `is-done`.
+   Se animă doar `transform` și `opacity`. Planul clădirii are `preserve-3d` și NU primește niciodată `opacity` < 1
+   (ar turti 3D-ul): opacitatea stă pe fețe. Înălțimile sunt în cqw (1cqw = 1% din lățimea machetei): macheta se scalează
+   cu lățimea, fără JS. Culorile sunt doar tokeni (global.css). Fișier de sine stătător, nu stil scoped: selectorii cu
+   `.motion-ok` (pe <html>) nu s-ar potrivi cu atributul de scope al lui Astro. */
+
+[data-scene="macheta"] {
+  --lift: 3cqw;
+  --drop: 14.5cqw;
+  min-width: 0;
+  margin: 0;
+}
+@media (min-width: 60rem) {
+  [data-scene="macheta"] {
+    --lift: 3.5cqw;
+    --drop: 17.5cqw;
+  }
+}
+
+/* Tabla: raport 10:9 (loc rezervat, deci fără salt de aspect), cu grila de 24 px ca fundal */
+[data-scene="macheta"] .macheta-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 10 / 9;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-line-strong) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-line-strong) 6%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+/* `overflow: clip`: cutiile pătrate ale foilor, rotite, ies din machetă; fără clip ar lăți pagina pe mobil. Clip nu
+   turtește 3D-ul. Absolut, cu inset 0: lățimea vine din tablă (un container în grilă ar avea lățime intrinsecă 0). */
+[data-scene="macheta"] .model {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  overflow: clip;
+}
+[data-scene="macheta"] .macheta-poster {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Fără 3D sau fără unități de container: posterul static al stării finale (public/img/macheta.v1.svg) */
+@supports not ((transform-style: preserve-3d) and (width: 1cqw)) {
+  [data-scene="macheta"] .model {
+    display: none;
+  }
+  [data-scene="macheta"] .macheta-poster {
+    display: block;
+  }
+}
+
+[data-scene="macheta"] .sheet,
+[data-scene="macheta"] .bplane {
+  position: absolute;
+  left: 2.5%;
+  top: 9.4%;
+  width: 95%;
+  aspect-ratio: 1;
+  transform-origin: 50% 50%;
+}
+[data-scene="macheta"] .sheet {
+  transform: translateY(calc(var(--k) * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg);
+}
+[data-scene="macheta"] .sheet svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+[data-scene="macheta"] .face {
+  stroke: var(--color-accent);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+[data-scene="macheta"] .edge {
+  fill: var(--color-line);
+}
+[data-scene="macheta"] .sheet[data-k="0"] .face { fill: var(--color-tint-5); }
+[data-scene="macheta"] .sheet[data-k="1"] .face { fill: var(--color-tint-4); }
+[data-scene="macheta"] .sheet[data-k="2"] .face { fill: var(--color-tint-3); }
+[data-scene="macheta"] .sheet[data-k="3"] .face { fill: var(--color-tint-2); }
+[data-scene="macheta"] .sheet[data-k="4"] .face { fill: var(--color-tint-1); }
+[data-scene="macheta"] .sheet[data-k="5"] .face { fill: var(--color-surface); }
+
+[data-scene="macheta"] .bplane {
+  transform: translateY(calc(5 * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg);
+  transform-style: preserve-3d;
+}
+[data-scene="macheta"] .box {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+/* Înălțimile în cqw: o unitate de plan = 95% / 460 din lățimea machetei (46 și 26 de unități) */
+[data-scene="macheta"] .box-main { left: 35.87%; top: 38.04%; width: 14.13%; height: 8.7%; --h: 9.5cqw; }
+[data-scene="macheta"] .box-wing { left: 43.48%; top: 46.74%; width: 6.52%; height: 6.09%; --h: 5.4cqw; }
+[data-scene="macheta"] .f {
+  position: absolute;
+  backface-visibility: hidden;
+  border: 1px solid var(--color-fg);
+}
+[data-scene="macheta"] .f-top { inset: 0; background: var(--color-line); transform: translateZ(var(--h)); }
+[data-scene="macheta"] .f-s { left: 0; width: 100%; height: var(--h); top: calc(100% - var(--h)); transform-origin: 50% 100%; transform: rotateX(-90deg); background: var(--color-fg-muted); }
+[data-scene="macheta"] .f-n { left: 0; width: 100%; height: var(--h); top: 0; transform-origin: 50% 0; transform: rotateX(90deg); background: var(--color-fg-muted); }
+[data-scene="macheta"] .f-w { top: 0; height: 100%; width: var(--h); left: 0; transform-origin: 0 50%; transform: rotateY(-90deg); background: var(--color-fg); }
+[data-scene="macheta"] .f-e { top: 0; height: 100%; width: var(--h); left: calc(100% - var(--h)); transform-origin: 100% 50%; transform: rotateY(90deg); background: var(--color-fg); }
+
+/* Etichetele, doar de la 960 px; pe mobil le înlocuiește legenda de sub machetă */
+[data-scene="macheta"] .tags {
+  display: none;
+}
+[data-scene="macheta"] .tag {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-fg);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+}
+[data-scene="macheta"] .tag::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: var(--color-accent);
+}
+[data-scene="macheta"] .tag::after {
+  content: "";
+  order: -1;
+  width: clamp(24px, 8cqw, 56px);
+  height: 1px;
+  background: var(--color-line-strong);
+}
+[data-scene="macheta"] .tag-teren { left: 0; top: 88%; }
+[data-scene="macheta"] .tag-volum { right: 6%; top: 24%; flex-direction: row-reverse; }
+[data-scene="macheta"] .tag-volum::after { order: 0; }
+
+[data-scene="macheta"] .legend {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-fg-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+}
+[data-scene="macheta"] .legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+[data-scene="macheta"] .legend li::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: var(--color-accent);
+}
+@media (min-width: 60rem) {
+  [data-scene="macheta"] .tags { display: block; }
+  [data-scene="macheta"] .legend { display: none; }
+}
+
+[data-scene="macheta"] .figure-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line);
+}
+[data-scene="macheta"] .figure-note {
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+}
+/* „Reia demonstrația” există doar când mișcarea e permisă și nu e în pauză (§4.4) */
+[data-scene="macheta"] .replay {
+  display: none;
+  flex: none;
+}
+.motion-ok:not(.motion-paused) [data-scene="macheta"] .replay {
+  display: inline-flex;
+}
+
+/* Demonstrația: foile culcate în plan și ridicate, fără muchii și fără fețe, apoi se așază în relief și coboară clădirea */
+.motion-ok [data-scene="macheta"]:not(.is-done) .sheet {
+  transform: translateY(-9cqw) rotateX(0deg) rotateZ(0deg);
+}
+.motion-ok [data-scene="macheta"]:not(.is-done) .edge,
+.motion-ok [data-scene="macheta"]:not(.is-done) .f,
+.motion-ok [data-scene="macheta"]:not(.is-done) .tag {
+  opacity: 0;
+}
+/* Timpii din storyboard-B.json: foile 300–1550 ms (stagger 50 ms, 1000 ms), muchiile 650–890, clădirea 1350–1800,
+   fețele 1350–1590, etichetele 1560–1800. `will-change` doar cât rulează (`is-playing`). */
+[data-scene="macheta"].is-playing .sheet {
+  will-change: transform;
+  animation: macheta-assemble 1000ms var(--ease-signature) calc(300ms + var(--k) * 50ms) both;
+}
+[data-scene="macheta"].is-playing .edge { animation: macheta-fade var(--t-base) var(--ease-signature) 650ms both; }
+[data-scene="macheta"].is-playing .bplane { animation: macheta-land 450ms var(--ease-signature) 1350ms both; }
+[data-scene="macheta"].is-playing .f { animation: macheta-fade var(--t-base) var(--ease-signature) 1350ms both; }
+[data-scene="macheta"].is-playing .tag { animation: macheta-fade var(--t-base) var(--ease-signature) 1560ms both; }
+@keyframes macheta-assemble {
+  from { transform: translateY(-9cqw) rotateX(0deg) rotateZ(0deg); }
+  to { transform: translateY(calc(var(--k) * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg); }
+}
+@keyframes macheta-land {
+  from { transform: translateY(calc(5 * var(--lift) * -1 - var(--drop))) rotateX(56deg) rotateZ(-40deg); }
+  to { transform: translateY(calc(5 * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg); }
+}
+@keyframes macheta-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

@@ -3,29 +3,56 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
 import CaptureForm from '../components/CaptureForm.astro';
-import { t } from '../lib/i18n';
+import MachetaScene from '../components/MachetaScene.astro';
+import { t, homePath } from '../lib/i18n';
+import { contactHref } from '../i18n/menu';
+import { isLive, pathFor } from '../i18n/routes';
 
-// Pagina principală din M0: structura tehnică (antet, formular, subsol) cu marcaje în loc de text. Conținutul și
-// aspectul vin în M1 (macheta) și M2.
+// Acasă (docs/design/implementare-B.md §3.7). T13a: hero-ul cu scena „Macheta”; restul secțiunilor (servicii, despre,
+// impact) vin în T13b, deci după hero urmează formularul.
 const lang = 'ro';
+
+// „Solicită o ofertă” duce la formular cu interesul preselectat (parametrul îl validează formularul, CaptureFormScript).
+const contactBase = contactHref('', undefined, lang);
+const offerHref = contactBase === '' ? `${homePath(lang)}?interes=oferta#contact` : `${contactBase}?interes=oferta`;
+// „Vezi serviciile”: pagina de servicii dacă ruta e live, altfel secțiunea din pagina principală.
+const servicesHref = isLive('services', lang) ? pathFor('services', lang) : '#servicii';
 ---
 
 <BaseLayout lang={lang}>
+  <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- script de pe același domeniu (/js, script-src 'self'); SRI nu se aplică -->
+  <script is:inline slot="head" src="/js/macheta.v1.js"></script>
   <NavBar lang={lang} />
   <main id="main-content">
-    <section class="bg-surface pt-32 pb-16 md:pb-20" aria-labelledby="home-title">
-      <div class="section-container">
-        <div class="max-w-2xl mx-auto text-center">
-          <h1 id="home-title" class="font-display text-display text-fg mb-4" data-reveal>
-            {t(lang, 'home.title')}
-          </h1>
-          <p class="font-sans text-lead text-fg-muted" data-reveal>
-            {t(lang, 'home.body')}
-          </p>
+    <section
+      class="mt-[var(--nav-h)] py-10 lg:grid lg:min-h-[calc(100dvh-var(--nav-h))] lg:items-center lg:py-8"
+      aria-labelledby="home-title"
+    >
+      <div class="section-container w-full">
+        <div class="grid grid-cols-4 items-center gap-x-4 gap-y-10 lg:grid-cols-12 lg:gap-x-6">
+          <div class="col-span-4 min-w-0 lg:col-span-6">
+            <p class="eyebrow">{t(lang, 'home.eyebrow')}</p>
+            <h1 id="home-title" class="mt-4 font-display text-display text-fg break-words">
+              {t(lang, 'home.title')}
+            </h1>
+            <p class="mt-5 max-w-[30em] font-sans text-lead text-fg-muted">
+              {t(lang, 'home.body')}
+            </p>
+            <div class="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3">
+              <a class="btn btn-primary" href={offerHref}>{t(lang, 'home.ctaOffer')}</a>
+              <a class="link" href={servicesHref}>{t(lang, 'home.ctaServices')}</a>
+            </div>
+          </div>
+          <div class="col-span-4 min-w-0 lg:col-span-6">
+            <MachetaScene lang={lang} />
+          </div>
         </div>
       </div>
     </section>
-    <CaptureForm lang={lang} />
+    <!-- Contactul apare ca un singur bloc (REVEAL, storyboard-B.json, scena „contact”); hero-ul, deja în ecran la încărcare, nu se animă -->
+    <div data-reveal>
+      <CaptureForm lang={lang} />
+    </div>
   </main>
   <Footer lang={lang} />
 </BaseLayout>
