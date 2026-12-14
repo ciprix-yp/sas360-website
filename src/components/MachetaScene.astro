@@ -1,0 +1,72 @@
+---
+// Scena-semnătură „Macheta” din primul ecran al paginii Acasă (docs/design/implementare-B.md §4.1): șase foi de curbe de
+// nivel se ridică în relief, apoi volumul reconstruit al clădirii se așază pe platou. Marcaj din macheta B
+// (`figure[data-scene="macheta"]`); stilul și animația: src/styles/macheta.css; poarta de mișcare, în <head>:
+// public/js/macheta.v1.js (pagina cu scena îl pune în slotul `head` din BaseLayout).
+// Geometria (căile foilor, corpurile) vine din src/lib/macheta-geometry.js, aceeași sursă ca posterul static.
+import '../styles/macheta.css';
+import { t, type Lang } from '../lib/i18n';
+import { BOXES, EDGE_OFFSET, SHEET_PATHS, SHEET_VIEWBOX } from '../lib/macheta-geometry.js';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'ro' } = Astro.props;
+const { min, size } = SHEET_VIEWBOX;
+const viewBox = `${min} ${min} ${size} ${size}`;
+const edgeTransform = `translate(${EDGE_OFFSET.x} ${EDGE_OFFSET.y})`;
+// Poziția și înălțimea corpurilor vin din BOXES (sursa unică); în CSS nu rămâne nicio valoare a lor.
+const pct = (fraction: number) => `${Number((fraction * 100).toFixed(2))}%`;
+const boxStyle = (box: (typeof BOXES)[number]) =>
+  `left:${pct(box.left)};top:${pct(box.top)};width:${pct(box.width)};height:${pct(box.height)};--h:${box.h}cqw`;
+const faceNames = ['n', 'e', 's', 'w'] as const;
+---
+
+<figure data-scene="macheta">
+  <div class="macheta-stage">
+    <div class="model" data-model>
+      <div aria-hidden="true">
+        {SHEET_PATHS.map((d, k) => (
+          <div class="sheet" data-el={`sheet-${k}`} data-k={k} style={`--k:${k}`}>
+            <svg viewBox={viewBox} focusable="false">
+              <path class="edge" transform={edgeTransform} d={d} />
+              <path class="face" d={d} />
+            </svg>
+          </div>
+        ))}
+        <div class="bplane" data-el="building">
+          {BOXES.map((box) => (
+            <div class={`box box-${box.id}`} style={boxStyle(box)}>
+              {faceNames.map((side) => <div class={`f f-${side}`} data-el="face" />)}
+              <div class="f f-top" data-el={box.id === 'main' ? 'roof' : 'face'} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div class="tags" aria-hidden="true">
+        <span class="tag mono-label tag-volum" data-el="tag-volum">{t(lang, 'scene.tagVolume')}</span>
+        <span class="tag mono-label tag-teren" data-el="tag-teren">{t(lang, 'scene.tagContours')}</span>
+      </div>
+    </div>
+    <img
+      class="macheta-poster"
+      src="/img/macheta.v1.svg"
+      width="1000"
+      height="900"
+      alt={t(lang, 'scene.posterAlt')}
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+  <figcaption>
+    <ul class="legend mono-label">
+      <li>{t(lang, 'scene.legendContours')}</li>
+      <li>{t(lang, 'scene.legendVolume')}</li>
+    </ul>
+    <div class="figure-foot">
+      <span class="figure-note mono-label">{t(lang, 'scene.note')}</span>
+      <button class="btn btn-outline btn-small replay" type="button" data-replay>{t(lang, 'scene.replay')}</button>
+    </div>
+  </figcaption>
+</figure>

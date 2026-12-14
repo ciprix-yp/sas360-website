@@ -297,6 +297,14 @@ section[id] {
 }
 
 @layer components {
+  /* Textul mono al etichetelor tehnice (numerotări, legende, note); culoarea o pune contextul. */
+  .mono-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    line-height: var(--text-mono--line-height);
+    letter-spacing: var(--text-mono--letter-spacing);
+  }
+
   /* Butoane și linkuri (§3.3). `.btn` e baza (48 px, rază 4 px, Inter 500 / 16 px); variantele se pun lângă ea:
      `class="btn btn-primary"`. Hover: un strat `::before` care apare din opacitate (240 ms), nu schimbă culoarea
      fundalului, deci textul nu se mută. Apăsare: scale(0.98). Focus: inelul global de mai sus. Dezactivat:

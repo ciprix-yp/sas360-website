@@ -1,0 +1,214 @@
+/* Secțiunile paginii Acasă după hero (docs/design/implementare-B.md §3.7; referința: docs/design/directii/B.html).
+   Doar tokeni din global.css. Fișier de sine stătător (CSP: style-src 'self'). */
+
+.home-section {
+  padding-block: var(--section);
+}
+@media (min-width: 60rem) {
+  .home-section {
+    padding-block: var(--section-lg);
+  }
+}
+.home-head {
+  display: grid;
+  gap: 14px;
+  max-width: 44rem;
+}
+
+/* Servicii: tabel tehnic cu rigle, două rânduri */
+.services {
+  border-top: 1px solid var(--color-line);
+}
+.service-rows {
+  display: grid;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-rule);
+}
+@media (min-width: 45rem) {
+  .service-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .service-row + .service-row {
+    border-left: 1px solid var(--color-line);
+    padding-left: 24px;
+  }
+  .service-row:first-child {
+    padding-right: 24px;
+  }
+}
+.service-row {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding-block: 22px 26px;
+  border-bottom: 1px solid var(--color-line);
+}
+.service-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.service-top .mono-label,
+.ruler .mono-label {
+  color: var(--color-accent);
+}
+.service-icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.service-row p {
+  max-width: 34em;
+  color: var(--color-fg-muted);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+
+/* Despre: banda surface-alt, procesul ca riglă gradată */
+.about {
+  background: var(--color-surface-alt);
+}
+.about-copy {
+  display: grid;
+  gap: 18px;
+  max-width: 46rem;
+}
+.about-copy > p {
+  max-width: 36em;
+  color: var(--color-fg-muted);
+}
+.ruler {
+  display: grid;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ruler li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  align-items: baseline;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-rule);
+}
+.ruler li:last-child {
+  border-bottom: 1px solid var(--color-rule);
+}
+.ruler li span:last-child {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-title-s);
+  line-height: 1.3;
+}
+@media (min-width: 60rem) {
+  .ruler {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-top: 1px solid var(--color-rule);
+  }
+  .ruler li {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 18px 16px 0 0;
+    border-top: 0;
+  }
+  .ruler li:last-child {
+    border-bottom: 0;
+  }
+  .ruler li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: 1px;
+    height: 12px;
+    background: var(--color-rule);
+  }
+}
+.tech {
+  display: grid;
+  gap: 12px;
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-line);
+}
+.tech-body {
+  max-width: 36em;
+  color: var(--color-fg-muted);
+}
+.tech-label {
+  margin-top: 12px;
+  color: var(--color-fg-muted);
+}
+.equipment {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 45rem) {
+  .equipment {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+}
+@media (min-width: 70rem) {
+  .equipment {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.equipment li {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.equipment-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-lead);
+  line-height: 1.3;
+}
+
+/* Impact social și Academy */
+.people {
+  border-top: 1px solid var(--color-line);
+}
+/* Două rânduri într-un tabel cu rigle, ca la Servicii: titlul într-o coloană, textul în alta (fără fotografie, nicio
+   coloană nu rămâne goală); pe mobil, titlul deasupra textului. */
+.people-grid {
+  display: grid;
+  margin: 48px 0 0;
+  border-top: 1px solid var(--color-rule);
+}
+.academy,
+.impact {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+  padding-block: 26px 30px;
+  border-bottom: 1px solid var(--color-line);
+}
+@media (min-width: 60rem) {
+  .academy,
+  .impact {
+    grid-template-columns: 5fr 7fr;
+    column-gap: 48px;
+  }
+}
+.people-body {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  justify-items: start;
+}
+.people-body p {
+  max-width: 34em;
+  color: var(--color-fg-muted);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}

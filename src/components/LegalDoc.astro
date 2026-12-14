@@ -11,6 +11,8 @@ import { t, homePath, type Lang } from '../lib/i18n';
 interface Doc {
   title: string;
   description: string;
+  /** Din `noindex` al paginii din src/content/pages. */
+  noindex?: boolean;
   heading: string;
   sections?: ReadonlyArray<{ heading: string; blocks: ReadonlyArray<string | ReadonlyArray<string>> }>;
 }
@@ -25,7 +27,7 @@ const sections = doc.sections ?? [];
 const updated = lang === 'en' ? DATA_PUBLICARII_EN : DATA_PUBLICARII_RO;
 ---
 
-<BaseLayout lang={lang} title={doc.title} description={doc.description}>
+<BaseLayout lang={lang} title={doc.title} description={doc.description} noindex={doc.noindex}>
   <main id="main-content" class="bg-surface" style="padding-top: 100px; padding-bottom: 80px;">
     <div class="section-container">
       <div class="max-w-2xl mx-auto text-fg">

@@ -1,0 +1,65 @@
+// Ancorele și linkurile din Acasă: funcțiile pure din src/lib/home-links.js și marcajul din index.astro.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { interestHref, servicesLink } from '../src/lib/home-links.js';
+
+const INDEX = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
+
+test('interestHref: fără pagină de contact live, ancora formularului din Acasă; cu ea, pagina de contact', () => {
+  assert.equal(interestHref('oferta', { contactPath: '', homePath: '/' }), '/?interes=oferta#contact');
+  assert.equal(interestHref('educatie', { contactPath: '', homePath: '/' }), '/?interes=educatie#contact');
+  assert.equal(interestHref('oferta', { contactPath: '/contact/', homePath: '/' }), '/contact/?interes=oferta');
+});
+
+test('interestHref: un interes din afara listei aruncă (nu ajunge în URL)', () => {
+  assert.throws(() => interestHref('x&y=1', { contactPath: '', homePath: '/' }));
+});
+
+test('servicesLink: ruta live sau ancora #servicii', () => {
+  assert.equal(servicesLink('/servicii/'), '/servicii/');
+  assert.equal(servicesLink(null), '#servicii');
+});
+
+test('Acasă: ancorele servicii, despre, impact, contact (în ordine) și fără secțiunea Proiecte', () => {
+  const ids = [...INDEX.matchAll(/<section[^>]*\sid="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ['servicii', 'despre', 'impact']);
+  assert.ok(INDEX.indexOf('id="servicii"') < INDEX.indexOf('id="despre"'));
+  assert.ok(INDEX.indexOf('id="despre"') < INDEX.indexOf('id="impact"'));
+  assert.ok(INDEX.indexOf('id="impact"') < INDEX.indexOf('<CaptureForm'));
+  assert.doesNotMatch(INDEX, /id="proiecte"/);
+  assert.match(readFileSync(new URL('../src/components/CaptureForm.astro', import.meta.url), 'utf8'), /<section id="contact"/);
+});
+
+test('Acasă: reveal-urile urmează storyboard-ul (titlurile, rigla, formularul ca bloc; rândurile și echipamentele cu stagger)', () => {
+  assert.equal((INDEX.match(/data-reveal-stagger/g) ?? []).length, 3);
+  assert.ok((INDEX.match(/data-reveal-item/g) ?? []).length >= 5);
+  assert.ok((INDEX.match(/ data-reveal(?![-\w])/g) ?? []).length >= 5);
+  const hero = INDEX.slice(INDEX.indexOf('aria-labelledby="home-title"'), INDEX.indexOf('id="servicii"'));
+  assert.doesNotMatch(hero, /data-reveal/, 'hero-ul, deja în ecran, nu se animă');
+});
+
+test('Acasă: notele interne ale machetei (text de lucru, loc rezervat, slot foto) nu ajung în pagină', () => {
+  const ro = readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8');
+  assert.doesNotMatch(ro, /text de lucru|de completat|Loc rezervat|Fotografie:/i);
+  assert.doesNotMatch(INDEX, /photo-slot|reserved/);
+  // fără fotografie: nu rămâne cod mort (revine cu fotografia și acordul persoanelor din imagine)
+  assert.doesNotMatch(INDEX, /academyPhoto|academy-photo|<img/);
+  assert.doesNotMatch(readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf8'), /academy-photo/);
+});
+
+test('Acasă: titlurile h3 din Impact au clasele tipografice din markup, ca la Servicii (nu regulă în home.css)', () => {
+  const impact = INDEX.slice(INDEX.indexOf('id="impact"'), INDEX.indexOf('<CaptureForm'));
+  assert.equal((impact.match(/<h3 [^>]*class="font-display text-h3 text-fg"/g) ?? []).length, 2);
+  assert.doesNotMatch(readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf8'), /\.(academy|impact) h3/);
+});
+
+test('Acasă: textele vin din ciornă (cu limitele ei) și nu leagă rute planned (servicii/…, tehnologii, impact-social)', () => {
+  const ro = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
+  assert.equal(ro['home.title'], 'Dincolo de vizibil.');
+  assert.match(ro['services.architecture.body'], /în colaborare cu un arhitect cu drept de semnătură/);
+  assert.match(ro['services.topography.body'], /în colaborare cu un specialist autorizat ANCPI/);
+  assert.equal(ro['about.eq1'], 'Scanner laser SLAM');
+  for (const link of ['/servicii/', '/tehnologii/', '/impact-social/', '/proiecte']) assert.ok(!INDEX.includes(`href="${link}`), link);
+  assert.doesNotMatch(JSON.stringify(ro), /\[(?:manual|Ciprian|ANAF|anunț)[^\]]*\]/);
+});

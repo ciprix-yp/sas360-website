@@ -26,10 +26,10 @@ const {
   ogImage,
 } = Astro.props;
 
-// og:* sunt ale paginii: pagina principală (fără title/description proprii) folosește textele OG dedicate din i18n,
-// restul paginilor (legale, 404) pe cele proprii.
-const ogTitle = Astro.props.title === undefined ? t(lang, 'meta.ogTitle') : title;
-const ogDescription = Astro.props.description === undefined ? t(lang, 'meta.ogDescription') : description;
+// og:* și twitter:* sunt ale paginii: aceleași title și description ca <title> și meta description. Fiecare pagină le ia
+// din src/content/pages (pageMeta); `meta.title` și `meta.description` din ro.json sunt doar rezerva.
+const ogTitle = title;
+const ogDescription = description;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
@@ -94,6 +94,9 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
     <link rel="preload" href="/fonts/inter-400.v1.woff2" as="font" type="font/woff2" crossorigin />
     <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- font de pe același domeniu (/fonts, font-src 'self'); SRI nu se aplică -->
     <link rel="preload" href="/fonts/space-grotesk-700.v1.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Scripturi sincrone din <head>, doar pe paginile care le cer (ex. poarta de mișcare a scenei „Macheta”) -->
+    <slot name="head" />
 
     <!-- JSON-LD Structured Data -->
     <script type="application/ld+json" set:html={jsonLd}></script>

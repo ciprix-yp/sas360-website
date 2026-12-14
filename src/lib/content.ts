@@ -9,6 +9,19 @@ import { COLLECTIONS, type CollectionName } from './content-schemas.ts';
 import { selectContent } from './content-gate.ts';
 import { resolveTarget } from './site-stage.js';
 
+/**
+ * Titlul, descrierea și `noindex` ale unei pagini din `pages/<cheie>.<lang>.md` (cheia = cheia rutei din harta de
+ * rute), pentru `BaseLayout`. Fără fișier (ex. EN, încă planned) întoarce un obiect gol: layout-ul folosește atunci
+ * `meta.title` și `meta.description` din ro.json ca rezervă. `image` nu e conectat încă (imaginea Open Graph vine
+ * odată cu fotografiile).
+ */
+export async function pageMeta(key: string, lang: ContentLang): Promise<{ title?: string; description?: string; noindex?: boolean }> {
+  const page = (await getContent('pages', lang)).find((p) => p.key === key);
+  if (!page) return {};
+  const { title, description, noindex } = page.entry.data;
+  return { title, description, noindex };
+}
+
 /** Intrările unei colecții într-o limbă, cu `key` derivat din fișier; aruncă dacă conținutul nu e coerent. */
 export async function getContent<C extends CollectionName>(name: C, lang: ContentLang) {
   const target = resolveTarget(process.env);

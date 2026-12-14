@@ -6,10 +6,13 @@
 // HTML conține un element <style>. Atributele `style=` NU se testează: `style-src-attr 'unsafe-inline'` le permite.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openBuild, PAGES, textFiles, read } from './legal-build.mjs';
-import { stripHtmlComments } from './html-helpers.mjs';
+import { build, openBuild, PAGES, textFiles, read } from './legal-build.mjs';
+import { decodeEntities, stripHtmlComments } from './html-helpers.mjs';
+import { CTA_IDS, CTA_LOCS } from '../src/lib/cta-track.js';
+import { BOXES } from '../src/lib/macheta-geometry.js';
 import { inlineFromWidth } from '../src/lib/nav-layout.js';
 import { menuItems } from '../src/i18n/menu.ts';
 
@@ -51,6 +54,68 @@ test('dist: niciun <script> fără src în pagini, în afara JSON-LD și a #form
   assert.ok(pages.length >= 4, `doar ${pages.length} pagini în dist`);
   const bad = pages.flatMap((p) => disallowedInlineScripts(readFileSync(p, 'utf8')).map((tag) => `${p}: ${tag}`));
   assert.deepEqual(bad, [], `script inline nepermis:\n${bad.join('\n')}`);
+});
+
+/** Elementele cu `data-cta-id` dintr-un HTML, cu atributele lor (ordinea atributelor nu contează). */
+export function ctaElements(html) {
+  return [...stripHtmlComments(html).matchAll(/<[a-z][^<>]*\sdata-cta-id\b[^<>]*>/gi)].map((m) => ({
+    id: m[0].match(/\sdata-cta-id="([^"]*)"/)?.[1] ?? null,
+    loc: m[0].match(/\sdata-cta-loc="([^"]*)"/)?.[1] ?? null,
+  }));
+}
+
+test('dist: fiecare element cu data-cta-id are un data-cta-loc valid, iar numărul lor e cel din Acasă (ADR-0013)', () => {
+  const dir = openBuild();
+  const home = ctaElements(readFileSync(join(dir, 'index.html'), 'utf8'));
+  assert.deepEqual(home, [
+    { id: 'solicita_oferta', loc: 'hero' },
+    { id: 'participa_educatie', loc: 'impact' },
+  ]);
+  for (const page of textFiles(dir).filter((p) => p.endsWith('.html'))) {
+    const html = readFileSync(page, 'utf8');
+    const found = ctaElements(html);
+    assert.equal(found.length, (html.match(/data-cta-id/g) ?? []).length, `${page}: data-cta-id în afara unui element`);
+    for (const { id, loc } of found) assert.ok(CTA_IDS.includes(id) && CTA_LOCS.includes(loc), `${page}: ${id}/${loc}`);
+  }
+});
+
+test('dist: titlul și descrierea din <head> ale paginii Acasă sunt cele din src/content/pages/home.ro.md (nu rezerva din ro.json)', () => {
+  const md = readFileSync(new URL('../src/content/pages/home.ro.md', import.meta.url), 'utf8');
+  const field = (name) => md.split('\n').find((l) => l.startsWith(`${name}: `))?.slice(name.length + 2).trim().replace(/^"|"$/g, '');
+  const html = readFileSync(join(openBuild(), 'index.html'), 'utf8');
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.ok(field('title') && field('description'), 'home.ro.md are title și description');
+  assert.equal(decodeEntities(head.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''), field('title'));
+  assert.equal(decodeEntities(head.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? ''), field('description'));
+  assert.equal(decodeEntities(head.match(/property="og:title" content="([^"]*)"/)?.[1] ?? ''), field('title'));
+});
+
+test('dist: poziția și înălțimea corpurilor machetei din HTML sunt cele din BOXES, cu zecimalele lor (fără rotunjire)', () => {
+  const html = readFileSync(join(openBuild(), 'index.html'), 'utf8');
+  const pct = (f) => `${Number((f * 100).toFixed(2))}%`;
+  for (const b of BOXES) {
+    const style = `left:${pct(b.left)};top:${pct(b.top)};width:${pct(b.width)};height:${pct(b.height)};--h:${b.h}cqw`;
+    assert.ok(html.includes(`class="box box-${b.id}" style="${style}"`), `${b.id}: ${style}`);
+  }
+  assert.ok(html.includes('left:35.87%'), 'zecimalele din BOXES.main.left (0,3587) se păstrează');
+});
+
+// Ajutorul de build de producție lucrează pe o copie `.test-build-*` în rădăcina proiectului: copia trebuie ștearsă și
+// când copierea eșuează la jumătate (altfel rămâne în repo). Aici, nu într-un fișier separat: importul lui
+// legal-build.mjs înregistrează și testele lui, iar build-urile astro nu au voie să ruleze în paralel.
+test('legal-build: copia .test-build-* se șterge și când copierea eșuează (rădăcină fără src/)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'legal-build-root-'));
+  try {
+    assert.throws(() => build({ production: true, root }), /ENOENT/);
+    assert.deepEqual(readdirSync(root).filter((name) => name.startsWith('.test-build-')), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('ajutor: ctaElements nu depinde de ordinea atributelor și prinde un CTA fără data-cta-loc', () => {
+  assert.deepEqual(ctaElements('<a data-cta-loc="hero" href="/" data-cta-id="solicita_oferta">x</a>'), [{ id: 'solicita_oferta', loc: 'hero' }]);
+  assert.deepEqual(ctaElements('<a href="/" data-cta-id="solicita_oferta">x</a>'), [{ id: 'solicita_oferta', loc: null }]);
 });
 
 test('ajutor: disallowedInlineScripts permite src, JSON-LD și #form-texts; prinde is:inline, module inline și alt JSON', () => {
