@@ -70,7 +70,8 @@ function setup({ reduce = false, paused = false, withObserver = true, withReplay
     /** Rulează cadrele puse în coadă (un `requestAnimationFrame` poate pune altul). */
     flush: () => { while (frames.length > 0) frames.shift()(); },
     pendingFrames: () => frames.length,
-    see: () => observers[0].callback([{ isIntersecting: true }]),
+    // ca un observer real: după `disconnect()` nu mai livrează intersecții
+    see: () => { if (!observers[0].disconnected) observers[0].callback([{ isIntersecting: true }]); },
   };
 }
 
@@ -207,6 +208,18 @@ test('pageshow cu persisted (back/forward cache) duce în starea finală; fără
   t.win.emit('pageshow', { persisted: true });
   assert.equal(t.scene.classList.has('is-done'), true);
   assert.equal(t.scene.classList.has('is-playing'), false);
+});
+
+test('pageshow persisted înainte ca scena să fie vizibilă: observerul se oprește și demonstrația nu repornește (§4.2)', () => {
+  const t = setup();
+  t.ready();
+  t.win.emit('pageshow', { persisted: true });
+  assert.equal(t.observers[0].disconnected, true);
+  assert.equal(t.scene.classList.has('is-done'), true);
+  t.see();
+  t.flush();
+  assert.equal(t.scene.classList.has('is-playing'), false);
+  assert.equal(t.scene.classList.has('is-done'), true);
 });
 
 test('fără IntersectionObserver: pornește direct', () => {

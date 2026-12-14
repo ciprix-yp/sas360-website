@@ -30,10 +30,11 @@
     var replay = scene.querySelector('[data-replay]');
     if (replay) replay.addEventListener('click', play);
     d.addEventListener('sas360:motion-pause', function () { if (paused()) done(); });
-    w.addEventListener('pageshow', function (e) { if (e.persisted) done(); });
+    var io;
+    w.addEventListener('pageshow', function (e) { if (e.persisted) { if (io) io.disconnect(); done(); } });
     if (paused()) return done();
     if (!w.IntersectionObserver) return play();
-    var io = new w.IntersectionObserver(function (entries) {
+    io = new w.IntersectionObserver(function (entries) {
       if (entries.some(function (e) { return e.isIntersecting; })) {
         io.disconnect();
         play();

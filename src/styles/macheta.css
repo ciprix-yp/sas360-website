@@ -96,9 +96,7 @@
   position: absolute;
   transform-style: preserve-3d;
 }
-/* Înălțimile în cqw: o unitate de plan = 95% / 460 din lățimea machetei (46 și 26 de unități) */
-[data-scene="macheta"] .box-main { left: 35.87%; top: 38.04%; width: 14.13%; height: 8.7%; --h: 9.5cqw; }
-[data-scene="macheta"] .box-wing { left: 43.48%; top: 46.74%; width: 6.52%; height: 6.09%; --h: 5.4cqw; }
+/* Poziția, dimensiunile și `--h` (în cqw) ale corpurilor vin din BOXES, prin atributul `style` din MachetaScene.astro */
 [data-scene="macheta"] .f {
   position: absolute;
   backface-visibility: hidden;
@@ -120,12 +118,10 @@
   align-items: center;
   gap: 10px;
   color: var(--color-fg);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono);
-  line-height: 1.45;
-  letter-spacing: 0.01em;
 }
-[data-scene="macheta"] .tag::before {
+/* Marcajul pătrat al etichetei și al rândurilor din legendă (aceeași formă) */
+[data-scene="macheta"] .tag::before,
+[data-scene="macheta"] .legend li::before {
   content: "";
   width: 8px;
   height: 8px;
@@ -150,22 +146,11 @@
   padding: 0;
   list-style: none;
   color: var(--color-fg-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono);
-  line-height: 1.45;
-  letter-spacing: 0.01em;
 }
 [data-scene="macheta"] .legend li {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-[data-scene="macheta"] .legend li::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  flex: none;
-  background: var(--color-accent);
 }
 @media (min-width: 60rem) {
   [data-scene="macheta"] .tags { display: block; }
@@ -183,10 +168,6 @@
 }
 [data-scene="macheta"] .figure-note {
   color: var(--color-accent);
-  font-family: var(--font-mono);
-  font-size: var(--text-mono);
-  line-height: 1.45;
-  letter-spacing: 0.01em;
 }
 /* „Reia demonstrația” există doar când mișcarea e permisă și nu e în pauză (§4.4) */
 [data-scene="macheta"] .replay {

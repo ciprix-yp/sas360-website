@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { interestHref, servicesLink } from '../src/lib/home-links.js';
-import { CTA_IDS, CTA_LOCS } from '../src/lib/cta-track.js';
 
 const INDEX = readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
 
@@ -30,12 +29,6 @@ test('Acasă: ancorele servicii, despre, impact, contact (în ordine) și fără
   assert.ok(INDEX.indexOf('id="impact"') < INDEX.indexOf('<CaptureForm'));
   assert.doesNotMatch(INDEX, /id="proiecte"/);
   assert.match(readFileSync(new URL('../src/components/CaptureForm.astro', import.meta.url), 'utf8'), /<section id="contact"/);
-});
-
-test('Acasă: butoanele CTA poartă data-cta-id/data-cta-loc din listele măsurării (ADR-0013)', () => {
-  const pairs = [...INDEX.matchAll(/data-cta-id="([^"]+)" data-cta-loc="([^"]+)"/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(pairs, [['solicita_oferta', 'hero'], ['participa_educatie', 'impact']]);
-  for (const [id, loc] of pairs) assert.ok(CTA_IDS.includes(id) && CTA_LOCS.includes(loc));
 });
 
 test('Acasă: reveal-urile urmează storyboard-ul (titlurile, rigla, formularul ca bloc; rândurile și echipamentele cu stagger)', () => {

@@ -45,5 +45,13 @@ test('ctaClickHandler: măsoară elementul cu data-cta-id cel mai apropiat de ț
 
 test('listele conțin valorile din ADR-0013', () => {
   assert.deepEqual(CTA_IDS, ['solicita_oferta', 'descopera_proiecte', 'participa_educatie']);
-  assert.ok(CTA_LOCS.includes('hero') && CTA_LOCS.includes('impact'));
+  assert.deepEqual(CTA_LOCS, ['hero', 'impact']);
+});
+
+test('CTA_LOCS și CTA_IDS sunt aceleași cu lista din docs/DB_MAP.md (rândul cta_click)', () => {
+  const map = readFileSync(new URL('../docs/DB_MAP.md', import.meta.url), 'utf8');
+  const row = map.split('\n').find((l) => l.startsWith('| `cta_click`')) ?? '';
+  const listed = (match) => [...(match?.[1] ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  assert.deepEqual(listed(row.match(/`cta_loc` \(([^)]*)\)/)), CTA_LOCS);
+  assert.deepEqual(listed(row.match(/`cta_id` \(([^)]*)\)/)), CTA_IDS);
 });

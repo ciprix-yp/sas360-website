@@ -10,6 +10,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { openBuild, PAGES, textFiles, read } from './legal-build.mjs';
 import { stripHtmlComments } from './html-helpers.mjs';
+import { CTA_IDS, CTA_LOCS } from '../src/lib/cta-track.js';
 import { inlineFromWidth } from '../src/lib/nav-layout.js';
 import { menuItems } from '../src/i18n/menu.ts';
 
@@ -51,6 +52,34 @@ test('dist: niciun <script> fără src în pagini, în afara JSON-LD și a #form
   assert.ok(pages.length >= 4, `doar ${pages.length} pagini în dist`);
   const bad = pages.flatMap((p) => disallowedInlineScripts(readFileSync(p, 'utf8')).map((tag) => `${p}: ${tag}`));
   assert.deepEqual(bad, [], `script inline nepermis:\n${bad.join('\n')}`);
+});
+
+/** Elementele cu `data-cta-id` dintr-un HTML, cu atributele lor (ordinea atributelor nu contează). */
+export function ctaElements(html) {
+  return [...stripHtmlComments(html).matchAll(/<[a-z][^<>]*\sdata-cta-id\b[^<>]*>/gi)].map((m) => ({
+    id: m[0].match(/\sdata-cta-id="([^"]*)"/)?.[1] ?? null,
+    loc: m[0].match(/\sdata-cta-loc="([^"]*)"/)?.[1] ?? null,
+  }));
+}
+
+test('dist: fiecare element cu data-cta-id are un data-cta-loc valid, iar numărul lor e cel din Acasă (ADR-0013)', () => {
+  const dir = openBuild();
+  const home = ctaElements(readFileSync(join(dir, 'index.html'), 'utf8'));
+  assert.deepEqual(home, [
+    { id: 'solicita_oferta', loc: 'hero' },
+    { id: 'participa_educatie', loc: 'impact' },
+  ]);
+  for (const page of textFiles(dir).filter((p) => p.endsWith('.html'))) {
+    const html = readFileSync(page, 'utf8');
+    const found = ctaElements(html);
+    assert.equal(found.length, (html.match(/data-cta-id/g) ?? []).length, `${page}: data-cta-id în afara unui element`);
+    for (const { id, loc } of found) assert.ok(CTA_IDS.includes(id) && CTA_LOCS.includes(loc), `${page}: ${id}/${loc}`);
+  }
+});
+
+test('ajutor: ctaElements nu depinde de ordinea atributelor și prinde un CTA fără data-cta-loc', () => {
+  assert.deepEqual(ctaElements('<a data-cta-loc="hero" href="/" data-cta-id="solicita_oferta">x</a>'), [{ id: 'solicita_oferta', loc: 'hero' }]);
+  assert.deepEqual(ctaElements('<a href="/" data-cta-id="solicita_oferta">x</a>'), [{ id: 'solicita_oferta', loc: null }]);
 });
 
 test('ajutor: disallowedInlineScripts permite src, JSON-LD și #form-texts; prinde is:inline, module inline și alt JSON', () => {

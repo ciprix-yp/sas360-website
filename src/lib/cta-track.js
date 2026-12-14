@@ -4,8 +4,8 @@
 // `data-cta-loc`; un singur ascultător delegat pe document (`ctaClickHandler`) le citește.
 
 export const CTA_IDS = ['solicita_oferta', 'descopera_proiecte', 'participa_educatie'];
-/** Locul butonului în pagină (secțiunea). */
-export const CTA_LOCS = ['hero', 'servicii', 'despre', 'impact', 'contact', 'antet', 'subsol'];
+/** Locul butonului în pagină (secțiunea): doar valorile folosite; lista din docs/DB_MAP.md e comparată cu ea în test. */
+export const CTA_LOCS = ['hero', 'impact'];
 
 /**
  * Pune `cta_click` în `dataLayer`; o valoare din afara listelor nu produce niciun eveniment.
