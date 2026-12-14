@@ -435,13 +435,14 @@
     </div>
   </section>
 
-  <section class="section directions" id="servicii" aria-labelledby="servicii-title">
+  <!-- data-scene / data-el pe secțiuni: ținte pentru reveal-urile din storyboard-B.json (în machetă, secțiunile sunt statice). -->
+  <section class="section directions" id="servicii" aria-labelledby="servicii-title" data-scene="servicii">
     <div class="wrap">
-      <div class="section-head">
+      <div class="section-head" data-el="title">
         <p class="mono eyebrow">Servicii</p>
         <h2 id="servicii-title">Scanare, măsurare și digitalizare a mediului construit.</h2>
       </div>
-      <ul class="rows">
+      <ul class="rows" data-el="rows">
         <li class="row">
           <div class="row-top"><span class="mono">01</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8V4a1 1 0 0 1 1-1h4M16 3h4a1 1 0 0 1 1 1v4M21 16v4a1 1 0 0 1-1 1h-4M8 21H4a1 1 0 0 1-1-1v-4"/><path d="M12 7.5l4.5 2.25v4.5L12 16.5l-4.5-2.25v-4.5z"/><path d="M7.5 9.75L12 12l4.5-2.25M12 12v4.5"/></svg></div>
           <h3>Arhitectură</h3>
@@ -461,15 +462,15 @@
     </div>
   </section>
 
-  <section class="section about" id="despre" aria-labelledby="despre-title">
+  <section class="section about" id="despre" aria-labelledby="despre-title" data-scene="despre">
     <div class="wrap">
-      <div class="about-copy">
+      <div class="about-copy" data-el="title">
         <p class="mono eyebrow">Despre noi</p>
         <h2 id="despre-title">Tehnologia este mijlocul. Valoarea este rezultatul livrat.</h2>
         <p>SAS 360 oferă servicii specializate de scanare, măsurare și digitalizare a mediului construit. Integrăm tehnologii emergente și creăm oportunități profesionale și educaționale, conectând inovația cu impactul social.</p>
       </div>
       <h3 class="visually-hidden">Cum lucrăm</h3>
-      <ol class="ruler">
+      <ol class="ruler" data-el="process">
         <li><span class="mono">01</span><span>Definirea nevoii</span></li>
         <li><span class="mono">02</span><span>Captare</span></li>
         <li><span class="mono">03</span><span>Procesare</span></li>
@@ -477,7 +478,7 @@
         <li><span class="mono">05</span><span>Livrare și interpretare</span></li>
       </ol>
       <p class="note">Rezultatul depinde de condițiile de teren și de metodă; limitele se explică odată cu livrabilul.</p>
-      <div class="tech" id="tehnologii">
+      <div class="tech" id="tehnologii" data-el="equipment">
         <p class="mono">Tehnologii: echipamentele din dotarea proprie (text de lucru)</p>
         <ul class="equipment">
           <li><span class="mono">Scanare 3D</span><span class="equipment-name">Scaner portabil SLAM</span><p>Scanarea 3D și documentarea unui spațiu.</p></li>
@@ -489,21 +490,21 @@
     </div>
   </section>
 
-  <section class="section people" id="impact" aria-labelledby="oameni-title">
+  <section class="section people" id="impact" aria-labelledby="oameni-title" data-scene="impact">
     <div class="wrap">
-      <div class="section-head">
+      <div class="section-head" data-el="title">
         <p class="mono eyebrow">Impact social și Academy</p>
         <h2 id="oameni-title">Oportunități pentru oameni și comunități</h2>
       </div>
       <div class="people-grid">
-        <article class="academy" id="academy" aria-labelledby="academy-title">
+        <article class="academy" id="academy" aria-labelledby="academy-title" data-el="academy">
           <div class="photo-slot mono">Fotografie: oameni în activități reale, cu acordul lor de imagine</div>
           <h3 id="academy-title">Tehnologia devine accesibilă</h3>
           <p>Descoperă prin demonstrații și activități practice cum funcționează scanarea 3D, robotica și măsurătorile de teren.</p>
           <p class="mono academy-meta">Workshopuri gratuite, cu echipamentele din dotarea proprie: scanare 3D, robotică, măsurători de teren</p>
           <div><a class="link" href="#contact">Participă la activitățile educaționale</a></div>
         </article>
-        <article class="impact" aria-labelledby="impact-title">
+        <article class="impact" aria-labelledby="impact-title" data-el="impact">
           <h3 id="impact-title">Impact social</h3>
           <p>Incluziunea profesională, educația și accesul la tehnologie fac parte din felul în care lucrăm.</p>
           <div class="reserved">
@@ -515,9 +516,9 @@
     </div>
   </section>
 
-  <section class="section contact" id="contact" aria-labelledby="contact-title">
+  <section class="section contact" id="contact" aria-labelledby="contact-title" data-scene="contact">
     <div class="wrap grid">
-      <div class="contact-copy">
+      <div class="contact-copy" data-el="title">
         <p class="mono eyebrow">Contact</p>
         <h2 id="contact-title">Ce informații îți sunt necesare pentru proiect?</h2>
         <p>Descrie pe scurt clădirea sau terenul și decizia pe care o pregătești. Rezultatul depinde de condițiile de teren și de metodă; discutăm limitele înainte de ofertă.</p>
@@ -525,7 +526,7 @@
       </div>
 
       <!-- Formularul din machetă nu trimite nimic. În implementare: CaptureForm.astro, cu câmpurile interest, service și message (vezi implementare-B.md). -->
-      <form class="form contact-form" aria-label="Formular de contact" novalidate data-demo-form>
+      <form class="form contact-form" aria-label="Formular de contact" novalidate data-demo-form data-el="form">
         <div class="field">
           <label class="field-label" for="f-name">Nume și prenume</label>
           <input class="input" id="f-name" name="name" type="text" autocomplete="name" required>
