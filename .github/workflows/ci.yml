@@ -29,6 +29,8 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      # Prag 80% (linii) pe server/ și src/lib/, CLAUDE.md §9; pică sub prag.
+      - run: pnpm test:coverage
       - run: pnpm astro check
       - run: pnpm build
         env:
