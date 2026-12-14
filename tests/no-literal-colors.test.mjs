@@ -9,14 +9,26 @@
 // Nu sunt excepții SVG-urile cu `currentColor` (nu conțin culori literale) și nici ancorele (`#contact`: nu sunt hex).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripHtmlComments } from './html-helpers.mjs';
+import {
+  FUNCTIONAL,
+  HEX,
+  THEME_COLOR_META,
+  classLikeTokens,
+  isGoneColorClass,
+  namedColorViolations,
+  withoutComments,
+  withoutThemeBlock,
+} from './no-literal-colors-helpers.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SRC = join(ROOT, 'src');
+const PUBLIC = join(ROOT, 'public');
 const CODE_FILE = /\.(css|astro|ts|js|mjs|svg)$/;
+// public/: doar fișierele care pot purta o culoare (css, js, svg); fonturile, robots.txt, _headers nu.
+const PUBLIC_CODE_FILE = /\.(css|js|mjs|svg)$/;
 
 function walk(dir) {
   const out = [];
@@ -28,64 +40,10 @@ function walk(dir) {
   return out;
 }
 
-// Textul fără comentarii (blocuri CSS/JS, comentarii HTML, rânduri cu //), ca o culoare dintr-o explicație să nu conteze.
-function withoutComments(text) {
-  const noBlock = text.replace(/\/\*[\s\S]*?\*\//g, '');
-  const noLine = noBlock.replace(/(^|\s)\/\/.*$/gm, '$1');
-  return stripHtmlComments(noLine);
-}
-
-/** Scoate blocul `@theme …{ … }` (cu acolade potrivite). */
-export function withoutThemeBlock(css) {
-  let out = css;
-  for (;;) {
-    const at = out.indexOf('@theme');
-    if (at === -1) return out;
-    const open = out.indexOf('{', at);
-    assert.notEqual(open, -1, '@theme fără acoladă');
-    let depth = 0;
-    let end = -1;
-    for (let i = open; i < out.length; i++) {
-      if (out[i] === '{') depth++;
-      else if (out[i] === '}' && --depth === 0) {
-        end = i;
-        break;
-      }
-    }
-    assert.notEqual(end, -1, '@theme neînchis');
-    out = out.slice(0, at) + out.slice(end + 1);
-  }
-}
-
-const THEME_COLOR_META = /<meta name="theme-color" content="(#[0-9A-Fa-f]{6})"\s*\/?>/;
-const HEX = /(?<![&\w])#[0-9a-fA-F]{3,8}\b/g;
-const FUNCTIONAL = /(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/g;
-// Paleta implicită Tailwind și numele vechi ale paletei SAS 360: clase care nu mai generează nimic.
-const GONE_NAMES = [
-  'white', 'black', 'slate', 'gray', 'zinc', 'neutral', 'stone', 'red', 'orange', 'amber', 'yellow', 'lime', 'green',
-  'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose',
-  'ink', 'charcoal', 'sand', 'grey', 'grey-light', 'cream', 'warm',
-];
-const UTILITIES = ['bg', 'text', 'border', 'ring', 'outline', 'fill', 'stroke', 'from', 'via', 'to', 'divide', 'decoration', 'shadow', 'caret', 'accent'];
-
-/** Clasele dintr-un fișier, ca simboluri separate (fără RegExp construit din date). */
-function classLikeTokens(text) {
-  return text.split(/[\s"'`<>={}()]+/).filter(Boolean);
-}
-function isGoneColorClass(token) {
-  const bare = token.split(':').at(-1).replace(/^!/, ''); // fără variante (hover:, md:) și fără important
-  for (const util of UTILITIES) {
-    if (!bare.startsWith(`${util}-`)) continue;
-    const rest = bare.slice(util.length + 1).split('/')[0]; // fără opacitate (/50)
-    for (const name of GONE_NAMES) {
-      if (rest === name) return true;
-      if (rest.startsWith(`${name}-`) && /^\d{2,3}$/.test(rest.slice(name.length + 1))) return true; // red-500
-    }
-  }
-  return false;
-}
-
 const files = walk(SRC).filter((p) => CODE_FILE.test(p));
+const publicFiles = walk(PUBLIC).filter((p) => PUBLIC_CODE_FILE.test(p));
+// Excepții documentate pentru public/ (cale relativă la rădăcină → motiv). Azi: niciuna.
+const PUBLIC_EXCEPTIONS = new Map();
 
 test('src/: există fișiere de cod de verificat (testul nu trece degeaba)', () => {
   assert.ok(files.length > 10, `doar ${files.length} fișiere`);
@@ -104,6 +62,30 @@ test('culori literale: niciuna în src/ în afara blocului @theme din global.css
     }
   }
   assert.deepEqual(violations, [], `culori literale în afara @theme:\n${violations.join('\n')}`);
+});
+
+test('culori cu nume (white, red…): niciuna ca valoare CSS în src/ (în afara @theme) și în public/', () => {
+  const violations = [];
+  for (const file of [...files, ...publicFiles]) {
+    let text = readFileSync(file, 'utf8');
+    if (file.endsWith('global.css')) text = withoutThemeBlock(text);
+    for (const found of namedColorViolations(withoutComments(text), file)) violations.push(`${file.slice(ROOT.length)}: ${found}`);
+  }
+  assert.deepEqual(violations, [], `culori cu nume în CSS:\n${violations.join('\n')}`);
+});
+
+test('public/: nicio culoare literală (hex, rgb(), hsl()…) în css/js/svg, în afara excepțiilor documentate', () => {
+  assert.ok(existsSync(PUBLIC), 'public/ lipsește');
+  const violations = [];
+  for (const file of publicFiles) {
+    const rel = file.slice(ROOT.length);
+    if (PUBLIC_EXCEPTIONS.has(rel)) continue;
+    const text = withoutComments(readFileSync(file, 'utf8'));
+    for (const re of [HEX, FUNCTIONAL]) {
+      for (const m of text.matchAll(re)) violations.push(`${rel}: ${m[0]}`);
+    }
+  }
+  assert.deepEqual(violations, [], `culori literale în public/:\n${violations.join('\n')}`);
 });
 
 test('theme-color din BaseLayout e exact --color-surface (singura excepție, §0)', () => {
@@ -168,4 +150,30 @@ test('ajutoare: withoutThemeBlock scoate doar blocul, isGoneColorClass vede vari
   assert.ok(!isGoneColorClass('bg-surface-inverse'));
   assert.ok(!isGoneColorClass('border-line-strong'));
   assert.ok(!isGoneColorClass('text-accent'));
+});
+
+test('ajutoare: utilitarele direcționale și ring-offset cu culori vechi sunt prinse', () => {
+  for (const token of [
+    'border-t-white', 'border-b-red-500', 'border-l-ink', 'border-x-black/20', 'border-y-grey', 'border-s-sand', 'border-e-cream',
+    'ring-offset-white', 'hover:ring-offset-ink', 'placeholder-gray-400', 'divide-x-black', 'inset-ring-white', 'drop-shadow-black',
+    'underline-red-500',
+  ]) assert.ok(isGoneColorClass(token), token);
+  for (const token of ['border-t-line', 'border-t-2', 'ring-offset-2', 'ring-offset-surface', 'border-b-line-strong', 'divide-y-2']) {
+    assert.ok(!isGoneColorClass(token), token);
+  }
+});
+
+test('ajutoare: culorile cu nume se prind doar în contexte CSS, nu în text sau nume de clase', () => {
+  const astro = (inner) => `<div>${inner}</div>`;
+  // în <style>, în style="" și în CSS
+  assert.deepEqual(namedColorViolations('<style>.a { color: white; background: Red }</style>', 'x.astro'), ['color: white', 'background: red']);
+  assert.deepEqual(namedColorViolations(astro('<p style="border: 1px solid black">x</p>'), 'x.astro'), ['border: black']);
+  assert.deepEqual(namedColorViolations('a { box-shadow: 0 0 4px 1px rebeccapurple; fill: red; }', 'x.css'), ['box-shadow: rebeccapurple', 'fill: red']);
+  assert.deepEqual(namedColorViolations('<svg><path fill="white" stroke=\'gold\'/></svg>', 'x.svg'), ['fill="white"', 'stroke="gold"']);
+  // fără fals-pozitive: text, nume de clase, tokeni, cuvinte-cheie, font-family
+  assert.deepEqual(namedColorViolations(astro('<p>The white paper and red tape</p>'), 'x.astro'), []);
+  assert.deepEqual(namedColorViolations('<p class="text-white bg-black">x</p>', 'x.astro'), [], 'clasele le prinde isGoneColorClass');
+  assert.deepEqual(namedColorViolations('a { color: var(--color-fg); background: transparent; border-color: currentColor }', 'x.css'), []);
+  assert.deepEqual(namedColorViolations('a { font-family: "Inter", "Space Grotesk Fallback", sans-serif; background: url(/white.svg) }', 'x.css'), []);
+  assert.deepEqual(namedColorViolations('a:hover, .white:focus { margin: 0 }', 'x.css'), []);
 });
