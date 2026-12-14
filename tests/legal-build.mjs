@@ -27,7 +27,7 @@ export const FILLED = {
 // Marcajele care rămân în pagini până la M1/M2 (nu sunt câmpuri din firm.js): textele, contactul și datele juridice.
 export const OTHER_PLACEHOLDERS = [
   'AN', 'DATA_PUBLICARII', 'DESCRIERE_AFACERE', 'DESCRIERE_IMAGINE_SOCIAL', 'DESCRIERE_SITE', 'DESCRIERE_SOCIAL',
-  'EMAIL_PUBLIC', 'LOCALITATE', 'NUME_AFACERE', 'NUME_SITE', 'STRADA', 'TELEFON_PUBLIC', 'TEXT_JURIDIC', 'TEXT_PAGINA',
+  'LOCALITATE', 'NUME_AFACERE', 'NUME_SITE', 'STRADA', 'TEXT_JURIDIC', 'TEXT_PAGINA',
   'TITLU_PAGINA', 'TITLU_SITE', 'TITLU_SOCIAL',
 ];
 
@@ -163,7 +163,7 @@ test('subsolul cu datele firmei: pe toate paginile, cu legăturile legale și da
     const html = read(dir, page);
     assert.ok(html.includes('id="firm-details"'), `${page}: rândul cu datele firmei`);
     assert.match(html, ROW, `${page}: textul rândului`);
-    assert.ok(html.includes('href="mailto:{{EMAIL_PUBLIC}}"') && html.includes('href="tel:{{TELEFON_PUBLIC}}"'), `${page}: mailto/tel`);
+    assert.ok(html.includes('href="mailto:contact@sas360.ro"') && html.includes('href="tel:+40744523220"'), `${page}: mailto/tel`);
     assert.ok(html.includes('href="/legal/confidentialitate/"') && html.includes('href="/legal/cookies/"'), `${page}: linkuri legale`);
   }
 });
@@ -213,7 +213,7 @@ test('bifa din formular: operatorul prin denumirea legală, linkul spre politic�
   assert.ok(filled.includes(`Sunt de acord ca ${FILLED.FIRMA_DENUMIRE} să folosească datele din formular`));
   const label = html.slice(html.indexOf('<label class="flex items-start gap-3'), html.indexOf('</label>', html.indexOf('id="field-gdpr"')));
   assert.ok(!label.includes('/legal/confidentialitate'), 'eticheta bifei nu conține linkul');
-  assert.ok(label.includes('mailto:{{EMAIL_PUBLIC}}'));
+  assert.ok(label.includes('mailto:contact@sas360.ro'));
   assert.match(html, /Cum folosim datele:\s*<a href="\/legal\/confidentialitate\/"[^>]*target="_blank"[^>]*rel="noopener"/);
   assert.ok(label.includes('required') || html.includes('aria-required="true"'));
 });

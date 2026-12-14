@@ -1,7 +1,7 @@
 ---
 import CaptureFormScript from './CaptureFormScript.astro';
 import { firm } from '../lib/firm.js';
-import { CONTACT_EMAIL, CONTACT_TELEPHONE } from '../lib/contact';
+import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
 import RichText from './RichText.astro';
 import { t, legalLink, type Lang } from '../lib/i18n';
 
@@ -14,7 +14,7 @@ const { lang = 'ro' } = Astro.props;
 // Fără cheie Turnstile la build, formularul ar eșua mereu: în loc de el afișăm contactul direct.
 const hasTurnstileKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim() !== '';
 const EMAIL = CONTACT_EMAIL;
-const PHONE_TEL = CONTACT_TELEPHONE.replace(/\s+/g, '');
+const PHONE_TEL = CONTACT_TELEPHONE_INTL;
 // Pagina de confidențialitate în limba paginii.
 const privacy = legalLink(lang, 'privacy');
 const linkClass = 'text-accent underline underline-offset-2 hover:no-underline';

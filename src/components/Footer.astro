@@ -1,6 +1,6 @@
 ---
 import { firm } from '../lib/firm.js';
-import { CONTACT_EMAIL, CONTACT_TELEPHONE } from '../lib/contact';
+import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
 import { t, legalLink, type Lang } from '../lib/i18n';
 
 interface Props {
@@ -42,7 +42,7 @@ const legalLinks = [
 
     <!-- Datele firmei (pe toate paginile) -->
     <p class="font-sans text-grey text-xs mb-4" style="line-height: 1.9;" id="firm-details">
-      {firm('FIRMA_DENUMIRE')} · {t(lang, 'footer.firmSeat')} {firm('FIRMA_SEDIU', lang)} · {t(lang, 'footer.firmRegistry')} {firm('FIRMA_RC')} · {t(lang, 'footer.firmCui')} {firm('FIRMA_CUI')} · {t(lang, 'footer.firmCapital')} {firm('FIRMA_CAPITAL')} · <a href={`mailto:${CONTACT_EMAIL}`} class={firmLinkClass}>{CONTACT_EMAIL}</a> · <a href={`tel:${CONTACT_TELEPHONE.replace(/\s+/g, '')}`} class={firmLinkClass}>{CONTACT_TELEPHONE}</a>
+      {firm('FIRMA_DENUMIRE')} · {t(lang, 'footer.firmSeat')} {firm('FIRMA_SEDIU', lang)} · {t(lang, 'footer.firmRegistry')} {firm('FIRMA_RC')} · {t(lang, 'footer.firmCui')} {firm('FIRMA_CUI')} · {t(lang, 'footer.firmCapital')} {firm('FIRMA_CAPITAL')} · <a href={`mailto:${CONTACT_EMAIL}`} class={firmLinkClass}>{CONTACT_EMAIL}</a> · <a href={`tel:${CONTACT_TELEPHONE_INTL}`} class={firmLinkClass}>{CONTACT_TELEPHONE}</a>
     </p>
 
     <!-- Bara finală -->
