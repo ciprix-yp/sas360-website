@@ -47,6 +47,9 @@ test('localBusiness: telefon și email din config, parentOrganization, fără @i
   assert.equal(ro['@type'], 'LocalBusiness');
   assert.equal(ro['@id'], undefined);
   assert.equal(ro.knowsLanguage, 'ro');
+  assert.equal(ro.name, 'SAS 360', 'numele comercial (marca), nu denumirea juridică');
+  assert.equal(ro.parentOrganization.name, firm('FIRMA_DENUMIRE'));
+  assert.equal(organization('ro').legalName, 'SAS 360 S.R.L.');
   assert.equal(ro.telephone, CONTACT_TELEPHONE_INTL);
   assert.equal(ro.telephone, '+40744523220');
   assert.equal(ro.email, CONTACT_EMAIL);

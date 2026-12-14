@@ -6,7 +6,7 @@
   "meta.ogImageAlt": "{{DESCRIERE_IMAGINE_SOCIAL}}",
   "meta.ogLocale": "ro_RO",
   "meta.siteName": "{{NUME_SITE}}",
-  "meta.schemaName": "{{NUME_AFACERE}}",
+  "meta.schemaName": "{{NUME_SITE}}",
   "meta.schemaDescription": "{{DESCRIERE_AFACERE}}",
   "meta.schemaStreet": "{{STRADA}}",
   "meta.schemaLocality": "{{LOCALITATE}}",
@@ -83,7 +83,7 @@
   "footer.firmRegistry": "Nr. Registrul Comerțului:",
   "footer.firmCui": "CUI:",
   "footer.firmCapital": "Capital social:",
-  "footer.copyright": "© {{AN}} · {{NUME_SITE}} · Toate drepturile rezervate",
+  "footer.copyright": "© {{AN_BUILD}} · {{NUME_SITE}} · Toate drepturile rezervate",
 
   "notFound.metaTitle": "Pagina nu există",
   "notFound.metaDescription": "Adresa căutată nu există.",

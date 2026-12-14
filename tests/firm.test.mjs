@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { firm, FIRM_FIELDS, FIRMA_SEDIU_EN, FIRMA_STRADA, FIRMA_LOCALITATE, FIRMA_JUDET, firmFileValues, emptyFirmFields, DATA_PUBLICARII, DATA_PUBLICARII_RO, DATA_PUBLICARII_EN } from '../src/lib/firm.js';
 
+import * as firmModule from '../src/lib/firm.js';
 import { TARGET_VARS, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
 
 // firm() citește mediul la fiecare apel, deci testele pot seta și restaura variabilele.
@@ -138,6 +139,14 @@ test('sediul EN: FIRM_FIRMA_SEDIU suprascrie ambele limbi; FIRM_FIRMA_SEDIU_EN d
     assert.notEqual(firm('FIRMA_SEDIU', 'en'), 'yy');
     assert.notEqual(firm('FIRMA_SEDIU', 'ro'), 'zz');
   });
+});
+
+test('toate constantele șir exportate din firm.js și valorile din fișier sunt nevide (fail-closed pentru marcajele din i18n)', () => {
+  for (const [name, value] of Object.entries(firmModule)) {
+    if (typeof value === 'string') assert.notEqual(value.trim(), '', `${name} e gol`);
+  }
+  for (const [name, value] of Object.entries(firmFileValues())) assert.notEqual(value, '', `${name} e gol`);
+  assert.deepEqual(emptyFirmFields(), []);
 });
 
 test('capitalul social: spațiu fix (U+00A0) între sumă și monedă', () => {
