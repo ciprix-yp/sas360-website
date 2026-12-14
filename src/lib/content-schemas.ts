@@ -17,7 +17,7 @@ export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const SURSE = ['client', 'derivat'] as const;
 export const STARI = ['de-validat', 'aprobat'] as const;
-export const GRUPE_SERVICII = ['scanare', 'masuratori', 'cercetare'] as const;
+export const GRUPE_SERVICII = ['arhitectura', 'topografie'] as const;
 export type Stare = (typeof STARI)[number];
 
 const slug = z.string().regex(SLUG_PATTERN, 'slug în kebab-case, litere mici, fără diacritice');

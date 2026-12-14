@@ -17,7 +17,7 @@ const PAGE = { slug: 'despre', title: 'Despre', description: 'D', sursa: 'deriva
 const APPROVED = { stare: 'aprobat', aprobatLa: '2026-12-14' };
 const SERVICE = {
   slug: 'scanare-3d', title: 'Scanare 3D', description: 'D', sursa: 'client', stare: 'de-validat',
-  grupa: 'scanare', ordine: 1, problema: 'P', livrabile: ['Nor de puncte'], limite: [],
+  grupa: 'topografie', ordine: 1, problema: 'P', livrabile: ['Nor de puncte'], limite: [],
 };
 const PROJECT = {
   slug: 'proiect-x', title: 'Proiect X', description: 'D', sursa: 'derivat', stare: 'de-validat',
@@ -67,7 +67,7 @@ test('aprobatLa: YAML nequotat (Date) e acceptat și normalizat la AAAA-LL-ZZ', 
 });
 
 test('services: grupa din lista închisă, ordine număr, livrabile nevidă, limite poate fi goală', () => {
-  for (const grupa of ['scanare', 'masuratori', 'cercetare']) assert.ok(ok('services', { ...SERVICE, grupa }).success, grupa);
+  for (const grupa of ['arhitectura', 'topografie']) assert.ok(ok('services', { ...SERVICE, grupa }).success, grupa);
   fails('services', { ...SERVICE, grupa: 'altceva' }, 'grupa');
   fails('services', { ...SERVICE, ordine: '1' }, 'ordine');
   fails('services', { ...SERVICE, livrabile: [] }, 'livrabile');
