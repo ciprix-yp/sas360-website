@@ -34,7 +34,9 @@ test('o rută planned nu apare în meniu', () => {
 test('ordinea din MENU_KEYS e respectată, indiferent de ordinea din hartă', () => {
   const routes = synthetic({ about: 'live', services: 'live', projects: 'live' });
   assert.deepEqual(menuItems(routes, 'ro').map((i) => i.key), ['about', 'services', 'projects']);
-  assert.deepEqual(menuItems(routes, 'ro', ['projects', 'about']).map((i) => i.key), ['projects', 'about']);
+  // Hartă cu cheile în ordine inversă: tot ordinea din MENU_KEYS câștigă.
+  const reversed = Object.fromEntries(Object.entries(routes).reverse());
+  assert.deepEqual(menuItems(reversed, 'ro').map((i) => i.key), ['about', 'services', 'projects']);
 });
 
 test('limba contează: se ia varianta limbii cerute', () => {
@@ -44,7 +46,8 @@ test('limba contează: se ia varianta limbii cerute', () => {
 });
 
 test('o cheie din meniu care lipsește din hartă e ignorată', () => {
-  assert.deepEqual(menuItems(synthetic({ about: 'live' }), 'ro', ['technologies', 'about']), [{ key: 'about', path: '/despre/' }]);
+  // `synthetic` nu are `technologies`, `socialImpact` și `education`: lipsa lor nu aruncă.
+  assert.deepEqual(menuItems(synthetic({ about: 'live' }), 'ro'), [{ key: 'about', path: '/despre/' }]);
 });
 
 test('butonul Contact: ținta de rezervă cât timp ruta e planned, /contact/ când devine live', () => {

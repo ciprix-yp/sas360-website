@@ -81,7 +81,7 @@ export function makeSchemas<I extends z.ZodType>(image: () => I) {
       .object({
         ...base,
         grupa: z.enum(GRUPE_SERVICII),
-        ordine: z.number(),
+        ordine: z.number().int().nonnegative(),
         problema: text,
         livrabile: textList.min(1),
         limite: textList,

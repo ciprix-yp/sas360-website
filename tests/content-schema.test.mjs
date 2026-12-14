@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { z } from 'astro/zod';
 import { COLLECTIONS, makeSchemas } from '../src/lib/content-schemas.ts';
-import { REQUIRED_LANGS, langFromFilePath, keyFromFilePath, validateContent } from '../src/lib/content-validate.ts';
+import { REQUIRED_LANGS, langFromFilePath, keyFromFilePath, validateContent as validateContentIn } from '../src/lib/content-validate.ts';
+import { ROUTES } from '../src/i18n/routes.ts';
+
+// Cheile din teste ('x', 'y', 'exemplu', 'ceva-nou') nu sunt rute reale: harta de test le adaugă ca rute dinamice
+// (fără slug impus). Regula „cheia de pagină trebuie să fie o rută” se testează separat, pe harta reală.
+const dyn = { ro: { path: '/t/{slug}/', status: 'planned' }, en: { path: '/en/t/{slug}/', status: 'planned' } };
+const TEST_ROUTES = { ...ROUTES, ...Object.fromEntries(['x', 'y', 'exemplu', 'ceva-nou'].map((k) => [k, dyn])) };
+const validateContent = (entries, langs = REQUIRED_LANGS) => validateContentIn(entries, langs, TEST_ROUTES);
 
 const FIXTURES = new URL('./fixtures/content/', import.meta.url);
 // `image()` din Astro nu rulează în node --test: înlocuitor care acceptă un string (calea).
@@ -148,9 +155,20 @@ test('validator: slug diferit de hartă -> eroare (cheia `privacy`)', () => {
   assert.deepEqual(validateContent(pair('pages', 'privacy', 'confidentialitate', 'privacy'), BOTH), []);
 });
 
-test('validator: cheile din afara hărții au slug liber (kebab-case)', () => {
+test('validator: rutele dinamice au slug liber (kebab-case)', () => {
   assert.deepEqual(validateContent(pair('pages', 'ceva-nou', 'orice', 'anything'), BOTH), []);
   assert.match(validateContent(pair('pages', 'ceva-nou', 'Slug Rău', 'ok'), BOTH)[0], /invalid/);
+});
+
+test('validator: o pagină cu cheie din afara hărții de rute e respinsă (fail-closed), în orice limbă', () => {
+  for (const key of ['ceva-nou', 'sub', 'privacy-x']) {
+    const errs = validateContentIn(pair('pages', key, 'orice', 'anything'), BOTH);
+    assert.equal(errs.length, 2, errs.join('\n'));
+    assert.match(errs[0], new RegExp(`pages/${key}\\.ro\\.md: cheia „${key}” nu e o cheie din harta de rute`));
+  }
+  // colecțiile nelegate de hartă rămân libere, iar cheile din hartă trec
+  assert.deepEqual(validateContentIn(pair('altele', 'ceva-nou', 'orice', 'anything'), BOTH), []);
+  assert.deepEqual(validateContentIn(pair('pages', 'about', 'despre', 'about'), BOTH), []);
 });
 
 test('validator: pagina principală (rădăcină) nu are slug impus', () => {

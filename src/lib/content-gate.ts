@@ -11,6 +11,7 @@
 // Se aplică în două locuri: `scripts/check-content.mjs` (rulat de `pnpm build` înaintea lui `astro build`, deci
 // build-ul pică înainte să se genereze ceva) și `getContent` din `content.ts` (filtrarea listelor din pagini).
 import { ROUTES, type RouteEntry, type RouteLang } from '../i18n/routes.ts';
+import type { CollectionName } from './content-schemas.ts';
 import type { SiteTarget } from './site-stage.js';
 
 export interface GateEntry {
@@ -24,10 +25,10 @@ export interface GateEntry {
 type RouteMap = Readonly<Record<string, RouteEntry>>;
 
 /** Colecțiile cu ciorne: cheile de rută (listă, detaliu) pe care le deservesc. */
-export const DRAFT_COLLECTIONS: Readonly<Record<string, readonly string[]>> = {
+export const DRAFT_COLLECTIONS = {
   services: ['services', 'service'],
   projects: ['projects', 'project'],
-};
+} as const satisfies Partial<Record<CollectionName, readonly string[]>>;
 
 const isApproved = (e: GateEntry): boolean => e.stare === 'aprobat';
 const file = (e: GateEntry): string => `${e.collection}/${e.key}.${e.lang}.md`;
@@ -41,9 +42,19 @@ export function isPublishable(entry: GateEntry, target: SiteTarget): boolean {
   return !Object.hasOwn(DRAFT_COLLECTIONS, entry.collection) || isApproved(entry);
 }
 
-/** Intrările care se generează/listează pe țintă (fără ciornele `services`/`projects` în producție). */
-export function publishableEntries<T extends GateEntry>(entries: readonly T[], target: SiteTarget): T[] {
-  return entries.filter((e) => isPublishable(e, target));
+/**
+ * Selecția pe care o face `getContent` (testată direct, fiindcă `content.ts` depinde de `astro:content`): întâi garda
+ * pe TOATE intrările (aruncă în producție la probleme), apoi intrările colecției și limbii cerute care se pot publica.
+ */
+export function selectContent<T extends GateEntry>(
+  entries: readonly T[],
+  collection: string,
+  lang: RouteLang,
+  target: SiteTarget,
+  routes: RouteMap = ROUTES,
+): T[] {
+  assertGate(entries, target, routes);
+  return entries.filter((e) => e.collection === collection && e.lang === lang && isPublishable(e, target));
 }
 
 /** Erorile care opresc build-ul pe țintă (listă goală = trece). Pe `preview` și `local` nu blochează niciodată. */
@@ -52,6 +63,9 @@ export function gateProblems(entries: readonly GateEntry[], target: SiteTarget, 
   const problems: string[] = [];
 
   for (const e of entries) {
+    if (e.collection === 'pages' && !Object.hasOwn(routes, e.key)) {
+      problems.push(`${file(e)}: cheia „${e.key}” nu e o cheie din harta de rute; o pagină fără rută ocolește garda de stare.`);
+    }
     if (e.collection === 'pages' && isLiveIn(routes, e.key, e.lang) && !isApproved(e)) {
       problems.push(
         `${file(e)}: ruta „${e.key}” (${routes[e.key][e.lang].path}) e live, dar pagina are stare „${e.stare ?? 'lipsă'}”; ` +

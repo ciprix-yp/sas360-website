@@ -12,6 +12,12 @@ import { z } from 'astro/zod';
 import { parseFrontmatter } from 'astro/markdown';
 import { COLLECTIONS, makeSchemas } from '../src/lib/content-schemas.ts';
 import { REQUIRED_LANGS, keyFromFilePath, langFromFilePath, validateContent } from '../src/lib/content-validate.ts';
+import { ROUTES } from '../src/i18n/routes.ts';
+
+// Cheile din fișierele temporare ('proba', 'a', 'b', 'doar-ro') nu sunt rute reale: harta de test le adaugă ca rute
+// dinamice (fără slug impus). Conținutul real din repo se verifică pe harta reală (vezi primul test).
+const dyn = { ro: { path: '/t/{slug}/', status: 'planned' }, en: { path: '/en/t/{slug}/', status: 'planned' } };
+const TEST_ROUTES = { ...ROUTES, ...Object.fromEntries(['proba', 'a', 'b', 'doar-ro'].map((k) => [k, dyn])) };
 
 const CONTENT_ROOT = fileURLToPath(new URL('../src/content/', import.meta.url));
 // `image()` din Astro nu rulează în node --test: înlocuitor care acceptă un string (calea).
@@ -37,7 +43,7 @@ const fieldOf = (issue) => (issue.path.length > 0 ? issue.path.join('.') : '(obi
  * @param {string} root directorul `content/` (cu un subdirector pe colecție)
  * @param {readonly ('ro'|'en')[]} [requiredLangs] limbile în care fiecare cheie trebuie să existe (implicit: cele din rutele live)
  */
-export function contentProblems(root, requiredLangs = REQUIRED_LANGS) {
+export function contentProblems(root, requiredLangs = REQUIRED_LANGS, routes = TEST_ROUTES) {
   const problems = [];
   const entries = [];
   /** Fișierele cu YAML stricat: lipsesc din `entries`, deci „lipsește perechea” ar dubla mesajul real. */
@@ -94,7 +100,7 @@ export function contentProblems(root, requiredLangs = REQUIRED_LANGS) {
     }
   }
   // Perechea de limbă (în limbile cerute), slug-uri duplicate, slug-ul din harta de rute.
-  for (const message of validateContent(entries, requiredLangs)) {
+  for (const message of validateContent(entries, requiredLangs, routes)) {
     const skip =
       unreadable.some((file) => message.startsWith(`${file}:`)) ||
       slugReported.some((file) => message.startsWith(`${file}: slug „`) && message.includes('” invalid'));
@@ -104,7 +110,7 @@ export function contentProblems(root, requiredLangs = REQUIRED_LANGS) {
 }
 
 test('src/content/**: toate fișierele respectă schemele zod și validarea încrucișată (fără build)', () => {
-  const problems = contentProblems(CONTENT_ROOT);
+  const problems = contentProblems(CONTENT_ROOT, REQUIRED_LANGS, ROUTES);
   assert.deepEqual(problems, [], `Conținut invalid (${problems.length}):\n- ${problems.join('\n- ')}`);
 });
 

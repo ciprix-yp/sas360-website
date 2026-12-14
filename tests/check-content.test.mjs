@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
@@ -13,8 +13,9 @@ function withContent(files, fn) {
   const root = mkdtempSync(join(tmpdir(), 'check-content-'));
   try {
     for (const [path, slug] of Object.entries(files)) {
-      mkdirSync(join(root, path.split('/')[0]), { recursive: true });
-      writeFileSync(join(root, path), `---\nslug: "${slug}"\ntitle: x\n---\n`);
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      // o valoare care începe cu `---` e frontmatter brut; altfel e doar slug-ul
+      writeFileSync(join(root, path), slug.startsWith('---') ? slug : `---\nslug: "${slug}"\ntitle: x\n---\n`);
     }
     fn(root);
   } finally {
@@ -23,7 +24,7 @@ function withContent(files, fn) {
 }
 
 test('check-content: conținut valid trece, inclusiv conținutul real din repo; director lipsă = nimic de verificat', () => {
-  withContent({ 'pages/exemplu.ro.md': 'exemplu' }, (root) => {
+  withContent({ 'pages/about.ro.md': 'despre' }, (root) => {
     assert.equal(run(root).status, 0);
   });
   const real = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
@@ -32,20 +33,20 @@ test('check-content: conținut valid trece, inclusiv conținutul real din repo; 
 });
 
 test('check-content: o cheie doar în EN (fără RO, singura limbă cerută azi) oprește build-ul (cod 1, fișierul lipsă numit)', () => {
-  withContent({ 'pages/exemplu.en.md': 'example' }, (root) => {
+  withContent({ 'pages/about.en.md': 'about' }, (root) => {
     const r = run(root);
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /pages\/exemplu\.ro\.md/);
+    assert.match(r.stderr, /pages\/about\.ro\.md/);
     assert.match(r.stderr, /lipsește/);
   });
 });
 
 test('check-content: slug duplicat și slug lipsă sunt erori', () => {
   withContent(
-    { 'pages/a.ro.md': 'la-fel', 'pages/b.ro.md': 'la-fel' },
+    { 'pages/about.ro.md': 'la-fel', 'pages/contact.ro.md': 'la-fel' },
     (root) => assert.match(run(root).stderr, /duplicat/),
   );
-  withContent({ 'pages/a.ro.md': '' }, (root) => {
+  withContent({ 'pages/about.ro.md': '' }, (root) => {
     const r = run(root);
     assert.equal(r.status, 1);
   });

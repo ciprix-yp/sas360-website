@@ -36,7 +36,7 @@ const labels: Record<MenuKey, string> = {
     {items.length > 0 && (
       <ul class="nav-menu">
         {items.map((item) => (
-          <li><a href={item.path}>{labels[item.key as MenuKey]}</a></li>
+          <li><a href={item.path}>{labels[item.key]}</a></li>
         ))}
       </ul>
     )}

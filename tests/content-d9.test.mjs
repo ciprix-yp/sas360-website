@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { z } from 'astro/zod';
 import { makeSchemas } from '../src/lib/content-schemas.ts';
-import { DRAFT_COLLECTIONS, assertGate, gateProblems, isPublishable, publishableEntries } from '../src/lib/content-gate.ts';
+import { DRAFT_COLLECTIONS, assertGate, gateProblems, isPublishable, selectContent } from '../src/lib/content-gate.ts';
 
 const schemas = makeSchemas(() => z.string());
 
@@ -70,6 +70,8 @@ test('services: grupa din lista închisă, ordine număr, livrabile nevidă, lim
   for (const grupa of ['arhitectura', 'topografie']) assert.ok(ok('services', { ...SERVICE, grupa }).success, grupa);
   fails('services', { ...SERVICE, grupa: 'altceva' }, 'grupa');
   fails('services', { ...SERVICE, ordine: '1' }, 'ordine');
+  for (const bad of [-1, 1.5, Number.NaN]) fails('services', { ...SERVICE, ordine: bad }, 'ordine');
+  assert.ok(ok('services', { ...SERVICE, ordine: 0 }).success, 'ordine 0');
   fails('services', { ...SERVICE, livrabile: [] }, 'livrabile');
   fails('services', { ...SERVICE, livrabile: [''] }, 'livrabile');
   fails('services', { ...SERVICE, problema: '' }, 'problema');
@@ -112,7 +114,8 @@ test('garda: pe preview și local nu blochează nimic, nici nu filtrează', () =
   const entries = [e('pages', 'about', 'de-validat'), e('services', 'a', 'de-validat')];
   for (const target of ['preview', 'local']) {
     assert.deepEqual(gateProblems(entries, target, routesWith(['about', 'services'])), [], target);
-    assert.equal(publishableEntries(entries, target).length, 2, target);
+    assert.equal(selectContent(entries, 'services', 'ro', target, routesWith(['about'])).length, 1, target);
+    assert.equal(selectContent(entries, 'pages', 'ro', target, routesWith(['about'])).length, 1, target);
   }
 });
 
@@ -126,10 +129,15 @@ test('garda, producție: pagină a unei rute live cu stare de-validat oprește b
   assert.match(gateProblems([e('pages', 'about', undefined)], 'production', routesWith(['about']))[0], /lipsă/);
 });
 
-test('garda, producție: pagina aprobată sau cea cu ruta planned trece; cheia necunoscută e ignorată', () => {
+test('garda, producție: pagina aprobată sau cea cu ruta planned trece; cheia din afara hărții e respinsă (fail-closed)', () => {
   assert.deepEqual(gateProblems([e('pages', 'about', 'aprobat')], 'production', routesWith(['about'])), []);
   assert.deepEqual(gateProblems([e('pages', 'about', 'de-validat')], 'production', routesWith([])), []);
-  assert.deepEqual(gateProblems([e('pages', 'nu-e-in-harta', 'de-validat')], 'production', routesWith(['about'])), []);
+  for (const stare of ['de-validat', 'aprobat']) {
+    const problems = gateProblems([e('pages', 'nu-e-in-harta', stare)], 'production', routesWith(['about']));
+    assert.equal(problems.length, 1, stare);
+    assert.match(problems[0], /pages\/nu-e-in-harta\.ro\.md: cheia „nu-e-in-harta” nu e o cheie din harta de rute/);
+  }
+  assert.deepEqual(gateProblems([e('pages', 'nu-e-in-harta', 'de-validat')], 'preview', routesWith(['about'])), [], 'pe preview nu blochează');
   assert.deepEqual(gateProblems([e('pages', 'about', 'de-validat', 'en')], 'production', routesWith(['about'])), [], 'EN e planned');
   assert.doesNotThrow(() => assertGate([], 'production', routesWith([])));
 });
@@ -139,11 +147,25 @@ test('garda, producție: ciornele services/projects nu se publică, cele aprobat
   assert.equal(isPublishable(e('projects', 'a', undefined), 'production'), false);
   assert.equal(isPublishable(e('services', 'a', 'aprobat'), 'production'), true);
   assert.equal(isPublishable(e('pages', 'about', 'de-validat'), 'production'), true);
-  assert.deepEqual(
-    publishableEntries([e('services', 'a', 'aprobat'), e('services', 'b', 'de-validat')], 'production').map((x) => x.key),
-    ['a'],
-  );
   assert.deepEqual(Object.keys(DRAFT_COLLECTIONS), ['services', 'projects']);
+});
+
+test('selectContent (selecția din getContent): filtrează după colecție, limbă și țintă; garda aruncă în producție', () => {
+  const entries = [
+    e('services', 'a', 'aprobat'), e('services', 'b', 'de-validat'), e('services', 'c', 'aprobat', 'en'),
+    e('projects', 'p', 'aprobat'), e('pages', 'about', 'aprobat'),
+  ];
+  const routes = routesWith(['services']);
+  assert.deepEqual(selectContent(entries, 'services', 'ro', 'production', routes).map((x) => x.key), ['a']);
+  assert.deepEqual(selectContent(entries, 'services', 'ro', 'preview', routes).map((x) => x.key), ['a', 'b']);
+  assert.deepEqual(selectContent(entries, 'services', 'en', 'production', routes).map((x) => x.key), ['c']);
+  assert.deepEqual(selectContent(entries, 'projects', 'ro', 'local', routes).map((x) => x.key), ['p']);
+  // garda rulează pe TOATE intrările, nu doar pe cele selectate: o ciornă a altei colecții live oprește build-ul
+  assert.throws(() => selectContent([e('pages', 'about', 'de-validat')], 'services', 'ro', 'production', routesWith(['about'])), /Garda de conținut/);
+  assert.throws(() => selectContent([], 'services', 'ro', 'production', routes), /nicio intrare aprobată/);
+  assert.deepEqual(selectContent([], 'services', 'ro', 'preview', routes), []);
+  // elementele păstrează câmpurile suplimentare (getContent își poartă `entry`)
+  assert.equal(selectContent([{ ...e('services', 'a', 'aprobat'), entry: 42 }], 'services', 'ro', 'production', routes)[0].entry, 42);
 });
 
 test('garda, producție: services live fără nicio intrare aprobată oprește build-ul (și cu zero intrări)', () => {
@@ -191,5 +213,56 @@ test('check-content: harta reală, fără conținut, trece pe production, previe
     assert.equal(run(root, { CI: 'true' }).status, 1, 'CI necunoscut: ținta nu se poate decide, build-ul pică');
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/** Rulează check-content pe fișierele date ({ 'pages/x.ro.md': text }) cu mediul dat. */
+function runWith(files, env) {
+  const root = mkdtempSync(join(tmpdir(), 'check-content-d9-'));
+  try {
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(join(root, path, '..'), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    return run(root, env);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+const PROD = { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' };
+const fm = (extra) => `---\nslug: confidentialitate\n${extra}---\n`;
+
+test('check-content: un fișier din subdirector e respins pe orice țintă (nu scapă de garda de stare)', () => {
+  const files = { 'pages/sub/privacy.ro.md': fm('stare: de-validat\n') };
+  for (const env of [PROD, { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'feat/x' }, {}]) {
+    const r = runWith(files, env);
+    assert.equal(r.status, 1, JSON.stringify(env));
+    assert.match(r.stderr, /pages\/sub\/privacy\.ro\.md: fișierele de conținut stau direct în src\/content\/pages\//);
+  }
+  // adânc imbricat, în altă colecție
+  assert.equal(runWith({ 'services/a/b/c.ro.md': fm('') }, {}).status, 1);
+  // fișierele care nu sunt de conținut din subdirector nu contează (loader-ul nu le încarcă)
+  assert.equal(runWith({ 'pages/sub/note.txt': 'x' }, {}).status, 0);
+});
+
+test('check-content: comentariile și ghilimelele YAML se citesc ca YAML (stare: aprobat # nota)', () => {
+  const ok = runWith({ 'pages/privacy.ro.md': fm('stare: aprobat # validat de client\n') }, PROD);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(runWith({ 'pages/privacy.ro.md': fm('stare: "aprobat"\n') }, PROD).status, 0, 'ghilimele duble');
+  assert.equal(runWith({ 'pages/privacy.ro.md': fm("stare: 'aprobat'\n") }, PROD).status, 0, 'ghilimele simple');
+  // un comentariu nu face dintr-un `de-validat` un `aprobat`, iar o stare doar în comentariu nu există
+  assert.equal(runWith({ 'pages/privacy.ro.md': fm('stare: de-validat # aprobat\n') }, PROD).status, 1);
+  assert.equal(runWith({ 'pages/privacy.ro.md': fm('# stare: aprobat\n') }, PROD).status, 1);
+  // slug cu comentariu
+  assert.equal(runWith({ 'pages/privacy.ro.md': '---\nslug: confidentialitate # x\nstare: aprobat\n---\n' }, PROD).status, 0);
+  // YAML stricat: eroare, nu trecere
+  assert.equal(runWith({ 'pages/privacy.ro.md': '---\nslug: [\n---\n' }, {}).status, 1);
+});
+
+test('check-content: o pagină cu cheie din afara hărții e respinsă pe orice țintă', () => {
+  for (const env of [PROD, {}]) {
+    const r = runWith({ 'pages/ceva-nou.ro.md': fm('stare: aprobat\n') }, env);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /pages\/ceva-nou\.ro\.md: cheia „ceva-nou” nu e o cheie din harta de rute/);
   }
 });

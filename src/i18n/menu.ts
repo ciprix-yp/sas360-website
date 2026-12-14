@@ -8,16 +8,16 @@ export const MENU_KEYS = ['about', 'services', 'technologies', 'projects', 'soci
 export type MenuKey = (typeof MENU_KEYS)[number];
 
 export interface MenuItem {
-  readonly key: string;
+  readonly key: MenuKey;
   readonly path: string;
 }
 
 type RouteMap = Readonly<Record<string, RouteEntry>>;
 
-/** Elementele de meniu `live` în limba cerută, în ordinea `keys`; o cheie lipsă din hartă sau `planned` nu apare. */
-export function menuItems(routes: RouteMap = ROUTES, lang: RouteLang = 'ro', keys: readonly string[] = MENU_KEYS): MenuItem[] {
+/** Elementele de meniu `live` în limba cerută, în ordinea `MENU_KEYS`; o cheie lipsă din hartă sau `planned` nu apare. */
+export function menuItems(routes: RouteMap = ROUTES, lang: RouteLang = 'ro'): MenuItem[] {
   const out: MenuItem[] = [];
-  for (const key of keys) {
+  for (const key of MENU_KEYS) {
     const variant = Object.hasOwn(routes, key) ? routes[key][lang] : undefined;
     if (variant?.status === 'live') out.push({ key, path: variant.path });
   }
