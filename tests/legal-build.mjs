@@ -4,7 +4,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,8 +46,29 @@ export function build({ production = false, filled = false, real = false, extraE
     const EMPTY = Object.fromEntries(FIELDS.map((k) => [k, '']));
     for (const [k, v] of Object.entries(filled ? FILLED : EMPTY)) env[`FIRM_${k}`] = v;
   }
-  const r = spawnSync(process.execPath, [ASTRO, 'build', '--outDir', dir], { cwd: root, env, encoding: 'utf8' });
-  return { status: r.status, output: `${r.stdout}${r.stderr}`, dir };
+  // Build-urile de producție verifică ce nu țin de poarta de conținut (datele firmei, marcajele): pe un proiect-copie cu
+  // paginile marcate `aprobat`, ca poarta (src/lib/content-gate.ts: paginile live `de-validat` opresc producția) să nu
+  // mascheze celelalte verificări. Copia stă în rădăcina repo-ului (node_modules se rezolvă urcând spre părinte, fără
+  // legături simbolice) și se șterge la final; repo-ul nu se modifică.
+  let cwd = root;
+  let copy = null;
+  if (production) {
+    copy = mkdtempSync(join(root, '.test-build-'));
+    for (const name of ['src', 'public', 'server']) cpSync(join(root, name), join(copy, name), { recursive: true });
+    for (const name of ['astro.config.mjs', 'package.json', 'tsconfig.json']) copyFileSync(join(root, name), join(copy, name));
+    const pages = join(copy, 'src', 'content', 'pages');
+    for (const name of readdirSync(pages)) {
+      const file = join(pages, name);
+      writeFileSync(file, readFileSync(file, 'utf8').replace(/^stare: de-validat$/m, 'stare: aprobat\naprobatLa: 2026-12-14'));
+    }
+    cwd = copy;
+  }
+  try {
+    const r = spawnSync(process.execPath, [ASTRO, 'build', '--outDir', dir], { cwd, env, encoding: 'utf8' });
+    return { status: r.status, output: `${r.stdout}${r.stderr}`, dir };
+  } finally {
+    if (copy) rmSync(copy, { recursive: true, force: true });
+  }
 }
 
 export function read(dir, rel) {

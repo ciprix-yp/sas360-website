@@ -2,18 +2,21 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Footer from './Footer.astro';
 import { t, homePath, type Lang } from '../lib/i18n';
+import { pageMeta } from '../lib/content';
 
 interface Props {
   lang: Lang;
 }
 
 const { lang } = Astro.props;
+// Titlul și descrierea vin din src/content/pages/404.<lang>.md; cheile din ro.json sunt rezerva (ex. EN, încă planned).
+const meta = await pageMeta('404', lang);
 ---
 
 <BaseLayout
   lang={lang}
-  title={t(lang, 'notFound.metaTitle')}
-  description={t(lang, 'notFound.metaDescription')}
+  title={meta.title ?? t(lang, 'notFound.metaTitle')}
+  description={meta.description ?? t(lang, 'notFound.metaDescription')}
   noindex
 >
   <main id="main-content" class="bg-surface" style="min-height: 100vh; padding-top: 140px; padding-bottom: 80px;">

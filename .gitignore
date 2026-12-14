@@ -14,3 +14,4 @@ node_modules/
 .lighthouseci/
 .claude/settings.local.json
 coverage/
+.test-build-*/

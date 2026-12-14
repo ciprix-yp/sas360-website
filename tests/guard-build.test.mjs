@@ -32,18 +32,10 @@ const withFunding = (decl) => {
   return FUNDING_SRC.replace(FUNDING_DECL, () => decl);
 };
 
-// Aprobarea textelor (src/lib/content-approval.js): implicit toate paginile aprobate (fixture), ca celelalte teste să nu
-// depindă de confirmarea clientului; testele de aprobare dau varianta reală (toate `false`).
-const APPROVAL_SRC = readFileSync(join(LIB, 'content-approval.js'), 'utf8');
-const ALL_APPROVED = APPROVAL_SRC.replace(/^(  \w+: )false,$/gm, '$1true,');
-const ROUTES_SRC = readFileSync(fileURLToPath(new URL('../src/i18n/routes.ts', import.meta.url)), 'utf8');
-
-const run = (env, { server = CLEAN_SERVER, script = readFileSync(SCRIPT, 'utf8'), firm = CLEAN_FIRM, funding = withFunding(COMPLETE_FUNDING), approval = ALL_APPROVED, routes = ROUTES_SRC } = {}) => {
+const run = (env, { server = CLEAN_SERVER, script = readFileSync(SCRIPT, 'utf8'), firm = CLEAN_FIRM, funding = withFunding(COMPLETE_FUNDING) } = {}) => {
   const root = mkdtempSync(join(tmpdir(), 'guard-build-'));
   try {
-    for (const dir of ['scripts', 'src/lib', 'src/i18n', 'server', 'public']) mkdirSync(join(root, dir), { recursive: true });
-    writeFileSync(join(root, 'src', 'lib', 'content-approval.js'), approval);
-    writeFileSync(join(root, 'src', 'i18n', 'routes.ts'), routes);
+    for (const dir of ['scripts', 'src/lib', 'server', 'public']) mkdirSync(join(root, dir), { recursive: true });
     mkdirSync(join(root, 'public', 'director'), { recursive: true });
     writeFileSync(join(root, 'public', 'x.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
     writeFileSync(join(root, 'scripts', 'guard-build.mjs'), script);
@@ -179,52 +171,6 @@ test('mutație: fără fundingProblems în guard-build, FUNDING null trece (test
   const mutant = src.replace('problems.push(...fundingProblems(FUNDING));', 'void fundingProblems;');
   assert.notEqual(mutant, src);
   assert.equal(run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { funding: withFunding(NULL_FUNDING), script: mutant }).code, 0);
-});
-
-// Aprobarea textelor (src/lib/content-approval.js): fail-closed în producție, liberă în rest.
-test('producție: textele neaprobate (varianta reală, toate false) opresc build-ul; mesajul numește doar pagina; non-producție trece', () => {
-  assert.notEqual(ALL_APPROVED, APPROVAL_SRC, 'fixture-ul trebuie să difere de sursa reală');
-  const r = run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { approval: APPROVAL_SRC });
-  assert.equal(r.code, 1, r.out);
-  assert.match(r.out, /Textul paginii „acasa” nu e aprobat/);
-  assert.match(r.out, /Build oprit/);
-  for (const [, env] of NON_PRODUCTION_ENVS) assert.equal(run(env, { approval: APPROVAL_SRC }).code, 0, JSON.stringify(env));
-});
-
-test('producție: o singură pagină neaprobată oprește build-ul și o numește pe ea', () => {
-  const approval = ALL_APPROVED.replace('acasa: true', 'acasa: false');
-  const r = run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { approval });
-  assert.equal(r.code, 1, r.out);
-  assert.match(r.out, /„acasa”/);
-  assert.ok(!/„cookies”|„confidentialitate”|„404”/.test(r.out));
-});
-
-test('mutație: fără copyApprovalProblems în guard-build, textele neaprobate trec (testul de mai sus o detectează)', () => {
-  const src = readFileSync(SCRIPT, 'utf8');
-  const mutant = src.replace('problems.push(...copyApprovalProblems(', 'void ((');
-  assert.notEqual(mutant, src);
-  assert.equal(run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { approval: APPROVAL_SRC, script: mutant }).code, 0);
-});
-
-// Lista rutelor `live` vine din src/i18n/routes.ts (nu e o listă proprie a gărzii): o rută nouă nu scapă porții.
-test('producție: o rută live nouă, fără intrare în APPROVED_COPY, oprește build-ul și e numită', () => {
-  const routes = ROUTES_SRC.replace("  home: { ro: live('/')", "  newpage: { ro: live('/nou/'), en: planned('/en/nou/') },\n  home: { ro: live('/')");
-  assert.notEqual(routes, ROUTES_SRC, 'fixture-ul de rute trebuie să difere de sursa reală');
-  const env = { ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY };
-  assert.equal(run(env, { routes }).code, 1);
-  assert.match(run(env, { routes }).out, /Textul paginii „newpage” nu e aprobat/);
-  assert.equal(run(env).code, 0, 'fără ruta nouă, aceleași date trec');
-});
-
-test('producție: fiecare rută live existentă e verificată separat (404 neaprobată oprește build-ul)', () => {
-  const env = { ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY };
-  for (const page of ['acasa', 'confidentialitate', 'cookies', '404']) {
-    const approval = ALL_APPROVED.replace(`  ${page}: true,`, `  ${page}: false,`);
-    assert.notEqual(approval, ALL_APPROVED, page);
-    const r = run(env, { approval });
-    assert.equal(r.code, 1, `${page}: ${r.out}`);
-    assert.ok(r.out.includes(`Textul paginii „${page}” nu e aprobat`), `${page}: ${r.out}`);
-  }
 });
 
 test('JSDoc cu acolade duble ({{ ok: true }}) nu e marcaj', () => {

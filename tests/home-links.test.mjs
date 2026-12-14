@@ -46,7 +46,21 @@ test('Acasă: reveal-urile urmează storyboard-ul (titlurile, rigla, formularul 
   assert.doesNotMatch(hero, /data-reveal/, 'hero-ul, deja în ecran, nu se animă');
 });
 
-test('Acasă: textele de lucru din macheta B nu ajung în pagină', () => {
+test('Acasă: notele interne ale machetei (text de lucru, loc rezervat, slot foto) nu ajung în pagină', () => {
   const ro = readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8');
-  assert.doesNotMatch(ro, /text de lucru|de completat/i);
+  assert.doesNotMatch(ro, /text de lucru|de completat|Loc rezervat|Fotografie:/i);
+  assert.doesNotMatch(INDEX, /photo-slot|reserved/);
+  // slotul foto apare doar când există o fotografie configurată
+  assert.match(INDEX, /const academyPhoto = null as /);
+  assert.match(INDEX, /\{academyPhoto && <img /);
+});
+
+test('Acasă: textele vin din ciornă (cu limitele ei) și nu leagă rute planned (servicii/…, tehnologii, impact-social)', () => {
+  const ro = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
+  assert.equal(ro['home.title'], 'Dincolo de vizibil.');
+  assert.match(ro['services.architecture.body'], /în colaborare cu un arhitect cu drept de semnătură/);
+  assert.match(ro['services.topography.body'], /în colaborare cu un specialist autorizat ANCPI/);
+  assert.equal(ro['about.eq1'], 'Scanner laser SLAM');
+  for (const link of ['/servicii/', '/tehnologii/', '/impact-social/', '/proiecte']) assert.ok(!INDEX.includes(`href="${link}`), link);
+  assert.doesNotMatch(JSON.stringify(ro), /\[(?:manual|Ciprian|ANAF|anunț)[^\]]*\]/);
 });

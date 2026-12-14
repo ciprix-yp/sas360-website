@@ -86,8 +86,14 @@ Reguli:
 - Minimul pe 22.12: `/`, `/servicii/`, `/contact/`, paginile legale, `/404`, plus `/finantare/` dacă e cerută. De dorit: `/despre/`, `/servicii/arhitectura/` și `/servicii/topografie/` (la lansare există ambele), `/proiecte/` cu un studiu de caz. Ce nu e aprobat până pe 20.12 seara rămâne `planned`.
 - O rută trece în `live` printr-un PR cu conținut `stare: aprobat`, `sursa` și `aprobatLa`. Dovada aprobării stă în repo-ul privat, nu aici.
 
+Poarta de aprobare (una singură: `src/lib/content-gate.ts`, rulată în producție de `scripts/check-content.mjs`):
+- Aprobarea unei pagini = `stare: aprobat` plus `aprobatLa: AAAA-LL-ZZ` în fișierul ei din `src/content/pages/<cheie-rută>.<limbă>.md`, după confirmarea scrisă a clientului (dovada stă în repo-ul privat).
+- În producție, fiecare rută `live` care nu e rută de colecție (servicii, proiecte) cere fișierul `pages/<cheie>.<limbă>.md`; lipsa lui oprește build-ul și mesajul numește fișierul. Fișierele paginilor noi se creează cu `stare: de-validat`.
+- Titlul și descrierea fiecărei pagini vin din fișierul ei (`pageMeta`); `meta.title` și `meta.description` din `ro.json` rămân doar rezervă.
+- Textele din `ro.json` se aprobă pe prefixe de chei, odată cu pagina care le folosește: `home.md` acoperă `home.*`, `scene.*`, `services.*`, `about.*`, `impact.*`; `privacy.md`, `cookies.md` și `404.md` acoperă cheile paginilor respective. Cheile comune (header, footer, formular) se aprobă împreună cu Acasă.
+
 Gărzi:
-1. Build-ul de producție pică dacă o pagină `live` are conținut `de-validat`. Serviciile și proiectele `de-validat` nu se generează în producție, iar un hub `live` fără nicio intrare aprobată oprește build-ul.
+1. Build-ul de producție pică dacă o pagină `live` are conținut `de-validat` sau îi lipsește fișierul de conținut. Serviciile și proiectele `de-validat` nu se generează în producție, iar un hub `live` fără nicio intrare aprobată oprește build-ul.
 2. Un test pe `dist/` pică la orice link intern spre o pagină care nu există, deci și spre rute `planned`.
 3. Registrul adreselor publicate (`src/i18n/published-urls.json`): o adresă publicată nu dispare fără 301.
 

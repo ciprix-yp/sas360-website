@@ -4,6 +4,9 @@
 //
 // Reguli în producție:
 // 1. O intrare `pages` a cărei cheie e o rută `live` (în limba fișierului) cu `stare: de-validat` oprește build-ul.
+//    Fiecare rută `live` (pe limbă) care nu aparține unei colecții de ciorne cere fișierul `pages/<cheie>.<lang>.md`;
+//    lipsa lui oprește build-ul (poarta de aprobare a textelor paginii: stare: aprobat + aprobatLa după confirmarea
+//    scrisă a clientului).
 // 2. Intrările `de-validat` din `services` și `projects` sunt ciorne: nu se generează și nu se listează
 //    (`publishableEntries`). Dacă ruta colecției (`services`/`service`, `projects`/`project`) e `live` într-o limbă și
 //    colecția nu are nicio intrare `aprobat` în acea limbă, build-ul se oprește.
@@ -70,6 +73,21 @@ export function gateProblems(entries: readonly GateEntry[], target: SiteTarget, 
         `${file(e)}: ruta „${e.key}” (${routes[e.key][e.lang].path}) e live, dar pagina are stare „${e.stare ?? 'lipsă'}”; ` +
           'aprobă conținutul (stare: aprobat și aprobatLa) sau treci ruta pe planned.',
       );
+    }
+  }
+
+  // 1b. Fiecare rută `live` care nu e rută a unei colecții de ciorne are fișierul ei în `pages`: fără el textul paginii
+  // n-ar trece prin nicio aprobare (o rută nouă `live` fără fișier ar ajunge în producție neaprobată).
+  const draftRouteKeys = new Set<string>(Object.values(DRAFT_COLLECTIONS).flat());
+  for (const [key, entry] of Object.entries(routes)) {
+    for (const lang of ['ro', 'en'] as const) {
+      if (entry[lang].status !== 'live' || draftRouteKeys.has(key)) continue;
+      if (!entries.some((e) => e.collection === 'pages' && e.key === key && e.lang === lang)) {
+        problems.push(
+          `pages/${key}.${lang}.md lipsește: ruta „${key}” (${entry[lang].path}) e live, dar nu are fișier de conținut; ` +
+            'creează-l cu stare: de-validat și aprobă-l (stare: aprobat și aprobatLa) după confirmarea scrisă a clientului.',
+        );
+      }
     }
   }
 

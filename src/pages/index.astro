@@ -9,11 +9,14 @@ import { t, homePath } from '../lib/i18n';
 import { contactHref } from '../i18n/menu';
 import { isLive, pathFor } from '../i18n/routes';
 import { interestHref, servicesLink } from '../lib/home-links.js';
+import { pageMeta } from '../lib/content';
 
 // Acasă (docs/design/implementare-B.md §3.7): hero cu scena „Macheta”, Servicii, Despre, Impact social și Academy,
-// Contact (formularul). Secțiunea Proiecte nu există la lansare. Textele vin din ro.json; ele rămân sub poarta de
-// aprobare (src/lib/content-approval.js, `acasa`) până la confirmarea scrisă a clientului.
+// Contact (formularul). Secțiunea Proiecte nu există la lansare. Textele vin din ro.json (ciorna din sas360-intern,
+// curățată de marcaje); aprobarea paginii e `stare` din src/content/pages/home.ro.md (garda de conținut, D9).
 const lang = 'ro';
+// Titlul și descrierea paginii: din src/content/pages/home.ro.md; `meta.*` din ro.json e rezerva.
+const meta = await pageMeta('home', lang);
 
 // CTA-urile duc la formular cu interesul preselectat (parametrul îl validează formularul, CaptureFormScript).
 const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
@@ -22,17 +25,16 @@ const educationHref = interestHref('educatie', where);
 // „Vezi serviciile”: pagina de servicii dacă ruta e live, altfel secțiunea din pagina principală.
 const servicesHref = servicesLink(isLive('services', lang) ? pathFor('services', lang) : null);
 
+// Fotografia Academy: apare doar când există una configurată, cu acordul persoanelor din imagine (decizia 14.12).
+// Azi nu există: secțiunea arată complet și fără ea. Forma: { src: '/img/…', alt: '…', width: 1600, height: 900 }.
+const academyPhoto = null as { src: string; alt: string; width: number; height: number } | null;
+
 // Cheile se scriu literal, ca testul i18n să le găsească.
 const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.step3'), t(lang, 'about.step4'), t(lang, 'about.step5')];
-const equipment = [
-  { label: t(lang, 'about.eq1.label'), name: t(lang, 'about.eq1.name'), body: t(lang, 'about.eq1.body') },
-  { label: t(lang, 'about.eq2.label'), name: t(lang, 'about.eq2.name'), body: t(lang, 'about.eq2.body') },
-  { label: t(lang, 'about.eq3.label'), name: t(lang, 'about.eq3.name'), body: t(lang, 'about.eq3.body') },
-  { label: t(lang, 'about.eq4.label'), name: t(lang, 'about.eq4.name'), body: t(lang, 'about.eq4.body') },
-];
+const equipment = [t(lang, 'about.eq1'), t(lang, 'about.eq2'), t(lang, 'about.eq3'), t(lang, 'about.eq4')];
 ---
 
-<BaseLayout lang={lang}>
+<BaseLayout lang={lang} {...meta}>
   <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- script de pe același domeniu (/js, script-src 'self'); SRI nu se aplică -->
   <script is:inline slot="head" src="/js/macheta.v1.js"></script>
   <NavBar lang={lang} />
@@ -50,6 +52,9 @@ const equipment = [
             </h1>
             <p class="mt-5 max-w-[30em] font-sans text-lead text-fg-muted">
               {t(lang, 'home.body')}
+            </p>
+            <p class="mt-4 max-w-[30em] font-sans text-body text-fg-muted">
+              {t(lang, 'home.intro')}
             </p>
             <div class="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3">
               <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{t(lang, 'home.ctaOffer')}</a>
@@ -77,8 +82,6 @@ const equipment = [
             </div>
             <h3 class="font-display text-h3 text-fg">{t(lang, 'services.architecture.name')}</h3>
             <p>{t(lang, 'services.architecture.body')}</p>
-            <div class="service-gear"><span class="mono-label">{t(lang, 'services.architecture.gearLabel')}</span><p>{t(lang, 'services.architecture.gear')}</p></div>
-            <div class="service-result"><span class="mono-label">{t(lang, 'services.architecture.resultLabel')}</span><p>{t(lang, 'services.architecture.result')}</p></div>
           </li>
           <li class="service-row" data-reveal-item>
             <div class="service-top">
@@ -87,8 +90,6 @@ const equipment = [
             </div>
             <h3 class="font-display text-h3 text-fg">{t(lang, 'services.topography.name')}</h3>
             <p>{t(lang, 'services.topography.body')}</p>
-            <div class="service-gear"><span class="mono-label">{t(lang, 'services.topography.gearLabel')}</span><p>{t(lang, 'services.topography.gear')}</p></div>
-            <div class="service-result"><span class="mono-label">{t(lang, 'services.topography.resultLabel')}</span><p>{t(lang, 'services.topography.result')}</p></div>
           </li>
         </ul>
       </div>
@@ -101,22 +102,18 @@ const equipment = [
           <h2 id="despre-title" class="font-display text-h2 text-fg">{t(lang, 'about.title')}</h2>
           <p class="text-body">{t(lang, 'about.body')}</p>
         </div>
-        <h3 class="sr-only">{t(lang, 'about.processTitle')}</h3>
         <ol class="ruler" data-reveal>
           {steps.map((step, i) => (
             <li><span class="mono-label">{String(i + 1).padStart(2, '0')}</span><span>{step}</span></li>
           ))}
         </ol>
-        <p class="home-note">{t(lang, 'about.processNote')}</p>
         <div class="tech" id="tehnologii">
-          <p class="mono-label">{t(lang, 'about.techLabel')}</p>
+          <h3 class="font-display text-h3 text-fg">{t(lang, 'about.techTitle')}</h3>
+          <p class="tech-body">{t(lang, 'about.techBody')}</p>
+          <p class="mono-label tech-label">{t(lang, 'about.equipmentLabel')}</p>
           <ul class="equipment" data-reveal-stagger>
-            {equipment.map((eq) => (
-              <li data-reveal-item>
-                <span class="mono-label">{eq.label}</span>
-                <span class="equipment-name">{eq.name}</span>
-                <p>{eq.body}</p>
-              </li>
+            {equipment.map((name) => (
+              <li data-reveal-item><span class="equipment-name">{name}</span></li>
             ))}
           </ul>
         </div>
@@ -126,24 +123,18 @@ const equipment = [
     <section id="impact" class="home-section people" aria-labelledby="oameni-title">
       <div class="section-container">
         <div class="home-head" data-reveal>
-          <p class="eyebrow">{t(lang, 'impact.eyebrow')}</p>
           <h2 id="oameni-title" class="font-display text-h2 text-fg">{t(lang, 'impact.title')}</h2>
         </div>
         <div class="people-grid" data-reveal-stagger>
           <article class="academy" id="academy" aria-labelledby="academy-title" data-reveal-item>
-            <div class="photo-slot mono-label">{t(lang, 'impact.photoSlot')}</div>
+            {academyPhoto && <img class="academy-photo" src={academyPhoto.src} alt={academyPhoto.alt} width={academyPhoto.width} height={academyPhoto.height} loading="lazy" decoding="async" />}
             <h3 id="academy-title" class="font-display">{t(lang, 'impact.academyTitle')}</h3>
             <p>{t(lang, 'impact.academyBody')}</p>
-            <p class="mono-label academy-meta">{t(lang, 'impact.academyMeta')}</p>
             <div><a class="link" href={educationHref} data-cta-id="participa_educatie" data-cta-loc="impact">{t(lang, 'impact.academyCta')}</a></div>
           </article>
-          <article class="impact" aria-labelledby="impact-title" data-reveal-item>
-            <h3 id="impact-title" class="font-display">{t(lang, 'impact.socialTitle')}</h3>
-            <p>{t(lang, 'impact.socialBody')}</p>
-            <div class="reserved">
-              <span class="mono-label">{t(lang, 'impact.reservedLabel')}</span>
-              <p>{t(lang, 'impact.reservedBody')}</p>
-            </div>
+          <article class="impact" aria-labelledby="community-title" data-reveal-item>
+            <h3 id="community-title" class="font-display">{t(lang, 'impact.communityTitle')}</h3>
+            <p>{t(lang, 'impact.communityBody')}</p>
           </article>
         </div>
       </div>

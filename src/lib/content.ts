@@ -9,6 +9,16 @@ import { COLLECTIONS, type CollectionName } from './content-schemas.ts';
 import { selectContent } from './content-gate.ts';
 import { resolveTarget } from './site-stage.js';
 
+/**
+ * Titlul și descrierea unei pagini din `pages/<cheie>.<lang>.md` (cheia = cheia rutei din harta de rute), pentru
+ * `BaseLayout`. Fără fișier (ex. EN, încă planned) întoarce un obiect gol: layout-ul folosește atunci `meta.title` și
+ * `meta.description` din ro.json ca rezervă.
+ */
+export async function pageMeta(key: string, lang: ContentLang): Promise<{ title?: string; description?: string }> {
+  const page = (await getContent('pages', lang)).find((p) => p.key === key);
+  return page ? { title: page.entry.data.title, description: page.entry.data.description } : {};
+}
+
 /** Intrările unei colecții într-o limbă, cu `key` derivat din fișier; aruncă dacă conținutul nu e coerent. */
 export async function getContent<C extends CollectionName>(name: C, lang: ContentLang) {
   const target = resolveTarget(process.env);

@@ -134,9 +134,14 @@ test('og:/twitter: title și description sunt ale paginii pe legal și 404, nu a
     assert.deepEqual(meta(html, 'twitter:description'), description, `${page}: twitter:description`);
     assert.notEqual(meta(html, 'og:title')[0], RO['meta.ogTitle'], `${page}: nu titlul homepage-ului`);
   }
-  // homepage-ul își păstrează textele OG dedicate
-  assert.deepEqual(meta(read(dir, 'index.html'), 'og:title'), [RO['meta.ogTitle']]);
-  assert.deepEqual(meta(read(dir, 'index.html'), 'og:description'), [RO['meta.ogDescription']]);
+  // homepage-ul: titlul și descrierea vin din src/content/pages/home.ro.md (și în og:/twitter:), nu din rezerva meta.*
+  const home = read(dir, 'index.html');
+  const homeTitle = decode(home.match(/<title>([^<]*)<\/title>/)[1]);
+  const homeFile = readFileSync(join(ROOT, 'src/content/pages/home.ro.md'), 'utf8');
+  assert.equal(homeTitle, homeFile.match(/^title: "(.*)"$/m)[1]);
+  assert.deepEqual(meta(home, 'og:title'), [homeTitle]);
+  assert.deepEqual(meta(home, 'description'), [homeFile.match(/^description: "(.*)"$/m)[1]]);
+  assert.deepEqual(meta(home, 'og:description'), meta(home, 'description'));
 });
 
 test('JSON-LD: un singur limbaj (ro), fără @id comun, în pagina principală', () => {
