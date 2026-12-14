@@ -140,3 +140,10 @@ test('MotionToggle: butonul stă la 1.5rem de jos, vizibil (WCAG 2.2.2), ascuns 
   assert.match(toggle, /\.motion-toggle \{\s*bottom: 1\.5rem;/);
   assert.doesNotMatch(toggle, /whatsapp|data-lowered/i);
 });
+
+test('fără linia infinită moștenită: nici în sistemul de mișcare, nici în antet, nici în CSS', () => {
+  const nav = read('src/components/NavBar.astro');
+  for (const [name, text] of [['motion-system.ts', LIB], ['global.css', CSS], ['NavBar.astro', nav]]) {
+    assert.doesNotMatch(text, /infinite[-_]?line/i, name);
+  }
+});

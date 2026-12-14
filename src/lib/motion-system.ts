@@ -34,8 +34,6 @@ export const REVEAL = {
 
 export const MOTION_CLASS = 'js-motion';
 export const REVEALED_CLASS = 'is-revealed';
-/** Clasa pusă de InfiniteLine.astro pe SVG când linia e desenată. */
-const LINE_DRAWN_CLASS = 'revealed';
 
 const prefersReducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -68,8 +66,7 @@ export function initMotion(): void {
     const stagger = group.dataset.revealStagger !== undefined && Number.isFinite(parsed) && parsed > 0 ? parsed : REVEAL.stagger;
     return { items, stagger };
   });
-  const lines = Array.from(document.querySelectorAll<HTMLElement>('.infinite-line-wrapper'));
-  if (lines.length === 0 && singles.length === 0 && groups.every((g) => g.items.length === 0)) return;
+  if (singles.length === 0 && groups.every((g) => g.items.length === 0)) return;
 
   // Ce e deja în viewport rămâne vizibil: se marchează ÎNAINTE de js-motion, deci nu trece niciodată prin opacity 0.
   const settled = (el: HTMLElement): boolean => {
@@ -77,9 +74,6 @@ export function initMotion(): void {
     el.classList.add(REVEALED_CLASS);
     return true;
   };
-  lines.forEach((wrapper) => {
-    if (alreadyReached(wrapper)) wrapper.querySelector('.infinite-line-svg')?.classList.add(LINE_DRAWN_CLASS);
-  });
   const pendingSingles = singles.filter((el) => !settled(el));
   const pendingGroups = groups.map(({ items, stagger }) => ({ items: items.filter((el) => !settled(el)), stagger }));
 

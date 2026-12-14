@@ -29,21 +29,8 @@ const ctaHref = `${homePath(lang)}#contact`;
     </a>
   </nav>
 
-  <!-- Linia de sub antet — apare după scroll -->
-  <div id="nav-line" class="h-px w-full opacity-0 transition-opacity duration-500 overflow-hidden">
-    <svg viewBox="0 0 1200 2" preserveAspectRatio="none" class="w-full h-full" aria-hidden="true">
-      <path
-        id="nav-infinite-line"
-        d="M0 1 Q 300 -2, 600 1 T 1200 1"
-        stroke="#BDBDBD"
-        stroke-width="1"
-        fill="none"
-        pathLength="100"
-        stroke-dasharray="100"
-        stroke-dashoffset="100"
-      />
-    </svg>
-  </div>
+  <!-- Linia de 1 px de sub antet (intră în --nav-h) — apare după scroll -->
+  <div id="nav-line" class="h-px w-full opacity-0 transition-opacity duration-500 overflow-hidden"></div>
 </header>
 
 <style>
@@ -61,7 +48,6 @@ const ctaHref = `${homePath(lang)}#contact`;
 <script>
   const navbar = document.getElementById('navbar') as HTMLElement;
   const navLine = document.getElementById('nav-line') as HTMLElement;
-  const navPath = document.getElementById('nav-infinite-line') as unknown as SVGPathElement | null;
 
   // Tranziție pentru hide/show
   navbar.style.transition = 'transform 0.35s cubic-bezier(0.16,1,0.3,1), background 0.3s, opacity 0.3s';
@@ -91,10 +77,6 @@ const ctaHref = `${homePath(lang)}#contact`;
         navbar.style.setProperty('-webkit-backdrop-filter', 'blur(14px)');
         navbar.style.borderBottom = '1px solid rgba(255,255,255,0.06)';
         navLine.style.opacity = '1';
-        if (navPath) {
-          navPath.style.strokeDashoffset = '0';
-          navPath.style.transition = 'stroke-dashoffset 0.8s cubic-bezier(0.16,1,0.3,1)';
-        }
       } else {
         navbar.style.background = '';
         navbar.style.backdropFilter = '';
