@@ -121,8 +121,11 @@ test('i18n: AN_BUILD e anul în fusul Europe/Bucharest, nu pe ora mașinii', () 
 });
 
 test('i18n: valoare goală pentru un marcaj de firmă = marcajul rămâne (fail-closed, îl prinde garda {{…}})', () => {
-  // Constantele reale sunt nevide (testul din firm.test.mjs); aici verificăm comportamentul pe un marcaj fără valoare.
   assert.equal(fillFirmTokens('{{NU_EXISTA}} x'), '{{NU_EXISTA}} x');
+  const now = new Date();
+  assert.equal(fillFirmTokens('a {{X}} b', now, { X: () => '' }), 'a {{X}} b', 'valoare goală');
+  assert.equal(fillFirmTokens('a {{X}} b', now, { X: () => '  ' }), 'a {{X}} b', 'doar spații');
+  assert.equal(fillFirmTokens('a {{X}} b', now, { X: () => 'v' }), 'a v b', 'valoare nevidă');
 });
 
 test('i18n: ramura EN trece și ea prin fillFirmTokens (dicționar EN sintetic)', () => {

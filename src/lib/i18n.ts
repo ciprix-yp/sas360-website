@@ -57,9 +57,13 @@ export function buildYear(now: Date = new Date()): string {
 }
 
 /** Înlocuiește marcajele de firmă dintr-un text; orice alt `{{…}}`, ca și o valoare goală, rămâne ca atare. */
-export function fillFirmTokens(text: string, now: Date = new Date()): string {
+export function fillFirmTokens(
+  text: string,
+  now: Date = new Date(),
+  tokens: Readonly<Record<string, (now: Date) => string>> = FIRM_TOKENS,
+): string {
   return text.replace(/\{\{([A-Z_]+)\}\}/g, (whole, name: string) => {
-    const value = FIRM_TOKENS[name]?.(now) ?? '';
+    const value = tokens[name]?.(now) ?? '';
     return value.trim() === '' ? whole : value;
   });
 }
