@@ -15,6 +15,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
 import { resolveTarget } from '../src/lib/site-stage.js';
+import { hasNoindexEverywhere, hasRobotsTag } from '../src/lib/build-guards.js';
 
 const PLACEHOLDER = /\{\{[A-Z_]+\}\}/g;
 
@@ -48,31 +49,36 @@ function listIfExists(dir) {
   }
 }
 
-const testOverrides = Object.keys(process.env).filter((name) => name === 'FIRM_TEST' || name.startsWith('FIRM_'));
-if (testOverrides.length > 0) {
-  fail(`in mediu sunt setate override-uri de test pentru datele firmei (${testOverrides.join(', ')}); scoate-le si reconstruieste.`);
-}
-// Tinta (resolveTarget, aceeasi ca la build): doar `production` trece; o detectie imposibila pica (fail-closed).
+// Tinta (resolveTarget, aceeasi ca la build); o detectie imposibila pica (fail-closed).
 let target;
 try {
   target = resolveTarget(process.env);
 } catch (error) {
   fail(error.message);
 }
+// noindex in ambele sensuri. robots.txt nu se verifica (build-ul nu il schimba dupa tinta).
+const headersText = readIfExists(join(distDir, '_headers'));
+// In afara productiei (preview, local), dist/_headers trebuie sa aiba noindex pe toate paginile (blocul `/*` scris de
+// integrarea site-target din astro.config.mjs); restul verificarilor sunt doar pentru productie.
 if (target !== 'production') {
-  fail(`tinta rezolvata din mediu e ${target}, nu production; artefactul de productie se construieste si se verifica pe branch-ul main (sau cu SITE_TARGET=production).`);
+  if (headersText === null || !hasNoindexEverywhere(headersText)) {
+    fail(`tinta e ${target}, dar dist/_headers nu are X-Robots-Tag: noindex pe /*; un preview fara noindex ar intra in index. Reconstruieste (pnpm build).`);
+  }
+  console.log(`check:deploy: ok (tinta ${target}: noindex prezent)`);
+  process.exit(0);
+}
+// In productie, o linie de antet `X-Robots-Tag` in dist/_headers (nu un comentariu) ar scoate sas360.ro din index.
+if (headersText !== null && hasRobotsTag(headersText)) {
+  fail('dist/_headers contine o linie X-Robots-Tag: dist-ul e construit pentru alta tinta (noindex); reconstruieste pe branch-ul main.');
+}
+const testOverrides = Object.keys(process.env).filter((name) => name.startsWith('FIRM_'));
+if (testOverrides.length > 0) {
+  fail(`in mediu sunt setate override-uri de test pentru datele firmei (${testOverrides.join(', ')}); scoate-le si reconstruieste.`);
 }
 if (key === '') fail('PUBLIC_TURNSTILE_SITE_KEY lipseste din mediu.');
 if (key === TEST_SITE_KEY) fail('PUBLIC_TURNSTILE_SITE_KEY este cheia de test Cloudflare; foloseste cheia reala.');
 const files = listIfExists(assetsDir)?.filter((name) => name.endsWith('.js'));
 if (files === undefined) fail(`nu exista ${assetsDir}; ruleaza intai pnpm build.`);
-
-// O linie de antet `X-Robots-Tag` in dist/_headers (nu un comentariu) nu are voie in productie, altfel sas360.ro ar
-// iesi din index. robots.txt nu se verifica (build-ul preview nu il schimba).
-const headersText = readIfExists(join(distDir, '_headers'));
-if (headersText !== null && /^\s*x-robots-tag\s*:/im.test(headersText)) {
-  fail('dist/_headers contine o linie X-Robots-Tag: dist-ul e construit pentru preview (noindex); reconstruieste fara PUBLIC_SITE_STAGE si nu pe branch-ul de preview.');
-}
 
 if (files.length === 0) fail(`nu exista fisiere .js in ${assetsDir}.`);
 

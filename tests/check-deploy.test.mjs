@@ -44,6 +44,7 @@ function goodPages(escaped = ESCAPED) {
 }
 const SCRIPT_SRC = readFileSync(SCRIPT, 'utf8');
 const STAGE_SRC = readFileSync(fileURLToPath(new URL('../src/lib/site-stage.js', import.meta.url)), 'utf8');
+const GUARDS_SRC = readFileSync(fileURLToPath(new URL('../src/lib/build-guards.js', import.meta.url)), 'utf8');
 
 function sandbox(root, script, source) {
   mkdirSync(join(root, 'scripts'), { recursive: true });
@@ -53,6 +54,7 @@ function sandbox(root, script, source) {
   writeFileSync(join(root, 'src', 'lib', 'firm-fixture.json'), JSON.stringify(source));
   // site-stage.js e modulul real (fara dependente): check:deploy trebuie sa foloseasca aceeasi logica de etapa.
   writeFileSync(join(root, 'src', 'lib', 'site-stage.js'), STAGE_SRC);
+  writeFileSync(join(root, 'src', 'lib', 'build-guards.js'), GUARDS_SRC);
   return join(root, 'scripts', 'check-deploy.mjs');
 }
 
@@ -255,8 +257,11 @@ test('emptyFirmFields pe valori sintetice (independent de continutul real): gol,
   }
 });
 
-// Matrice pe tinta (resolveTarget): un dist bun trece doar cand tinta e production; o tinta nedeterminabila pica.
+// Matrice pe tinta (resolveTarget). Productie: dist fara X-Robots-Tag trece, cu noindex pica. In afara productiei:
+// invers (noindex obligatoriu). O tinta nedeterminabila pica oricum.
 const KEY = { PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY };
+const PROD_HEADERS = '/*\n  X-Frame-Options: DENY\n';
+const NOINDEX_HEADERS = `${PROD_HEADERS}\n/*\n  X-Robots-Tag: noindex, nofollow\n`;
 const TARGET_CASES = [
   ['Workers Builds, main', WORKERS_PRODUCTION, 'production'],
   ['Pages, main', { CF_PAGES: '1', CF_PAGES_BRANCH: 'main' }, 'production'],
@@ -272,14 +277,48 @@ const TARGET_CASES = [
 ];
 
 for (const [label, env, target] of TARGET_CASES) {
-  test(`tinta: ${label} => ${target === 'production' ? 'ok' : 'esec'}`, () => {
-    const r = run({ 'a.js': REAL_KEY }, { ...env, ...KEY });
-    assert.equal(r.code, target === 'production' ? 0 : 1, r.out);
-    if (target === 'throws') assert.match(r.out, /site-target:/);
-    else if (target !== 'production') assert.match(r.out, new RegExp(`tinta rezolvata din mediu e ${target}`));
-    assert.ok(!r.out.includes('weird') && !r.out.includes(REAL_KEY), 'nu afiseaza valori');
+  test(`tinta: ${label} (${target}) => noindex ${target === 'production' ? 'interzis' : 'obligatoriu'}`, () => {
+    const withProd = run({ 'a.js': REAL_KEY }, { ...env, ...KEY }, { _headers: PROD_HEADERS });
+    const withNoindex = run({ 'a.js': REAL_KEY }, { ...env, ...KEY }, { _headers: NOINDEX_HEADERS });
+    const without = run({ 'a.js': REAL_KEY }, { ...env, ...KEY });
+    for (const r of [withProd, withNoindex, without]) {
+      assert.ok(!r.out.includes('weird') && !r.out.includes(REAL_KEY), 'nu afiseaza valori');
+    }
+    if (target === 'throws') {
+      for (const r of [withProd, withNoindex, without]) {
+        assert.equal(r.code, 1);
+        assert.match(r.out, /site-target:/);
+      }
+      return;
+    }
+    if (target === 'production') {
+      assert.equal(withProd.code, 0, withProd.out);
+      assert.equal(without.code, 0, without.out);
+      assert.equal(withNoindex.code, 1);
+      assert.match(withNoindex.out, /X-Robots-Tag/);
+      return;
+    }
+    assert.equal(withNoindex.code, 0, withNoindex.out);
+    assert.match(withNoindex.out, new RegExp(`ok \\(tinta ${target}: noindex prezent\\)`));
+    for (const r of [withProd, without]) {
+      assert.equal(r.code, 1);
+      assert.match(r.out, new RegExp(`tinta e ${target}, dar dist/_headers nu are X-Robots-Tag: noindex`));
+    }
   });
 }
+
+test('preview: noindex doar intr-un bloc care nu e /* sau fara valoarea noindex => esec', () => {
+  for (const headers of ['/en/*\n  X-Robots-Tag: noindex\n', '/*\n  X-Robots-Tag: nofollow\n', '# /*\n#  X-Robots-Tag: noindex\n']) {
+    assert.equal(run({ 'a.js': 'x' }, WORKERS_PREVIEW, { _headers: headers }).code, 1, JSON.stringify(headers));
+  }
+  assert.equal(run({ 'a.js': 'x' }, WORKERS_PREVIEW, { _headers: '/*\r\n  x-robots-tag: NOINDEX\r\n' }).code, 0, 'CRLF si litere mari');
+});
+
+test('mutatie: fara verificarea noindex in afara productiei, un preview fara noindex trece', () => {
+  const mutant = SCRIPT_SRC.replace('headersText === null || !hasNoindexEverywhere(headersText)', 'false');
+  assert.notEqual(mutant, SCRIPT_SRC);
+  assert.equal(run({ 'a.js': 'x' }, WORKERS_PREVIEW, {}, { script: mutant }).code, 0);
+});
 
 // Build-ul preview (noindex) nu are voie in productie: conteaza doar o LINIE de antet X-Robots-Tag din _headers.
 test('dist cu X-Robots-Tag in _headers (bloc /*) => esec; _headers obisnuit => ok', () => {

@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeEntities, stripElements } from './html-helpers.mjs';
-import { targetEnv, WORKERS_PRODUCTION } from './target-env.mjs';
+import { targetEnv, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
+import { hasNoindexEverywhere, hasRobotsTag } from '../src/lib/build-guards.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ASTRO = join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs');
@@ -125,9 +126,24 @@ test('build de producție cu toate câmpurile: reușește; nicio urmă de {{FIRM
       assert.ok(html.includes(`CUI: ${FILLED.FIRMA_CUI}`), `${page}: CUI`);
     }
     assert.ok(read(r.dir, 'index.html').includes(`"name":"${FILLED.FIRMA_DENUMIRE}"`), 'JSON-LD parentOrganization');
+    assert.ok(!hasRobotsTag(read(r.dir, '_headers')), 'producția nu primește X-Robots-Tag');
+    assert.equal(read(r.dir, '_headers'), read(ROOT, 'public/_headers'), 'producția: _headers identic cu public/_headers');
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
   }
+});
+
+test('noindex: build preview (Workers Builds, alt branch) și local au X-Robots-Tag: noindex pe /* în dist/_headers', { timeout: 300_000 }, () => {
+  const r = build({ extraEnv: WORKERS_PREVIEW });
+  try {
+    assert.equal(r.status, 0, r.output);
+    const headers = read(r.dir, '_headers');
+    assert.ok(hasNoindexEverywhere(headers), 'preview: noindex');
+    assert.ok(headers.startsWith(read(ROOT, 'public/_headers')), 'preview: antetele comune rămân');
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+  assert.ok(hasNoindexEverywhere(read(openBuild(), '_headers')), 'local: noindex');
 });
 
 test('subsolul cu datele firmei: pe toate paginile, cu legăturile legale și datele de contact', { timeout: 300_000 }, () => {
