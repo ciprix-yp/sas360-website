@@ -32,7 +32,7 @@ B. Un singur formular, endpoint `/api/lead`. Documentele care spun `/api/contact
 - Stocare: zero, ca în ADR-0003.
 - Fără înscrieri individuale și fără date despre copii prin formular la lansare; textul de ajutor cere să nu se treacă date despre copii.
 - Preselecție prin `?interes=…&serviciu=…`; canonical rămâne `/contact/`.
-- Implementarea vine în T9.
+- Implementarea vine în M1 (formularul).
 
 **Măsurare (completează ADR-0004):**
 - `generate_lead`, cu parametrii `interes`, `serviciu`, `pagina_sursa` (fără date personale);

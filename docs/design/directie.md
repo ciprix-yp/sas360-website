@@ -251,7 +251,7 @@ pre-commit pentru fișiere mari):
 - [ ] Sigla, în lucru; până atunci doar cuvântul „SAS 360” (Orbital nu se folosește).
 - [ ] Descrierile celor două servicii și asocierea echipament–serviciu (text de lucru).
 - [x] Câmpurile formularului: decise în ADR-0013 (`interest`, `service` doar la ofertă, `message`, `page`);
-      implementarea în T9.
+      implementarea în M1 (formularul).
 - [x] Secțiunile Despre, Tehnologii, Impact social și Academy rămân pe Acasă și la lansare.
 - [ ] Finanțare: decizia după ghidul finanțatorului (așteptat până pe 16.12). Până atunci: celula din subsol și
       pagina `/finantare/`, fără link în meniu.
