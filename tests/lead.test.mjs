@@ -325,7 +325,7 @@ test('campuri extra ignorate: momentul acordului, sursa si versiunea consimtaman
   const { lead } = parseLead({ ...validBody(), consentAt: '1999', source: 'evil', consent_version: 'x' });
   assert.deepEqual(Object.keys(lead).sort(), ['company', 'email', 'interest', 'lang', 'name', 'phone', 'phoneInput', 'utm_campaign', 'utm_medium', 'utm_source']);
   const { text } = notifyEmail({ ...lead, consentAt: NOW.toISOString(), id: 'i' });
-  assert.match(text, new RegExp(`Acord GDPR: ${NOW.toISOString()} \\(${CONSENT_VERSION.replace(/[{}]/g, '\\$&')}\\)`));
+  assert.ok(text.includes(`Acord GDPR: ${NOW.toISOString()} (${CONSENT_VERSION})`), text);
   assert.match(text, /Sursa: site/);
 });
 
