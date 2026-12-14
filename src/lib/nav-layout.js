@@ -1,5 +1,5 @@
 // Regulile de layout ale antetului (docs/design/implementare-B.md §3.1), într-un modul pur, ca să se testeze fără browser.
-// CSS-ul din NavBar.astro repetă aceleași praguri (în rem, pentru media query); tests/nav.test.mjs verifică potrivirea.
+// CSS-ul din NavBar.astro repetă aceleași praguri (în rem, pentru media query); tests/dist-styles-build.mjs verifică potrivirea pe CSS-ul din dist.
 //
 // Meniul are între 0 și 7 elemente (`menuItems()`):
 //   0        nici meniu, nici buton „Meniu”;
