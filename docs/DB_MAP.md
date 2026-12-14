@@ -5,16 +5,17 @@
 
 ## Pe scurt
 
-Site-ul **nu are bază de date** la lansare (ADR-0003). Singurele date personale vin din formularul de contact
-și trec prin Worker spre email; nu se stochează pe site. Cookie-urile de măsurare (GA4) apar doar după acord.
+Site-ul **nu are bază de date** la lansare (ADR-0003). Singurele date personale vin din formularul unic (ADR-0013)
+și trec prin Worker spre email; nu se stochează pe site. Prin formular nu se primesc înscrieri
+individuale și nici date despre copii; textul de ajutor din formular cere să nu se treacă astfel de date. Cookie-urile de măsurare (GA4) apar doar după acord.
 
 **Motor:** niciunul. **Migrări:** nu există. **Medii:** local, preview, producție (în `CLAUDE.md` §12).
 
-## Fluxul cererii de contact
+## Fluxul cererii
 
 ```mermaid
 flowchart LR
-    V[Vizitator] -->|"nume, email, telefon opțional,<br/>serviciu, mesaj, UTM"| W[Worker /api/contact]
+    V[Vizitator] -->|"nume, email, telefon și firmă opționale,<br/>interes, serviciu, mesaj, pagina sursă, UTM"| W[Worker /api/lead]
     W -->|"token"| T[Turnstile]
     W -->|"notificare"| R[Resend]
     W -.->|"confirmare, în fundal"| R
@@ -29,13 +30,19 @@ flowchart LR
 | nume | da | text, fără caractere de control | notificare |
 | email | da | format valid, normalizat | notificare; destinatarul confirmării |
 | telefon | nu | format RO/internațional, normalizat E.164 (ca la ai17hub) | doar notificare |
-| serviciu | da | listă fixă: arhitectură, topografie, altceva | notificare |
-| mesaj | da | lungime maximă, fără HTML | notificare |
+| firmă (`company`) | nu | text, fără caractere de control | doar notificare |
+| interes (`interest`) | da | listă fixă: oferta, educatie, colaborare, altceva | notificare |
+| serviciu (`service`) | nu; doar la interesul „oferta” | listă fixă: scanare, masuratori, cercetare, nu-stiu | notificare |
+| mesaj | da | maximum ~2000 de caractere, fără HTML, fără caractere de control | notificare |
+| acord GDPR (`gdpr`) | da | trebuie bifat | nicăieri |
+| pagina sursă (`page`) | da | cale internă a site-ului | notificare |
 | UTM (sursă, mediu, campanie) | nu | listă albă de caractere | notificare |
 | câmp-capcană | — | trebuie gol | nicăieri |
 | token Turnstile | da | verificat la Cloudflare | nicăieri după verificare |
 
-Câmpurile exacte se îngheață în M0, împreună cu testele de contract dintre formular și server.
+Câmpurile exacte sunt cele din cod (`/api/lead`); lista de mai sus se aliniază la ele în T9, împreună cu
+testele de contract dintre formular și server. Preselecția vine din `?interes=…&serviciu=…`; canonical
+rămâne `/contact/`. Textul de ajutor de la mesaj cere să nu se treacă date despre copii.
 
 ## Unde rămân datele
 
@@ -45,8 +52,20 @@ Câmpurile exacte se îngheață în M0, împreună cu testele de contract dintr
 | Workers Logs | metadate tehnice (cod de răspuns, durată), fără nume, email sau mesaj | retenția planului Cloudflare | echipa |
 | Resend | emailurile trimise și jurnalul de livrare | retenția planului Resend (de verificat în M0) | SAS 360 SRL, ca operator |
 | Inboxul firmei (Zoho) | notificările | politica firmei | SAS 360 SRL |
-| GA4 | evenimente de navigare și `generate_lead`, doar cu acord | setarea de retenție din GA4 (propunere: 14 luni) | SAS 360 SRL |
+| GA4 | evenimente de navigare și evenimentele de mai jos, doar cu acord | setarea de retenție din GA4 (propunere: 14 luni) | SAS 360 SRL |
 | Cloudflare Web Analytics | statistici agregate, fără cookie-uri | retenția Cloudflare | — |
+
+## Evenimente GA4 (ADR-0004, completat de ADR-0013)
+
+Se trimit doar cu acord și nu conțin date personale.
+
+| Eveniment | Parametri |
+|---|---|
+| `generate_lead` | `interes`, `serviciu`, `pagina_sursa` |
+| `cta_click` | `cta_id` (`solicita_oferta` \| `descopera_proiecte` \| `participa_educatie`), `cta_loc` |
+| `contact_click` | `method` (`telefon` \| `email`) |
+
+„Form interactions” din măsurarea îmbunătățită e oprit, ca să nu plece nimic din conținutul formularului.
 
 ## Cookie-uri și stocare în browser
 
@@ -64,7 +83,7 @@ Tabelul final din politica de cookies se generează din configurația bannerului
 
 | Date | Temei (GDPR art. 6) | Retenție | Ștergere |
 |---|---|---|---|
-| cererea de contact | (1)(b) demersuri înainte de un contract, la cererea persoanei | după politica firmei (de stabilit în politica de confidențialitate) | din inboxul Zoho, de firmă |
+| cererea din formular | (1)(b) demersuri înainte de un contract, la cererea persoanei | după politica firmei (de stabilit în politica de confidențialitate) | din inboxul Zoho, de firmă |
 | IP-ul (Turnstile, limită de rată) | (1)(f) interes legitim: protecția formularului | tranzitoriu, nestocat de noi | — |
 | statistici GA4 | (1)(a) consimțământ | setarea din GA4 | retragerea acordului oprește colectarea |
 

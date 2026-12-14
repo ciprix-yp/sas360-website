@@ -9,7 +9,7 @@
 
 ```mermaid
 graph TB
-    vizitator["👤 <b>Vizitator</b><br/><i>Persoană</i><br/>Caută un arhitect sau un topograf"]
+    vizitator["👤 <b>Vizitator</b><br/><i>Persoană</i><br/>Caută scanare 3D, relevee sau măsurători"]
     echipa["👤 <b>Echipa SAS 360</b><br/><i>Persoană</i><br/>Primește cererile și răspunde"]
     editor["👤 <b>Editor de conținut</b><br/><i>Persoană, din M4</i><br/>Actualizează texte și proiecte"]
 
@@ -78,7 +78,7 @@ graph TB
 
     subgraph cf["Cloudflare — contul clientului (ADR-0007)"]
         assets["<b>Site static</b><br/><i>Container: Astro 7 → Workers static assets</i><br/>HTML, CSS, JS, imagini; servite fără cod"]
-        worker["<b>Worker API</b><br/><i>Container: Cloudflare Worker</i><br/>/api/contact; din M4 /api/cms/*"]
+        worker["<b>Worker API</b><br/><i>Container: Cloudflare Worker</i><br/>/api/lead; din M4 /api/cms/*"]
         turnstile["<b>Turnstile</b><br/><i>Serviciu Cloudflare</i><br/>Verificare anti-bot"]
         builds["<b>Workers Builds</b><br/><i>Container: CI Cloudflare</i><br/>Build și publicare la merge"]
     end
@@ -94,7 +94,7 @@ graph TB
     analytics["<b>GA4 + CF Web Analytics</b><br/><i>Extern</i>"]
 
     vizitator -->|"GET pagini [HTTPS]"| assets
-    vizitator -->|"POST /api/contact [JSON/HTTPS]"| worker
+    vizitator -->|"POST /api/lead [JSON/HTTPS]"| worker
     vizitator -->|"Evenimente, GA4 doar cu acord [HTTPS]"| analytics
     worker -->|"siteverify [HTTPS]"| turnstile
     worker -->|"Trimite emailurile [REST/HTTPS]"| resend
@@ -121,7 +121,7 @@ graph TB
 | Container | Tehnologie | Responsabilitate | Scalare / eșec |
 |---|---|---|---|
 | Site static | Astro 7 → Workers static assets | toate paginile | cererile statice nu consumă din cota Worker-ului; cache la margine |
-| Worker API | Cloudflare Worker (`worker/` + `server/`) | `POST /api/contact`; din M4 OAuth pentru editor | plan gratuit; dacă pică, formularul arată datele de contact |
+| Worker API | Cloudflare Worker (`worker/` + `server/`) | `POST /api/lead`; din M4 OAuth pentru editor | plan gratuit; dacă pică, formularul arată datele de contact |
 | Turnstile | Cloudflare | verifică vizitatorul | fără token valid, cererea e respinsă |
 | Workers Builds | Cloudflare | build + publicare la merge în `main`; preview pe branch-uri | dacă pică, rămâne versiunea live anterioară |
 | Repo | GitHub | sursa de adevăr pentru cod și conținut | — |
@@ -171,6 +171,7 @@ Nu se întreține de mână.
 |---|---|---|
 | Fără stocarea cererilor: dacă emailul pică, cererea se pierde (vizitatorul vede eroarea) | 0 €, fără date personale stocate, la fel ca la ai17hub | primul incident sau cererea clientului → D1 (UE) |
 | GA4 vede doar vizitatorii care acceptă cookie-urile | e legal; Cloudflare Web Analytics dă totalurile | măsurarea unei campanii cere mai mult |
-| Planul gratuit Resend are o limită zilnică | volumul de cereri al unei firme de arhitectură e mic | apropierea de limită în loguri |
+| Planul gratuit Resend are o limită zilnică | volumul de cereri al unei firme de servicii de nișă e, probabil, mic [neverificat: nu avem o estimare de la client] | apropierea de limită în loguri |
+| Volumul cererilor poate crește peste așteptări (campanie de reclame, educație, colaborări), iar fără stocare cererile peste limită se pierd | un singur formular (`/api/lead`, ADR-0013) și 0 € la lansare | prima apropiere de limita Resend sau prima cerere pierdută → jurnal în D1 (ADR-0003, varianta B) |
 | Editorul depinde de GitHub | fără server și fără cost | clientul cere alt mod de editare |
 | Spike-ul din M0 rulează pe contul Cloudflare comun | M0 nu așteaptă contul firmei | contul firmei e creat (ADR-0007) |
