@@ -6,12 +6,12 @@
 // adaugă doar în artefact.
 //
 // Marcaje în producție (CLAUDE.md §11): build-ul `production` pică pe orice `{{…}}` rămas în dist/ (aici, la
-// astro:build:done) și în server/ (scripts/guard-build.mjs, înainte de build); check:deploy verifică în plus
-// CONSENT_VERSION și DATA_PUBLICARII (consentProblems).
+// astro:build:done) și în server/ (scripts/guard-build.mjs, înainte de build); guard-build și check:deploy verifică
+// și CONSENT_VERSION / DATA_PUBLICARII (consentProblems). noindex urmează ținta detectată, nu SITE_TARGET.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveTarget } from './site-stage.js';
+import { detectTarget, resolveTarget } from './site-stage.js';
 
 /** Blocul adăugat în dist/_headers pe țintele care nu sunt `production`. */
 export const NOINDEX_BLOCK = '/*\n  X-Robots-Tag: noindex, nofollow\n';
@@ -155,21 +155,23 @@ function readIfExists(path) {
 }
 
 /**
- * Aplică ținta pe dist-ul gata construit: în producție, orice marcaj {{…}} din .html/.js oprește build-ul
- * (CLAUDE.md §11); în afara producției scrie blocul noindex în `_headers`.
+ * Aplică ținta pe dist-ul gata construit: în ținta finală `production`, orice marcaj {{…}} din dist/ oprește build-ul
+ * (CLAUDE.md §11). noindex se decide din ținta DETECTATĂ: un build care nu e detectat ca producție (preview, local)
+ * primește blocul noindex în `_headers`, chiar dacă SITE_TARGET i-a înăsprit gărzile la `production`.
  * @param {string} distDir
- * @param {import('./site-stage.js').SiteTarget} target
+ * @param {import('./site-stage.js').SiteTarget} target ținta finală (după SITE_TARGET)
+ * @param {import('./site-stage.js').SiteTarget} [detected] ținta detectată; implicit `target`
  */
-export function applyTargetToDist(distDir, target) {
+export function applyTargetToDist(distDir, target, detected = target) {
   if (target === 'production') {
     const unfilled = scanPlaceholders(distDir, DIST_SCANNED);
     if (unfilled.length > 0) {
       throw new Error(`site-target: build de producție oprit, dist/ conține marcaje {{…}} necompletate:\n  ${unfilled.join('\n  ')}`);
     }
-    return;
   }
+  if (detected === 'production') return;
   const file = join(distDir, '_headers');
-  writeFileSync(file, withNoindex(readIfExists(file), target));
+  writeFileSync(file, withNoindex(readIfExists(file), detected));
 }
 
 /**
@@ -181,7 +183,7 @@ export function siteTargetIntegration(env = process.env) {
     name: 'site-target',
     hooks: {
       /** @param {{ dir: URL }} options */
-      'astro:build:done': ({ dir }) => applyTargetToDist(fileURLToPath(dir), resolveTarget(env)),
+      'astro:build:done': ({ dir }) => applyTargetToDist(fileURLToPath(dir), resolveTarget(env), detectTarget(env)),
     },
   };
 }

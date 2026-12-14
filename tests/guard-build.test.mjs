@@ -13,18 +13,21 @@ const REAL_KEY = '0x4AAAAAAAfake-site-key-for-tests';
 
 const LIB = fileURLToPath(new URL('../src/lib/', import.meta.url));
 const CLEAN_SERVER = { 'lead.js': "export const CONSENT_VERSION = 'confidentialitate-2026-01-15';\n/** @returns {{ ok: true }} */\n" };
+const CLEAN_FIRM = "export const DATA_PUBLICARII = '2026-01-15';\n";
 
 /**
  * Rulează garda într-un sandbox: scripts/guard-build.mjs și src/lib/ (site-stage.js, build-guards.js) reale, iar
  * server/ e fixture-ul dat (implicit fără marcaje), ca testele să nu depindă de marcajele încă necompletate.
  * Mediul copilului e construit de la zero (doar PATH), deci nicio variabilă CI din procesul de test nu se moștenește.
+ * firm.js e un fixture (doar DATA_PUBLICARII), ca testele de consimțământ să controleze data.
  */
-const run = (env, { server = CLEAN_SERVER, script = readFileSync(SCRIPT, 'utf8') } = {}) => {
+const run = (env, { server = CLEAN_SERVER, script = readFileSync(SCRIPT, 'utf8'), firm = CLEAN_FIRM } = {}) => {
   const root = mkdtempSync(join(tmpdir(), 'guard-build-'));
   try {
     for (const dir of ['scripts', 'src/lib', 'server']) mkdirSync(join(root, dir), { recursive: true });
     writeFileSync(join(root, 'scripts', 'guard-build.mjs'), script);
     for (const name of ['site-stage.js', 'build-guards.js']) writeFileSync(join(root, 'src', 'lib', name), readFileSync(join(LIB, name)));
+    writeFileSync(join(root, 'src', 'lib', 'firm.js'), firm);
     for (const [name, content] of Object.entries(server)) writeFileSync(join(root, 'server', name), content);
     const r = spawnSync(process.execPath, [join(root, 'scripts', 'guard-build.mjs')], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
     return { code: r.status, out: `${r.stdout}${r.stderr}` };
@@ -109,6 +112,30 @@ test('non-producție cu marcaje în server/: trece', () => {
   for (const [, env] of NON_PRODUCTION_ENVS) assert.equal(run(env, { server: MARKED_SERVER }).code, 0, JSON.stringify(env));
 });
 
+// Versiunea de consimțământ (consentProblems): opresc doar producția.
+const CONSENT_CASES = [
+  ['DATA_PUBLICARII în format greșit', "export const DATA_PUBLICARII = '15.01.2026';\n", /DATA_PUBLICARII din src\/lib\/firm\.js nu e o dată YYYY-MM-DD/],
+  ['dată inexistentă', "export const DATA_PUBLICARII = '2026-02-31';\n", /nu e o dată YYYY-MM-DD/],
+  ['nesincronizată cu CONSENT_VERSION', "export const DATA_PUBLICARII = '2026-02-01';\n", /nu e 'confidentialitate-' \+ DATA_PUBLICARII/],
+];
+for (const [label, firm, message] of CONSENT_CASES) {
+  test(`producție: ${label} oprește build-ul; non-producție trece`, () => {
+    const r = run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { firm });
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, message);
+    assert.ok(!r.out.includes(REAL_KEY), 'nu afișează valori');
+    for (const [, env] of NON_PRODUCTION_ENVS) assert.equal(run(env, { firm }).code, 0, JSON.stringify(env));
+  });
+}
+
+test('mutație: fără consentProblems în guard-build, dată greșită trece (testele de mai sus o detectează)', () => {
+  const src = readFileSync(SCRIPT, 'utf8');
+  const mutant = src.replace('problems.push(...consentProblems(', 'void (consentProblems(');
+  assert.notEqual(mutant, src);
+  const firm = CONSENT_CASES[0][1];
+  assert.equal(run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { firm, script: mutant }).code, 0);
+});
+
 test('JSDoc cu acolade duble ({{ ok: true }}) nu e marcaj', () => {
   assert.equal(run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }).code, 0);
 });
@@ -117,7 +144,7 @@ test('mutație: fără scanarea server/, marcajele trec (testele de mai sus o de
   const src = readFileSync(SCRIPT, 'utf8');
   const mutant = src.replace('unfilled.length > 0', 'false');
   assert.notEqual(mutant, src);
-  assert.equal(run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { server: MARKED_SERVER, script: mutant }).code, 0);
+  assert.equal(run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { server: { ...CLEAN_SERVER, 'x.js': '// {{FIRMA_CUI}}\n' }, script: mutant }).code, 0);
 });
 
 test('repo-ul real: Workers Builds pe main, cu marcajele actuale din server/lead.js, pică', () => {

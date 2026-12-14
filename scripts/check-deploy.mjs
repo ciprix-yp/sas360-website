@@ -2,12 +2,12 @@
 // Build-ul incorporeaza PUBLIC_TURNSTILE_SITE_KEY in JS-ul din dist/_astro; un dist construit cu cheia de test
 // (sau fara cheie) ar face formularul sa esueze in productie, chiar daca env-ul curent arata bine.
 //
-// Ordinea: build cu cheia reala -> pnpm check:deploy (cu aceeasi cheie in env) -> deploy.
-//   secret run sas360-site -- pnpm build
-//   secret run sas360-site -- pnpm check:deploy
-// In Workers Builds ruleaza dupa build, in aceeasi comanda: `pnpm build && pnpm check:deploy`.
-// Tinta vine din resolveTarget (src/lib/site-stage.js), aceeasi ca la build. In afara productiei verifica doar ca
-// dist/_headers are noindex pe /*. In productie opreste: artefactul cu campuri {{...}} necompletate (datele firmei,
+// Deploy-ul in productie se face DOAR prin Workers Builds (GitHub -> Cloudflare) pe `main`, care ruleaza dupa build,
+// in aceeasi comanda, pe toate branch-urile: `pnpm build && pnpm check:deploy`. Un build local nu se certifica.
+// Tinta vine din resolveTarget (src/lib/site-stage.js), aceeasi ca la build:
+// - local: esec (nu exista drum de deploy local);
+// - preview: ok doar daca dist/_headers are noindex pe /*;
+// - production: opreste: artefactul cu campuri {{...}} necompletate (datele firmei,
 // contactul, textele legale), mediul cu override-uri de test (FIRM_*), versiunea de consimtamant necompletata
 // (CONSENT_VERSION, DATA_PUBLICARII) si o linie de antet `X-Robots-Tag` in `_headers` (comentariile nu conteaza).
 // Nu afiseaza valori de chei. DIST_DIR (optional) schimba folderul verificat (folosit de teste).
@@ -57,8 +57,11 @@ try {
 }
 // noindex in ambele sensuri. robots.txt nu se verifica (build-ul nu il schimba dupa tinta).
 const headersText = readIfExists(join(distDir, '_headers'));
-// In afara productiei (preview, local), dist/_headers trebuie sa aiba noindex pe toate paginile (blocul `/*` scris de
-// integrarea site-target din astro.config.mjs); restul verificarilor sunt doar pentru productie.
+if (target === 'local') {
+  fail('tinta e local: deploy-ul in productie se face doar prin Workers Builds pe main; un build local nu se certifica.');
+}
+// Pe preview, dist/_headers trebuie sa aiba noindex pe toate paginile (blocul `/*` scris de integrarea site-target
+// din astro.config.mjs); restul verificarilor sunt doar pentru productie.
 if (target !== 'production') {
   if (headersText === null || !hasNoindexEverywhere(headersText)) {
     fail(`tinta e ${target}, dar dist/_headers nu are X-Robots-Tag: noindex pe /*; un preview fara noindex ar intra in index. Reconstruieste (pnpm build).`);

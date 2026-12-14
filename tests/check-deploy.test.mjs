@@ -282,7 +282,7 @@ const TARGET_CASES = [
   ['Workers Builds, main', WORKERS_PRODUCTION, 'production'],
   ['Pages, main', { CF_PAGES: '1', CF_PAGES_BRANCH: 'main' }, 'production'],
   ['local cu SITE_TARGET=production', { SITE_TARGET: 'production' }, 'production'],
-  ['local', {}, 'local'],
+  ['local', {}, 'local-refused'],
   ['GitHub Actions', { CI: 'true', GITHUB_ACTIONS: 'true' }, 'preview'],
   ['Workers Builds, alt branch', WORKERS_PREVIEW, 'preview'],
   ['Pages, alt branch', { CF_PAGES: '1', CF_PAGES_BRANCH: 'feat/x' }, 'preview'],
@@ -293,7 +293,7 @@ const TARGET_CASES = [
 ];
 
 for (const [label, env, target] of TARGET_CASES) {
-  test(`tinta: ${label} (${target}) => noindex ${target === 'production' ? 'interzis' : 'obligatoriu'}`, () => {
+  test(`tinta: ${label} (${target}) => ${{ production: 'noindex interzis', preview: 'noindex obligatoriu', 'local-refused': 'refuzata', throws: 'refuzata' }[target]}`, () => {
     const withProd = run({ 'a.js': REAL_KEY }, { ...env, ...KEY }, { _headers: PROD_HEADERS });
     const withNoindex = run({ 'a.js': REAL_KEY }, { ...env, ...KEY }, { _headers: NOINDEX_HEADERS });
     const without = run({ 'a.js': REAL_KEY }, { ...env, ...KEY });
@@ -304,6 +304,14 @@ for (const [label, env, target] of TARGET_CASES) {
       for (const r of [withProd, withNoindex, without]) {
         assert.equal(r.code, 1);
         assert.match(r.out, /site-target:/);
+      }
+      return;
+    }
+    if (target === 'local-refused') {
+      // Un build local nu se certifica, cu sau fara noindex.
+      for (const r of [withProd, withNoindex, without]) {
+        assert.equal(r.code, 1);
+        assert.match(r.out, /tinta e local: deploy-ul in productie se face doar prin Workers Builds pe main/);
       }
       return;
     }

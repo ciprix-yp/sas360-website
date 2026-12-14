@@ -98,6 +98,19 @@ test('siteTargetIntegration: hook-ul astro:build:done aplică ținta din mediul 
       assert.equal(hasRobotsTag(readFileSync(join(dir, '_headers'), 'utf8')), noindex, JSON.stringify(env));
     });
   }
+  // SITE_TARGET=production pe un build de preview înăsprește gărzile, dar noindex urmează ținta detectată.
+  withDist((dir) => {
+    writeFileSync(join(dir, '_headers'), PUBLIC_HEADERS);
+    const env = { ...WORKERS_PREVIEW, WORKERS_CI_BRANCH: 'feat/x', SITE_TARGET: 'production' };
+    siteTargetIntegration(env).hooks['astro:build:done']({ dir: pathToFileURL(`${dir}/`) });
+    assert.ok(hasNoindexEverywhere(readFileSync(join(dir, '_headers'), 'utf8')), 'noindex rămâne pe preview cu SITE_TARGET=production');
+  });
+  // ...iar marcajele din dist/ opresc build-ul (gardă înăsprită) fără să scrie _headers.
+  withDist((dir) => {
+    writeFileSync(join(dir, 'index.html'), '<p>{{FIRMA_CUI}}</p>');
+    const env = { ...WORKERS_PREVIEW, SITE_TARGET: 'production' };
+    assert.throws(() => siteTargetIntegration(env).hooks['astro:build:done']({ dir: pathToFileURL(`${dir}/`) }), /build de producție oprit/);
+  });
   // Ținta nedeterminabilă oprește build-ul.
   withDist((dir) => {
     assert.throws(() => siteTargetIntegration({ CI: 'true' }).hooks['astro:build:done']({ dir: pathToFileURL(`${dir}/`) }), /CI necunoscut/);

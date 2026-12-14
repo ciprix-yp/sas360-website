@@ -44,11 +44,11 @@ function targetFromBranch(platform, branchVar, branch) {
 }
 
 /**
- * Ținta detectată din variabilele platformei, fără SITE_TARGET.
+ * Ținta detectată din variabilele platformei, fără SITE_TARGET (noindex se decide din ea, nu din ținta finală).
  * @param {BuildEnv} env
  * @returns {SiteTarget}
  */
-function detectTarget(env) {
+export function detectTarget(env) {
   const markers = [
     ['WORKERS_CI', '1'],
     ['CF_PAGES', '1'],

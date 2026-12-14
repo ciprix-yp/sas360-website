@@ -91,7 +91,7 @@ cms/              editorul (M4), copiat în build doar pe mediul de editare
 | Teste | `pnpm test` |
 | Typecheck | `pnpm astro check` |
 | Build | `pnpm build` (gărzile rulează înainte) |
-| Garda artefactului | `secret run sas360-site -- pnpm check:deploy` |
+| Garda artefactului | `pnpm check:deploy`: rulează în Workers Builds după build (`pnpm build && pnpm check:deploy`); pe ținta `local` pică, un build local nu se certifică |
 | Lighthouse | `pnpm lhci` |
 | Publicare | automat: merge în `main` → Workers Builds; rollback: versiunea anterioară a Worker-ului |
 
