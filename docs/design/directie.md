@@ -1,329 +1,295 @@
 # Direcția vizuală: site SAS 360 (M1)
 
 > Două direcții pentru pagina Acasă, ca să se aleagă una. Machetele statice: `directii/A.html` și
-> `directii/B.html`. Storyboard-ul direcției recomandate: `storyboard.json`. Scris: 2026-12-14.
-> Toate textele din machete sunt **text de lucru**: orientative, nevalidate de client, fără cifre și fără
-> afirmații despre firmă.
+> `directii/B.html`. Storyboard-ul direcției recomandate: `storyboard.json`. Capturile: `capturi/`.
+> Scris: 2026-12-14 (runda a doua; înlocuiește prima rundă, construită pe presupuneri).
+> Textele din machete sunt **text de lucru**, preluate din manual; nu sunt validate de client.
 
-## Punctul de plecare
+## Sursa
 
-**Ce știm.** SAS 360 S.R.L. face arhitectură și topografie. Publicul: oameni și firme care caută un arhitect
-sau un topograf; vor să priceapă în câteva secunde ce face firma și să trimită o cerere (`CLAUDE.md` §1).
-Sigla, culorile, textele și fotografiile clientului nu au sosit.
+Linia de design este **Manualul de brand SAS 360 v2.0 (concept pentru validare)**, decembrie 2026. Fiecare
+regulă de mai jos are pagina din manual între paranteze, de forma (p. 19). Manualul însuși e un concept:
+paleta, fonturile, sigla și sloganul sunt propuneri de aprobat (p. 2, p. 30). Machetele le aplică așa cum
+sunt scrise; dacă clientul schimbă ceva la aprobare, se schimbă tokenurile, nu structura.
 
-**Semnalele de brand (presupunere de validat: SAS 360 folosește brandul SAS de pe stebingar.ro).** Din
-foaia de stil publică a temei de acolo am luat doar culorile, fonturile și forma, nu texte și nu imagini:
+**Ce a căzut față de runda întâi.** Prima rundă pornea de la semnalele de pe stebingar.ro (antracit
+`#2E2E2E`, ocru `#DAB63D`, Barlow, colțuri drepte) și de la presupunerea că SAS 360 face „arhitectură și
+topografie”. Toate acestea sunt scoase. Activitatea vine acum din cele patru direcții din manual (p. 5).
 
-| Semnal | Ce se vede pe stebingar.ro | Ce facem cu el |
+**Structura e hotărâtă.** Site-ul are structura completă din manual: 7 secțiuni în navigație (Despre noi,
+Servicii, Tehnologii, Proiecte, Impact social, Academy, Contact; p. 23–24) și cele 4 direcții de activitate
+(p. 5). Denumirile rămân propuneri nevalidate de client, deci în machete sunt marcate „text de lucru”.
+Rutele (slug-urile) și paginile care sunt live pe 22.12 le stabilește arhitectul; machetele folosesc doar
+ancore în pagină (`#servicii`, `#proiecte` …), nu rute.
+
+**Ce nu intră din manual.** Repo-ul e public. În machete, în acest document și în capturi nu intră cifrele
+angajamentelor sociale, partenerii numiți, relațiile cu alte firme, numele persoanelor și statutul juridic.
+Impactul social apare doar ca secțiune generică, cu loc rezervat. PDF-ul manualului nu e în repo.
+
+## Regulile din manual și cum le aplică machetele
+
+| Regulă din manual | Pagina | În machete |
 |---|---|---|
-| Fundal | antracit `#2E2E2E` (variabila temei pentru fundalul principal), `#404040` pentru zonele mai închise | culoarea de bază (A) sau de text și de subsol (B) |
-| Accent | ocru `#DAB63D`: titluri mici, butonul de trimitere, marcaje | singurul accent, în ambele direcții |
-| Sigla | monocromă, `#F2F2F2`, pe fundal închis | culoarea textului pe închis |
-| Font | Barlow (toate greutățile); un font de mână doar pentru o semnătură | Barlow, deja în repo (400, 600, 700) |
-| Formă | colțuri drepte peste tot (`border-radius: 0`) | păstrăm colțurile drepte |
-| Ton | „tu”, cald, direct | „tu” în textele de lucru |
+| Paleta: Graphite `#101820` fundal principal, Steel `#263746` suprafețe, Electric cyan `#00D4E8` accent pe închis, Titanium `#A4B3BF` text secundar pe grafit, White `#F5F7FA` fundal deschis | p. 19 | tokenurile ambelor machete |
+| Proporția orientativă: grafit ~55%, steel ~20%, titan ~12%, alb ~8%, cyan ~5%; compozițiile închise sunt cele principale | p. 19 | A o urmează; B e varianta pe fundal deschis (vezi costul lui B) |
+| Pe alb: cyan închis `#006D78` pentru text și logo; cyanul electric e accent, nu text pe alb | p. 19 | B folosește `#006D78`; cyanul electric apare în B doar în subsolul grafit |
+| Titluri: Space Grotesk 600–700, 40–64 px desktop, 30–40 px mobil | p. 20 | H1 38 → 64 px, H2 30 → 44 px |
+| Text: Inter 400–500, 16–18 px, interlinie 1,5 | p. 20 | corp 16 → 18 px, interlinie 1,5 |
+| Date și etichete: IBM Plex Mono 400, 12–14 px, pentru coordonate și parametri | p. 20 | etichete 13 px, eticheta din scenă 12 px |
+| Fără majuscule excesive sau efecte decorative | p. 20 | nicio etichetă cu majuscule forțate, fără umbre, fără strălucire |
+| Limbaj grafic: point cloud, curbe topografice, orbital/radar, „fără artificii science-fiction”; ilustrațiile stau pe cartele Steel, pe o grilă fină | p. 21 | A: toate trei motivele în scenă; B: curbele de nivel; ambele: cele trei motive în imaginile proiectelor |
+| Fotografie: oameni și contexte reale, lumină naturală | p. 22 | loc rezervat „Fotografie: oameni în activități reale, cu acordul lor de imagine” |
+| Date vizuale: nori de puncte reali, cu permisiune; simulările se etichetează explicit | p. 22 | scenele poartă eticheta „Ilustrație conceptuală” și „Simulare” |
+| Iconuri: grilă de 24 px, contur 1,5–2 px, capete consecvente, un singur stil | p. 22 | patru iconuri proprii, 24 px, contur 1,5 px, capete rotunde |
+| Mișcare: „Trasează, scanează, reconstruiește. Tranziții de 180–300 ms, demonstrații 1–3 s; respectă preferința pentru mișcare redusă.” | p. 22 | tranziții 180–240 ms; scene de 2,1 s (A) și 1,8 s (B); reduced-motion în JS |
+| Logo: Orbital e concept recomandat, nevalidat; wordmark-ul „SAS 360” | p. 14–17 | doar cuvântul „SAS 360” în Space Grotesk 700; niciun simbol, nici provizoriu |
+| Vocea: concretă, transparentă, consultativă, accesibilă, empatică, responsabilă; „tu” | p. 12 | titlul de contact e chiar exemplul consultativ din manual |
+| Slogan și apeluri la acțiune: „Dincolo de vizibil.”; „Solicită o ofertă. Descoperă proiectele. Participă la activitățile educaționale.” | p. 11 | H1, butonul principal, linkurile secundare |
+| Mesajul de site, descrierea, mesajul de educație, tiparul studiului de caz | p. 13 | hero, „Despre noi”, Academy, „Proiecte” |
+| Website, prima impresie: navigația cu 7 secțiuni, buton cyan cu text închis, rază mică, patru cartele sub hero; „servicii și rezultate înaintea tehnologiilor” | p. 23 | antetul și hero-ul ambelor machete; în A, cele patru cartele Steel |
+| Arhitectura site-ului: șase grupuri de pagini | p. 24 | secțiunile paginii Acasă, cu ancorele lor |
+| Procesul: definirea nevoii, captare, procesare, control, livrare și interpretare | p. 6 | lista numerotată din „Despre noi” |
+| Direcțiile de activitate, cu rezultatul fiecăreia | p. 5 | cele patru direcții, cu „Rezultat” |
+| Finanțare: zonă rezervată pentru sigle și mențiuni obligatorii; nu se inventează embleme, formule sau dimensiuni | p. 27 | celulă rezervată în subsol, fără conținut inventat |
 
-**Ideea comună.** Firma face două lucruri care se leagă: măsoară terenul și proiectează clădirea de pe el.
-Ambele direcții spun povestea „de la teren la clădire” cu desene de linie (curbe de nivel, puncte
-de detaliu, plan), fără fotografii stock. Diferă prin lumină (întunecat sau deschis), prin unealta din
-care vine metafora (instrumentul topografului sau macheta arhitectului) și prin tipul de mișcare (o
-secvență scurtă la încărcare sau o scenă legată de scroll).
+## Ce au în comun cele două direcții
+
+**Conținutul paginii Acasă**, în ordine: hero (mesajul de site, p. 13), cele patru direcții (p. 5), „Despre
+noi” cu procesul (p. 6) și tehnologiile, „Proiecte” cu tiparul studiului de caz (p. 13), „Impact social și
+Academy” (mesajul de educație, p. 13, și locul rezervat pentru impact), „Contact”, subsolul cu zona de
+finanțare (p. 27). Navigația are toate cele 7 secțiuni; pe desktop (de la 1120 px) e întreagă în antet,
+dedesubt e în meniu.
+
+**Tipografia** (p. 20), cu `clamp()` între mobil și desktop:
+
+| Rol | Font | Mobil → desktop | Greutate | Interlinie | Spațiere |
+|---|---|---|---|---|---|
+| Display (H1, unul pe pagină) | Space Grotesk | 38 → 64 px | 700 | 1,04 | −0,02 em |
+| H2 | Space Grotesk | 30 → 44 px | 600 (contact: 700) | 1,1 | −0,015 em |
+| H3, titluri de cartelă | Space Grotesk | 20 → 24 px | 600 | 1,2–1,3 | 0 |
+| Corp | Inter | 16 → 18 px | 400 | 1,5 | 0 |
+| Butoane, navigație | Inter | 15–16 px | 500 | 1,2 | 0 |
+| Etichete, date | IBM Plex Mono | 13 px (12 px în scenă) | 400 | 1,45 | +0,01 em |
+
+**Fonturile** sunt găzduite local, în `fonts/` (Fontsource, woff2, subseturile latin și latin-ext, licență
+SIL OFL 1.1 în `fonts/OFL.txt`). Literele ă, ș, ț sunt în latin-ext, deci o pagină în română încarcă
+ambele subseturi: 10 fișiere, ~197 KB. În implementare se face un subset propriu (latin plus ăâîșț și
+majusculele lor), ca greutatea să scadă aproape la jumătate.
+
+**Grila și formele.** 12 coloane pe desktop (lățime maximă 1280 px, 24 px între coloane), 4 pe mobil
+(16 px); margini `clamp(20px, 5vw, 72px)`. Butoanele au raza de 4 px din macheta de site (p. 23), cartelele
+6 px. Fără umbre: adâncimea vine din tonul suprafeței.
+
+**Mișcarea** (p. 22):
+
+| Ce | Durată | Easing | Proprietăți |
+|---|---|---|---|
+| Hover (strat peste buton, subliniere) | 240 ms | `signature` `cubic-bezier(0.22, 1, 0.36, 1)` | `opacity`, `transform: scaleX` |
+| Apăsare | 180 ms | `signature` | `transform: scale(0.98)` |
+| Demonstrația din hero | 1–3 s (A 2,1 s; B 1,8 s), o singură dată, când scena e vizibilă 40% | vezi fiecare direcție | `transform`, `opacity` |
+| Aparițiile din restul paginii | doar în implementare: standardul REVEAL din `motion-system.ts` | — | `opacity`, `y` |
+
+Nimic nu se mișcă în buclă, nimic nu e legat de scroll, culorile nu se animă. Titlul și textul din hero nu se
+animă (sunt LCP-ul).
+
+**Reduced-motion (tratat în JS).** Un script din `<head>` pune clasa `motion-ok` doar dacă
+`prefers-reduced-motion` nu cere reducere. Stările de pornire ale scenelor există doar sub `motion-ok`; fără
+ea (sau fără JS), scena e direct în starea finală, iar butonul „Reia demonstrația” nu apare.
+
+## Contraste
+
+Calculate cu formula de luminanță relativă din WCAG 2.2.
+
+**Pe fundal închis (A, subsolul lui B):**
+
+| Pereche | Raport | Nivel |
+|---|---|---|
+| White pe Graphite (text) | 16,67:1 | AAA |
+| Titanium pe Graphite (text secundar, etichete) | 8,33:1 | AAA |
+| Electric cyan pe Graphite (etichete, ilustrații, focus) | 9,87:1 | AAA |
+| White pe Steel (text pe cartele) | 11,39:1 | AAA |
+| Titanium pe Steel | 5,69:1 | AA |
+| Electric cyan pe Steel (etichetele „Rezultat”) | 6,74:1 | AA |
+| Graphite pe Electric cyan (eticheta butonului) | 9,87:1 | AAA |
+| Graphite pe cyan cu stratul de hover (`#45DEED`) | 11,01:1 | AAA |
+| Titanium pe Graphite, ca bordură de control (meniu, „Reia”) | 8,33:1 | ≥ 3:1, componentă |
+| Steel pe Graphite (linii despărțitoare) | 1,46:1 | doar decor, fără rol de informație |
+
+**Pe fundal deschis (B):**
+
+| Pereche | Raport | Nivel |
+|---|---|---|
+| Graphite pe White (text) | 16,67:1 | AAA |
+| Steel pe White (text secundar) | 11,39:1 | AAA |
+| `#006D78` pe White (etichete, linkuri, iconuri) | 5,66:1 | AA |
+| `#006D78` pe `#E5E9EE` (banda „Despre noi”) | 4,98:1 | AA |
+| Graphite / Steel pe `#E5E9EE` | 14,68:1 / 10,03:1 | AAA |
+| White pe Graphite (butonul principal) / pe Steel (hover) | 16,67:1 / 11,39:1 | AAA |
+| `#006D78` pe foaia de bază `#C4CED7` (curba de nivel) | 3,80:1 | ≥ 3:1, grafic |
+| Electric cyan pe White | 1,69:1 | **interzis** ca text sau linie cu sens (p. 19) |
+| Titanium pe White (linii despărțitoare) | 2,00:1 | doar decor |
 
 ---
 
 ## Direcția A: „Stația”
 
-**Ideea, într-o frază.** Site-ul e o stație totală pe teren: totul se măsoară dintr-un punct, pe 360 de
-grade, iar din măsurători apare clădirea.
+**Ideea, în trei rânduri.** Prima impresie din manual (p. 23), dusă până la capăt: compoziție grafit,
+cartele Steel, cyan doar ca semnal. În hero, o stație de scanare face exact ce face firma: scanează, din
+puncte apare clădirea. Cele trei motive grafice din manual (radar, nor de puncte, volum) devin o singură poveste.
 
-### Paleta
+**Paleta, pe roluri.** Graphite: fundalul paginii și al scenei. Steel: cartelele direcțiilor, cartela scenei,
+banda de contact, banda de machetă. White: textul. Titanium: textul secundar, punctele de teren, inelele.
+Electric cyan: butonul principal, etichetele mono, punctele de pe fațade, muchiile volumului, focusul.
+Proporția vizibilă pe pagină urmează bara din p. 19.
 
-Fundalul brandului, textul în culoarea siglei, ocrul doar pentru ce e măsurat sau apăsabil.
+**Compoziția.** Hero asimetric: textul pe coloanele 1–6, cartela scenei pe 7–12 (pe mobil, sub text). Sub
+hero, cele patru direcții ca patru cartele Steel (p. 23), fiecare cu număr mono, icon, descriere și
+„Rezultat”. „Despre noi”: textul în stânga, procesul ca listă numerotată cu marcaje cyan în dreapta,
+tehnologiile ca etichete mono. Proiectele: trei cartele cu imagini conceptuale (nor de puncte, curbe, radar).
 
-| Token | Hex | Rol |
-|---|---|---|
-| `ground` | `#2E2E2E` | fundalul paginii |
-| `ground-deep` | `#262626` | subsolul, benzile de contrast |
-| `raised` | `#3A3A3A` | suprafețele ridicate (zona de contact) |
-| `text` | `#F2F2F2` | textul principal |
-| `text-2` | `#BDBDB8` | textul secundar |
-| `text-3` | `#9A9A96` | note mici (date firmă, drepturi) |
-| `ochre` | `#DAB63D` | punctele măsurate, butonul principal, inelul de focus |
-| `line` | `#575755` | liniile de desen secundare (decor) |
-| `line-strong` | `#8C8C88` | curbele principale, cercul gradat (grafic) |
+### Scena-semnătură: „Scanarea”
 
-Contrastele (WCAG 2.2, calculate cu formula de luminanță relativă):
+Tehnica: `css` (animații CSS pornite din JS), fără scroll. Pornește o singură dată, când cartela e
+vizibilă 40% (pe mobil e sub text). Desenul e un SVG de 600 × 470 în proiecție izometrică: planul terenului
+e scalat 1,2247 × 0,7071 după o rotire de 45°.
 
-| Pereche | Raport | Nivel |
-|---|---|---|
-| `text` pe `ground` | 12,13:1 | AAA |
-| `text` pe `raised` | 10,16:1 | AAA |
-| `text-2` pe `ground` | 7,20:1 | AAA |
-| `text-2` pe `raised` | 6,03:1 | AA |
-| `text-3` pe `ground` / `ground-deep` | 4,81:1 / 5,36:1 | AA |
-| `ochre` (text, link) pe `ground` | 6,94:1 | AA |
-| `ground` pe `ochre` (eticheta butonului) | 6,94:1 | AA |
-| `ground` pe `#E6C65A` (butonul la hover) | 8,14:1 | AAA |
-| `line-strong` pe `ground` | 4,02:1 | ≥ 3:1, grafic |
-| `line` pe `ground` | 1,88:1 | doar decor, `aria-hidden`, fără rol de informație |
+1. **0 ms.** Textul și butoanele sunt deja pe loc. În cartelă: grila fină, trei orbite ale stației (elipse,
+   pentru că stau pe teren), gradații din 10 în 10 grade, axele, stația cyan în centru. Eticheta „Simulare”.
+2. **0–1200 ms. Scanează.** Brațul (o linie cyan cu un sector translucid de 24°) face o rotație completă,
+   uniform (`linear`), pornind de la nord.
+3. **În timpul rotirii.** Norul de puncte apare sector cu sector, exact când trece brațul (24 de sectoare de
+   15°, aprindere 180 ms): punctele de teren în titan, punctele de pe fațade în cyan. Fațadele sunt lovite
+   ultimele (azimut 300–350°), deci clădirea apare din puncte spre finalul rotirii. Golurile din fațade sunt
+   ferestrele; zona goală din spatele clădirii e umbra de scanare, ca la un scaner real.
+4. **1200 ms.** Brațul se stinge (240 ms, `exit`).
+5. **1250–1800 ms. Reconstruiește.** Norul coboară la 40% (300 ms); fațada de sud, apoi cea de est apar
+   peste puncte (260 ms, `y` 8 → 0), acoperișul coboară la locul lui (280 ms, `y` −12 → 0). Ferestrele
+   rămân goluri în volum, ca în nor.
+6. **1820–2060 ms.** Apare eticheta de date: „Model reconstruit / X 47,79 / Y 22,88 / Z 124” (valorile sunt
+   cele din specimenul tipografic al manualului, p. 20, deci evident ilustrative).
+7. **Repaus.** Desenul rămâne static. Sub el: „Trasează, scanează, reconstruiește.” (p. 22) și eticheta
+   „Ilustrație conceptuală, date simulate”. „Reia demonstrația” există doar în machetă, pentru evaluare.
 
-### Tipografia
+Pe mobil: aceeași secvență; cartela e mai înaltă (600 × 540), cu desenul jos, ca etichetele de sus să nu
+atingă clădirea.
 
-**Perechea: Barlow cu Barlow**, adică un singur font în două roluri. Titlurile mari stau în Barlow 400
-(subțire la mărime mare, ca o gradație de instrument), titlurile de secțiune și butoanele în 600, textul în
-400. Cifrele, unde apar în desen, au `tabular-nums`. Niciun octet de font în plus: 400 și 600 sunt deja în
-`public/fonts`, iar 700 nu se folosește.
+### Riscuri și cost
 
-Scara clasică (14 · 17 · 24 · 36 · 48 · 72), cu `clamp()` între mobil și desktop:
-
-| Rol | Mobil → desktop | Greutate | Interlinie | Spațiere |
-|---|---|---|---|---|
-| Display (titlul de pe Acasă, unul pe pagină) | 42 → 68 px | 400 | 1,02 | −0,03 em |
-| H2 | 28 → 44 px | 600 | 1,1 | −0,02 em |
-| H3 | 20 → 24 px | 600 | 1,25 | −0,01 em |
-| Corp | 17 → 18 px | 400 | 1,6 | 0 |
-| Mic | 14 px | 400 | 1,5 | +0,01 em |
-
-Rânduri de 50–70 de caractere (`max-width: 34em` pe paragrafe), `text-wrap: balance` pe titluri,
-`text-wrap: pretty` pe paragrafe. Fără majuscule pe etichete.
-
-### Grila și ritmul
-
-- 12 coloane pe desktop (lățime maximă 1280 px, spațiu între coloane 24 px), 4 coloane pe mobil (16 px);
-  margini laterale `clamp(20px, 5vw, 72px)`.
-- Compoziție asimetrică: textul pe coloanele 1–6, desenul pe 7–12.
-  Rezoluția (îndemnul la contact) e centrată: „deschide asimetric, închide centrat”.
-- Spațiere geometrică: 4, 8, 16, 24, 40, 64, 96, 160 px. Între secțiuni 96 px pe mobil și 160 px pe
-  desktop; marginea de sus a unei secțiuni e mai mare decât cea de jos.
-- Colțuri drepte peste tot. Fără umbre: adâncimea vine din tonul suprafeței (`ground` → `raised`).
-
-### Limbajul de mișcare
-
-| Ce | Durată | Easing | Proprietăți |
-|---|---|---|---|
-| Rotirea brațului de vizare (o singură dată) | 1100 ms | `linear` (instrumentul se rotește uniform) | `transform: rotate` |
-| Aprinderea unui punct | 160 ms | `signature` `cubic-bezier(0.22, 1, 0.36, 1)` | `opacity` |
-| Parcela, apoi clădirea | 400 ms / 500 ms | `signature` | `opacity`, `scale` 0,96 → 1 |
-| Stingerea sectorului de vizare | 240 ms | `exit` `cubic-bezier(0.4, 0, 1, 1)` | `opacity` |
-| Aparițiile din restul paginii | 650 ms, decalaj 80 ms | standardul REVEAL din `motion-system.ts` | `opacity`, `y` 28 → 0 |
-| Hover, apăsare | 200 ms / 120 ms | `signature` | `opacity` (strat peste buton), `scale` 0,98 la apăsare |
-
-**Ce nu se mișcă:** titlul, textul și butoanele din hero (sunt LCP-ul; apar la prima desenare), nimic în
-buclă, nimic legat de scroll. După secvența de 1,8 s pagina stă liniștită. Culorile nu se animă (hover-ul
-schimbă opacitatea unui strat, nu culoarea).
-
-**Reduced-motion (tratat în JS):** scriptul citește `matchMedia('(prefers-reduced-motion: reduce)')` și nu
-pornește secvența; desenul e direct în starea finală (`instant`).
-
-### Scena-semnătură pe Acasă: „Vizarea”
-
-Tehnica: `css` (animații CSS declanșate din JS), fără scroll. Pornește când desenul e vizibil cel puțin
-40% (pe mobil desenul e sub text).
-
-1. **0 ms.** Titlul, textul și butoanele sunt deja pe loc. În dreapta: curbele de nivel ale unui deal în gri
-   (curbele principale mai groase, ca pe un plan topografic real), cercul gradat al stației și stația
-   (triunghi ocru) în mijloc.
-2. **0–1100 ms.** Brațul de vizare, o linie ocru cu un sector translucid de 24°, face o rotație completă,
-   în sensul acelor de ceasornic, pornind de la nord.
-3. **În timpul rotirii.** Fiecare punct de detaliu (cruce ocru) se aprinde exact când brațul trece peste
-   el: întârzierea fiecărui punct e calculată din azimutul lui.
-4. **1100 ms.** Brațul se oprește la nord; sectorul se stinge (240 ms).
-5. **1100–1500 ms.** Limita parcelei (linie întreruptă deschisă) apare peste puncte.
-6. **1300–1800 ms.** Amprenta clădirii (hașurată, ca un plan de arhitectură) apare cu `scale` 0,96 → 1.
-7. **Repaus.** Desenul rămâne static. Butonul „Reia scena” există doar în machetă, pentru evaluare.
-
-Pe mobil: aceeași secvență, desen de cel mult 360 px, cercul gradat din 10 în 10 grade (nu din 5 în 5).
-
-### Riscuri pentru performanță
-
-- **Repaint în SVG.** Opacitatea punctelor din interiorul unui SVG inline se calculează pe firul principal,
-  nu pe compositor. Cu 18 puncte și 1,8 s e neglijabil; peste ~60 de elemente animate se mută în strat HTML.
-- **Sectorul care se rotește** stă într-un element separat, deasupra desenului, ca rotirea să rămână pe
-  compositor; `will-change` se pune la pornire și se scoate la final.
-- **Greutate:** desenul e SVG inline (sub 20 KB necomprimat), fără imagini, fără bibliotecă. JS-ul scenei:
-  sub 2 KB. LCP-ul e textul, deci scena nu îl întârzie.
-- **Risc de gust, nu de performanță:** cercul gradat poate fi citit ca „radar” (cliseu SF). Ținem gradația
-  fină și fără strălucire.
+- **Elemente animate:** 24 de grupuri de puncte (nu 291 de puncte), norul, trei fețe, eticheta și brațul.
+  Brațul e un strat HTML separat, rotit pe compositor; opacitățile din SVG se calculează pe firul principal,
+  ceea ce la 30 de elemente și 2 s e neglijabil.
+- **Greutate:** scena e SVG inline (~9 KB necomprimat), fără imagini, fără bibliotecă; JS-ul scenei ~1 KB,
+  cu tot cu comentarii.
+- **Gust:** radarul e un cliseu SF dacă strălucește. Aici e linie subțire, fără glow, fără zgomot, iar
+  orbitele sunt pe teren, nu pe ecran (p. 21).
+- **Textele lungi pe grafit** obosesc mai repede. Pentru paginile lungi (studii de caz, Academy) A poate
+  folosi secțiuni White cu `#006D78`, cum face B; manualul lasă ~8% alb în compoziție (p. 19).
+- **Ce costă A:** cel mai puțin din cele două. O scenă SVG + CSS, fără 3D, care merge pe orice telefon;
+  stilul e cel din manual, deci aprobarea nu cere reinterpretări.
 
 ---
 
 ## Direcția B: „Macheta”
 
-**Ideea, într-o frază.** Site-ul e macheta de lucru a arhitectului: foile de carton tăiate după curbele de
-nivel se ridică în relief, iar clădirea se așază pe teren.
+**Ideea, în trei rânduri.** Varianta pe fundal deschis a manualului: o pagină ca o planșă tehnică, White cu
+text grafit și accente `#006D78`. În hero, harta cu curbe de nivel se ridică într-o machetă în trepte, iar
+pe platou se așază volumul reconstruit. Spune „de la teren la model” cu un singur gest.
 
-### Paleta
+**Paleta, pe roluri.** White: fundalul. Graphite: textul, butonul principal, subsolul. Steel: textul secundar,
+bordurile de control. `#006D78`: etichetele mono, linkurile, iconurile, curbele de nivel. Titanium: liniile
+despărțitoare și grosimea foilor. Nuanțe derivate (Titanium amestecat cu White): `#C4CED7`, `#CCD5DC`,
+`#D5DCE2`, `#DDE3E8`, `#E5E9EE` pentru foile machetei, banda „Despre noi” și fundalul imaginilor. Ele **nu
+sunt în manual** și cer aprobare. Cyanul electric apare doar în subsolul grafit.
 
-Fundal deschis, ca un carton de machetă gri-deschis (rece, nu crem); antracitul brandului e textul și
-subsolul; ocrul e material (foaia de sus, butonul), nu text pe fundal deschis.
+**Compoziția.** Hero asimetric, macheta pe o grilă fină, fără cartelă. Direcțiile sunt un tabel tehnic cu
+rigle (patru coloane pe desktop), nu cartele. Procesul din „Despre noi” e o riglă gradată cu cinci diviziuni.
+Subsolul e un cartuș de planșă (tabel de celule), cu zona de finanțare într-o celulă proprie.
 
-| Token | Hex | Rol |
-|---|---|---|
-| `ground` | `#EBEBE7` | fundalul paginii (carton deschis) |
-| `sheet` | `#F6F6F3` | suprafețele ridicate, fața de sus a clădirii |
-| `board` | `#D9D8D2` | foile de carton gri, fețele clădirii |
-| `ink` | `#2E2E2E` | textul, subsolul (antracitul brandului) |
-| `ink-2` | `#565653` | textul secundar |
-| `ochre` | `#DAB63D` | foaia de sus a machetei, butonul principal (doar ca fundal) |
-| `ochre-ink` | `#7A5D0C` | linkuri și accente de text pe fundal deschis |
-| `line` | `#A3A39C` | contururile foilor (decor) |
-| `line-strong` | `#6B6B66` | liniile de cotă ale etichetelor (grafic) |
+### Scena pe scroll din prima rundă nu respecta „demonstrații 1–3 s”
 
-Contrastele:
+În prima rundă, B avea un hero fixat 200 vh, cu foile ridicate de scroll. Față de manual (p. 22):
 
-| Pereche | Raport | Nivel |
-|---|---|---|
-| `ink` pe `ground` | 11,36:1 | AAA |
-| `ink` pe `sheet` | 12,54:1 | AAA |
-| `ink` pe `board` | 9,51:1 | AAA |
-| `ink-2` pe `ground` / `sheet` / `board` | 6,16:1 / 6,80:1 / 5,16:1 | AA |
-| `ink` pe `ochre` (eticheta butonului) | 6,94:1 | AA |
-| `ochre-ink` pe `ground` / `sheet` | 5,17:1 / 5,71:1 | AA |
-| `#F2F2F2` pe `ink` (subsolul) | 12,13:1 | AAA |
-| `ochre` pe `ink` (subsolul) | 6,94:1 | AA |
-| `line-strong` pe `ground` | 4,48:1 | ≥ 3:1, grafic |
-| `ochre` pe `ground` | 1,64:1 | **interzis ca text sau linie cu sens**; ocrul pe deschis e doar suprafață cu text `ink` peste |
-| `line` pe `ground` | 2,12:1 | doar decor, `aria-hidden` |
+- **Durata o dicta scroll-ul, nu demonstrația.** Pe desktop, scena consuma un ecran întreg de scroll (~800 px):
+  cine citește încet o vedea 5–10 s, cine derulează repede, sub o secundă. „Demonstrații 1–3 s” cere o
+  durată fixă, scurtă.
+- **Fixarea amâna serviciile.** Prima impresie din manual pune „servicii și rezultate înaintea
+  tehnologiilor” (p. 23); un ecran de scroll blocat pe o ilustrație face invers.
+- **Cost de QA:** fixarea cerea verificări pe iOS Safari (`100dvh`, bara de adresă) și un handler de scroll.
 
-### Tipografia
+**Ajustarea:** scena e acum o demonstrație de 1,8 s, pornită când macheta e vizibilă, fără fixare și fără
+legătură cu scroll-ul. Rotirea „plan → axonometrie”, scoasă în prima rundă, revine: acum e chiar pasul
+„reconstruiește”, pentru că starea de pornire este harta plană (pasul „trasează”).
 
-**Perechea: Barlow 700 pentru titluri, Barlow 400 pentru text.** Titluri grele, strânse, „construite”, ca
-literele de pe cartușul unei planșe; textul rămâne liniștit. 600 doar pe butoane și pe H3. Toate trei
-greutățile sunt deja în repo; în hero se preîncarcă doar 700 (titlul) și 400 (textul).
+### Scena-semnătură: „Macheta”
 
-| Rol | Mobil → desktop | Greutate | Interlinie | Spațiere |
-|---|---|---|---|---|
-| Display (titlul de pe Acasă) | 44 → 80 px | 700 | 0,98 | −0,035 em |
-| H2 | 30 → 44 px | 700 | 1,05 | −0,025 em |
-| H3 | 20 → 22 px | 600 | 1,25 | −0,01 em |
-| Corp | 17 → 18 px | 400 | 1,6 | 0 |
-| Mic, etichete de cotă | 14 px | 600 | 1,4 | +0,01 em |
+Tehnica: `css`, cu transformări 3D pe elemente HTML (proiecție ortogonală, fără perspectivă), fără canvas.
 
-### Grila și ritmul
+1. **0–300 ms. Trasează.** Șase foi suprapuse, văzute de sus: o hartă cu curbe de nivel `#006D78` pe
+   nuanțe de titan, platoul alb în mijloc.
+2. **300–1550 ms. Reconstruiește.** Fiecare foaie se înclină în axonometrie (`rotateX` 56°, `rotateZ` −40°)
+   și se ridică la nivelul ei (22 px pe desktop, 10 px pe mobil), cu 50 ms decalaj de la o foaie la alta,
+   1000 ms fiecare, `signature`. Grosimea foilor apare de la 650 ms (240 ms).
+3. **1350–1800 ms.** Volumul (două corpuri: acoperiș Titanium, fețe Steel și Graphite) coboară pe platou
+   (`y` −110 → 0 pe desktop, −48 → 0 pe mobil, 450 ms) și fețele apar în 240 ms.
+4. **1560–1800 ms.** Etichetele mono „Curbe de nivel” și „Volum reconstruit” apar (pe desktop); pe mobil,
+   o legendă sub machetă, mereu vizibilă.
+5. **Repaus.** Macheta rămâne în axonometrie. Eticheta „Ilustrație conceptuală”.
 
-- 12 coloane pe desktop (lățime maximă 1320 px, 24 px între coloane), 4 coloane pe mobil; margini
-  `clamp(20px, 4vw, 56px)`.
-- Hero: textul pe coloanele 1–5, macheta pe 6–12. Pe desktop, hero-ul e fixat cât timp derulezi un ecran
-  (înălțimea secțiunii: 200 vh, deci cel mult două înălțimi de ecran).
-- Aceeași scară de spațiere (4 … 160 px). Secțiunile alternează `ground` și `sheet`, fără umbre și fără
-  carduri rotunjite.
-- Subsolul e un **cartuș** (căsuța de titlu de pe o planșă): un tabel de celule cu linii subțiri, în care
-  sigla, datele firmei, linkurile legale și **elementele de vizibilitate ale finanțării** au fiecare celula
-  lor. Pe o planșă, siglele beneficiarului și ale finanțatorului stau exact acolo.
+Două detalii din prima rundă, păstrate:
 
-### Limbajul de mișcare
+- **Opacitatea stă pe fețele clădirii, nu pe volum.** Opacitatea sub 1 pe un element `preserve-3d` îl turtește.
+- **`overflow: clip` pe machetă.** Cutiile pătrate ale foilor, rotite, sunt mai late decât macheta; fără clip,
+  pagina se lățea pe mobil. Aceeași regulă e și în A, pe stratul brațului (scalat 1,22× pe orizontală).
 
-| Ce | Durată / distanță | Easing | Proprietăți |
-|---|---|---|---|
-| Ridicarea foilor (scena-semnătură) | legată de scroll: 0–55% din scenă | `linear` | `y` (în spațiul ecranului) |
-| Așezarea clădirii | legată de scroll: 50–80% din scenă | `linear` | `y` −160 → 0, `opacity` |
-| Etichetele de cotă | legate de scroll: 78–95% | `linear` | `opacity` |
-| Aparițiile din restul paginii | 650 ms, decalaj 80 ms | standardul REVEAL | `opacity`, `y` 28 → 0 |
-| Hover, apăsare | 200 ms / 120 ms | `signature` | `opacity` (strat), `scale` 0,98 |
+Un detaliu nou: hero-ul e o grilă, iar `.wrap` din el are margini auto; macheta are `container-type`, deci
+lățime intrinsecă zero, și `.wrap` se strângea. Regula `.hero > .wrap { width: 100% }` e în ambele machete.
 
-**Ce nu se mișcă:** textul din hero (nu se animă cât e citit), unghiul axonometric (camera stă pe loc; nu
-rotim macheta: am scos rotirea „plan → axonometrie” la testul de reducere, scena funcționa la fel fără ea),
-culorile.
+### Riscuri și cost
 
-**Reduced-motion (tratat în JS):** fără fixare (secțiunea are înălțime normală), macheta e direct în
-starea finală: foile ridicate, clădirea pe teren, etichetele vizibile (`instant`).
-
-### Scena-semnătură pe Acasă: „Relieful”
-
-Tehnica: `scroll-linked`, cu fixare pe desktop. Desenul e făcut din elemente HTML cu transformări 3D
-(proiecție ortogonală, fără perspectivă: o axonometrie adevărată), fără canvas și fără WebGL.
-
-1. **0%.** Titlul, textul și butoanele în stânga. În dreapta: șase foi de carton suprapuse, văzute în
-   axonometrie: un plan cu curbe de nivel, în tonuri de gri, cu foaia de sus în ocru.
-2. **0–30%.** Primele trei foi se ridică pe rând, fiecare cu 22 px mai sus decât cea de dedesubt.
-3. **25–55%.** Ultimele trei foi le urmează; relieful e complet: un deal în trepte, cu un platou sus.
-4. **50–80%.** Clădirea (două volume albe, cu fețele umbrite din aceeași direcție de lumină) coboară pe
-   platou și se așază (`y` −160 → 0, `opacity` 0 → 1).
-5. **78–95%.** Apar două etichete cu linie de cotă: „Topografie” spre teren, „Arhitectură” spre clădire.
-6. **100%.** Scena se eliberează; secțiunea „Servicii” urcă normal, cu aceleași două cuvinte ca titluri.
-
-Pe mobil: fără fixare. Macheta stă sub titlu, la 45% din amplitudine (foi la 10 px una de alta, clădirea
-coboară 72 px). Scena pornește de la poziția de încărcare și se termină când centrul machetei ajunge la 35% din
-înălțimea ecranului (~400 px de scroll); etichetele sunt text normal sub machetă, mereu vizibil.
-
-Două detalii aflate la construcția machetei, valabile și în implementare:
-
-- **Opacitatea stă pe fețele clădirii, nu pe volum.** Opacitatea sub 1 pe un element `preserve-3d` îl
-  turtește. Fețele ajung opace în primele 40% din coborâre, ca să nu se vadă una prin alta.
-- **`overflow: clip` pe machetă.** Cutiile pătrate ale foilor, rotite la 40°, sunt de 1,34 ori mai late
-  decât macheta (conturul vizibil nu e). Fără clip, pagina se lățea cu 37 px pe mobil. Aceeași regulă
-  se aplică în A, pe stratul brațului de vizare.
-
-### Riscuri pentru performanță
-
-- **Memoria GPU.** Fiecare foaie cu transformare 3D devine un strat propriu. În machetă, foile sunt cât
-  toată scena: pe desktop ~600 px la densitate 2, adică ~6 × 5,8 MB ≈ 35 MB; pe mobil ~320 px la 3×,
-  adică ~6 × 3,6 MB ≈ 22 MB. Mitigare în implementare: cutia fiecărei foi = cutia conturului ei (foile de
-  sus sunt mult mai mici), maxim 6 foi, `will-change` doar cât e scena activă.
-- **Fixarea pe iOS Safari** (`position: sticky` + bara de adresă care schimbă `100vh`): `100dvh` și
-  înălțimea măsurată la încărcare, nu recalculată la scroll.
-- **Handlerul de scroll** citește doar `scrollY`; pozițiile secțiunii se măsoară la încărcare și la
-  redimensionare. În producție, GSAP ScrollTrigger (deja în stack), nu un handler scris de mână.
-- **JS:** GSAP + ScrollTrigger ~50 KB gz, deja plătiți de sistemul de mișcare; scena în sine sub 3 KB.
-- **CLS:** scena are dimensiuni fixe (`aspect-ratio`), deci nimic nu se mută la încărcare.
-- **Dacă scena nu trece pragurile după 2 runde (ADR-0009):** se scoate fixarea și rămâne macheta statică,
-  în starea finală, care spune singură aceeași poveste.
+- **Memoria GPU:** 6 foi și clădirea sunt straturi 3D proprii (~7 straturi cât scena), mai mult decât A.
+  În implementare: cutia fiecărei foi = cutia conturului ei, `will-change` doar cât rulează scena.
+- **3D pe iOS Safari:** `preserve-3d` și `backface-visibility` cer verificare pe dispozitiv real.
+- **Abatere de la manual:** compoziția deschisă e secundară în manual (p. 19), cyanul, semnalul brandului,
+  aproape dispare, iar nuanțele foilor sunt derivate. Toate trei cer acordul clientului.
+- **Ce costă B:** mai mult decât A la dezvoltare (3D, unități `cqw`) și la QA (iOS, memorie), plus o rundă de
+  aprobare pentru abaterile de paletă.
 
 ---
 
-## Recomandarea: direcția B, „Macheta”
+## Recomandarea: direcția A, „Stația”
 
-1. **Spune ambele servicii într-o singură imagine.** Relieful e topografia, clădirea e arhitectura, iar
-   așezarea clădirii pe teren e chiar oferta firmei. A spune mai ales topografie; arhitectura apare doar ca
-   amprentă.
-2. **E o scenă de scroll, deci se poate verifica.** Metoda Cinematic Web (ADR-0009) cere un storyboard
-   care devine test; scena din B are stări măsurabile la fiecare procent de scroll (`y`, `opacity`). A e o
-   secvență de 1,8 s la încărcare, pe care storyboard-ul o descrie mai slab.
-3. **Fundalul deschis duce mai bine textele lungi și, mai târziu, fotografiile proiectelor.** Paginile de
-   servicii vor avea liste și paragrafe; pe antracit ele obosesc mai repede.
-4. **Riscul are o plasă.** Starea finală a machetei, fără mișcare, spune aceeași poveste (a trecut testul
-   de reducere), deci varianta simplificată din ADR-0009 nu pierde mesajul.
+1. **E prima impresie din manual.** Compozițiile închise sunt cele principale (p. 19), macheta de site e
+   grafit cu buton cyan și cartele Steel (p. 23), ilustrațiile stau pe Steel (p. 21). A interpretează cel mai
+   puțin, deci are cel mai mic risc la aprobare.
+2. **Păstrează semnalul brandului.** Cyanul electric trăiește doar pe închis (p. 19). În B dispare din pagină
+   și trebuie înlocuit cu `#006D78` și cu nuanțe derivate care nu sunt în manual.
+3. **Scena spune ce face firma.** Scanare → nor de puncte → volum e „Trasează, scanează, reconstruiește”
+   (p. 22) și prima direcție de activitate, Reality Capture (p. 5). B spune „teren → volum”, mai aproape de
+   măsurători și proiectare decât de scanare.
+4. **E mai ieftină și mai robustă.** SVG și CSS, un singur strat pe compositor, fără 3D; aceeași demonstrație
+   pe orice telefon.
 
-**Ce costă B față de A:** e mai departe de aspectul întunecat al stebingar.ro și cere mai mult QA (fixare,
-iOS, memorie). Dacă clientul vrea neapărat fundalul închis al SAS, scena din B merge pe paleta din A:
-ambele folosesc aceleași tokenuri de brand (antracit, ocru, Barlow, colțuri drepte).
+**Ce ia A de la B:** secțiunile White cu `#006D78` pentru paginile cu text lung (studii de caz, Academy),
+în limita părții de alb din manual. Dacă clientul preferă totuși pagina deschisă, B e gata și verificată;
+scena ei rămâne o demonstrație de 1,8 s, nu una pe scroll.
 
-## Verificarea machetelor (2026-12-14)
+## Verificarea machetelor
 
-Machetele au fost servite local (`http://127.0.0.1`, cu `public/fonts` din branch-ul M0) și verificate cu
-`ui-verify` (Chromium, 375×812 și 1280×800) și cu scripturile QA din Cinematic Web.
+Rezultatele rundei a doua sunt în secțiunea următoare, completată după rularea verificărilor.
 
-| Verificare | A „Stația” | B „Macheta” |
-|---|---|---|
-| Overflow orizontal, 375 și 1280 px, cu și fără mișcare | 0 px (și pe toată secvența de 2,4 s) | 0 px |
-| Erori în consolă, erori JS, cereri eșuate | 0 | 0 |
-| axe-core (WCAG 2.0–2.2 A/AA), inclusiv contrastul randat | nicio încălcare | nicio încălcare |
-| Ținte tactile < 44 px pe mobil | 0 | 0 |
-| Text sub 12 px | 0 | 0 |
-| Storyboard (`verify-storyboard`), scenele 1–2 | nu se aplică | PASS, 13 verificări, 0 eșecuri |
-| Bugete (`perf-budget`): FPS p5, LCP, CLS, greutate | nu se aplică | PASS (FPS p5 110, CLS 0, 116 KB) |
-| Reduced-motion în JS (`motion-a11y`) | secvența nu pornește | PASS |
+## Ce rămâne de validat cu clientul
 
-Capturile stau în `capturi/`: paginile întregi (`A-mobil-375.png`, `A-desktop-1280.png`,
-`B-mobil-375.png`, `B-desktop-1280.png`, în starea finală) și cadrele scenelor (`A-scena-vizare-650ms-desktop.png`,
-`B-scena-1-plan-desktop.png`, `B-scena-2-relief-desktop.png`, `B-scena-3-cladire-desktop.png`).
-
-**Despre `storyboard.json`.** Intervalele de scroll sunt măsurate pe macheta B (1280×800 și 375×812); pe
-pagina implementată în Astro se recalculează, pentru că depind de lungimea textelor. Scenele 1–2 (scena-semnătură)
-sunt implementate în machetă și verificate. Scenele 3–5 descriu aparițiile standard REVEAL din
-`motion-system.ts`: ele există doar în implementare, macheta le arată statice. `meta.url` indică Worker-ul
-local (`pnpm wrangler dev`, portul 8787).
-
-## Ce rămâne de validat cu materialele clientului
-
-- [ ] SAS 360 folosește brandul SAS (sigla, `#2E2E2E`, `#DAB63D`, Barlow)? Dacă nu, paleta se reface; grila,
-      scara și scena rămân.
-- [ ] Sigla vectorială: dimensiunea minimă și zona de protecție (antetul are 64 px pe mobil).
-- [ ] „Tu” sau „dumneavoastră” (stebingar.ro folosește „tu”; clienții firme pot cere „dumneavoastră”).
-- [ ] Lista exactă a serviciilor de arhitectură și de topografie și ordinea lor pe Acasă (machetele pun
-      topografia prima, pentru povestea „de la teren la clădire”).
-- [ ] Proiectele din portofoliu, cu imaginile și dreptul de folosire (machetele au doar locuri rezervate).
-- [ ] Elementele de vizibilitate ale finanțării (sigle, mențiune, ghidul de identitate al programului): unele
-      programe cer siglele **deasupra pliului** sau o dimensiune minimă; dacă da, locul din subsol nu ajunge
-      și se adaugă o bandă în antet.
-- [ ] Datele firmei din subsol (sediu, Registrul Comerțului, CUI, email, telefon).
+- [ ] Paleta, fonturile, sloganul și wordmark-ul: manualul e concept pentru validare (p. 29–30).
+- [ ] Simbolul: Orbital e nevalidat (p. 14–17); până atunci, doar cuvântul „SAS 360”.
+- [ ] Denumirile direcțiilor și „Academy” sunt în engleză, iar site-ul e doar în română (ADR-0010):
+      rămân așa sau primesc denumiri românești?
+- [ ] Nuanțele derivate din B, dacă se alege B sau secțiunile deschise din A.
+- [ ] Nori de puncte reali, cu permisiune și metadate (p. 22), în locul simulării din scenă.
+- [ ] Fotografii cu oameni și contexte reale, cu acord de imagine (p. 22).
+- [ ] Conținutul secțiunii Impact social, doar după validare (p. 24, p. 30).
+- [ ] Elementele de vizibilitate ale finanțării (p. 27): dacă ghidul cere siglele deasupra pliului, se adaugă
+      o bandă în antet.
+- [ ] Datele firmei din subsol.
+- [ ] Documentele proiectului încă descriu „arhitectură și topografie” și brandul de pe stebingar.ro
+      (`CLAUDE.md` §1, harta paginilor și presupunerile; `docs/ARCHITECTURE.md`; câmpul `serviciu` din
+      `docs/DB_MAP.md`). Se actualizează de cei care le dețin, după structura din manual.
