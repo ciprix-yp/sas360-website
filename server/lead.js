@@ -1,0 +1,539 @@
+// Logica formularului de contact (POST /api/lead), apelata de Worker-ul site-ului.
+// Fara dependente externe: ruleaza in Cloudflare Workers si in `node --test`.
+// Tot ce tine de runtime (fetch, ceas, waitUntil, pauze) intra prin parametri, ca sa poata fi inlocuit in teste.
+// Nu stocam nimic: cererea ajunge doar pe email (notificare catre firma, apoi confirmare catre vizitator).
+
+import { isValidEmail } from '../src/lib/email.js';
+import { parsePhone, assumedRomanianPrefix } from '../src/lib/phone.js';
+import { buildConfirmEmail, confirmIdempotencyKey } from './confirm-email.js';
+
+export const MAX_BODY_BYTES = 8 * 1024;
+// Data publicarii politicii de confidentialitate = DATA_PUBLICARII din src/lib/firm.js. Se tine in pas cu ea;
+// tests/legal-consistency.test.mjs pica daca difera. Nu importam firm.js aici: serverul ruleaza in Worker,
+// separat de build-ul site-ului.
+export const CONSENT_VERSION = 'confidentialitate-{{DATA_PUBLICARII}}';
+export const SOURCE = 'site';
+export const INTERESTS = ['arhitectura', 'topografie', 'altceva'];
+/** Limbile formularului (azi doar `ro`; `en` e pregatit in harta de rute). */
+const FORM_LANGS = ['ro', 'en'];
+
+/** Variabilele de mediu fara valoare implicita: lipsa oricareia opreste cererea cu o eroare care le numeste. */
+export const REQUIRED_ENV = Object.freeze(['TURNSTILE_SECRET_KEY', 'LEAD_NOTIFY_TO', 'LEAD_FROM']);
+/** In plus, doar in productie (acolo pleaca emailuri reale). */
+export const REQUIRED_ENV_PRODUCTION = Object.freeze(['RESEND_API_KEY']);
+
+const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+const RESEND_URL = 'https://api.resend.com/emails';
+const PRODUCTION_HOSTS = ['sas360.ro', 'www.sas360.ro'];
+const PRODUCTION_ORIGINS = PRODUCTION_HOSTS.map((host) => `https://${host}`);
+// Preview: doar dezvoltarea locala; hostul de preview al Worker-ului se adauga odata cu Worker-ul.
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+// Cheile de test Cloudflare (Turnstile): secretul are forma asta; siteverify raspunde cu acest hostname.
+const TEST_SECRET_KEY = /^[123]x0+AA$/;
+const TEST_HOSTNAME = 'example.com';
+const FETCH_TIMEOUT_MS = 8000;
+const RETRY_DELAY_MS = 1000;
+// Caractere de control, zero-width si bidi (inclusiv separatoarele de linie Unicode): nu au ce cauta in nume/companie.
+// TAB-ul se transforma intai in spatiu (TAB_RE), deci nu se respinge.
+const TAB_RE = /\t/g;
+const CONTROL_OR_BIDI = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/;
+// Numele campului-capcana: identic in CaptureForm.astro si CaptureFormScript.astro (test de contract).
+// Neutru, ca managerii de parole sa nu-l completeze; vechiul `website` se ignora (pagini din cache).
+export const HONEYPOT_FIELD = 'hp_x7';
+const UTM_REGEX = /^[\w.-]{1,100}$/;
+const TOKEN_MAX_LENGTH = 2048;
+
+export function jsonResponse(body, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    // `_headers` nu se aplica raspunsurilor Worker-ului: HSTS si nosniff se pun aici (aceeasi valoare ca in public/_headers).
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+      ...extraHeaders,
+    },
+  });
+}
+
+const fail = (error, status) => jsonResponse({ ok: false, error }, status);
+
+/** Calea exacta a endpointului. */
+export const LEAD_PATH = '/api/lead';
+
+/**
+ * Orice cale diferita de LEAD_PATH (ex. cu slash final sau cu alta litera) primeste 404 JSON (aceleasi antete),
+ * inainte de orice altceva: o regula WAF pe cale exacta nu se poate ocoli cu variante ale caii.
+ * @param {Request} request
+ * @returns {Response | null} 404 daca pathname nu e exact LEAD_PATH, altfel null
+ */
+export function rejectOtherPaths(request) {
+  let pathname;
+  try {
+    pathname = new URL(request.url).pathname;
+  } catch (_error) {
+    return fail('not_found', 404);
+  }
+  return pathname === LEAD_PATH ? null : fail('not_found', 404);
+}
+
+/** Un singur rand, fara CR/LF si fara caractere de control (subiecte de email). */
+export const oneLine = (value) => String(value ?? '').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim();
+
+/** Mediul se decide dupa hostul cererii: productia e sas360.ro si www.sas360.ro; orice alt host e "preview". */
+export function environmentOf(hostname) {
+  return PRODUCTION_HOSTS.includes(hostname) ? 'production' : 'preview';
+}
+
+const isTestSecret = (secret) => typeof secret === 'string' && TEST_SECRET_KEY.test(secret);
+
+/**
+ * Citeste corpul cu limita reala: numara octetii pe masura ce vin si renunta la depasire.
+ * @returns {Promise<string | null>} textul, sau null daca a depasit limita
+ */
+async function readBodyLimited(request, maxBytes) {
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
+/**
+ * Browserul trimite Origin la orice POST facut cu fetch; un script fara Origin sau de pe alt site e refuzat.
+ * Productia accepta DOAR sas360.ro / www.sas360.ro (https, fara port); previewul doar localhost,
+ * mereu cu Origin == originea cererii.
+ */
+export function isSameOrigin(request) {
+  const origin = request.headers.get('Origin');
+  if (origin === null) return false;
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch (_error) {
+    return false;
+  }
+  if (origin !== url.origin) return false;
+  if (environmentOf(url.hostname) === 'production') return PRODUCTION_ORIGINS.includes(origin);
+  return LOCAL_HOSTS.includes(url.hostname) && (url.protocol === 'http:' || url.protocol === 'https:');
+}
+
+function trimmed(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * Valideaza corpul cererii si intoarce doar campurile cunoscute; orice altceva trimis de browser se ignora
+ * (momentul acordului, sursa si versiunea consimtamantului le pune serverul).
+ * @returns {{ ok: true, lead: object } | { ok: false, error: 'name'|'email'|'phone'|'interest'|'gdpr'|'invalid' }}
+ */
+export function parseLead(payload) {
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return { ok: false, error: 'invalid' };
+  const name = trimmed(payload.name).replace(TAB_RE, ' ');
+  if (name.length < 1 || name.length > 120 || CONTROL_OR_BIDI.test(name)) return { ok: false, error: 'name' };
+  const email = trimmed(payload.email);
+  if (!isValidEmail(email)) return { ok: false, error: 'email' };
+  // Telefon optional (src/lib/phone.js, aceleasi reguli ca la client): lipsa/null/gol => null; format gresit sau
+  // non-string => 'phone'. Valoarea e normalizata (+40..., cifre). Nu se stocheaza: ajunge doar in notificare.
+  const parsedPhone = parsePhone(payload.phone);
+  if (!parsedPhone.ok) return { ok: false, error: 'phone' };
+  // Cand normalizarea a adaugat +40 (0 + 9 cifre), pastram si textul introdus (doar [0-9 +().-], max 30, un rand):
+  // un numar strain in format national nu se pierde. Ajunge doar in randul „Telefon” al notificarii.
+  const phoneInput = parsedPhone.value !== null && assumedRomanianPrefix(payload.phone) ? payload.phone.trim() : null;
+  if (typeof payload.interest !== 'string' || !INTERESTS.includes(payload.interest)) return { ok: false, error: 'interest' };
+  if (payload.gdpr !== true) return { ok: false, error: 'gdpr' };
+
+  let company = null;
+  if (payload.company !== undefined && payload.company !== null) {
+    if (typeof payload.company !== 'string') return { ok: false, error: 'invalid' };
+    company = payload.company.replace(TAB_RE, ' ').trim() || null;
+    if (company !== null && (company.length > 200 || CONTROL_OR_BIDI.test(company))) return { ok: false, error: 'invalid' };
+  }
+  // Limba formularului: optionala, doar 'ro' sau 'en' (sensibil la majuscule); lipsa sau null => 'ro'; orice altceva => invalid.
+  let lang = 'ro';
+  if (payload.lang !== undefined && payload.lang !== null) {
+    if (typeof payload.lang !== 'string' || !FORM_LANGS.includes(payload.lang)) return { ok: false, error: 'invalid' };
+    lang = payload.lang;
+  }
+  // Valorile UTM care nu respecta formatul se arunca (nu pierdem o cerere din cauza unei campanii cu caractere ciudate).
+  const utm = (value) => (typeof value === 'string' && UTM_REGEX.test(value) ? value : null);
+  return {
+    ok: true,
+    lead: {
+      name,
+      email,
+      phone: parsedPhone.value,
+      phoneInput,
+      interest: payload.interest,
+      company,
+      lang,
+      utm_source: utm(payload.utm_source),
+      utm_medium: utm(payload.utm_medium),
+      utm_campaign: utm(payload.utm_campaign),
+    },
+  };
+}
+
+/** Emailul pentru echipa: doar text (nu HTML), subiect pe un singur rand. */
+export function notifyEmail(lead) {
+  // Previewul nu trimite niciodata email (poarta din sendEmail), deci nu exista variante de test.
+  const subject = oneLine(`[sas360] Cerere nouă (${lead.interest}): ${lead.name}`).slice(0, 180);
+  // Telefon normalizat; daca normalizarea a presupus +40, si textul introdus (un numar strain in format national nu se pierde).
+  const introdus = lead.phone && lead.phoneInput ? ` (introdus: ${oneLine(lead.phoneInput)})` : '';
+  const phoneLine = lead.phone ? `${oneLine(lead.phone)}${introdus}` : '-';
+  const lines = [
+    'Cerere nouă de pe site',
+    '',
+    `Nume: ${oneLine(lead.name)}`,
+    `Email: ${oneLine(lead.email)}`,
+    `Telefon: ${phoneLine}`,
+    `Companie: ${lead.company ? oneLine(lead.company) : '-'}`,
+    `Interes: ${lead.interest}`,
+    `UTM: ${[lead.utm_source, lead.utm_medium, lead.utm_campaign].map((v) => v ?? '-').join(' / ')}`,
+    `Acord GDPR: ${lead.consentAt} (${CONSENT_VERSION})`,
+    `Sursa: ${SOURCE}`,
+    `Limba formularului: ${lead.lang === 'en' ? 'EN' : 'RO'}`, // notificarea ramane in romana, indiferent de limba formularului
+    `ID: ${lead.id}`,
+    '',
+    'Răspunde direct la acest email ca să-i scrii persoanei (Reply-To).',
+  ];
+  return { subject, text: lines.join('\n') };
+}
+
+/** Confirmarea catre vizitator: text fix (RO/EN dupa `lang`), fara campurile lui. Continutul e in server/confirm-email.js. */
+export function confirmEmail(lang = 'ro', replyTo) {
+  return buildConfirmEmail(lang, replyTo);
+}
+
+const addressList = (value) => String(value || '').split(',').map((s) => s.trim()).filter(Boolean);
+
+/** Lista de destinatari din LEAD_NOTIFY_TO (separati prin virgula); goala daca variabila lipseste. */
+export const recipients = (value) => addressList(value);
+
+/** Numele variabilelor obligatorii care lipsesc sau sunt goale (doar numele, niciodata valorile). */
+export function missingEnv(env, environment) {
+  const required = environment === 'production' ? [...REQUIRED_ENV, ...REQUIRED_ENV_PRODUCTION] : REQUIRED_ENV;
+  return required.filter((name) => {
+    const value = env?.[name];
+    if (typeof value !== 'string' || value.trim() === '') return true;
+    return name === 'LEAD_NOTIFY_TO' && recipients(value).length === 0;
+  });
+}
+
+/**
+ * Erorile 409 Resend tratate silentios DOAR pe confirmare (mesaje fixe, fara date personale):
+ * `invalid_idempotent_request` = cheia (aceeasi casuta) a fost folosita in 24 h cu alt corp => deja confirmat;
+ * `concurrent_idempotent_requests` = o cerere cu aceeasi cheie e in curs => stare necunoscuta (poate a plecat, poate nu).
+ * Orice alt 409 sau alt status ramane eroare.
+ */
+const IDEMPOTENCY_CONFLICTS = new Map([
+  ['invalid_idempotent_request', 'lead: confirmare omisa, casuta a primit deja una in ultimele 24 h'],
+  ['concurrent_idempotent_requests', 'lead: confirmare omisa, stare necunoscuta (o cerere cu aceeasi cheie e in curs)'],
+]);
+
+/** Valorile LEAD_CONFIRM care opresc confirmarea (dupa trim + litere mici): tolerant la scriere in dashboard. */
+const CONFIRM_OFF_VALUES = new Set(['off', 'false', '0', 'no']);
+
+/**
+ * Confirmarea se trimite doar daca nu e oprita (LEAD_CONFIRM) si adresa nu e din domeniul firmei
+ * (domeniul primului destinatar din LEAD_NOTIFY_TO): fara bucle si zgomot.
+ */
+function confirmWanted(env, lead) {
+  if (CONFIRM_OFF_VALUES.has(String(env.LEAD_CONFIRM ?? '').trim().toLowerCase())) return false;
+  const own = recipients(env.LEAD_NOTIFY_TO)[0] ?? '';
+  const ownDomain = own.slice(own.lastIndexOf('@') + 1).toLowerCase();
+  return lead.emailKey.slice(lead.emailKey.lastIndexOf('@') + 1) !== ownDomain;
+}
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Numele erorii Resend (ex. `daily_quota_exceeded`), doar daca are forma asteptata: niciodata mesajul (poate contine adrese). */
+async function resendErrorName(response) {
+  try {
+    const name = (await response.json())?.name;
+    return typeof name === 'string' && /^[a-z_]{1,50}$/.test(name) ? name : '';
+  } catch (_error) {
+    return '';
+  }
+}
+
+/**
+ * Trimite un email prin Resend. In afara productiei NU trimite niciodata (nici cu RESEND_API_KEY setat): doar logheaza,
+ * fara date personale. Poarta e prima instructiune, inaintea citirii cheii.
+ * O singura reincercare (dupa ~1 s, acelasi corp si aceeasi cheie de idempotenta) la timeout, eroare de retea sau 5xx;
+ * niciodata pe 4xx (401/403/409/422/429). Buget per email: 8 s + 1 s + 8 s = 17 s; notificarea ruleaza sincron,
+ * dupa siteverify (8 s): 8 + 17 = 25 s din cele 30 s ale clientului.
+ * 409 la reincercare: daca primul apel a expirat la noi dar Resend il mai proceseaza, a doua cerere cu aceeasi cheie
+ * poate primi 409. Pe NOTIFICARE e o eroare vizibila (cererea esueaza), niciodata succes fals. Doar confirmarea
+ * (`dedupe409`) trateaza silentios cele doua 409 din IDEMPOTENCY_CONFLICTS.
+ * @returns {Promise<boolean>} true daca a plecat efectiv; false daca a fost doar logat
+ */
+async function sendEmail(
+  env,
+  fetchFn,
+  { id, kind, to, replyTo, subject, text, html, mailHeaders, idempotencyKey, dedupe409 },
+  environment,
+  sleep = defaultSleep,
+) {
+  if (environment !== 'production') {
+    console.log(`lead: email ${kind} simulat (preview), nu a plecat nimic, id=${id}`);
+    return false;
+  }
+  if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY lipseste');
+  // Corpul se serializeaza O data: reincercarea trimite exact aceiasi octeti.
+  const body = JSON.stringify({
+    from: env.LEAD_FROM,
+    to,
+    ...(replyTo ? { reply_to: replyTo } : {}),
+    subject,
+    text,
+    ...(html ? { html } : {}),
+    ...(mailHeaders ? { headers: mailHeaders } : {}),
+  });
+  const headers = {
+    Authorization: `Bearer ${env.RESEND_API_KEY}`,
+    'Content-Type': 'application/json',
+    'Idempotency-Key': idempotencyKey ?? `lead-${kind}-${id}`,
+  };
+  for (let attempt = 1; ; attempt += 1) {
+    let response;
+    try {
+      response = await fetchFn(RESEND_URL, { method: 'POST', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers, body });
+    } catch (error) {
+      if (attempt >= 2) throw error;
+      console.warn(`lead: Resend ${kind} fara raspuns (${error?.name ?? 'eroare'}), reincerc o data`);
+      await sleep(RETRY_DELAY_MS);
+      continue;
+    }
+    if (response.ok) return true;
+    const name = await resendErrorName(response);
+    // Confirmarea: aceeasi cheie (aceeasi casuta) in 24 h => Resend raspunde 409. Nu e eroare: casuta a primit
+    // deja confirmarea (payload diferit, `invalid_idempotent_request`) sau una e in curs (`concurrent_idempotent_requests`).
+    const conflictNote = dedupe409 && response.status === 409 ? IDEMPOTENCY_CONFLICTS.get(name) : undefined;
+    if (conflictNote) {
+      console.log(conflictNote);
+      return false;
+    }
+    console.error(['lead: Resend', kind, 'a raspuns', response.status, name].filter(Boolean).join(' '));
+    if (response.status < 500 || attempt >= 2) throw new Error(`Resend HTTP ${response.status}`);
+    await sleep(RETRY_DELAY_MS);
+  }
+}
+
+const sendNotify = (env, fetchFn, lead, sleep) =>
+  sendEmail(
+    env,
+    fetchFn,
+    { id: lead.id, kind: 'notify', to: recipients(env.LEAD_NOTIFY_TO), replyTo: lead.email, ...notifyEmail(lead) },
+    lead.environment,
+    sleep,
+  );
+
+/** Doar numele/mesajul erorilor proprii; nimic din raspunsuri sau din obiecte care ar putea contine adrese. */
+const safeErrorLabel = (error) => {
+  const message = String(error?.message ?? '');
+  return /^(Resend HTTP \d{3}|RESEND_API_KEY lipseste)$/.test(message) ? message : (error?.name ?? 'eroare');
+};
+
+/**
+ * Confirmarea catre vizitator: best-effort, dupa ce notificarea a reusit. Dedupe prin cheia de idempotenta
+ * Resend derivata din emailul normalizat (24 h). Nu arunca niciodata si nu logheaza adrese.
+ */
+async function sendConfirm(env, fetchFn, lead, sleep) {
+  try {
+    const replyTo = recipients(env.LEAD_NOTIFY_TO)[0];
+    const { headers, ...mail } = confirmEmail(lead.lang, replyTo);
+    await sendEmail(
+      env,
+      fetchFn,
+      {
+        id: lead.id,
+        kind: 'confirm',
+        to: [lead.email],
+        replyTo,
+        mailHeaders: headers,
+        idempotencyKey: await confirmIdempotencyKey(lead.emailKey),
+        dedupe409: true,
+        ...mail,
+      },
+      lead.environment,
+      sleep,
+    );
+  } catch (error) {
+    console.error(`lead: confirmarea catre vizitator a esuat (${safeErrorLabel(error)}); notificarea a plecat`);
+  }
+}
+
+// Coduri siteverify care tin de configuratie sau de serviciu (500), nu de vizitator (403).
+const TURNSTILE_SERVER_CODES = new Set(['missing-input-secret', 'invalid-input-secret', 'bad-request', 'internal-error']);
+const TURNSTILE_CODE_FORMAT = /^[a-z-]{1,40}$/;
+
+/** Cel mult 5 coduri `error-codes`, doar sirurile cu forma asteptata (nu se logheaza nimic altceva din raspuns). */
+function turnstileCodes(result) {
+  const list = Array.isArray(result?.['error-codes']) ? result['error-codes'] : [];
+  return list.filter((code) => typeof code === 'string' && TURNSTILE_CODE_FORMAT.test(code)).slice(0, 5);
+}
+
+/** Verifica tokenul Turnstile. @returns {'ok'|'invalid'|'error'} */
+async function verifyTurnstile(env, fetchFn, token, ip, requestHostname) {
+  const production = environmentOf(requestHostname) === 'production';
+  const body = new URLSearchParams({ secret: env.TURNSTILE_SECRET_KEY, response: token });
+  if (ip) body.set('remoteip', ip);
+  let response;
+  let result;
+  try {
+    response = await fetchFn(TURNSTILE_VERIFY_URL, { method: 'POST', body, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    // JSON-ul se citeste INAINTE de response.ok: Cloudflare explica respingerea in `error-codes`, uneori cu status non-2xx.
+    result = await response.json();
+  } catch (error) {
+    console.error(`lead: siteverify a esuat (retea sau raspuns non-JSON): ${error?.name ?? 'eroare'}`);
+    return 'error';
+  }
+  if (result?.success !== true) {
+    const codes = turnstileCodes(result);
+    console.warn(`lead: siteverify respins (HTTP ${response.status}): ${codes.join(',') || '-'}`);
+    if (codes.some((code) => TURNSTILE_SERVER_CODES.has(code))) return 'error';
+    // Fara niciun cod si cu status non-2xx e o cadere a serviciului, nu un token gresit.
+    if (!response.ok && codes.length === 0) return 'error';
+    return 'invalid';
+  }
+  if (!response.ok) return 'error';
+  if (production) {
+    // Productia: hostname-ul tokenului == hostul cererii (www nu valideaza apex si invers); cheia de test e respinsa.
+    if (result.metadata?.result_with_testing_key === true) return 'invalid';
+    return result.hostname === requestHostname ? 'ok' : 'invalid';
+  }
+  // Preview: doar cheia de test Cloudflare, care raspunde cu hostname "example.com".
+  return result.hostname === TEST_HOSTNAME ? 'ok' : 'invalid';
+}
+
+/** Secretul Turnstile potrivit mediului, verificat INAINTE de siteverify (tokenul e de unica folosinta). */
+function secretMatchesEnvironment(env, environment) {
+  // Productia nu accepta secretul de test; previewul accepta DOAR secretul de test (un secret real aici ar
+  // insemna ca deploymentul de productie raspunde pe un host de preview).
+  return environment === 'production' ? !isTestSecret(env.TURNSTILE_SECRET_KEY) : isTestSecret(env.TURNSTILE_SECRET_KEY);
+}
+
+/**
+ * Cheia de deduplicare a emailului: litere mici, fara punctul final al domeniului, fara sufixul +tag;
+ * pentru gmail.com/googlemail.com: fara puncte in partea locala si domeniu unificat gmail.com.
+ */
+export function normalizeEmail(email) {
+  const text = String(email).trim().toLowerCase();
+  const at = text.lastIndexOf('@');
+  if (at < 1) return text;
+  let local = text.slice(0, at);
+  let domain = text.slice(at + 1).replace(/\.+$/, '');
+  const plus = local.indexOf('+');
+  if (plus > 0) local = local.slice(0, plus);
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    local = local.replaceAll('.', '');
+    domain = 'gmail.com';
+  }
+  return `${local}@${domain}`;
+}
+
+/**
+ * Procesarea unei cereri POST /api/lead.
+ * @param {Request} request
+ * @param {Record<string, any>} env  TURNSTILE_SECRET_KEY, LEAD_NOTIFY_TO, LEAD_FROM (obligatorii), RESEND_API_KEY (obligatoriu in productie), LEAD_CONFIRM (optional)
+ * @param {{ waitUntil?: (p: Promise<unknown>) => void, fetchFn?: typeof fetch, now?: () => Date, randomId?: () => string, sleep?: (ms: number) => Promise<void> }} [deps]
+ * @returns {Promise<Response>}
+ */
+export async function handleLead(request, env, deps = {}) {
+  const wrongPath = rejectOtherPaths(request);
+  if (wrongPath) return wrongPath;
+  const fetchFn = deps.fetchFn ?? fetch;
+  const now = deps.now ?? (() => new Date());
+  const randomId = deps.randomId ?? (() => crypto.randomUUID());
+  const waitUntil = deps.waitUntil ?? ((promise) => void promise.catch(() => {}));
+  const sleep = deps.sleep ?? defaultSleep;
+  const url = new URL(request.url);
+  const environment = environmentOf(url.hostname);
+  // Preview: raspunsul spune explicit ca nimic nu a plecat; productia raspunde exact { ok: true }.
+  const okResponse = () => jsonResponse(environment === 'production' ? { ok: true } : { ok: true, simulated: true });
+
+  // 1. Host + Origin (inainte de citirea corpului)
+  if (!isSameOrigin(request)) return fail('origin', 403);
+
+  // 2. Content-Type, dimensiune, JSON
+  if (!(request.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json')) return fail('invalid', 400);
+  if (Number(request.headers.get('Content-Length') || 0) > MAX_BODY_BYTES) return fail('invalid', 413);
+  let payload;
+  try {
+    const raw = await readBodyLimited(request, MAX_BODY_BYTES);
+    if (raw === null) return fail('invalid', 413);
+    payload = JSON.parse(raw);
+  } catch (_error) {
+    return fail('invalid', 400);
+  }
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return fail('invalid', 400);
+
+  // 3. Honeypot: 400 invalid (nu succes fals: un om caruia managerul de parole i-a completat campul trebuie sa vada
+  // mesajul cu contactele). Inainte de siteverify, deci tokenul nu se consuma. Vechiul `website` se ignora.
+  const trap = payload[HONEYPOT_FIELD];
+  if (trap !== undefined && trap !== null && (typeof trap !== 'string' || trap.trim() !== '')) {
+    console.warn('lead: honeypot completat, cerere respinsa');
+    return fail('invalid', 400);
+  }
+
+  // 4. Validarea campurilor, inaintea Turnstile (tokenul e de unica folosinta)
+  const parsed = parseLead(payload);
+  if (!parsed.ok) return fail(parsed.error, 400);
+
+  // 5. Configuratia, apoi Turnstile
+  const rawIp = (request.headers.get('CF-Connecting-IP') || '').trim();
+  const ip = rawIp.length <= 64 && /^[0-9a-f:.]+$/i.test(rawIp) ? rawIp : null;
+  const token = typeof payload.turnstileToken === 'string' ? payload.turnstileToken : '';
+  if (token === '' || token.length > TOKEN_MAX_LENGTH) return fail('captcha', 403);
+  const missing = missingEnv(env, environment);
+  if (missing.length > 0) {
+    console.error(`lead: variabile de mediu lipsa pentru mediul ${environment}: ${missing.join(', ')}; cererea nu ajunge la siteverify`);
+    return fail('server', 500);
+  }
+  if (!secretMatchesEnvironment(env, environment)) {
+    console.error(`lead: secretul Turnstile nu se potriveste mediului ${environment}, cererea nu ajunge la siteverify`);
+    return fail('server', 500);
+  }
+  const captcha = await verifyTurnstile(env, fetchFn, token, ip, url.hostname);
+  if (captcha === 'invalid') return fail('captcha', 403);
+  if (captcha === 'error') return fail('server', 500);
+
+  // 6. Notificarea catre firma, sincron: e singura urma a cererii, deci daca pica, cererea esueaza.
+  const createdAt = now().toISOString();
+  const lead = {
+    ...parsed.lead,
+    id: randomId(),
+    consentAt: createdAt,
+    environment,
+    emailKey: normalizeEmail(parsed.lead.email),
+  };
+  try {
+    await sendNotify(env, fetchFn, lead, sleep);
+  } catch (error) {
+    console.error('lead: notificarea a esuat', error);
+    return fail('server', 500);
+  }
+  // 7. Confirmarea catre vizitator pleaca DOAR dupa o notificare reusita, in fundal (nu intarzie si nu schimba raspunsul).
+  // Dedupe-ul e cheia de idempotenta Resend (max. o confirmare / 24 h / casuta). Oprire: LEAD_CONFIRM (vezi confirmWanted).
+  if (confirmWanted(env, lead)) waitUntil(sendConfirm(env, fetchFn, lead, sleep));
+  return okResponse();
+}

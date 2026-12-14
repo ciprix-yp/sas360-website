@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import {
+  organization,
+  localBusiness,
+  breadcrumbList,
+  pageBreadcrumbs,
+  service,
+  webSite,
+  serializeJsonLd,
+  ORGANIZATION_ID,
+  BUSINESS_ID,
+  SITE_ORIGIN,
+} from '../src/lib/seo.ts';
+import { CONTACT_TELEPHONE, CONTACT_EMAIL } from '../src/lib/contact.ts';
+import { firm } from '../src/lib/firm.js';
+
+const read = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8');
+
+test('@id stabili', () => {
+  assert.equal(SITE_ORIGIN, 'https://sas360.ro');
+  assert.equal(ORGANIZATION_ID, 'https://sas360.ro/#organization');
+  assert.equal(BUSINESS_ID, 'https://sas360.ro/#business');
+  assert.equal(organization()['@id'], ORGANIZATION_ID);
+  assert.equal(localBusiness('ro', { enEnabled: true })['@id'], BUSINESS_ID);
+  assert.equal(localBusiness('en', { enEnabled: true })['@id'], BUSINESS_ID);
+});
+
+test('organization: operatorul juridic din firm.js', () => {
+  const o = organization();
+  assert.equal(o['@type'], 'Organization');
+  assert.equal(o.name, firm('FIRMA_DENUMIRE'));
+  assert.equal(o.vatID, firm('FIRMA_CUI'));
+  assert.equal(o.address.streetAddress, firm('FIRMA_SEDIU'));
+  assert.equal(organization('en').address.streetAddress, firm('FIRMA_SEDIU', 'en'));
+});
+
+test('localBusiness: telefon și email din config, parentOrganization, fără @id cu EN închis', () => {
+  const ro = localBusiness('ro', { enEnabled: false });
+  assert.equal(ro['@type'], 'LocalBusiness');
+  assert.equal(ro['@id'], undefined);
+  assert.equal(ro.knowsLanguage, 'ro');
+  assert.equal(ro.telephone, CONTACT_TELEPHONE);
+  assert.equal(ro.email, CONTACT_EMAIL);
+  assert.deepEqual(ro.parentOrganization, { '@type': 'Organization', name: firm('FIRMA_DENUMIRE') });
+  assert.equal(ro.url, 'https://sas360.ro/');
+  const en = localBusiness('en', { enEnabled: true });
+  assert.equal(en.url, 'https://sas360.ro/en/');
+  assert.deepEqual(en.knowsLanguage, ['ro', 'en']);
+  assert.deepEqual(Object.keys(en), Object.keys(localBusiness('ro', { enEnabled: true })));
+});
+
+test('localBusiness: fără câmpuri neconfirmate (premii, imagine, sigla, alte nume, domenii de expertiză)', () => {
+  const ld = localBusiness('ro', { enEnabled: true });
+  for (const forbidden of ['award', 'image', 'logo', 'alternateName', 'knowsAbout', 'areaServed', 'sameAs', 'geo', 'openingHours', 'makesOffer']) {
+    assert.ok(!(forbidden in ld), `${forbidden} nu e confirmat`);
+  }
+});
+
+test('layout-ul nu scrie telefonul și emailul de mână', () => {
+  const layout = read('src/layouts/BaseLayout.astro');
+  assert.ok(!/\+40\s?\d/.test(layout), 'telefon scris în layout');
+  assert.ok(!/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(layout), 'email scris în layout');
+  assert.ok(layout.includes('localBusiness('), 'layout-ul folosește seo.ts');
+});
+
+test('breadcrumbList: poziții de la 1, respinge lista goală', () => {
+  const b = breadcrumbList([
+    { name: 'Acasă', url: 'https://sas360.ro/' },
+    { name: 'Pagină', url: 'https://sas360.ro/pagina/' },
+  ]);
+  assert.equal(b['@type'], 'BreadcrumbList');
+  assert.deepEqual(b.itemListElement.map((i) => i.position), [1, 2]);
+  assert.equal(b.itemListElement[1].item, 'https://sas360.ro/pagina/');
+  assert.throws(() => breadcrumbList([]), /goală/);
+  assert.throws(() => breadcrumbList([{ name: '', url: 'https://sas360.ro/' }]), /gol/);
+});
+
+test('pageBreadcrumbs: Acasă + pagina, cu adresa din harta de rute', () => {
+  const b = pageBreadcrumbs('ro', 'privacy', 'Confidențialitate');
+  assert.deepEqual(b.itemListElement.map((i) => i.item), ['https://sas360.ro/', 'https://sas360.ro/legal/confidentialitate/']);
+});
+
+test('service: furnizor prin @id; fără oferte sau prețuri (nu sunt confirmate)', () => {
+  const s = service({ name: 'Serviciu de exemplu', description: 'Descriere' });
+  assert.equal(s['@type'], 'Service');
+  assert.deepEqual(s.provider, { '@id': ORGANIZATION_ID });
+  assert.ok(!('offers' in s));
+  assert.throws(() => service({ name: ' ', description: 'x' }), /name/);
+});
+
+test('webSite: limba paginii, editor prin @id', () => {
+  const ro = webSite('ro');
+  const en = webSite('en');
+  assert.equal(ro['@type'], 'WebSite');
+  assert.equal(ro.url, 'https://sas360.ro/');
+  assert.equal(en.url, 'https://sas360.ro/en/');
+  assert.equal(en.inLanguage, 'en');
+  assert.notEqual(ro['@id'], en['@id']);
+  assert.deepEqual(ro.publisher, { '@id': ORGANIZATION_ID });
+});
+
+test('serializeJsonLd: escape „<”, JSON valid la round-trip', () => {
+  const out = serializeJsonLd({ a: '</script><b>' });
+  assert.ok(!out.includes('<'));
+  assert.ok(out.includes('\\u003c/script>'));
+  assert.deepEqual(JSON.parse(out), { a: '</script><b>' });
+});
