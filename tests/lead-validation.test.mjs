@@ -51,7 +51,7 @@ test('ZWJ doar între emoji; ZWNJ mereu scos; invizibilele fără categorie se r
 
 test('sanitizePage: % doar cu 2 cifre hex; fără dublă codare, overlong sau %u', () => {
   for (const bad of ['/%252e%252e/x', '/%2', '/%25', `/%c0${'%ae'}`, '/%C1%9C', '/%u002e', '/a%', '/a%zz', '/%2e%2e/x']) assert.equal(sanitizePage(bad), null, bad);
-  for (const ok of ['/%C8%99', '/a%20b', '/', '/servicii/topografie/']) assert.equal(sanitizePage(ok), ok, ok);
+  for (const ok of ['/%C8%99', '/', '/servicii/topografie/']) assert.equal(sanitizePage(ok), ok, ok);
 });
 
 test('validateLeadForm: erori în ordinea câmpurilor, aceleași reguli ca serverul', () => {

@@ -75,7 +75,7 @@ test('permise: diacritice (și forma descompusă), emoji cu secvențe, NBSP, ghi
   ok(c(0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467, 0x200d, 0x1f466));
   ok(c(0x1f1f7, 0x1f1f4));
   ok(`${c(0xa9, 0xfe0f)}`);
-  ok(`a${c(0xa0)}b`);
+  assert.equal(text(`a${c(0xa0)}b`), 'a b', 'NBSP devine spațiu');
   ok(`${c(0x201e)}Firma${c(0x201d)} ${c(0x20ac)} 100`);
   // Emoji nou, nealocat pentru motorul curent: se acceptă prin blocul U+1F000–1FAFF.
   ok(c(0x1faf8));
@@ -90,5 +90,7 @@ test('permise: diacritice (și forma descompusă), emoji cu secvențe, NBSP, ghi
 
 test('sanitizePage: valoarea decodată trece regula de text; UTF-8 invalid sau overlong => null', () => {
   for (const bad of ['/%00', '/a%0d%0ab', '/%e2%80%ae', '/%e0%80%ae', '/%f0%80%80%ae', '/%e2%80%8b', '/%c3', '/a%5cb', '/%ef%bf%bd%ff']) assert.equal(sanitizePage(bad), null, bad);
-  for (const good of ['/%C8%99', '/%C8%9B/x', '/a%20b/', '/']) assert.equal(sanitizePage(good), good, good);
+  for (const good of ['/%C8%99', '/%C8%9B/x', '/ro/servicii/', '/']) assert.equal(sanitizePage(good), good, good);
+  // După decodare: doar litere, cifre și `. _ ~ / -`.
+  for (const bad of ['/x%3Femail%3Dion%40x.ro', '/a%23b', '/a%3Ab', '/a%20b']) assert.equal(sanitizePage(bad), null, bad);
 });
