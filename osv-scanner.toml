@@ -1,0 +1,14 @@
+# Configurația osv-scanner (jobul `dependencies` din .github/workflows/security.yml).
+# O singură excepție, temporară.
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2026-12-31
+reason = """
+glob 7.2.3, ajuns prin @lhci/cli 0.16.1 -> chrome-launcher 0.13.4 -> rimraf 3.0.2 -> glob 7.2.3 (severitate Medium).
+Dependență doar de dezvoltare/CI (Lighthouse CI), nu intră în dist/ și nu rulează în Worker. Nu e exploatabil aici:
+exploatarea cere acolade în directorul de lucru, iar acela nu e controlat de nimeni din afară. Un override la glob 14
+nu merge (rimraf 3 folosește API-ul cu callback).
+De scos după upgrade la @lhci/cli 0.17.0 (chrome-launcher ^1.2.3, fără rimraf), disponibil după 2026-12-16,
+când trece de minimumReleaseAge.
+"""
