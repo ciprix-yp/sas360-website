@@ -29,8 +29,22 @@ const data = JSON.parse(readFileSync(new URL('./firm-fixture.json', import.meta.
 export const emptyFirmFields = () => data.empty;
 export const firmFileValues = () => data.values;
 export const FIRMA_SEDIU_EN = data.sediuEn;
+export const DATA_PUBLICARII = data.dataPublicarii;
 `;
-const firmSource = (empty, values = VALUES) => ({ empty, values, sediuEn: '' });
+// Fixture-ul server/lead.js: doar CONSENT_VERSION, din același JSON.
+const LEAD_MODULE = `import { readFileSync } from 'node:fs';
+const data = JSON.parse(readFileSync(new URL('../src/lib/firm-fixture.json', import.meta.url), 'utf8'));
+export const CONSENT_VERSION = data.consentVersion;
+`;
+const DATA = '2026-01-15';
+const firmSource = (empty, values = VALUES, consent = {}) => ({
+  empty,
+  values,
+  sediuEn: '',
+  dataPublicarii: DATA,
+  consentVersion: `confidentialitate-${DATA}`,
+  ...consent,
+});
 const FIRM_FILLED = firmSource([]);
 const FIRM_EMPTY = firmSource(['FIRMA_DENUMIRE', 'FIRMA_CUI']);
 const FOOTER = ['FIRMA_DENUMIRE', 'FIRMA_SEDIU', 'FIRMA_RC', 'FIRMA_CUI', 'FIRMA_CAPITAL'];
@@ -49,6 +63,8 @@ const GUARDS_SRC = readFileSync(fileURLToPath(new URL('../src/lib/build-guards.j
 function sandbox(root, script, source) {
   mkdirSync(join(root, 'scripts'), { recursive: true });
   mkdirSync(join(root, 'src', 'lib'), { recursive: true });
+  mkdirSync(join(root, 'server'), { recursive: true });
+  writeFileSync(join(root, 'server', 'lead.js'), LEAD_MODULE);
   writeFileSync(join(root, 'scripts', 'check-deploy.mjs'), script);
   writeFileSync(join(root, 'src', 'lib', 'firm.js'), FIRM_MODULE);
   writeFileSync(join(root, 'src', 'lib', 'firm-fixture.json'), JSON.stringify(source));
@@ -348,4 +364,47 @@ test('noindex: robots.txt nu se verifica (Disallow: / pentru * nu opreste check:
 
 test('noindex: fara _headers si fara robots.txt in dist => check:deploy nu se plange de noindex', () => {
   assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK).code, 0);
+});
+
+// Versiunea de consimtamant (server/lead.js) si data publicarii (src/lib/firm.js): nu sunt in dist, se verifica din cod.
+const withConsent = (consent) => ({ source: firmSource([], VALUES, consent) });
+
+test('CONSENT_VERSION cu marcaj => esec, fara valoarea in mesaj', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withConsent({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}' }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /CONSENT_VERSION din server\/lead\.js conține un marcaj/);
+});
+
+test('situatia actuala (CONSENT_VERSION si DATA_PUBLICARII ambele marcaj) => esec', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withConsent({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}', dataPublicarii: '{{DATA_PUBLICARII}}' }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /CONSENT_VERSION/);
+  assert.match(r.out, /DATA_PUBLICARII din src\/lib\/firm\.js nu e o dată YYYY-MM-DD/);
+});
+
+test('DATA_PUBLICARII care nu e YYYY-MM-DD valida => esec', () => {
+  for (const data of ['15.01.2026', '2026-1-15', '2026-02-30', '2026-13-01', '', ' 2026-01-15']) {
+    const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withConsent({ dataPublicarii: data, consentVersion: `confidentialitate-${data}` }));
+    assert.equal(r.code, 1, JSON.stringify(data));
+    assert.match(r.out, /YYYY-MM-DD/);
+  }
+});
+
+test('CONSENT_VERSION si DATA_PUBLICARII nu sunt in pas => esec', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withConsent({ consentVersion: 'confidentialitate-2025-12-01' }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /nu e 'confidentialitate-' \+ DATA_PUBLICARII/);
+  assert.ok(!r.out.includes('2025-12-01'), 'fara valori in mesaj');
+});
+
+test('consimtamantul nu se verifica in afara productiei (preview cu noindex trece)', () => {
+  const r = run({ 'a.js': 'x' }, WORKERS_PREVIEW, { _headers: NOINDEX_HEADERS }, withConsent({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}' }));
+  assert.equal(r.code, 0, r.out);
+});
+
+test('mutatie: fara verificarea consimtamantului, CONSENT_VERSION cu marcaj trece', () => {
+  const mutant = SCRIPT_SRC.replace('consent.length > 0', 'false');
+  assert.notEqual(mutant, SCRIPT_SRC);
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { ...withConsent({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}' }), script: mutant });
+  assert.equal(r.code, 0);
 });

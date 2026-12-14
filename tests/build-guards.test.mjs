@@ -1,14 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  DIST_SCANNED,
   NOINDEX_BLOCK,
   applyTargetToDist,
+  consentProblems,
+  findPlaceholders,
   hasNoindexEverywhere,
   hasRobotsTag,
+  isIsoDate,
+  scanPlaceholders,
   siteTargetIntegration,
   withNoindex,
 } from '../src/lib/build-guards.js';
@@ -97,4 +102,67 @@ test('siteTargetIntegration: hook-ul astro:build:done aplică ținta din mediul 
   withDist((dir) => {
     assert.throws(() => siteTargetIntegration({ CI: 'true' }).hooks['astro:build:done']({ dir: pathToFileURL(`${dir}/`) }), /CI necunoscut/);
   });
+});
+
+// Marcaje {{…}} (CLAUDE.md §11).
+test('findPlaceholders: marcajele distincte, în ordine; acoladele din JSDoc sau CSS nu sunt marcaje', () => {
+  assert.deepEqual(findPlaceholders('a {{FIRMA_CUI}} b {{AN}} c {{FIRMA_CUI}}'), ['{{FIRMA_CUI}}', '{{AN}}']);
+  for (const text of ['', '{{ ok: true }}', '{{firma}}', '{{A-B}}', '{ {A} }', 'a{b{c}}']) assert.deepEqual(findPlaceholders(text), [], text);
+});
+
+test('scanPlaceholders: recursiv, doar fișierele potrivite, numește fișierul; director lipsă => []', () => {
+  withDist((dir) => {
+    mkdirSync(join(dir, 'legal', 'x'), { recursive: true });
+    writeFileSync(join(dir, 'index.html'), '<p>{{FIRMA_CUI}} {{FIRMA_CUI}} {{AN}}</p>');
+    writeFileSync(join(dir, 'legal', 'x', 'p.js'), 'const a = "{{DATA_PUBLICARII}}";');
+    writeFileSync(join(dir, 'curat.html'), '<p>{{ ok }}</p>');
+    writeFileSync(join(dir, 'font.woff2'), '{{FIRMA_CUI}}');
+    const found = scanPlaceholders(dir, DIST_SCANNED).sort();
+    assert.deepEqual(found, [
+      `${join(dir, 'index.html')}: {{FIRMA_CUI}} {{AN}}`,
+      `${join(dir, 'legal', 'x', 'p.js')}: {{DATA_PUBLICARII}}`,
+    ]);
+    assert.deepEqual(scanPlaceholders(join(dir, 'lipsa'), DIST_SCANNED), []);
+  });
+});
+
+test('DIST_SCANNED: fișierele text din dist/, inclusiv _headers și _redirects; nu fonturi sau imagini raster', () => {
+  for (const name of ['a.html', 'a.js', 'a.mjs', 'a.css', 'sitemap-0.xml', 'robots.txt', 'llms.txt', 'a.json', 'site.webmanifest', 'logo.svg', '_headers', '_redirects']) {
+    assert.ok(DIST_SCANNED.test(name), name);
+  }
+  for (const name of ['a.woff2', 'a.png', 'a.webp', 'a.avif', 'x_headers', '_headers.bak']) assert.ok(!DIST_SCANNED.test(name), name);
+});
+
+test('applyTargetToDist: production cu marcaje în dist/ aruncă și numește fișierul; preview le lasă', () => {
+  withDist((dir) => {
+    writeFileSync(join(dir, 'index.html'), '<p>{{FIRMA_CUI}}</p>');
+    assert.throws(() => applyTargetToDist(dir, 'production'), /build de producție oprit[\s\S]*index\.html: \{\{FIRMA_CUI\}\}/);
+    assert.ok(!existsSync(join(dir, '_headers')));
+    applyTargetToDist(dir, 'preview');
+    assert.ok(hasNoindexEverywhere(readFileSync(join(dir, '_headers'), 'utf8')));
+  });
+  withDist((dir) => {
+    writeFileSync(join(dir, 'robots.txt'), 'Sitemap: {{SITE}}\n');
+    assert.throws(() => applyTargetToDist(dir, 'production'), /robots\.txt: \{\{SITE\}\}/);
+  });
+});
+
+test('isIsoDate: doar date calendaristice reale YYYY-MM-DD', () => {
+  for (const value of ['2026-01-15', '2024-02-29', '2026-12-31']) assert.ok(isIsoDate(value), value);
+  for (const value of ['', '{{DATA_PUBLICARII}}', '2026-1-15', '15.01.2026', '2026-02-30', '2025-02-29', '2026-13-01', '2026-00-10', ' 2026-01-15', '2026-01-15T00:00']) {
+    assert.ok(!isIsoDate(value), value);
+  }
+});
+
+test('consentProblems: marcaj, dată invalidă, nepotrivire; fără valori în mesaje', () => {
+  assert.deepEqual(consentProblems({ consentVersion: 'confidentialitate-2026-01-15', dataPublicarii: '2026-01-15' }), []);
+  const now = consentProblems({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}', dataPublicarii: '{{DATA_PUBLICARII}}' });
+  assert.equal(now.length, 2);
+  assert.match(now[0], /CONSENT_VERSION .* marcaj/);
+  assert.match(now[1], /YYYY-MM-DD/);
+  const mismatch = consentProblems({ consentVersion: 'confidentialitate-2025-12-01', dataPublicarii: '2026-01-15' });
+  assert.equal(mismatch.length, 1);
+  assert.match(mismatch[0], /nu e 'confidentialitate-' \+ DATA_PUBLICARII/);
+  assert.ok(!mismatch[0].includes('2025-12-01') && !mismatch[0].includes('2026-01-15'));
+  assert.equal(consentProblems({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}', dataPublicarii: '2026-01-15' }).length, 2);
 });

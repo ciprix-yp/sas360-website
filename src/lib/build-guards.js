@@ -4,7 +4,11 @@
 // Actions, local) primește în dist/_headers un bloc `/*` cu `X-Robots-Tag: noindex, nofollow`, ca un preview publicat
 // să nu intre în index. Build-ul `production` nu-l primește. public/_headers rămâne sursa antetelor comune; blocul se
 // adaugă doar în artefact.
-import { readFileSync, writeFileSync } from 'node:fs';
+//
+// Marcaje în producție (CLAUDE.md §11): build-ul `production` pică pe orice `{{…}}` rămas în dist/ (aici, la
+// astro:build:done) și în server/ (scripts/guard-build.mjs, înainte de build); check:deploy verifică în plus
+// CONSENT_VERSION și DATA_PUBLICARII (consentProblems).
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveTarget } from './site-stage.js';
@@ -68,6 +72,78 @@ export function withNoindex(text, target) {
   return `${base}${sep}\n# Adăugat la build (ținta ${target}, nu production): preview-urile nu intră în index.\n${NOINDEX_BLOCK}`;
 }
 
+/** Marcajele de conținut necompletat: `{{NUME_CÂMP}}` (litere mari și `_`). */
+export const PLACEHOLDER = /\{\{[A-Z_]+\}\}/g;
+
+/**
+ * Marcajele distincte dintr-un text, în ordinea apariției.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function findPlaceholders(text) {
+  return [...new Set(text.match(PLACEHOLDER) ?? [])];
+}
+
+/**
+ * Fișierele (recursiv) din `dir` al căror nume se potrivește cu `include`, care conțin marcaje:
+ * [`<cale>: {{A}} {{B}}`]. Directorul lipsă => listă goală.
+ * @param {string} dir
+ * @param {RegExp} include
+ * @returns {string[]}
+ */
+export function scanPlaceholders(dir, include) {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error)?.code === 'ENOENT') return [];
+    throw error;
+  }
+  return entries.flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return scanPlaceholders(full, include);
+    if (!include.test(entry.name)) return [];
+    const found = findPlaceholders(readFileSync(full, 'utf8'));
+    return found.length > 0 ? [`${full}: ${found.join(' ')}`] : [];
+  });
+}
+
+/**
+ * Fișierele text din dist/ verificate pentru marcaje (CLAUDE.md §11: „orice `{{…}}`”): pagini, scripturi, stiluri,
+ * sitemap, robots.txt, llms.txt, manifeste și antetele/redirecturile Cloudflare. Fonturile și imaginile raster nu.
+ */
+export const DIST_SCANNED = /\.(html|js|mjs|css|xml|txt|json|webmanifest|svg)$|^_(headers|redirects)$/;
+
+/**
+ * Este `value` o dată calendaristică reală în forma YYYY-MM-DD?
+ * @param {string} value
+ */
+export function isIsoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/**
+ * Problemele versiunii de consimțământ pentru producție: CONSENT_VERSION (server/lead.js) fără marcaje,
+ * DATA_PUBLICARII (src/lib/firm.js) în forma YYYY-MM-DD și cele două în pas. Mesajele nu conțin valorile.
+ * @param {{ consentVersion: string, dataPublicarii: string }} values
+ * @returns {string[]}
+ */
+export function consentProblems({ consentVersion, dataPublicarii }) {
+  const problems = [];
+  if (findPlaceholders(consentVersion).length > 0) {
+    problems.push('CONSENT_VERSION din server/lead.js conține un marcaj {{…}}; completează data publicării politicii.');
+  }
+  if (!isIsoDate(dataPublicarii)) {
+    problems.push('DATA_PUBLICARII din src/lib/firm.js nu e o dată YYYY-MM-DD.');
+  }
+  if (consentVersion !== `confidentialitate-${dataPublicarii}`) {
+    problems.push("CONSENT_VERSION din server/lead.js nu e 'confidentialitate-' + DATA_PUBLICARII din src/lib/firm.js.");
+  }
+  return problems;
+}
+
 /** @param {string} path */
 function readIfExists(path) {
   try {
@@ -79,12 +155,19 @@ function readIfExists(path) {
 }
 
 /**
- * Aplică ținta pe dist-ul gata construit: în afara producției scrie blocul noindex în `_headers`.
+ * Aplică ținta pe dist-ul gata construit: în producție, orice marcaj {{…}} din .html/.js oprește build-ul
+ * (CLAUDE.md §11); în afara producției scrie blocul noindex în `_headers`.
  * @param {string} distDir
  * @param {import('./site-stage.js').SiteTarget} target
  */
 export function applyTargetToDist(distDir, target) {
-  if (target === 'production') return;
+  if (target === 'production') {
+    const unfilled = scanPlaceholders(distDir, DIST_SCANNED);
+    if (unfilled.length > 0) {
+      throw new Error(`site-target: build de producție oprit, dist/ conține marcaje {{…}} necompletate:\n  ${unfilled.join('\n  ')}`);
+    }
+    return;
+  }
   const file = join(distDir, '_headers');
   writeFileSync(file, withNoindex(readIfExists(file), target));
 }

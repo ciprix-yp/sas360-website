@@ -13,11 +13,10 @@
 // Nu afiseaza valori de chei. DIST_DIR (optional) schimba folderul verificat (folosit de teste).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
+import { CONSENT_VERSION } from '../server/lead.js';
+import { consentProblems, DIST_SCANNED, hasNoindexEverywhere, hasRobotsTag, scanPlaceholders } from '../src/lib/build-guards.js';
+import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
 import { resolveTarget } from '../src/lib/site-stage.js';
-import { hasNoindexEverywhere, hasRobotsTag } from '../src/lib/build-guards.js';
-
-const PLACEHOLDER = /\{\{[A-Z_]+\}\}/g;
 
 const TEST_SITE_KEY = '1x00000000000000000000AA';
 const key = (process.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
@@ -75,6 +74,12 @@ const testOverrides = Object.keys(process.env).filter((name) => name.startsWith(
 if (testOverrides.length > 0) {
   fail(`in mediu sunt setate override-uri de test pentru datele firmei (${testOverrides.join(', ')}); scoate-le si reconstruieste.`);
 }
+// Versiunea de consimtamant salvata cu fiecare cerere (server/lead.js) nu e in dist/: se verifica din cod.
+// CONSENT_VERSION fara marcaje, DATA_PUBLICARII in forma YYYY-MM-DD, cele doua in pas. Nu afiseaza valorile.
+const consent = consentProblems({ consentVersion: CONSENT_VERSION, dataPublicarii: DATA_PUBLICARII });
+if (consent.length > 0) {
+  fail(`versiunea de consimtamant nu e gata de productie:\n  ${consent.join('\n  ')}`);
+}
 if (key === '') fail('PUBLIC_TURNSTILE_SITE_KEY lipseste din mediu.');
 if (key === TEST_SITE_KEY) fail('PUBLIC_TURNSTILE_SITE_KEY este cheia de test Cloudflare; foloseste cheia reala.');
 const files = listIfExists(assetsDir)?.filter((name) => name.endsWith('.js'));
@@ -93,19 +98,7 @@ for (const name of files) {
 if (hasTestKey) fail('dist/ contine cheia de test Cloudflare: reconstruieste cu cheia reala (pnpm build).');
 if (!hasRealKey) fail('dist/ nu contine cheia din PUBLIC_TURNSTILE_SITE_KEY: dist-ul e vechi sau construit cu alta cheie; reconstruieste (pnpm build).');
 // Toate fisierele .html si .js din dist/ (nu doar cateva pagini): numeste fisierul si campul, nu alte valori.
-/** @param {string} dir @returns {string[]} */
-function listFiles(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) return listFiles(full);
-    return /\.(html|js)$/.test(entry.name) ? [full] : [];
-  });
-}
-const unfilled = [];
-for (const file of listFiles(distDir)) {
-  const found = new Set(readFileSync(file, 'utf8').match(PLACEHOLDER) ?? []);
-  if (found.size > 0) unfilled.push(`${file}: ${[...found].join(' ')}`);
-}
+const unfilled = scanPlaceholders(distDir, DIST_SCANNED);
 if (unfilled.length > 0) {
   fail(`dist/ contine campuri necompletate; completeaza-le (src/lib/firm.js, src/lib/contact.ts, src/i18n/ro.json, textele legale) si reconstruieste:\n  ${unfilled.join('\n  ')}`);
 }

@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
 
@@ -8,10 +11,26 @@ const SCRIPT = fileURLToPath(new URL('../scripts/guard-build.mjs', import.meta.u
 const TEST_KEY = '1x00000000000000000000AA';
 const REAL_KEY = '0x4AAAAAAAfake-site-key-for-tests';
 
-// Mediul copilului e construit de la zero (doar PATH), deci nicio variabilă CI din procesul de test nu se moștenește.
-const run = (env) => {
-  const r = spawnSync(process.execPath, [SCRIPT], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
-  return { code: r.status, out: `${r.stdout}${r.stderr}` };
+const LIB = fileURLToPath(new URL('../src/lib/', import.meta.url));
+const CLEAN_SERVER = { 'lead.js': "export const CONSENT_VERSION = 'confidentialitate-2026-01-15';\n/** @returns {{ ok: true }} */\n" };
+
+/**
+ * Rulează garda într-un sandbox: scripts/guard-build.mjs și src/lib/ (site-stage.js, build-guards.js) reale, iar
+ * server/ e fixture-ul dat (implicit fără marcaje), ca testele să nu depindă de marcajele încă necompletate.
+ * Mediul copilului e construit de la zero (doar PATH), deci nicio variabilă CI din procesul de test nu se moștenește.
+ */
+const run = (env, { server = CLEAN_SERVER, script = readFileSync(SCRIPT, 'utf8') } = {}) => {
+  const root = mkdtempSync(join(tmpdir(), 'guard-build-'));
+  try {
+    for (const dir of ['scripts', 'src/lib', 'server']) mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(join(root, 'scripts', 'guard-build.mjs'), script);
+    for (const name of ['site-stage.js', 'build-guards.js']) writeFileSync(join(root, 'src', 'lib', name), readFileSync(join(LIB, name)));
+    for (const [name, content] of Object.entries(server)) writeFileSync(join(root, 'server', name), content);
+    const r = spawnSync(process.execPath, [join(root, 'scripts', 'guard-build.mjs')], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 };
 
 // Matrice pe ținta din resolveTarget: mediul, ținta așteptată.
@@ -68,3 +87,46 @@ for (const [label, env, message] of INVALID_ENVS) {
     assert.ok(!r.out.includes(REAL_KEY) && !r.out.includes('weird'), 'nu afișează valori');
   });
 }
+
+// Marcajele din server/ (CLAUDE.md §11): opresc doar producția.
+const MARKED_SERVER = { ...CLEAN_SERVER, 'lead.js': "export const CONSENT_VERSION = 'confidentialitate-{{DATA_PUBLICARII}}';\n" };
+
+test('producție cu marcaje în server/: eșec care numește fișierul și marcajul, chiar cu cheie reală', () => {
+  const r = run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { server: MARKED_SERVER });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /server\/ conține marcaje/);
+  assert.match(r.out, /lead\.js: \{\{DATA_PUBLICARII\}\}/);
+});
+
+test('producție: cheia de test și marcajele din server/ apar împreună în mesaj', () => {
+  const r = run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: TEST_KEY }, { server: MARKED_SERVER });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /cheia de test/);
+  assert.match(r.out, /server\/ conține marcaje/);
+});
+
+test('non-producție cu marcaje în server/: trece', () => {
+  for (const [, env] of NON_PRODUCTION_ENVS) assert.equal(run(env, { server: MARKED_SERVER }).code, 0, JSON.stringify(env));
+});
+
+test('JSDoc cu acolade duble ({{ ok: true }}) nu e marcaj', () => {
+  assert.equal(run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }).code, 0);
+});
+
+test('mutație: fără scanarea server/, marcajele trec (testele de mai sus o detectează)', () => {
+  const src = readFileSync(SCRIPT, 'utf8');
+  const mutant = src.replace('unfilled.length > 0', 'false');
+  assert.notEqual(mutant, src);
+  assert.equal(run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { server: MARKED_SERVER, script: mutant }).code, 0);
+});
+
+test('repo-ul real: Workers Builds pe main, cu marcajele actuale din server/lead.js, pică', () => {
+  const r = spawnSync(process.execPath, [SCRIPT], {
+    env: { PATH: process.env.PATH, ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY },
+    encoding: 'utf8',
+  });
+  const leadSrc = readFileSync(new URL('../server/lead.js', import.meta.url), 'utf8');
+  if (!/\{\{[A-Z_]+\}\}/.test(leadSrc)) return; // datele au fost completate: nu mai e nimic de prins aici
+  assert.equal(r.status, 1);
+  assert.match(`${r.stdout}${r.stderr}`, /lead\.js: \{\{DATA_PUBLICARII\}\}/);
+});

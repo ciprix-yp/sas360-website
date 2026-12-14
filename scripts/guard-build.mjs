@@ -2,16 +2,21 @@
 //
 // Ținta vine din src/lib/site-stage.js (resolveTarget): o detecție imposibilă (CI necunoscut, branch lipsă,
 // SITE_TARGET invalid sau mai permisiv) oprește build-ul oriunde rulează garda (fail-closed).
-// Doar pe ținta `production`: PUBLIC_TURNSTILE_SITE_KEY trebuie să fie cheia reală (o variabilă de build lipsă ar
-// livra un formular care eșuează mereu); build-ul pică intenționat, iar versiunea live rămâne neschimbată.
-// Local, în GitHub Actions și pe preview garda nu cere cheie. Nu afișează valori de chei.
+// Doar pe ținta `production`, build-ul pică (iar versiunea live rămâne neschimbată) dacă:
+// - PUBLIC_TURNSTILE_SITE_KEY lipsește sau e cheia de test (formularul ar eșua mereu);
+// - codul din server/ conține marcaje {{…}} (de ex. CONSENT_VERSION din server/lead.js), CLAUDE.md §11.
+// Marcajele din dist/ le prinde integrarea site-target la finalul lui `astro build` (src/lib/build-guards.js).
+// Local, în GitHub Actions și pe preview garda nu cere nimic în plus. Nu afișează valori de chei.
+import { fileURLToPath } from 'node:url';
+import { scanPlaceholders } from '../src/lib/build-guards.js';
 import { resolveTarget } from '../src/lib/site-stage.js';
 
 const TEST_SITE_KEY = '1x00000000000000000000AA';
+const SERVER_DIR = fileURLToPath(new URL('../server/', import.meta.url));
 
 /** @param {string} message */
 const fail = (message) => {
-  console.error(`guard-build: ${message} Build oprit.`);
+  console.error(`guard-build: ${message}\nBuild oprit.`);
   process.exit(1);
 };
 
@@ -23,11 +28,16 @@ try {
 }
 
 if (target === 'production') {
+  const problems = [];
   const key = (process.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
   if (key === '') {
-    fail('PUBLIC_TURNSTILE_SITE_KEY lipsește din variabilele de build ale producției (Workers Builds: Settings → Build → Build variables and secrets).');
+    problems.push('PUBLIC_TURNSTILE_SITE_KEY lipsește din variabilele de build ale producției (Workers Builds: Settings → Build → Build variables and secrets).');
+  } else if (key === TEST_SITE_KEY) {
+    problems.push('PUBLIC_TURNSTILE_SITE_KEY este cheia de test Cloudflare; pune cheia reală în variabilele de build ale producției.');
   }
-  if (key === TEST_SITE_KEY) {
-    fail('PUBLIC_TURNSTILE_SITE_KEY este cheia de test Cloudflare; pune cheia reală în variabilele de build ale producției.');
+  const unfilled = scanPlaceholders(SERVER_DIR, /\.js$/);
+  if (unfilled.length > 0) {
+    problems.push(`server/ conține marcaje {{…}} necompletate (build de producție):\n  ${unfilled.join('\n  ')}`);
   }
+  if (problems.length > 0) fail(problems.join('\n'));
 }
