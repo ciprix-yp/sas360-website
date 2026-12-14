@@ -7,15 +7,27 @@
 // publică pagina (la merge în `main`), nu înainte.
 //
 // Garda (tests/links-build.mjs): fiecare adresă din registru e fie o pagină generată în `dist/`, fie are un redirect
-// 301 în `public/_redirects`. Harta de rute (src/i18n/routes.ts) se schimbă liber doar pentru adresele din afara registrului.
+// 301 în `public/_redirects`, cu sursa EXACT ca adresa din registru. Harta de rute (src/i18n/routes.ts) se schimbă liber doar pentru adresele din afara registrului.
 import registry from '../i18n/published-urls.json' with { type: 'json' };
 
 /** Adresele publicate, în ordinea din registru. */
 export const PUBLISHED_URLS = Object.freeze([...registry]);
 
+const SEGMENT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 /**
- * Probleme de formă ale registrului: fiecare intrare e o cale absolută fără `//`, spații, `{slug}`, `?` sau `#`;
- * nicio adresă nu apare de două ori.
+ * Forma canonică a unei adrese din harta de rute: `/` sau `/seg/seg/`, cu slash final, fiecare segment kebab-case
+ * (litere mici, cifre, cratimă), fără majuscule, encoding, `?`, `#`, `//` sau `{slug}` (adresele publicate sunt concrete).
+ * @param {unknown} url
+ */
+export function isCanonicalUrl(url) {
+  if (typeof url !== 'string' || !url.startsWith('/') || !url.endsWith('/')) return false;
+  return url === '/' || url.slice(1, -1).split('/').every((segment) => SEGMENT.test(segment));
+}
+
+/**
+ * Probleme de formă ale registrului: fiecare intrare are forma canonică a hărții (`isCanonicalUrl`); nicio adresă nu
+ * apare de două ori.
  * @param {unknown} urls
  * @returns {string[]}
  */
@@ -24,8 +36,8 @@ export function registryShapeProblems(urls) {
   const problems = [];
   const seen = new Set();
   for (const url of urls) {
-    if (typeof url !== 'string' || !/^\/[^\s?#{}]*$/.test(url) || url.includes('//')) {
-      problems.push(`adresă invalidă în registru: ${JSON.stringify(url)} (cale absolută, fără spații, //, ?, #, {slug}).`);
+    if (!isCanonicalUrl(url)) {
+      problems.push(`adresă invalidă în registru: ${JSON.stringify(url)} (forma canonică: /segment/segment/, slash final, kebab-case, fără majuscule sau encoding).`);
     } else if (seen.has(url)) {
       problems.push(`adresă dublată în registru: ${url}`);
     }
@@ -33,9 +45,6 @@ export function registryShapeProblems(urls) {
   }
   return problems;
 }
-
-/** Calea fără slash final (cu excepția rădăcinii), ca `/x` și `/x/` să fie aceeași adresă. */
-const trimSlash = (path) => (path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path);
 
 /**
  * Sursele redirecturilor 301 dintr-un `_redirects` Cloudflare (`/sursă /țintă [cod]`; fără cod = 302).
@@ -64,8 +73,10 @@ export function permanentRedirectSources(text) {
  * @returns {string[]}
  */
 export function unservedPublishedUrls(urls, pageExists, redirectsText) {
-  const redirected = new Set(permanentRedirectSources(redirectsText).map(trimSlash));
+  // Potrivire EXACTĂ: sursa redirectului e chiar adresa din registru (`/x/` nu acoperă `/x`; cine vrea ambele forme
+  // pune ambele reguli în `_redirects`).
+  const redirected = new Set(permanentRedirectSources(redirectsText));
   return urls
-    .filter((url) => !pageExists(url) && !redirected.has(trimSlash(url)))
+    .filter((url) => !pageExists(url) && !redirected.has(url))
     .map((url) => `${url}: nu e pagină generată în dist/ și nu are redirect 301 în public/_redirects`);
 }
