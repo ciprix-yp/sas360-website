@@ -126,8 +126,10 @@
     [data-nav-count="2"] .nav { display: block; position: static; padding: 0; background: none; border: 0; }
     [data-nav-count="2"] .nav ul { display: flex; gap: 24px; }
   }
+  /* Înălțimea antetului: 64 px + linia sub 640 px, 76 px + linia de la 640 px (= --nav-h 65 / 77 în global.css) */
+  @media (min-width: 640px) { .header-row { min-height: 76px; } }
   @media (min-width: 1120px) {
-    .header-row { min-height: 76px; gap: 28px; }
+    .header-row { gap: 28px; }
     .menu-button { display: none; }
     .nav, .nav.is-open { display: block; position: static; padding: 0; background: none; border: 0; }
     .nav ul, [data-nav-count] .nav ul { display: flex; gap: 28px; }
@@ -319,8 +321,6 @@
   .consent input:checked { background: var(--graphite); border-color: var(--graphite); }
   .consent input:checked::before { opacity: 1; }
   .consent a { color: var(--graphite); text-decoration-color: var(--cyan-ink); text-underline-offset: 3px; }
-  /* Turnstile ocupă 300 × 65 px: locul e rezervat, ca formularul să nu sară (CLS) */
-  .captcha-slot { width: 300px; max-width: 100%; height: 65px; display: grid; place-items: center; border: 1px dashed var(--steel); color: var(--steel); }
   .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 
   /* Subsol grafit, ca un cartuș de planșă; zona de finanțare e o celulă rezervată (p. 27). Cyanul electric e permis aici. */
@@ -571,7 +571,7 @@
           <p class="hint" id="f-message-hint">Clădirea sau terenul, localitatea și ce decizie pregătești. Cel mult 2000 de caractere.</p>
         </div>
         <label class="consent"><input type="checkbox" name="gdpr" required><span>Sunt de acord ca SAS 360 să folosească datele din formular ca să mă contacteze în legătură cu cererea mea. Cum folosim datele: <a href="#acasa">Politica de confidențialitate</a>.</span></label>
-        <div class="captcha-slot mono" aria-hidden="true">Verificare anti-spam (Turnstile)</div>
+        <!-- Turnstile (interaction-only) se încarcă doar la trimitere și apare aici numai dacă verificarea cere o bifă. -->
         <div class="form-actions">
           <button class="btn btn-primary" type="submit">Trimite cererea</button>
         </div>

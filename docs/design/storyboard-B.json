@@ -229,7 +229,7 @@
           "to": { "opacity": 1, "y": 0 },
           "reveal": 0.45,
           "ease": "signature",
-          "notes": "Formularul apare ca un singur bloc, 80 ms după text; câmpurile nu se animă unul câte unul, ca să nu întârzie completarea. Locul Turnstile (300 × 65 px) e rezervat de la început."
+          "notes": "Formularul apare ca un singur bloc, 80 ms după text; câmpurile nu se animă unul câte unul, ca să nu întârzie completarea. Turnstile apare doar la trimitere, dacă cere o bifă."
         }
       ],
       "mobile": { "scroll": { "start": 0.67, "end": 1.0 }, "technique": "css", "pinned": false },
