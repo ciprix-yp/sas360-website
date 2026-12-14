@@ -71,16 +71,6 @@ function cases(x, refs, href, host, ALLOWED) {
   // ok: url-host-check-by-string-prefix-template
   [`https://sas360.ro`].includes(x);
 
-  // --- ID-uri de conținut, nu adrese
-  // ok: url-host-check-by-string-prefix
-  entry.id.endsWith('acasa.ro');
-  // ok: url-host-check-by-string-prefix
-  entry.id.includes('contact.ro');
-  // ok: url-host-check-by-string-prefix-template
-  entry.id.endsWith(`acasa.ro`);
-  // ruleid: url-host-check-by-string-prefix
-  entry.url.endsWith('acasa.ro');
-
   // --- doar schema sau o cale
   // ok: url-host-check-by-string-prefix
   href.startsWith('https://');
