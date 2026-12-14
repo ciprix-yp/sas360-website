@@ -1,0 +1,279 @@
+{
+  "meta": {
+    "project": "SAS 360",
+    "page": "home",
+    "url": "http://localhost:8787/",
+    "brief": "SAS 360 transformă realitatea fizică în informații utile. Vizitatorul vede în două secunde cum un scaner portabil SLAM parcurge un traseu, fațadele devin nor de puncte și apoi model legat de un punct GNSS RTK, găsește cele două servicii (Arhitectură, Topografie) și solicită o ofertă.",
+    "audience": "Arhitecți, ingineri, firme de construcții și autorități care au nevoie să documenteze mediul construit; școli și comunități pentru activitățile educaționale",
+    "created": "2026-12-14"
+  },
+
+  "signatureMoment": "scanare",
+
+  "viewports": {
+    "desktop": { "width": 1280, "height": 800, "deviceScaleFactor": 1 },
+    "mobile": { "width": 375, "height": 812, "deviceScaleFactor": 2 }
+  },
+
+  "scenes": [
+    {
+      "id": "scanare",
+      "title": "Traseul",
+      "message": "Trasează, scanează, reconstruiește, pe echipamentele firmei: scanerul portabil SLAM parcurge traseul, fațadele devin nor de puncte, volumul se reconstruiește, iar un punct GNSS RTK îl leagă de coordonate. O singură dată, în aproximativ două secunde.",
+      "scroll": { "start": 0.0, "end": 0.084 },
+      "technique": "css",
+      "pinned": false,
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='scanare'] [data-el='wall-s']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 8 },
+          "to": { "opacity": 1, "y": 0 },
+          "ease": "signature",
+          "notes": "Demonstrație în timp, nu pe scroll (manual p. 22: demonstrații 1–3 s). Pornește o singură dată, când cartela e vizibilă 40%. Fațada de sud apare la 1400–1660 ms."
+        },
+        {
+          "selector": "[data-scene='scanare'] [data-el='wall-e']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 8 },
+          "to": { "opacity": 1, "y": 0 },
+          "ease": "signature",
+          "notes": "1500–1760 ms."
+        },
+        {
+          "selector": "[data-scene='scanare'] [data-el='roof']",
+          "role": "support",
+          "from": { "opacity": 0, "y": -12 },
+          "to": { "opacity": 1, "y": 0 },
+          "ease": "signature",
+          "notes": "Acoperișul coboară la locul lui, 1620–1900 ms. Scanerul de la sol nu vede acoperișul: el e reconstruit, nu scanat."
+        },
+        {
+          "selector": "[data-scene='scanare'] [data-el='scanner']",
+          "role": "support",
+          "from": { "opacity": 1 },
+          "to": { "opacity": 0 },
+          "ease": "linear",
+          "notes": "Scanerul și raza lui de captare: strat separat, deplasat pe compositor 0–1300 ms, linear, cu cotul la 54,1% (translate în procente din stratul de 600 × 470: 0 → 28,87% / 21,28% → 53,4% / 3,19%); apoi se stinge în 240 ms (exit). Deplasarea e în px dependenți de lățime, deci se verifică doar opacitatea."
+        },
+        {
+          "selector": "[data-scene='scanare'] [data-el='path']",
+          "role": "support",
+          "from": { "opacity": 0 },
+          "to": { "opacity": 1 },
+          "ease": "signature",
+          "notes": "Prima din cele 12 bucăți ale traseului; fiecare apare în 180 ms, când trece scanerul (0–1192 ms)."
+        },
+        {
+          "selector": "[data-scene='scanare'] [data-el='points']",
+          "role": "support",
+          "from": { "opacity": 0 },
+          "to": { "opacity": 1 },
+          "ease": "signature",
+          "notes": "Primul din cele 25 de grupuri de câte 50 ms ale norului (304 puncte: 184 pe fațade, 120 pe teren). Un punct apare când scanerul trece la cel mult 75 de unități de el; spatele clădirii rămâne nescanat."
+        },
+        {
+          "selector": "[data-scene='scanare'] [data-el='cloud']",
+          "role": "support",
+          "from": { "opacity": 1 },
+          "to": { "opacity": 0.4 },
+          "ease": "signature",
+          "notes": "Norul coboară la 40% când apare volumul, 1350–1650 ms."
+        },
+        {
+          "selector": "[data-scene='scanare'] [data-el='gnss']",
+          "role": "support",
+          "from": { "opacity": 0 },
+          "to": { "opacity": 1 },
+          "ease": "signature",
+          "notes": "Punctul GNSS RTK (reper, jalon cu receptor, linie spre coordonate), 1720–1960 ms."
+        },
+        {
+          "selector": "[data-scene='scanare'] [data-el='readout']",
+          "role": "text",
+          "from": { "opacity": 0 },
+          "to": { "opacity": 1 },
+          "ease": "signature",
+          "notes": "Coordonatele punctului GNSS RTK în IBM Plex Mono, 1820–2060 ms: sfârșitul demonstrației."
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.0, "end": 0.1 },
+        "technique": "css",
+        "pinned": false,
+        "notes": "Aceeași demonstrație; cartela stă sub text și pornește când e vizibilă 40%. Cartela e mai înaltă (600 × 570), cu desenul jos, ca etichetele să nu atingă clădirea."
+      },
+      "reducedMotion": "instant"
+    },
+
+    {
+      "id": "servicii",
+      "title": "Serviciile",
+      "message": "Două servicii, Arhitectură și Topografie, fiecare cu echipamentul și rezultatul ei: ce primește beneficiarul, înaintea tehnologiei. Înlocuiesc cele patru direcții din macheta de site a manualului (p. 23).",
+      "scroll": { "start": 0.084, "end": 0.226 },
+      "technique": "css",
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='servicii'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.3,
+          "ease": "signature",
+          "notes": "Standardul REVEAL din src/lib/motion-system.ts (y 28, 0,65 s, power3.out, start „top 88%”). Există doar în implementare; macheta arată secțiunile statice."
+        },
+        {
+          "selector": "[data-scene='servicii'] [data-el='card-1']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.6,
+          "ease": "signature",
+          "notes": "Cele două cartele apar în grup, cu stagger 80 ms (REVEAL)."
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.1, "end": 0.25 },
+        "technique": "css",
+        "pinned": false
+      },
+      "reducedMotion": "instant"
+    },
+
+    {
+      "id": "despre",
+      "title": "Despre noi și procesul",
+      "message": "Tehnologia e mijlocul, valoarea e rezultatul livrat: cinci pași, de la nevoie la interpretare, cu limitele explicate.",
+      "scroll": { "start": 0.226, "end": 0.409 },
+      "technique": "css",
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='despre'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.3,
+          "ease": "signature"
+        },
+        {
+          "selector": "[data-scene='despre'] [data-el='process']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.6,
+          "ease": "signature",
+          "notes": "Lista celor cinci pași, ca un singur bloc (REVEAL)."
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.25, "end": 0.456 },
+        "technique": "css",
+        "pinned": false
+      },
+      "reducedMotion": "instant"
+    },
+
+    {
+      "id": "proiecte",
+      "title": "Proiecte",
+      "message": "De la problemă la rezultat: fiecare proiect arată contextul, metoda, livrabilele și limitele, doar cu date aprobate.",
+      "scroll": { "start": 0.409, "end": 0.597 },
+      "technique": "css",
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='proiecte'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.3,
+          "ease": "signature"
+        },
+        {
+          "selector": "[data-scene='proiecte'] [data-el='project-1']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.6,
+          "ease": "signature",
+          "notes": "Proiectele apar în grup, cu stagger 80 ms (REVEAL)."
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.456, "end": 0.676 },
+        "technique": "css",
+        "pinned": false
+      },
+      "reducedMotion": "instant"
+    },
+
+    {
+      "id": "impact",
+      "title": "Impact social și Academy",
+      "message": "Tehnologia devine accesibilă: activități educaționale, iar impactul social se arată doar cu rezultate validate.",
+      "scroll": { "start": 0.597, "end": 0.815 },
+      "technique": "css",
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='impact'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.3,
+          "ease": "signature"
+        },
+        {
+          "selector": "[data-scene='impact'] [data-el='academy']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.6,
+          "ease": "signature"
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.676, "end": 0.826 },
+        "technique": "css",
+        "pinned": false
+      },
+      "reducedMotion": "instant"
+    },
+
+    {
+      "id": "contact",
+      "title": "Solicită o ofertă",
+      "message": "Întrebarea consultativă din manual: ce informații îți sunt necesare pentru proiect? Apoi un singur buton.",
+      "scroll": { "start": 0.815, "end": 1.0 },
+      "technique": "css",
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='contact'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.4,
+          "ease": "signature"
+        },
+        {
+          "selector": "[data-scene='contact'] [data-el='cta']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.6,
+          "ease": "signature"
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.826, "end": 1.0 },
+        "technique": "css",
+        "pinned": false
+      },
+      "reducedMotion": "instant"
+    }
+  ]
+}

@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SAS 360, macheta A: Traseul</title>
+<link rel="preload" href="../fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  /* Reduced-motion tratat în JS: clasa motion-ok există doar dacă mișcarea e permisă. Fără ea, scena stă în starea finală. */
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion-ok');
+</script>
+<style>
+  /* Fonturi (SIL OFL 1.1, ../fonts/OFL.txt): Space Grotesk 600–700 titluri, Inter 400–500 text, IBM Plex Mono 400 date. */
+  @font-face { font-family: "Space Grotesk"; font-weight: 600; font-display: swap; src: url(../fonts/space-grotesk-latin-600-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Space Grotesk"; font-weight: 600; font-display: swap; src: url(../fonts/space-grotesk-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: "Space Grotesk"; font-weight: 700; font-display: swap; src: url(../fonts/space-grotesk-latin-700-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Space Grotesk"; font-weight: 700; font-display: swap; src: url(../fonts/space-grotesk-latin-ext-700-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(../fonts/inter-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(../fonts/inter-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url(../fonts/inter-latin-500-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url(../fonts/inter-latin-ext-500-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url(../fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url(../fonts/ibm-plex-mono-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  /* Fallback cu lățimea apropiată de Inter, ca textul să nu sară la încărcarea fontului. */
+  @font-face { font-family: "Inter Fallback"; src: local("Arial"); size-adjust: 107%; }
+
+  :root {
+    /* Paleta din manual (p. 19). Grafitul e fundalul principal; cyanul e accent, doar pe fundal închis. */
+    --graphite: #101820; --steel: #263746; --cyan: #00D4E8; --titanium: #A4B3BF; --white: #F5F7FA;
+    --hairline: #263746;                   /* linii decorative pe grafit */
+    --hairline-steel: rgba(164, 179, 191, 0.22); /* linii decorative pe steel */
+    --ease-signature: cubic-bezier(0.22, 1, 0.36, 1); --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --t-fast: 180ms; --t-base: 240ms;      /* tranziții 180–300 ms (p. 22) */
+    --margin: clamp(20px, 5vw, 72px); --maxw: 1280px; --gap: 16px; --section: 88px;
+    --radius: 4px; --radius-card: 6px;
+    --font-display: "Space Grotesk", Arial, sans-serif;
+    --font-text: "Inter", "Inter Fallback", Arial, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  @media (min-width: 960px) { :root { --gap: 24px; --section: 136px; } }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--graphite); color: var(--white); font-family: var(--font-text);
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem); line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  img, svg { display: block; max-width: 100%; }
+  a { color: inherit; }
+  h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; text-wrap: balance; }
+  p { margin: 0; text-wrap: pretty; }
+  ul, ol { margin: 0; padding: 0; list-style: none; }
+  figure { margin: 0; }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .wrap { max-width: calc(var(--maxw) + 2 * var(--margin)); margin-inline: auto; padding-inline: var(--margin); }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--gap); }
+  @media (min-width: 960px) { .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+
+  /* Etichete de date: IBM Plex Mono, 12–14 px (p. 20), fără majuscule forțate */
+  .mono { font-family: var(--font-mono); font-weight: 400; font-size: 0.8125rem; line-height: 1.45; letter-spacing: 0.01em; }
+  .eyebrow { color: var(--cyan); }
+
+  /* Banda de machetă */
+  .draft-note { background: var(--steel); color: var(--titanium); font-size: 0.875rem; line-height: 1.5; padding-block: 10px; }
+  .draft-note strong { color: var(--white); font-weight: 500; }
+
+  /* Butoane: raza mică din macheta de site (p. 23); se animă doar transform și opacity */
+  .btn {
+    position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center;
+    min-height: 48px; padding: 12px 22px; border-radius: var(--radius); border: 1px solid transparent;
+    font: 500 1rem/1.2 var(--font-text); text-decoration: none; cursor: pointer; overflow: hidden;
+    transition: transform var(--t-fast) var(--ease-signature);
+  }
+  .btn::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity var(--t-base) var(--ease-signature); }
+  .btn:hover::before { opacity: 1; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--cyan); color: var(--graphite); }
+  .btn-primary::before { background: rgba(245, 247, 250, 0.28); }
+  .btn-small { min-height: 44px; padding: 10px 16px; font-size: 0.9375rem; }
+  .link { position: relative; display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: none; color: var(--white); }
+  .link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 9px; height: 1px; background: var(--cyan); transform-origin: left; transform: scaleX(0.4); transition: transform var(--t-base) var(--ease-signature); }
+  .link:hover::after { transform: scaleX(1); }
+  .link:active { transform: translateY(1px); }
+
+  /* Antet: cuvântul SAS 360 ține locul siglei până la aprobarea simbolului (p. 14–17) */
+  .site-header { position: relative; border-bottom: 1px solid var(--hairline); }
+  .header-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
+  .wordmark { display: inline-flex; align-items: center; min-height: 44px; font: 700 1.375rem/1 var(--font-display); letter-spacing: 0.01em; text-decoration: none; transition: opacity var(--t-fast) var(--ease-signature); }
+  .wordmark:hover { opacity: 0.82; }
+  .wordmark:active { transform: translateY(1px); }
+  .menu-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; background: none; color: var(--white); border: 1px solid var(--titanium); border-radius: var(--radius); font: 500 1rem var(--font-text); cursor: pointer; transition: transform var(--t-fast) var(--ease-signature); }
+  .menu-button:hover { border-color: var(--white); }
+  .menu-button:active { transform: scale(0.98); }
+  .nav { display: none; }
+  .nav.is-open { display: block; position: absolute; left: 0; right: 0; top: 100%; background: var(--graphite); border-bottom: 1px solid var(--hairline); padding: 8px var(--margin) 24px; z-index: 10; }
+  .nav ul { display: grid; gap: 2px; }
+  .nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--titanium); font-weight: 500; font-size: 0.9375rem; transition: opacity var(--t-fast) var(--ease-signature); }
+  .nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 10px; height: 1px; background: var(--cyan); transform: scaleX(0); transform-origin: left; transition: transform var(--t-base) var(--ease-signature); }
+  .nav a:hover { color: var(--white); }
+  .nav a:hover::after { transform: scaleX(1); }
+  .nav a:active { transform: translateY(1px); }
+  .header-cta { display: none; }
+  @media (min-width: 1120px) {
+    .header-row { min-height: 76px; }
+    .menu-button { display: none; }
+    .nav, .nav.is-open { display: block; position: static; padding: 0; background: none; border: 0; }
+    .nav ul { display: flex; gap: 26px; }
+    .header-cta { display: inline-flex; }
+  }
+
+  /* Hero: mesajul de site din manual (p. 13), structura din macheta de site (p. 23) */
+  .hero { padding-block: 40px 56px; }
+  .hero .grid { row-gap: 48px; align-items: center; }
+  .hero-copy { grid-column: 1 / -1; }
+  .hero h1 { margin-top: 16px; font-weight: 700; font-size: clamp(2.375rem, 1.6rem + 3.2vw, 4rem); line-height: 1.04; letter-spacing: -0.02em; }
+  .lead { margin-top: 20px; max-width: 30em; color: var(--titanium); font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.125rem); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 36px; }
+  .hero-figure { grid-column: 1 / -1; }
+  @media (min-width: 960px) {
+    /* width: 100%: în grilă, marginile auto ale lui .wrap l-ar strânge la lățimea conținutului. */
+    .hero { padding-block: 40px; min-height: calc(100dvh - 77px - 41px); display: grid; align-items: center; }
+    .hero > .wrap { width: 100%; }
+    .hero-copy { grid-column: 1 / 7; }
+    .hero-figure { grid-column: 7 / 13; }
+  }
+
+  /* Cartela scenei: suprafață Steel, ilustrație pe grafit cu grilă fină (limbajul grafic, p. 21) */
+  .scan-card { background: var(--steel); border-radius: var(--radius-card); padding: 10px; }
+  /* overflow: clip: stratul scanerului se deplasează spre dreapta; fără clip ar lăți pagina pe mobil. */
+  /* Desenul (600 × 470) stă jos în cartelă; pe ecran îngust cartela e mai înaltă, ca etichetele să nu atingă clădirea. */
+  .stage {
+    position: relative; aspect-ratio: 600 / 570; overflow: clip; border-radius: 2px;
+    background-color: var(--graphite);
+    background-image: linear-gradient(rgba(164, 179, 191, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(164, 179, 191, 0.07) 1px, transparent 1px);
+    background-size: 24px 24px; background-position: -1px -1px;
+  }
+  @media (min-width: 600px) { .stage { aspect-ratio: 600 / 470; } }
+  .stage > svg { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; aspect-ratio: 600 / 470; }
+  .stage .ground { fill: none; stroke: rgba(164, 179, 191, 0.12); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .stage .ground-edge { fill: none; stroke: rgba(164, 179, 191, 0.32); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .stage .trail { fill: none; stroke: var(--cyan); stroke-width: 1.5; stroke-dasharray: 5 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .stage .pg { fill: none; stroke: var(--titanium); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .stage .pw { fill: none; stroke: var(--cyan); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .stage .face { stroke: var(--cyan); stroke-width: 1.25; stroke-linejoin: round; fill-rule: evenodd; vector-effect: non-scaling-stroke; }
+  .stage .face-s { fill: rgba(38, 55, 70, 0.94); }
+  .stage .face-e { fill: rgba(38, 55, 70, 0.78); }
+  .stage .face-r { fill: rgba(164, 179, 191, 0.24); }
+  .stage .scanner-dot { fill: var(--cyan); }
+  .stage .scanner-range { fill: rgba(0, 212, 232, 0.08); stroke: var(--cyan); stroke-width: 1; stroke-opacity: 0.6; vector-effect: non-scaling-stroke; }
+  .stage .gnss-pole { fill: none; stroke: var(--white); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .stage .gnss-lead { fill: none; stroke: rgba(245, 247, 250, 0.5); stroke-width: 1; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
+  .stage .gnss-mark { fill: none; stroke: var(--white); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
+  .stage .gnss-head { fill: var(--white); }
+  .stage-label { position: absolute; top: 10px; color: var(--titanium); font-size: 0.75rem; }
+  .stage-label-left { left: 12px; color: var(--white); }
+  .stage-label-left span { color: var(--cyan); }
+  .stage-label-right { right: 12px; text-align: right; }
+  [data-el="wall-s"], [data-el="wall-e"], [data-el="roof"] { transform-box: fill-box; transform-origin: 50% 100%; }
+
+  .card-body { display: grid; gap: 8px; padding: 18px 8px 6px; }
+  .card-title { font: 600 1.125rem/1.3 var(--font-display); }
+  .card-body p { color: var(--titanium); }
+  .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+  .card-foot .mono { color: var(--cyan); }
+  .replay { display: none; flex: none; min-height: 44px; padding: 0 14px; background: none; border: 1px solid var(--titanium); border-radius: var(--radius); color: var(--white); font: 500 0.875rem var(--font-text); cursor: pointer; transition: transform var(--t-fast) var(--ease-signature); }
+  .motion-ok .replay { display: inline-flex; align-items: center; }
+  .replay:hover { border-color: var(--cyan); }
+  .replay:active { transform: scale(0.98); }
+
+  /* Scena „Traseul”: trasează, scanează, reconstruiește (p. 22), pe echipamentele reale ale firmei: un scaner portabil SLAM
+     parcurge traseul, fațadele devin nor de puncte, volumul se reconstruiește, iar un punct GNSS RTK dă coordonatele.
+     Starea finală e cea implicită (reduced-motion, fără JS); starea de pornire există doar sub motion-ok,
+     până la finalul demonstrației. Total ≈ 2,1 s. */
+  [data-el="scanner"] { opacity: 0; pointer-events: none; }
+  [data-el="cloud"] { opacity: 0.4; }
+  .motion-ok [data-scene="scanare"]:not(.is-done) [data-el="scanner"],
+  .motion-ok [data-scene="scanare"]:not(.is-done) [data-el="cloud"] { opacity: 1; }
+  .motion-ok [data-scene="scanare"]:not(.is-done) [data-el="path"],
+  .motion-ok [data-scene="scanare"]:not(.is-done) [data-el="points"],
+  .motion-ok [data-scene="scanare"]:not(.is-done) [data-el="wall-s"],
+  .motion-ok [data-scene="scanare"]:not(.is-done) [data-el="wall-e"],
+  .motion-ok [data-scene="scanare"]:not(.is-done) [data-el="roof"],
+  .motion-ok [data-scene="scanare"]:not(.is-done) [data-el="gnss"],
+  .motion-ok [data-scene="scanare"]:not(.is-done) [data-el="readout"] { opacity: 0; }
+  /* Scanerul e un strat separat, deplasat pe compositor; procentele sunt din cutia stratului (600 × 470), deci urmăresc desenul la orice lățime. */
+  .is-playing [data-el="scanner"] { will-change: transform; animation: walk 1300ms linear both, fade-out var(--t-base) var(--ease-exit) 1300ms forwards; }
+  .is-playing [data-el="path"],
+  .is-playing [data-el="points"] { animation: fade-in var(--t-fast) var(--ease-signature) var(--d, 0ms) both; }
+  .is-playing [data-el="cloud"] { animation: dim 300ms var(--ease-signature) 1350ms both; }
+  .is-playing [data-el="wall-s"] { animation: rise-in 260ms var(--ease-signature) 1400ms both; }
+  .is-playing [data-el="wall-e"] { animation: rise-in 260ms var(--ease-signature) 1500ms both; }
+  .is-playing [data-el="roof"] { animation: drop-in 280ms var(--ease-signature) 1620ms both; }
+  .is-playing [data-el="gnss"] { animation: fade-in var(--t-base) var(--ease-signature) 1720ms both; }
+  .is-playing [data-el="readout"] { animation: fade-in var(--t-base) var(--ease-signature) 1820ms both; }
+  /* Traseul: 200 de unități de-a lungul fațadei de sud, apoi 170 de-a lungul celei de est; cotul cade la 200 / 370 = 54,1% din timp.
+     Deplasările în unități SVG, împărțite la 600 și 470: (173,2; 100) și (320,4; 15). */
+  @keyframes walk { 0% { transform: translate(0, 0); } 54.1% { transform: translate(28.87%, 21.28%); } 100% { transform: translate(53.4%, 3.19%); } }
+  @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes dim { from { opacity: 1; } to { opacity: 0.4; } }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes drop-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Secțiuni */
+  .section { padding-block: var(--section); }
+  .section-head { display: grid; gap: 14px; max-width: 44rem; }
+  .section h2 { font-weight: 600; font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem); line-height: 1.1; letter-spacing: -0.015em; }
+  .section-intro { color: var(--titanium); max-width: 36em; }
+  .note { color: var(--titanium); font-size: 0.875rem; }
+
+  /* Serviciile: două cartele Steel (Arhitectură, Topografie), în locul celor patru direcții din macheta de site (p. 23) */
+  .directions { padding-top: 24px; }
+  .cards { display: grid; gap: 12px; margin-top: 40px; }
+  @media (min-width: 720px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1120px) { .cards { gap: 16px; } }
+  .card { display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 12px; padding: 22px 20px 20px; background: var(--steel); border-radius: var(--radius-card); }
+  @media (min-width: 960px) { .card { padding: 28px 28px 24px; } }
+  .card-top { display: flex; align-items: center; justify-content: space-between; }
+  .card-top .mono { color: var(--titanium); }
+  .icon { width: 24px; height: 24px; fill: none; stroke: var(--cyan); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .card h3 { font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); line-height: 1.2; }
+  .card p { color: var(--titanium); font-size: 1rem; max-width: 34em; }
+  .gear { display: grid; gap: 2px; }
+  .gear .mono { color: var(--titanium); }
+  .gear p { color: var(--white); }
+  .result { padding-top: 12px; border-top: 1px solid var(--hairline-steel); display: grid; gap: 2px; }
+  .result .mono { color: var(--cyan); }
+  .result p { color: var(--white); }
+  .directions .note { margin-top: 20px; }
+
+  /* Despre: procesul de lucru (p. 6) */
+  .about { border-top: 1px solid var(--hairline); }
+  .about .grid { row-gap: 48px; }
+  .about-copy { grid-column: 1 / -1; display: grid; gap: 18px; align-content: start; }
+  .about-copy > p { color: var(--titanium); max-width: 34em; }
+  .process { grid-column: 1 / -1; counter-reset: step; }
+  @media (min-width: 960px) { .about-copy { grid-column: 1 / 6; } .process { grid-column: 7 / 13; } }
+  .process ol { border-left: 1px solid var(--hairline); }
+  .process li { position: relative; display: grid; grid-template-columns: 3.5rem 1fr; align-items: baseline; padding: 14px 0 14px 20px; border-bottom: 1px solid var(--hairline); }
+  .process li::before { content: ""; position: absolute; left: -4px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; background: var(--graphite); border: 1px solid var(--cyan); border-radius: 50%; }
+  .process li .mono { color: var(--cyan); }
+  .process li span:last-child { font: 600 1.125rem/1.3 var(--font-display); }
+  .process .note { margin-top: 16px; }
+  .tech { grid-column: 1 / -1; display: grid; gap: 12px; padding-top: 28px; border-top: 1px solid var(--hairline); }
+  .tech > .mono { color: var(--titanium); }
+  /* Echipamentele: doar tipul, fără producători (informații de la firmă, text de lucru) */
+  .equipment { display: grid; }
+  @media (min-width: 720px) { .equipment { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); } }
+  @media (min-width: 1120px) { .equipment { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .equipment li { display: grid; gap: 6px; align-content: start; padding: 16px 0; border-bottom: 1px solid var(--hairline); }
+  .equipment .mono { color: var(--cyan); }
+  .equipment-name { font: 600 1.0625rem/1.3 var(--font-display); }
+  .equipment p { color: var(--titanium); font-size: 1rem; }
+
+  /* Proiecte: studiu de caz = context, nevoie, metodă, livrabile, limite, rezultate (p. 13) */
+  .projects { display: grid; gap: 32px; margin-top: 48px; }
+  @media (min-width: 720px) { .projects { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1120px) { .projects { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); } }
+  .project { display: grid; gap: 12px; text-decoration: none; }
+  .project-media { position: relative; aspect-ratio: 16 / 10; background: var(--steel); border-radius: var(--radius-card); overflow: hidden; transition: transform var(--t-base) var(--ease-signature); }
+  .project-media svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .project-media::after { content: ""; position: absolute; inset: 0; background: rgba(245, 247, 250, 0.06); opacity: 0; transition: opacity var(--t-base) var(--ease-signature); }
+  .project:hover .project-media::after { opacity: 1; }
+  .project:active .project-media { transform: scale(0.99); }
+  .media-tag { position: absolute; left: 10px; bottom: 10px; padding: 4px 8px; background: var(--graphite); border-radius: 2px; color: var(--titanium); }
+  .project .mono { color: var(--cyan); }
+  .project h3 { font-size: 1.25rem; line-height: 1.25; }
+  .project:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .project p { color: var(--titanium); font-size: 1rem; }
+  .ill { fill: none; stroke: var(--cyan); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
+  .ill-soft { fill: none; stroke: rgba(164, 179, 191, 0.4); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .more { margin-top: 28px; }
+
+  /* Oameni și comunități: impactul social e doar loc rezervat */
+  .people { border-top: 1px solid var(--hairline); }
+  .people-grid { display: grid; gap: 40px; margin-top: 48px; }
+  @media (min-width: 960px) { .people-grid { grid-template-columns: 7fr 5fr; gap: 48px; } }
+  .academy { display: grid; gap: 14px; align-content: start; }
+  .photo-slot { aspect-ratio: 16 / 9; display: grid; place-items: center; padding: 24px; text-align: center; border: 1px dashed rgba(164, 179, 191, 0.5); border-radius: var(--radius-card); color: var(--titanium); }
+  .academy h3, .impact h3 { font-size: 1.5rem; line-height: 1.2; margin-top: 8px; }
+  .academy p, .impact > p { color: var(--titanium); max-width: 34em; }
+  .academy .academy-meta { color: var(--cyan); }
+  .impact { display: grid; gap: 14px; align-content: start; }
+  .reserved { display: grid; gap: 8px; padding: 20px; border: 1px dashed rgba(164, 179, 191, 0.5); border-radius: var(--radius-card); }
+  .reserved .mono { color: var(--cyan); }
+  .reserved p { color: var(--titanium); font-size: 1rem; }
+
+  /* Contact: vocea consultativă (p. 12) și apelul la acțiune (p. 11) */
+  .contact { background: var(--steel); }
+  .contact .inner { max-width: 44rem; display: grid; gap: 20px; justify-items: start; }
+  .contact h2 { font-weight: 700; font-size: clamp(1.875rem, 1.3rem + 2.4vw, 3.25rem); line-height: 1.08; letter-spacing: -0.02em; }
+  .contact p { color: var(--titanium); }
+  .contact .small { font-size: 0.9375rem; }
+  .placeholder { border-bottom: 1px dashed var(--titanium); color: var(--white); }
+
+  /* Subsol, cu zona rezervată pentru finanțare (p. 27) */
+  .site-footer { padding-block: 64px 40px; font-size: 1rem; }
+  .footer-top { row-gap: 36px; }
+  .footer-brand { grid-column: 1 / -1; display: grid; gap: 10px; align-content: start; }
+  .footer-brand p { color: var(--titanium); }
+  .footer-col { grid-column: span 2; }
+  @media (min-width: 960px) { .footer-brand { grid-column: 1 / 5; } .footer-col { grid-column: span 2; } .footer-col:first-of-type { grid-column: 6 / 9; } }
+  .footer-col h2 { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 400; color: var(--titanium); margin-bottom: 6px; }
+  .footer-col a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--white); font-size: 0.9375rem; }
+  .footer-col a:hover { text-decoration: underline; text-decoration-color: var(--cyan); text-underline-offset: 4px; }
+  .footer-col a:active { transform: translateY(1px); }
+  .funding-slot { margin-top: 56px; padding: 24px; display: grid; gap: 10px; border: 1px dashed rgba(164, 179, 191, 0.5); border-radius: var(--radius-card); }
+  .funding-slot .mono { color: var(--cyan); }
+  .funding-slot p { color: var(--titanium); font-size: 0.9375rem; max-width: 48em; }
+  .funding-logos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+  .funding-logos span { width: 104px; height: 52px; display: grid; place-items: center; border: 1px solid var(--steel); border-radius: 2px; color: var(--titanium); font-family: var(--font-mono); font-size: 0.75rem; }
+  .legal { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--hairline); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; color: var(--titanium); font-size: 0.875rem; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="draft-note" role="note"><div class="wrap"><strong>Macheta A, „Traseul”.</strong> Serviciile și sloganul sunt stabilite; descrierile sunt text de lucru, sigla e în lucru. Imaginile sunt provizorii.</div></div>
+  <div class="wrap header-row">
+    <a class="wordmark" href="#acasa" aria-label="SAS 360, pagina principală">SAS 360</a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-principal" data-menu-button>Meniu</button>
+    <nav class="nav" id="nav-principal" aria-label="Navigare principală">
+      <ul>
+        <li><a href="#despre">Despre noi</a></li>
+        <li><a href="#servicii">Servicii</a></li>
+        <li><a href="#tehnologii">Tehnologii</a></li>
+        <li><a href="#proiecte">Proiecte</a></li>
+        <li><a href="#impact">Impact social</a></li>
+        <li><a href="#academy">Academy</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn-primary btn-small header-cta" href="#contact">Solicită o ofertă</a>
+  </div>
+</header>
+
+<main id="acasa">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap grid">
+      <div class="hero-copy">
+        <p class="mono eyebrow">Arhitectură / Topografie</p>
+        <h1 id="hero-title">Dincolo de vizibil.</h1>
+        <p class="lead">Transformăm realitatea fizică în informații utile proiectelor tale și tehnologia în oportunități pentru oameni.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#contact">Solicită o ofertă</a>
+          <a class="link" href="#proiecte">Descoperă proiectele</a>
+        </div>
+      </div>
+
+      <figure class="hero-figure scan-card" data-scene="scanare">
+        <div class="stage">
+          <svg viewBox="0 40 600 470" aria-hidden="true" focusable="false">
+            <!-- Terenul: grilă izometrică din 40 în 40 de unități, decupată la un disc -->
+            <path class="ground" d="M241.7 163.7L11.9 296.3M358.3 163.7L588.1 296.3M316.4 160.6L6.5 339.4M283.6 160.6L593.5 339.4M376.1 166.1L16.1 373.9M223.9 166.1L583.9 373.9M426.7 176.9L34.8 403.1M173.3 176.9L565.2 403.1M470.3 191.7L60.4 428.3M129.7 191.7L539.6 428.3M507.8 210L92.2 450M92.2 210L507.8 450M539.6 231.7L129.7 468.3M60.4 231.7L470.3 468.3M565.2 256.9L173.3 483.1M34.8 256.9L426.7 483.1M583.9 286.1L223.9 493.9M16.1 286.1L376.1 493.9M593.5 320.6L283.6 499.4M6.5 320.6L316.4 499.4M588.1 363.7L358.3 496.3M11.9 363.7L241.7 496.3"/>
+            <ellipse class="ground-edge" cx="300" cy="330" rx="293.9" ry="169.7"/>
+            <!-- Traseul scanerului portabil SLAM: de-a lungul fațadei de sud, apoi al celei de est; fiecare bucată apare când trece scanerul -->
+            <g>
+              <path class="trail" data-el="path" style="--d:0ms" d="M161.4 210L188.1 225.4"/>
+              <path class="trail" data-el="path" style="--d:108ms" d="M188.1 225.4L214.8 240.8"/>
+              <path class="trail" data-el="path" style="--d:217ms" d="M214.8 240.8L241.5 256.3"/>
+              <path class="trail" data-el="path" style="--d:325ms" d="M241.5 256.3L268.2 271.7"/>
+              <path class="trail" data-el="path" style="--d:433ms" d="M268.2 271.7L294.9 287.1"/>
+              <path class="trail" data-el="path" style="--d:542ms" d="M294.9 287.1L321.7 302.5"/>
+              <path class="trail" data-el="path" style="--d:650ms" d="M321.7 302.5L334.6 310L348.4 302.1"/>
+              <path class="trail" data-el="path" style="--d:758ms" d="M348.4 302.1L375.1 286.7"/>
+              <path class="trail" data-el="path" style="--d:867ms" d="M375.1 286.7L401.8 271.3"/>
+              <path class="trail" data-el="path" style="--d:975ms" d="M401.8 271.3L428.5 255.8"/>
+              <path class="trail" data-el="path" style="--d:1083ms" d="M428.5 255.8L455.2 240.4"/>
+              <path class="trail" data-el="path" style="--d:1192ms" d="M455.2 240.4L481.9 225"/>
+            </g>
+            <!-- Norul de puncte: teren (titan) și fațade (cyan), grupat pe intervale de 50 ms; un punct apare când scanerul trece
+                 la cel mult 75 de unități de el. Golurile din fațade sunt ferestrele; spatele clădirii rămâne nescanat. -->
+            <g data-el="cloud">
+              <g data-el="points" style="--d:25ms"><path class="pg" d="M149.7 264.2h0M215 220.9h0M238.5 190.8h0M179 248.2h0M139.4 208.3h0M197.7 229.2h0M185.6 188.2h0M127.2 242.9h0M117.6 214.1h0M178.7 204h0M156.9 233.2h0M196 204.4h0M206.5 193h0M249.6 242.9h0M173 222.3h0M222.4 173h0M159.1 193.9h0M188.2 213.5h0M168.9 262.3h0M204.6 260.3h0M219.9 249.7h0M232.1 206.6h0M118.8 228h0M233.4 225.4h0M85.7 235.8h0M131.5 254.5h0M186 237.9h0M91.2 225.5h0M198.4 180.9h0"/><path class="pw" d="M241.5 212.7h0M242.5 201.7h0M242.2 193h0M241.8 181h0M243.2 172.2h0M243.7 161.1h0M241.8 150.5h0M242.1 142.5h0M242.7 132.9h0M243.7 122.4h0M243.1 111.3h0M250.8 216.9h0M250.5 207.6h0M249.6 197.3h0M251.8 177.1h0M249.4 167h0M251.1 126.5h0M251 117.2h0M259.7 221.2h0M258.5 211.5h0M258.3 181.5h0M257.8 169.7h0M259.4 132h0M258.9 121.7h0"/></g>
+              <g data-el="points" style="--d:75ms"><path class="pg" d="M178.9 274.6h0M268.3 245.9h0M232 261.4h0M129.7 265.1h0M204.1 272.4h0M245.4 252.5h0"/><path class="pw" d="M265.2 226.2h0M267 215.4h0M265.4 184.5h0M266.6 176.8h0M267.4 136.3h0M267.4 125.6h0M273.7 221.2h0M272.9 208.4h0M274.3 200.3h0M274 190.4h0M273.2 179.4h0M273.7 169h0M274.3 161.4h0M274.1 151.1h0M273.9 139.2h0M273.5 129.8h0"/></g>
+              <g data-el="points" style="--d:125ms"><path class="pg" d="M226.5 275.3h0M266.7 257.8h0"/><path class="pw" d="M275.3 230.9h0M283 236.1h0M282.5 224.9h0M281.7 192.9h0M280.8 184.4h0M280.9 144.6h0M281.6 132.9h0"/></g>
+              <g data-el="points" style="--d:175ms"><path class="pg" d="M256.3 272.5h0M285.1 255.3h0M157.9 278.9h0"/><path class="pw" d="M289.5 238.4h0M290.6 228.3h0M289.8 197.7h0M290.4 189.7h0M290.1 150.4h0M290.6 139.3h0M297 243.3h0M298.5 232.7h0M296.9 223.3h0M297.9 212.4h0M298.6 203.7h0M297.8 193h0M298.2 184.7h0M298.2 174.1h0M296.4 152.2h0M297.8 144h0"/></g>
+              <g data-el="points" style="--d:225ms"><path class="pg" d="M249.8 290h0M291.2 271.2h0M181.4 289.2h0M302.1 262.6h0M267.1 284.1h0M214.2 295.5h0"/><path class="pw" d="M306 249.7h0M303.9 237.4h0M304 227.6h0M305.5 218.4h0M306.5 207.4h0M305.5 197h0M305.9 187.5h0M306.1 178.1h0M306 167.6h0M304.9 157.4h0M306.2 148.4h0M312 250.5h0M311.8 152h0"/></g>
+              <g data-el="points" style="--d:275ms"><path class="pw" d="M313.9 244.1h0M312.6 211.3h0M312.7 202.3h0M312.8 163.1h0M320.5 258.1h0M321.2 247.2h0M321.9 207.7h0M320.2 165.6h0M320.2 157.8h0"/></g>
+              <g data-el="points" style="--d:325ms"><path class="pg" d="M275.9 300.1h0M251.2 307.6h0M301.6 289.4h0M328.7 277.1h0M271.1 310.5h0M219.8 308h0"/><path class="pw" d="M329.2 261.7h0M328.3 250.3h0M329.8 242.1h0M328.6 232.5h0M327.3 222.2h0M329.3 211.2h0M328.2 200.9h0M329.1 191.3h0M329.2 182.6h0M328.1 172.5h0M327.7 159.9h0M337.8 263.2h0M336.9 254h0M337.6 232.3h0M337.4 202.1h0M337.1 192.7h0M337.8 184h0M337.2 173.9h0M337.6 162.2h0"/></g>
+              <g data-el="points" style="--d:375ms"><path class="pg" d="M302.8 309.8h0M341.4 289.7h0"/><path class="pw" d="M346.5 256.6h0M345.6 249.2h0M345.1 238h0M346.2 228.8h0M347 219h0M344.7 208h0M345.3 197.5h0M346.7 188.7h0M346.1 177h0M345.2 168.1h0M345.4 158.3h0M339.2 242.9h0M337.8 222.9h0M339 213.8h0"/></g>
+              <g data-el="points" style="--d:425ms"><path class="pg" d="M265.7 324.8h0M240.6 322.2h0M330.1 305.5h0M351.1 271.6h0M281 319.7h0"/><path class="pw" d="M353.3 253.2h0M354.6 242h0M353.5 215.1h0M352.4 205.4h0M353.2 163.8h0M353.2 155h0"/></g>
+              <g data-el="points" style="--d:475ms"><path class="pg" d="M345.2 315.6h0M373.6 272.2h0M373.8 289.7h0M356.7 298.5h0"/><path class="pw" d="M361.4 249.5h0M360.3 238.8h0M361.8 209.5h0M360.8 199.7h0M362.6 159.5h0M361.2 149.1h0"/></g>
+              <g data-el="points" style="--d:525ms"><path class="pg" d="M269.1 337.3h0M376.4 313.7h0M315.6 334.7h0M343.4 329.7h0"/></g>
+              <g data-el="points" style="--d:575ms"><path class="pg" d="M368.8 328.6h0M390.1 284h0M393.8 311.9h0"/></g>
+              <g data-el="points" style="--d:625ms"><path class="pg" d="M399.9 323.3h0M364.2 341.3h0M292 348.1h0M319.6 354.7h0M343 344.8h0"/></g>
+              <g data-el="points" style="--d:675ms"><path class="pg" d="M416 294.5h0M372 354.8h0M392.7 340.3h0M408.5 285.1h0M339.9 355.2h0"/></g>
+              <g data-el="points" style="--d:725ms"><path class="pg" d="M435.1 310.5h0"/></g>
+              <g data-el="points" style="--d:775ms"><path class="pg" d="M410.7 265.6h0M428.9 270.2h0M436.2 290h0M442.6 280.1h0M382.6 251.4h0"/><path class="pw" d="M377.7 238.8h0M376.6 230.9h0M377.3 219.1h0M377.2 211.9h0M378.2 200.3h0M377.6 189.3h0M376.9 181.8h0M378 170.5h0M376.6 161h0M375.9 151.2h0M376.3 140.9h0M368.8 246h0M369.9 236h0M369.6 225.5h0M369.5 205.4h0M368.1 196.9h0M369.5 183.8h0M370.6 165.2h0M370.5 155.4h0M369.4 143.7h0"/></g>
+              <g data-el="points" style="--d:825ms"><path class="pg" d="M399.9 248.6h0M445.8 268.6h0M428.5 253.3h0M453.5 288h0M443 320.7h0M454.8 299.1h0"/><path class="pw" d="M383.7 236.6h0M386.1 226h0M383.7 215.4h0M385.1 205h0M384.9 195h0M385 185.8h0M384 175.7h0M384.7 165.4h0M384.6 155.8h0M385.1 145.6h0M383.8 137.5h0"/></g>
+              <g data-el="points" style="--d:875ms"><path class="pg" d="M416.7 241.2h0M463.9 256.7h0M437.5 242.7h0"/><path class="pw" d="M401.4 227.5h0M399.6 218.8h0M400.8 187.3h0M401.6 176h0M401 135.9h0M401.2 127.1h0M393.7 230.3h0M392.6 222.8h0M393.2 190.5h0M393.5 180.1h0M393.6 140.9h0M391.6 130.9h0"/></g>
+              <g data-el="points" style="--d:925ms"><path class="pg" d="M431.1 228.6h0M475.5 266.6h0M471.4 303.2h0M478 287h0"/><path class="pw" d="M408.1 222.7h0M407.2 211.9h0M407.3 201.7h0M407.2 192.2h0M407 184.1h0M407.2 173h0M407.3 164.5h0M407.7 152.9h0M408.4 143.2h0M408.5 132h0M408 121.6h0"/></g>
+              <g data-el="points" style="--d:975ms"><path class="pg" d="M414.8 216.4h0M469.5 238.4h0M493.2 274.7h0M479.8 246.6h0M453.4 223.3h0"/></g>
+              <g data-el="points" style="--d:1025ms"><path class="pg" d="M440 210.9h0M500.4 260.7h0M503.5 248.4h0M491.7 231.8h0"/></g>
+              <g data-el="points" style="--d:1075ms"><path class="pg" d="M515.5 271.5h0M519.4 243.8h0M472.2 212h0M495.6 216.6h0M522.8 253.7h0M512.7 232.9h0"/></g>
+              <g data-el="points" style="--d:1125ms"><path class="pg" d="M424.1 196.2h0M457.4 195.5h0"/></g>
+              <g data-el="points" style="--d:1175ms"><path class="pg" d="M395.8 199.9h0M535.7 263.4h0M537.2 242.5h0"/></g>
+              <g data-el="points" style="--d:1225ms"><path class="pg" d="M547.6 255.4h0"/></g>
+            </g>
+            <!-- Volumul reconstruit din puncte: fațadele (ferestrele sunt goluri) și acoperișul -->
+            <g data-el="model">
+              <path class="face face-s" data-el="wall-s" d="M239.4 215L334.6 270L334.6 160L239.4 105ZM249.8 203L267.1 213L267.1 187L249.8 177ZM249.8 159L267.1 169L267.1 143L249.8 133ZM279.2 220L296.5 230L296.5 204L279.2 194ZM279.2 176L296.5 186L296.5 160L279.2 150ZM308.7 237L324.2 246L324.2 220L308.7 211ZM308.7 193L324.2 202L324.2 176L308.7 167Z"/>
+              <path class="face face-e" data-el="wall-e" d="M334.6 270L412.6 225L412.6 115L334.6 160ZM403.9 212L386.6 222L386.6 196L403.9 186ZM403.9 168L386.6 178L386.6 152L403.9 142ZM369.3 232L352 242L352 216L369.3 206ZM369.3 188L352 198L352 172L369.3 162Z"/>
+              <path class="face face-r" data-el="roof" d="M317.3 60L412.6 115L334.6 160L239.4 105Z"/>
+            </g>
+            <!-- Punctul GNSS RTK: reperul de la sol, jalonul cu receptorul și linia spre coordonate -->
+            <g data-el="gnss">
+              <ellipse class="gnss-mark" cx="66.2" cy="235" rx="9.8" ry="5.7"/>
+              <path class="gnss-pole" d="M66.2 235V184"/>
+              <circle class="gnss-head" cx="66.2" cy="180" r="4.5"/>
+              <path class="gnss-lead" d="M66.2 171V130"/>
+            </g>
+          </svg>
+          <!-- Scanerul portabil SLAM și raza lui de captare: strat separat, deplasat pe compositor -->
+          <svg data-el="scanner" viewBox="0 40 600 470" aria-hidden="true" focusable="false">
+            <ellipse class="scanner-range" cx="161.4" cy="210" rx="91.9" ry="53"/>
+            <circle class="scanner-dot" cx="161.4" cy="210" r="5"/>
+          </svg>
+          <p class="mono stage-label stage-label-left" data-el="readout"><span>Punct GNSS RTK</span><br>X 47,79 / Y 22,88 / Z 124,35</p>
+          <p class="mono stage-label stage-label-right">Simulare</p>
+        </div>
+        <figcaption class="card-body">
+          <span class="card-title">Trasează, scanează, reconstruiește.</span>
+          <p>Scanerul portabil SLAM parcurge traseul, fațadele devin nor de puncte, iar din puncte se reconstruiește volumul.</p>
+          <span class="card-foot">
+            <span class="mono">Ilustrație conceptuală, date simulate</span>
+            <button class="replay" type="button" data-replay>Reia demonstrația</button>
+          </span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section directions" id="servicii" aria-labelledby="servicii-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="mono eyebrow">Servicii</p>
+        <h2 id="servicii-title">Scanare, măsurare și digitalizare a mediului construit.</h2>
+      </div>
+      <ul class="cards">
+        <li class="card">
+          <div class="card-top"><span class="mono">01</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8V4a1 1 0 0 1 1-1h4M16 3h4a1 1 0 0 1 1 1v4M21 16v4a1 1 0 0 1-1 1h-4M8 21H4a1 1 0 0 1-1-1v-4"/><path d="M12 7.5l4.5 2.25v4.5L12 16.5l-4.5-2.25v-4.5z"/><path d="M7.5 9.75L12 12l4.5-2.25M12 12v4.5"/></svg></div>
+          <h3>Arhitectură</h3>
+          <p>Scanare 3D, nori de puncte, relevee și documentarea clădirilor existente.</p>
+          <div class="gear"><span class="mono">Echipament</span><p>Scaner portabil SLAM</p></div>
+          <div class="result"><span class="mono">Rezultat</span><p>Reprezentări digitale utile proiectării și intervențiilor.</p></div>
+        </li>
+        <li class="card">
+          <div class="card-top"><span class="mono">02</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.25"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg></div>
+          <h3>Topografie</h3>
+          <p>Măsurători și investigații de teren: poziția punctelor cu GNSS RTK și investigarea subsolului prin geoscanare.</p>
+          <div class="gear"><span class="mono">Echipamente</span><p>Receptor GNSS RTK; sistem de geoscanare montat pe cărucior</p></div>
+          <div class="result"><span class="mono">Rezultat</span><p>Date spațiale și interpretări în limitele metodei.</p></div>
+        </li>
+      </ul>
+      <p class="note">Serviciile sunt stabilite; descrierile și echipamentele asociate sunt text de lucru. Robotica apare la Tehnologii.</p>
+    </div>
+  </section>
+
+  <section class="section about" id="despre" aria-labelledby="despre-title">
+    <div class="wrap grid">
+      <div class="about-copy">
+        <p class="mono eyebrow">Despre noi</p>
+        <h2 id="despre-title">Tehnologia este mijlocul. Valoarea este rezultatul livrat.</h2>
+        <p>SAS 360 oferă servicii specializate de scanare, măsurare și digitalizare a mediului construit. Integrăm tehnologii emergente și creăm oportunități profesionale și educaționale, conectând inovația cu impactul social.</p>
+      </div>
+      <div class="process">
+        <h3 class="visually-hidden">Cum lucrăm</h3>
+        <ol>
+          <li><span class="mono">01</span><span>Definirea nevoii</span></li>
+          <li><span class="mono">02</span><span>Captare</span></li>
+          <li><span class="mono">03</span><span>Procesare</span></li>
+          <li><span class="mono">04</span><span>Control</span></li>
+          <li><span class="mono">05</span><span>Livrare și interpretare</span></li>
+        </ol>
+        <p class="note">Rezultatul depinde de condițiile de teren și de metodă; limitele se explică odată cu livrabilul.</p>
+      </div>
+      <div class="tech" id="tehnologii">
+        <p class="mono">Tehnologii: echipamentele cu care lucrăm (text de lucru)</p>
+        <ul class="equipment">
+          <li><span class="mono">Scanare 3D</span><span class="equipment-name">Scaner portabil SLAM</span><p>Scanarea 3D și documentarea unui spațiu.</p></li>
+          <li><span class="mono">Geoscanare</span><span class="equipment-name">Sistem de geoscanare montat pe cărucior</span><p>Investigarea subsolului.</p></li>
+          <li><span class="mono">GNSS RTK</span><span class="equipment-name">Receptor GNSS RTK cu IMU, camere și distomat laser</span><p>Măsurarea poziției unui punct în teren.</p></li>
+          <li><span class="mono">Robotică</span><span class="equipment-name">Robot patruped</span><p>Robotică și testarea tehnologiilor emergente.</p></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="proiecte" aria-labelledby="proiecte-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="mono eyebrow">Proiecte</p>
+        <h2 id="proiecte-title">De la problemă la rezultat</h2>
+        <p class="section-intro">Fiecare proiect arată contextul, nevoia, metoda, livrabilele, limitele și rezultatele documentate. Publicăm numai date aprobate.</p>
+      </div>
+      <ul class="projects">
+        <li>
+          <a class="project" href="#proiecte">
+            <div class="project-media">
+              <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+                <defs><pattern id="dots-a" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#00D4E8"/></pattern></defs>
+                <path d="M96 168V72l64-28 64 28v96Z" fill="url(#dots-a)"/>
+                <path d="M118 96h18v22h-18zM150 96h18v22h-18zM182 96h18v22h-18zM118 132h18v22h-18zM182 132h18v22h-18z" fill="#263746"/>
+                <path class="ill-soft" d="M40 168H280"/>
+              </svg>
+              <span class="mono media-tag">Ilustrație conceptuală</span>
+            </div>
+            <span class="mono">Arhitectură / localitate</span>
+            <h3>Studiu de caz 1 (de completat)</h3>
+            <p>Context, nevoie, metodă și livrabile, după aprobarea beneficiarului.</p>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="#proiecte">
+            <div class="project-media">
+              <!-- Secțiunea de subsol: căruciorul de geoscanare la suprafață, straturile și reflexiile (hiperbole) obiectelor îngropate -->
+              <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+                <path class="ill-soft" d="M20 112C90 104 170 120 300 108M20 150C100 142 200 158 300 146"/>
+                <path class="ill-soft" d="M158 76V182" stroke-dasharray="2 4"/>
+                <path class="ill" d="M20 70H300"/>
+                <path class="ill" d="M140 54h36v10h-36zM176 56l18-16"/>
+                <circle class="ill" cx="146" cy="66" r="4"/><circle class="ill" cx="170" cy="66" r="4"/>
+                <path class="ill" d="M76 134Q110 86 144 134M188 168Q220 114 252 168"/>
+                <circle cx="110" cy="110" r="3" fill="#00D4E8"/><circle cx="220" cy="141" r="3" fill="#00D4E8"/>
+              </svg>
+              <span class="mono media-tag">Ilustrație conceptuală</span>
+            </div>
+            <span class="mono">Topografie / localitate</span>
+            <h3>Studiu de caz 2 (de completat)</h3>
+            <p>Teren, metodă de măsurare și limitele ei, cu date aprobate.</p>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="#proiecte">
+            <div class="project-media">
+              <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+                <circle class="ill-soft" cx="160" cy="100" r="76"/><circle class="ill-soft" cx="160" cy="100" r="50"/><circle class="ill-soft" cx="160" cy="100" r="24"/>
+                <path class="ill-soft" d="M70 100H250M160 10V190"/>
+                <path class="ill" d="M160 100L212 48"/><path class="ill" d="M198 30A76 76 0 0 1 233 78"/>
+                <circle cx="160" cy="100" r="3.5" fill="#00D4E8"/><circle cx="199" cy="62" r="3" fill="#00D4E8"/>
+              </svg>
+              <span class="mono media-tag">Ilustrație conceptuală</span>
+            </div>
+            <span class="mono">Tehnologii / localitate</span>
+            <h3>Studiu de caz 3 (de completat)</h3>
+            <p>Tehnologia testată, contextul real și rezultatul evaluat.</p>
+          </a>
+        </li>
+      </ul>
+      <div class="more"><a class="link" href="#proiecte">Descoperă proiectele</a></div>
+    </div>
+  </section>
+
+  <section class="section people" id="impact" aria-labelledby="oameni-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="mono eyebrow">Impact social și Academy</p>
+        <h2 id="oameni-title">Oportunități pentru oameni și comunități</h2>
+      </div>
+      <div class="people-grid">
+        <article class="academy" id="academy" aria-labelledby="academy-title">
+          <div class="photo-slot mono">Fotografie: oameni în activități reale, cu acordul lor de imagine</div>
+          <h3 id="academy-title">Tehnologia devine accesibilă</h3>
+          <p>Descoperă prin demonstrații și activități practice cum funcționează scanarea 3D, robotica și măsurătorile de teren.</p>
+          <p class="mono academy-meta">Workshopuri gratuite: scanare 3D, robotică, măsurători de teren</p>
+          <div><a class="link" href="#contact">Participă la activitățile educaționale</a></div>
+        </article>
+        <article class="impact" aria-labelledby="impact-title">
+          <h3 id="impact-title">Impact social</h3>
+          <p>Incluziunea profesională, educația și accesul la tehnologie fac parte din felul în care lucrăm.</p>
+          <div class="reserved">
+            <span class="mono">Loc rezervat</span>
+            <p>Angajamentele, proiectele comunitare și rezultatele se publică doar după validare și cu acordul celor implicați.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section contact" id="contact" aria-labelledby="contact-title">
+    <div class="wrap">
+      <div class="inner">
+        <p class="mono eyebrow">Contact</p>
+        <h2 id="contact-title">Ce informații îți sunt necesare pentru proiect?</h2>
+        <p>Descrie pe scurt clădirea sau terenul și decizia pe care o pregătești. Rezultatul depinde de condițiile de teren și de metodă; discutăm limitele înainte de ofertă.</p>
+        <a class="btn btn-primary" href="#contact">Solicită o ofertă</a>
+        <p class="small">Sau scrie-ne la <span class="placeholder">adresa de email (de completat)</span>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" aria-label="Subsol">
+  <div class="wrap">
+    <div class="grid footer-top">
+      <div class="footer-brand">
+        <a class="wordmark" href="#acasa" aria-label="SAS 360, pagina principală">SAS 360</a>
+        <p>Dincolo de vizibil.</p>
+      </div>
+      <nav class="footer-col" aria-labelledby="f-servicii">
+        <h2 id="f-servicii">Servicii</h2>
+        <ul><li><a href="#servicii">Arhitectură</a></li><li><a href="#servicii">Topografie</a></li><li><a href="#tehnologii">Tehnologii</a></li></ul>
+      </nav>
+      <nav class="footer-col" aria-labelledby="f-sas">
+        <h2 id="f-sas">SAS 360</h2>
+        <ul><li><a href="#despre">Despre noi</a></li><li><a href="#proiecte">Proiecte</a></li><li><a href="#impact">Impact social</a></li><li><a href="#academy">Academy</a></li><li><a href="#contact">Contact</a></li></ul>
+      </nav>
+      <nav class="footer-col" aria-labelledby="f-legal">
+        <h2 id="f-legal">Legal</h2>
+        <ul><li><a href="#acasa">Politica de confidențialitate</a></li><li><a href="#acasa">Politica de cookie-uri</a></li></ul>
+      </nav>
+    </div>
+
+    <section class="funding-slot" aria-labelledby="finantare-title">
+      <span class="mono" id="finantare-title">Loc rezervat: vizibilitatea finanțării</span>
+      <p>Siglele și mențiunile obligatorii se aplică după ghidul finanțatorului și aprobările proiectului. Conținutul și dimensiunile vin din ghid, nu se inventează.</p>
+      <div class="funding-logos" aria-hidden="true"><span>sigla 1</span><span>sigla 2</span><span>sigla 3</span></div>
+    </section>
+
+    <div class="legal">
+      <p>Denumirea legală, sediul, numărul de înregistrare și CUI: de completat.</p>
+      <p>© 2026 SAS 360</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (() => {
+    // Meniul de pe mobil
+    const menuButton = document.querySelector('[data-menu-button]');
+    const nav = document.getElementById('nav-principal');
+    if (menuButton && nav) {
+      menuButton.addEventListener('click', () => {
+        const open = menuButton.getAttribute('aria-expanded') === 'true';
+        menuButton.setAttribute('aria-expanded', String(!open));
+        nav.classList.toggle('is-open', !open);
+      });
+    }
+
+    // Scena „Traseul”: o demonstrație de ≈ 2,1 s, pornită o singură dată când cartela e vizibilă.
+    // Reduced-motion: clasa motion-ok lipsește, deci scena rămâne în starea finală și nimic nu pornește.
+    const scene = document.querySelector('[data-scene="scanare"]');
+    if (!scene || !document.documentElement.classList.contains('motion-ok')) return;
+    const last = scene.querySelector('[data-el="readout"]');
+    const play = () => {
+      scene.classList.remove('is-done', 'is-playing');
+      // Două cadre fără clasă, ca animațiile CSS să pornească din nou (fără citiri de layout).
+      requestAnimationFrame(() => requestAnimationFrame(() => scene.classList.add('is-playing')));
+    };
+    last.addEventListener('animationend', () => {
+      scene.classList.remove('is-playing');
+      scene.classList.add('is-done');
+    });
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        play();
+      }
+    }, { threshold: 0.4 });
+    observer.observe(scene.querySelector('.stage'));
+    const replay = scene.querySelector('[data-replay]');
+    if (replay) replay.addEventListener('click', play);
+  })();
+</script>
+</body>
+</html>

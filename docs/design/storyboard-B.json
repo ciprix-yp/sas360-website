@@ -1,0 +1,239 @@
+{
+  "meta": {
+    "project": "SAS 360",
+    "page": "home (direcția B, „Macheta”)",
+    "url": "http://localhost:8787/",
+    "brief": "SAS 360 transformă realitatea fizică în informații utile. Vizitatorul vede în mai puțin de două secunde cum curbele de nivel ale unui teren se ridică în relief și cum volumul reconstruit al unei clădiri se așază pe platou, găsește cele două servicii (Arhitectură, Topografie) și trimite o cerere din formularul de contact.",
+    "audience": "Arhitecți, ingineri, firme de construcții și autorități care au nevoie să documenteze mediul construit sau terenul; școli și comunități pentru activitățile educaționale",
+    "created": "2026-12-14"
+  },
+
+  "signatureMoment": "macheta",
+
+  "viewports": {
+    "desktop": { "width": 1280, "height": 800, "deviceScaleFactor": 1 },
+    "mobile": { "width": 375, "height": 812, "deviceScaleFactor": 2 }
+  },
+
+  "budgets": {
+    "lcpMs": 2500,
+    "cls": 0.05,
+    "inpMs": 200,
+    "minMedianFps": 55,
+    "minP5Fps": 40,
+    "totalPageWeightKb": 500,
+    "jsTransferKb": 90,
+    "largestMediaKb": 150
+  },
+
+  "scenes": [
+    {
+      "id": "macheta",
+      "title": "Macheta",
+      "message": "Trasează, scanează, reconstruiește: șase foi de curbe de nivel, întâi în plan, se ridică în relief; apoi volumul reconstruit al clădirii se așază pe platou și apar cele două etichete. O singură dată, în 1,8 secunde, când macheta e vizibilă.",
+      "scroll": { "start": 0.0, "end": 0.088 },
+      "technique": "css",
+      "techniqueRationale": "Animații CSS pe transform și opacity, pe straturi HTML cu transform 3D (fără canvas, fără WebGL, fără bibliotecă). Demonstrația e în timp, nu legată de scroll (manual p. 22: demonstrații 1–3 s).",
+      "pinned": false,
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='macheta'] [data-el='sheet-5']",
+          "role": "subject",
+          "from": { "y": -50.8 },
+          "to": { "y": -110 },
+          "ease": "signature",
+          "notes": "Foaia de sus (platoul). Start: în plan, culcată (rotateX 0, rotateZ 0), ridicată cu 9cqw. Final: rotateX 56°, rotateZ −40°, la nivelul 5 × lift (lift = 22 px de la 960 px, 10 px sub). 550–1550 ms (delay 300 ms + 5 × 50 ms, durată 1000 ms). y = deplasarea pe ecran măsurată de time-verify."
+        },
+        {
+          "selector": "[data-scene='macheta'] [data-el='sheet-0']",
+          "role": "support",
+          "from": { "y": -50.8 },
+          "to": { "y": 0 },
+          "ease": "signature",
+          "notes": "Foaia de jos (baza reliefului), 300–1300 ms. Foile 1–4 urmează cu câte 50 ms întârziere (stagger), aceeași durată. Muchiile foilor (grosimea, Titanium) apar la 650–890 ms."
+        },
+        {
+          "selector": "[data-scene='macheta'] [data-el='building']",
+          "role": "support",
+          "from": { "y": -220 },
+          "to": { "y": -110 },
+          "ease": "signature",
+          "notes": "Planul clădirii coboară pe platou cu „drop” (110 px de la 960 px, 48 px sub), 1350–1800 ms. Planul are preserve-3d, deci nu primește opacity: opacitatea e pe fețe."
+        },
+        {
+          "selector": "[data-scene='macheta'] [data-el='face']",
+          "role": "support",
+          "from": { "opacity": 0 },
+          "to": { "opacity": 1 },
+          "ease": "signature",
+          "notes": "Fețele celor două corpuri (Steel, Graphite, acoperiș Titanium), 1350–1590 ms, odată cu coborârea."
+        },
+        {
+          "selector": "[data-scene='macheta'] [data-el='tag-volum']",
+          "role": "text",
+          "from": { "opacity": 0 },
+          "to": { "opacity": 1 },
+          "ease": "signature",
+          "notes": "Etichetele „Volum reconstruit” și „Curbe de nivel” (IBM Plex Mono), 1560–1800 ms: sfârșitul demonstrației. Doar de la 960 px; pe mobil, legenda de sub machetă e statică."
+        }
+      ],
+      "mobile": {
+        "scroll": { "start": 0.0, "end": 0.094 },
+        "technique": "css",
+        "pinned": false,
+        "notes": "Aceeași demonstrație, la scara machetei pe 375 px (lift 10 px, drop 48 px). Fără etichete în machetă: legenda de sub ea le înlocuiește.",
+        "elements": [
+          { "selector": "[data-scene='macheta'] [data-el='sheet-5']", "role": "subject", "from": { "y": -30.2 }, "to": { "y": -50 }, "ease": "signature", "notes": "550–1550 ms." },
+          { "selector": "[data-scene='macheta'] [data-el='sheet-0']", "role": "support", "from": { "y": -30.2 }, "to": { "y": 0 }, "ease": "signature", "notes": "300–1300 ms." },
+          { "selector": "[data-scene='macheta'] [data-el='building']", "role": "support", "from": { "y": -98 }, "to": { "y": -50 }, "ease": "signature", "notes": "1350–1800 ms." },
+          { "selector": "[data-scene='macheta'] [data-el='face']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "1350–1590 ms." }
+        ]
+      },
+      "reducedMotion": "instant",
+      "reducedMotionRationale": "Sub prefers-reduced-motion clasa motion-ok lipsește: macheta se desenează direct în starea finală (relieful ridicat, clădirea pe platou, etichetele vizibile) și butonul „Reia demonstrația” nu apare. Butonul global de pauză (MotionToggle) duce scena în starea finală."
+    },
+    {
+      "id": "servicii",
+      "title": "Serviciile",
+      "message": "Două servicii, Arhitectură și Topografie, fiecare cu echipamentul și rezultatul ei, ca un tabel tehnic cu rigle.",
+      "scroll": { "start": 0.088, "end": 0.258 },
+      "technique": "css",
+      "pinned": false,
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='servicii'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.3,
+          "ease": "signature",
+          "notes": "Standardul REVEAL din src/lib/motion-system.ts: y 28 px → 0, opacity 0 → 1, 650 ms, power3.out, pornește la „top 88%”. Elementele deja vizibile la încărcare nu se animă. În machetă secțiunile sunt statice."
+        },
+        {
+          "selector": "[data-scene='servicii'] [data-el='rows']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.6,
+          "ease": "signature",
+          "notes": "Cele două rânduri (data-reveal-stagger pe listă, data-reveal-item pe rânduri), stagger 80 ms: 0–650 ms și 80–730 ms."
+        }
+      ],
+      "mobile": { "scroll": { "start": 0.094, "end": 0.266 }, "technique": "css", "pinned": false },
+      "reducedMotion": "instant"
+    },
+    {
+      "id": "despre",
+      "title": "Despre noi, procesul și tehnologiile",
+      "message": "Tehnologia este mijlocul, valoarea este rezultatul livrat: procesul în cinci pași, ca o riglă gradată, și echipamentele din dotarea proprie.",
+      "scroll": { "start": 0.258, "end": 0.46 },
+      "technique": "css",
+      "pinned": false,
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='despre'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.25,
+          "ease": "signature",
+          "notes": "REVEAL, 650 ms."
+        },
+        {
+          "selector": "[data-scene='despre'] [data-el='process']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.45,
+          "ease": "signature",
+          "notes": "Rigla cu cei cinci pași, ca un singur bloc (REVEAL, 650 ms). Pașii nu se animă unul câte unul: rigla se citește ca un întreg."
+        },
+        {
+          "selector": "[data-scene='despre'] [data-el='equipment']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.75,
+          "ease": "signature",
+          "notes": "Lista celor patru echipamente, stagger 80 ms (0–650, 80–730, 160–810, 240–890 ms)."
+        }
+      ],
+      "mobile": { "scroll": { "start": 0.266, "end": 0.498 }, "technique": "css", "pinned": false },
+      "reducedMotion": "instant"
+    },
+    {
+      "id": "impact",
+      "title": "Impact social și Academy",
+      "message": "Oportunități pentru oameni și comunități: Academy, cu workshopuri gratuite pe echipamentele din dotarea proprie, și impactul social, ca loc rezervat până la validare.",
+      "scroll": { "start": 0.46, "end": 0.688 },
+      "technique": "css",
+      "pinned": false,
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='impact'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.3,
+          "ease": "signature",
+          "notes": "REVEAL, 650 ms."
+        },
+        {
+          "selector": "[data-scene='impact'] [data-el='academy']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.6,
+          "ease": "signature",
+          "notes": "Coloana Academy și coloana Impact social, stagger 80 ms."
+        },
+        {
+          "selector": "[data-scene='impact'] [data-el='impact']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.65,
+          "ease": "signature",
+          "notes": "80 ms după Academy."
+        }
+      ],
+      "mobile": { "scroll": { "start": 0.498, "end": 0.67 }, "technique": "css", "pinned": false },
+      "reducedMotion": "instant"
+    },
+    {
+      "id": "contact",
+      "title": "Cererea",
+      "message": "Ce informații îți sunt necesare pentru proiect? Textul și formularul: nume, email, telefon opțional, interes, serviciu opțional, mesaj, acord.",
+      "scroll": { "start": 0.688, "end": 1.0 },
+      "technique": "css",
+      "pinned": false,
+      "camera": "static",
+      "elements": [
+        {
+          "selector": "[data-scene='contact'] [data-el='title']",
+          "role": "subject",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.25,
+          "ease": "signature",
+          "notes": "REVEAL, 650 ms."
+        },
+        {
+          "selector": "[data-scene='contact'] [data-el='form']",
+          "role": "support",
+          "from": { "opacity": 0, "y": 28 },
+          "to": { "opacity": 1, "y": 0 },
+          "reveal": 0.45,
+          "ease": "signature",
+          "notes": "Formularul apare ca un singur bloc, 80 ms după text; câmpurile nu se animă unul câte unul, ca să nu întârzie completarea. Turnstile apare doar la trimitere, dacă cere o bifă."
+        }
+      ],
+      "mobile": { "scroll": { "start": 0.67, "end": 1.0 }, "technique": "css", "pinned": false },
+      "reducedMotion": "instant"
+    }
+  ]
+}
