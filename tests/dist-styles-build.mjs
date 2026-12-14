@@ -21,6 +21,46 @@ export function hasStyleElement(html) {
   return false;
 }
 
+/**
+ * Elementele <script> fără `src` care NU sunt permise: orice script executabil inline e blocat de CSP (`script-src 'self'`).
+ * Permise: `type="application/ld+json"` (date, nu cod) și `type="application/json"` cu id-ul `form-texts` (textele formularului).
+ * @param {string} html
+ * @returns {string[]} etichetele de deschidere nepermise
+ */
+export function disallowedInlineScripts(html) {
+  const text = stripHtmlComments(html);
+  const out = [];
+  for (const m of text.matchAll(/<script\b([^>]*)>/gi)) {
+    const attrs = m[1];
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    const type = /\btype\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1]?.toLowerCase();
+    const id = /\bid\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1];
+    if (type === 'application/ld+json') continue;
+    if (type === 'application/json' && id === 'form-texts') continue;
+    out.push(m[0]);
+  }
+  return out;
+}
+
+test('dist: niciun <script> fără src în pagini, în afara JSON-LD și a #form-texts (CSP script-src \'self\')', () => {
+  const dir = openBuild();
+  const pages = textFiles(dir).filter((p) => p.endsWith('.html'));
+  assert.ok(pages.length >= 4, `doar ${pages.length} pagini în dist`);
+  const bad = pages.flatMap((p) => disallowedInlineScripts(readFileSync(p, 'utf8')).map((tag) => `${p}: ${tag}`));
+  assert.deepEqual(bad, [], `script inline nepermis:\n${bad.join('\n')}`);
+});
+
+test('ajutor: disallowedInlineScripts permite src, JSON-LD și #form-texts; prinde is:inline, module inline și alt JSON', () => {
+  assert.deepEqual(disallowedInlineScripts('<script type="module" src="/_astro/a.js"></script><script src="/x.js" defer></script>'), []);
+  assert.deepEqual(disallowedInlineScripts('<script type="application/ld+json">{}</script><script type="application/json" id="form-texts">{}</script>'), []);
+  assert.deepEqual(disallowedInlineScripts('<script>alert(1)</script>'), ['<script>']);
+  assert.deepEqual(disallowedInlineScripts('<SCRIPT type="module">x</SCRIPT>'), ['<SCRIPT type="module">']);
+  assert.deepEqual(disallowedInlineScripts('<script is:inline>x</script>'), ['<script is:inline>']);
+  assert.deepEqual(disallowedInlineScripts('<script type="application/json" id="altceva">{}</script>'), ['<script type="application/json" id="altceva">']);
+  assert.deepEqual(disallowedInlineScripts('<script type="text/javascript">x</script>'), ['<script type="text/javascript">']);
+  assert.deepEqual(disallowedInlineScripts('<!-- <script>x</script> --><p>script</p>'), [], 'comentariile se ignoră');
+});
+
 test('dist: niciun element <style> în nicio pagină HTML (CSP style-src \'self\')', () => {
   const dir = openBuild();
   const pages = textFiles(dir).filter((p) => p.endsWith('.html'));
