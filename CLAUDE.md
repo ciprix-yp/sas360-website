@@ -203,7 +203,7 @@ certificatul valid; eșecul trimite notificarea GitHub.
 | # | Milestone | Livrează | Verificat prin | Țintă |
 |---|---|---|---|---|
 | M0 | Fundația | repo fără istoria proiectului-sursă, Worker + static assets pe preview, CI și porți, rute înghețate, colecții, `firm.js`, formular simulat | preview live; CI verde; `curl -I`; teste | 15.12 |
-| M1 | Macheta | macheta pe manualul de brand: Acasă, hub-ul de servicii cu un serviciu, contact, meniul pe mobil; scena-semnătură cu storyboard | 3 runde de design; Lighthouse; capturi la operator | 17.12 |
+| M1 | Macheta | direcția B „Macheta”, după `docs/design/implementare-B.md`: tokeni și fonturi, butoane, antet cu meniu din rutele `live` (inclusiv pe mobil), subsol-cartuș, formularul unic (ADR-0013), șabloanele de text și de serviciu, Acasă cu scena-semnătură (storyboard B) | 3 runde de design; Lighthouse; capturi la operator | 17.12 |
 | M2 | Site complet pe preview | toate rutele `live` din hartă, formular, politici + banner + GA4, SEO de bază, GEO, texte aprobate; zona și conturile pe firmă | tabelul din §15; QA pe telefon și desktop | 21.12 |
 | GL | Publicare | sas360.ro live; Search Console, Bing, GA4, sitemap trimis | smoke §13; OK operator | 22.12 |
 | M3 | SEO după lansare | profil Google Business, indexarea verificată în Search Console, remedierile, conversia „cerere trimisă” în GA4, primul set de întrebări AI | capturi din conturi; conversia vizibilă în GA4 | 23.12–15.01 |
@@ -233,7 +233,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 
 | Presupunere | Se validează prin | Stare |
 |---|---|---|
-| Structura, serviciile și textul de prezentare sunt aprobate de client (manualul de brand); sloganul și sigla finală: de confirmat | confirmarea clientului | parțial închisă |
+| Linia de design e manualul de brand v2.0 (PDF-ul nu e în repo); structura, serviciile și textul de prezentare sunt aprobate de client; direcția aleasă e B „Macheta” (`docs/design/directie.md`); sloganul e confirmat; sigla e în lucru (până atunci doar cuvântul „SAS 360”) | confirmarea clientului pentru siglă | parțial închisă (sigla deschisă) |
 | Există studii de caz publicabile, cu permisiune | confirmarea clientului | deschisă |
 | Finanțarea cere o pagină de descriere a proiectului | ghidul de vizibilitate | deschisă |
 | Inboxul firmei e pe Zoho (MX-ul e Zoho; adresa exactă, nu) | clientul | deschisă |
@@ -248,7 +248,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 - [ ] Contul Google al firmei (GA4, Search Console, Business) — blochează: M3.
 - [ ] Elementele de afișat cerute de o finanțare, dacă există (le dă operatorul); pictogramele ANPC — de verificat juridic.
 - [ ] Ghidul de vizibilitate al finanțării (decide dacă `/finantare/` devine `live`) — blochează: minimul din ADR-0012.
-- [ ] Sigla finală și sloganul — blochează: M1.
+- [ ] Sigla finală (sloganul e confirmat) — nu blochează M1: până atunci apare doar cuvântul „SAS 360”.
 
 <!-- Context intern: există doar pe mașina operatorului; în alte clone importul lipsește. -->
 @../sas360-intern/CLAUDE.intern.md
