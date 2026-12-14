@@ -78,8 +78,8 @@ test('i18n: marcajele {link}/{strong} sunt echilibrate în fiecare valoare, iar 
     // Marcajele {{NUME}} (câmpuri de completat) nu sunt parametri: se folosesc doar în chei simple, prin t().
     const plain = value.replace(/\{\{[A-Z_]+\}\}/g, '');
     for (const tag of ['link', 'strong']) {
-      const open = (plain.match(new RegExp(`\\{${tag}\\}`, 'g')) ?? []).length;
-      const close = (plain.match(new RegExp(`\\{/${tag}\\}`, 'g')) ?? []).length;
+      const open = plain.split(`{${tag}}`).length - 1;
+      const close = plain.split(`{/${tag}}`).length - 1;
       assert.equal(open, close, `${key}: {${tag}} dezechilibrat`);
     }
     const params = [...plain.matchAll(/\{(?!\/?(?:link|strong)\})([^}]*)\}/g)].map((m) => m[1]);

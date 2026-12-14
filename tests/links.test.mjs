@@ -107,7 +107,7 @@ test('linkuri: action e permis doar pe calea exactă a formularului (LEAD_PATH),
   for (const action of ['/api/leed', '/api/lead/', '/api/', '/api/lead/x', '/api/lead.json']) {
     const problems = problemsOf({ ...BASE, 'index.html': html(action) });
     assert.equal(problems.length, 1, `${action}: ${problems.join('; ')}`);
-    assert.match(problems[0], new RegExp(`action ${action.replace(/[./]/g, '\\$&')} `));
+    assert.ok(problems[0].includes(`action ${action} `), problems[0]);
   }
 });
 

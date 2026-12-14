@@ -13,6 +13,7 @@ import { parseFrontmatter } from 'astro/markdown';
 import { COLLECTIONS, makeSchemas } from '../src/lib/content-schemas.ts';
 import { REQUIRED_LANGS, keyFromFilePath, langFromFilePath, validateContent } from '../src/lib/content-validate.ts';
 import { ROUTES } from '../src/i18n/routes.ts';
+import { escapeRegExp } from './regex-helpers.mjs';
 
 // Cheile din fișierele temporare ('proba', 'a', 'b', 'doar-ro') nu sunt rute reale: harta de test le adaugă ca rute
 // dinamice (fără slug impus). Conținutul real din repo se verifică pe harta reală (vezi primul test).
@@ -189,7 +190,7 @@ test('QA: `noindex` care nu e boolean („da”) e prins, cu fișier, limbă și
 test('QA: fișier fără frontmatter: lipsesc câmpurile obligatorii, numite pe fișier și limbă', () => {
   const text = withEn('Doar text, fără frontmatter.\n').join('\n');
   for (const field of ['slug', 'title', 'description']) {
-    assert.match(text, new RegExp(`pages/proba\\.en\\.md — EN — câmpul „${field}”: câmp obligatoriu, lipsește`), field);
+    assert.match(text, new RegExp(`pages/proba\\.en\\.md — EN — câmpul „${escapeRegExp(field)}”: câmp obligatoriu, lipsește`), field);
   }
 });
 
