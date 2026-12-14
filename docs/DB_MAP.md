@@ -32,7 +32,7 @@ flowchart LR
 | telefon | nu | format RO/internațional, normalizat E.164 | doar notificare |
 | firmă (`company`) | nu | text, fără caractere de control | doar notificare |
 | interes (`interest`) | da | listă fixă: oferta, educatie, colaborare, altceva | notificare |
-| serviciu (`service`) | nu; doar la interesul „oferta” | listă fixă: scanare, masuratori, cercetare, nu-stiu | notificare |
+| serviciu (`service`) | nu; doar la interesul „oferta” | listă fixă: arhitectura, topografie, nu-stiu | notificare |
 | mesaj | da | maximum ~2000 de caractere, fără HTML, fără caractere de control | notificare |
 | acord GDPR (`gdpr`) | da | trebuie bifat | nicăieri |
 | pagina sursă (`page`) | nu | cale internă a site-ului, dintr-o listă permisă; lipsă = necunoscută | notificare |

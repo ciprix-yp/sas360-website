@@ -6,7 +6,7 @@
 
 ## 1. Misiune
 
-Cine caută servicii de scanare 3D, relevee, măsurători topografice și investigații de teren găsește SAS 360 în Google și în răspunsurile
+Cine caută servicii de arhitectură și topografie în Satu Mare, cu scanare 3D, relevee, măsurători GNSS și investigații de subsol găsește SAS 360 în Google și în răspunsurile
 asistenților AI, înțelege în câteva secunde ce face firma și trimite o cerere care ajunge direct pe
 emailul firmei. Site-ul costă 0 € pe lună (singurul cost recurent: reînnoirea domeniului).
 
@@ -71,7 +71,7 @@ le modifică prin PR-uri, iar fiecare merge în `main` se publică prin Workers 
 ```
 src/pages/        rutele; harta unică în src/i18n/routes.ts (rutele `live`/`planned`, ADR-0012)
 src/i18n/         routes.ts și published-urls.json (registrul adreselor publicate: o adresă publicată nu dispare fără 301)
-src/content/      colecțiile `pages`, `services`, `projects` — Markdown validat cu zod
+src/content/      colecțiile `pages`, `services` (`grupa`: arhitectura | topografie), `projects` — Markdown validat cu zod
 src/components/   componente Astro; mișcarea în src/lib/motion-*.ts
 src/lib/          seo.ts (JSON-LD), firm.js (datele firmei), contact.ts, i18n
 server/           logica formularului, fără dependențe, testabilă în Node
@@ -167,7 +167,7 @@ scripturile Google, editorul CMS (M4). Până la mutarea în contul firmei (ADR-
 comun cu alte proiecte: atingi DOAR resursele `sas360-*` și zona sas360.ro.
 **Conținut:** fiecare fișier din `src/content/` are `sursa` (`client` = furnizat sau aprobat de client |
 `derivat` = redactat de echipă din sursele clientului), `stare` (de-validat | aprobat) și `aprobatLa`
-(dată ISO, obligatorie la `aprobat`). Build-ul de producție pică pe orice `{{…}}` și pe conținut `de-validat` al unei rute `live`. Ciornele de servicii și proiecte nu se generează în producție (ADR-0012). Fără cifre,
+(dată ISO, obligatorie la `aprobat`); `services` au în plus `grupa` (arhitectura | topografie). Build-ul de producție pică pe orice `{{…}}` și pe conținut `de-validat` al unei rute `live`. Ciornele de servicii și proiecte nu se generează în producție (ADR-0012). Fără cifre,
 premii sau afirmații pe care nu le avem dintr-o sursă.
 
 ## 12. Livrare
@@ -215,7 +215,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 
 | Cerință | M | Cum se verifică |
 |---|---|---|
-| Pagini: rutele `live` din `routes.ts` (minimul: `/`, `/servicii/`, `/contact/`, legal, `/finantare/` dacă e cerută) | M1–M2 | test de build: fiecare rută `live` din hartă există; niciun link spre rute inexistente |
+| Pagini: rutele `live` din `routes.ts` (minimul: `/`, `/servicii/`, `/servicii/arhitectura/`, `/servicii/topografie/`, `/contact/`, legal, `/finantare/` dacă e cerută) | M1–M2 | test de build: fiecare rută `live` din hartă există; niciun link spre rute inexistente |
 | Formular → emailul firmei + confirmare | M0–M2 | teste `server/` + o trimitere reală după publicare |
 | Adaptat pentru mobil | M2 | teste în browser la 320–1440 px; capturi |
 | Politici de confidențialitate și cookies | M2 | test de build; banner verificat în browser curat |
@@ -249,7 +249,6 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 - [ ] Elementele de afișat cerute de o finanțare, dacă există (le dă Ciprian); pictogramele ANPC — de verificat juridic.
 - [ ] Ghidul de vizibilitate al finanțării (decide dacă `/finantare/` devine `live`) — blochează: minimul din ADR-0012.
 - [ ] Sigla finală și sloganul — blochează: M1.
-- [ ] Corespondența cu livrabilele din contract: o ține Ciprian; nu blochează echipa.
 
 <!-- Context intern: există doar pe mașina lui Ciprian; în alte clone importul lipsește. -->
 @../sas360-intern/CLAUDE.intern.md

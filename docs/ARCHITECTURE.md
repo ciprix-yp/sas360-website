@@ -9,7 +9,7 @@
 
 ```mermaid
 graph TB
-    vizitator["👤 <b>Vizitator</b><br/><i>Persoană</i><br/>Caută scanare 3D, relevee sau măsurători"]
+    vizitator["👤 <b>Vizitator</b><br/><i>Persoană</i><br/>Caută servicii de arhitectură sau de topografie<br/>(relevee, scanare 3D, măsurători)"]
     echipa["👤 <b>Echipa SAS 360</b><br/><i>Persoană</i><br/>Primește cererile și răspunde"]
     editor["👤 <b>Editor de conținut</b><br/><i>Persoană, din M4</i><br/>Actualizează texte și proiecte"]
 

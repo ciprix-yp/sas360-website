@@ -27,7 +27,7 @@ multiplica codul, validarea și suprafața de abuz.
 ### Decizie
 B. Un singur formular, endpoint `/api/lead`. Documentele care spun `/api/contact` greșesc.
 - Obligatorii: `name`, `email`, `gdpr`, `interest` (`oferta` | `educatie` | `colaborare` | `altceva`) și `message` (maximum ~2000 de caractere, aceleași reguli de caractere de control ca până acum).
-- Opționale: `phone`, `company`; `service` (`scanare` | `masuratori` | `cercetare` | `nu-stiu`), doar la ofertă.
+- Opționale: `phone`, `company`; `service` (`arhitectura` | `topografie` | `nu-stiu`), doar la ofertă.
 - `page` poartă pagina sursă.
 - Stocare: zero, ca în ADR-0003.
 - Fără înscrieri individuale și fără date despre copii prin formular la lansare; textul de ajutor cere să nu se treacă date despre copii.
@@ -55,7 +55,10 @@ datelor minorilor) sau volumul cere stocare (ADR-0003, varianta B).
 Manualul de brand aprobat de client definește SAS 360 ca firmă de servicii de scanare 3D, măsurători și
 digitalizare a mediului construit, cu inovație aplicată și o componentă educațională și socială, într-o
 structură cu 7 secțiuni: Despre noi, Servicii, Tehnologii, Proiecte, Impact social, Academy, Contact.
-Premisa veche („firmă de arhitectură și topografie”) a căzut. Adresele trebuie să se potrivească cu ce
+Serviciile firmei, clarificate ulterior de Ciprian (2026-12-14), sunt servicii de arhitectură și servicii de
+topografie, aliniate cu echipamentele: scanare 3D portabilă SLAM, geoscanare a subsolului, GNSS RTK și robotică
+pentru demonstrații și cercetare. CAEN-ul principal al firmei e 7111, activități de arhitectură.
+Adresele trebuie să se potrivească cu ce
 caută vizitatorul și să nu se schimbe după lansare.
 
 ### Opțiuni
@@ -63,12 +66,12 @@ caută vizitatorul și să nu se schimbe după lansare.
 |---|---|---|---|
 | A — slug-uri din numele de brand | ușor de ținut minte | adresa nu descrie activitatea; nu ajută căutarea | respins |
 | B — slug-uri după activitate | se potrivesc cu căutările; stabile la schimbarea brandului | un tabel de rute de ținut | **ales** |
-| C — păstrarea arhitectură/topografie | nicio schimbare | contrazice manualul de brand | respins |
+| C — arhitectura și topografia ca rute de prim nivel | nicio schimbare | contrazice structura cu 7 secțiuni din manualul de brand | respins; arhitectura și topografia rămân ca pagini de serviciu sub `/servicii/`, nu ca rute de prim nivel |
 
 ### Decizie
 B. Rutele RO, cu EN `planned` în paralel (ADR-0010):
 - `/`, `/despre/`;
-- `/servicii/` (hub) și `/servicii/{slug}/`, câte o pagină pe fiecare serviciu vândut; direcțiile sunt grupări în hub, cu ancore neutre `#scanare`, `#masuratori`, `#cercetare`;
+- `/servicii/` (hub), `/servicii/arhitectura/` și `/servicii/topografie/`; direcțiile sunt grupări în hub, cu ancorele `#arhitectura` și `#topografie`. Serviciile concrete (de exemplu releveul 3D sau ridicarea topografică) sunt secțiuni în aceste pagini; pot deveni pagini separate în M3 (SEO), fără să schimbe adresele existente;
 - `/tehnologii/`;
 - `/proiecte/` și `/proiecte/{slug}/`;
 - `/impact-social/`;
@@ -80,7 +83,7 @@ B. Rutele RO, cu EN `planned` în paralel (ADR-0010):
 Reguli:
 - Rutele `planned` nu apar nicăieri: nu au pagină, nu intră în sitemap, nu sunt în meniu și nu au linkuri spre ele. Fără pagini „în curând”.
 - Meniul se generează din hartă, doar din rutele `live`.
-- Minimul pe 22.12: `/`, `/servicii/`, `/contact/`, paginile legale, `/404`, plus `/finantare/` dacă e cerută. De dorit: `/despre/`, cel puțin o pagină de serviciu, `/proiecte/` cu un studiu de caz. Ce nu e aprobat până pe 20.12 seara rămâne `planned`.
+- Minimul pe 22.12: `/`, `/servicii/`, `/contact/`, paginile legale, `/404`, plus `/finantare/` dacă e cerută. De dorit: `/despre/`, `/servicii/arhitectura/` și `/servicii/topografie/` (la lansare există ambele), `/proiecte/` cu un studiu de caz. Ce nu e aprobat până pe 20.12 seara rămâne `planned`.
 - O rută trece în `live` printr-un PR cu conținut `stare: aprobat`, `sursa` și `aprobatLa`. Dovada aprobării stă în repo-ul privat, nu aici.
 
 Gărzi:
@@ -90,7 +93,7 @@ Gărzi:
 
 Scheme de conținut (implementate în T8):
 - Câmpuri comune: `sursa` (`client` = furnizat sau aprobat de client | `derivat` = redactat de echipă din sursele clientului), `stare` (`de-validat` | `aprobat`), `aprobatLa` (dată ISO, obligatorie la `aprobat`).
-- Colecții: `pages`; `services` (`grupa`: scanare | masuratori | cercetare, `ordine`, `problema`, `livrabile`, `limite`); `projects` (`context`, `nevoie`, `metoda`, `livrabile`, `limite`, `rezultate`, `permisiune`, obligatoriu `true` la `aprobat`, `beneficiar` opțional și doar cu permisiune, `image`).
+- Colecții: `pages`; `services` (`grupa`: arhitectura | topografie, `ordine`, `problema`, `livrabile`, `limite`); `projects` (`context`, `nevoie`, `metoda`, `livrabile`, `limite`, `rezultate`, `permisiune`, obligatoriu `true` la `aprobat`, `beneficiar` opțional și doar cu permisiune, `image`).
 
 ### Consecințe
 **Costuri:** un registru de adrese de ținut la zi; trei gărzi de întreținut. **Câștig:** nicio pagină
