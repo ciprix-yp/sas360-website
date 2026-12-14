@@ -1,0 +1,250 @@
+@import "tailwindcss";
+
+/* Barlow (SIL OFL 1.1, public/fonts/OFL.txt), self-hosted. latin-ext conține ș/ț. */
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/barlow-400-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/barlow-400-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/barlow-600-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/barlow-600-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/barlow-700-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/barlow-700-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Rezervă de metrici pentru Barlow: Arial redus la lățimea Barlow (măsurat), ca schimbul de font să nu mute rândurile
+   (CLS). Valorile: lățimea Barlow / lățimea Arial pe același text, la 400, 600 și 700. */
+@font-face {
+  font-family: "Barlow Fallback";
+  font-weight: 400;
+  src: local("Arial");
+  size-adjust: 97.9%;
+}
+@font-face {
+  font-family: "Barlow Fallback";
+  font-weight: 600;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 91.9%;
+}
+@font-face {
+  font-family: "Barlow Fallback";
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 92.7%;
+}
+
+/* Paletă neutră (gri) până la direcția vizuală din M1; numele culorilor rămân, doar valorile se schimbă. */
+@theme {
+  --color-ink: #1A1A1A;
+  --color-charcoal: #2A2A2A;
+  --color-accent: #BDBDBD;
+  --color-sand: #E6E6E6;
+  --color-grey: #8A8A8A;
+  /* Text gri pe charcoal (#2A2A2A): #8A8A8A are sub 4,5:1; aici 5,2:1 (WCAG AA 4,5:1). */
+  --color-grey-light: #9B9B9B;
+  --color-cream: #F2F2F2;
+  --color-warm: #FAFAFA;
+
+  --font-sans: "Barlow", "Barlow Fallback", Arial, sans-serif;
+  --font-editorial: Georgia, "Times New Roman", serif;
+}
+
+/* Înălțimea antetului fix (NavBar.astro), sursa unică pentru tot ce trebuie să stea sub el (padding-ul de sus al
+   paginilor, scroll-margin). Un singur rând la toate lățimile: 70 px sub 640 px (padding py-3), 86 px de la 640 px
+   (padding py-5). Include linia de 1 px de sub antet (#nav-line) și, după scroll, bordura de 1 px. La schimbarea
+   antetului se actualizează aici. */
+:root {
+  --nav-h: 70px;
+}
+@media (min-width: 640px) {
+  :root {
+    --nav-h: 86px;
+  }
+}
+
+/* Ancorele de secțiune (ex. #contact): la salt, titlul secțiunii nu rămâne sub antetul fix (care reapare la scroll în
+   sus). Secțiunile au 4–7 rem padding sus (py-16/20/28), deci se scade din înălțimea antetului 3,5 rem: titlul ajunge
+   la cel puțin 0,5 rem sub antet, fără gol mare deasupra. O singură regulă, fără scroll-padding pe html.
+   Contract: tests/anchor-offset-contract.test.mjs. */
+section[id] {
+  scroll-margin-top: max(0px, calc(var(--nav-h) - 3.5rem));
+}
+
+@layer base {
+  html {
+    scroll-behavior: auto; /* Lenis handles smooth scroll */
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--color-ink);
+    color: var(--color-sand);
+    font-family: "Barlow", "Barlow Fallback", Arial, sans-serif;
+    overflow-x: hidden;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* Titluri editoriale: rânduri echilibrate, interlinie strânsă pentru corp mare */
+  h1.font-editorial,
+  h2.font-editorial,
+  h3.font-editorial {
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  /* Focus visible - accesibilitate */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  /* Buton de pauză (MotionToggle): oprește animațiile CSS infinite.
+     .hero-enter (intrarea textului, o singură rulare, < 5 s) e exclusă: pe pauză ar rămâne la jumătate, cu text invizibil. */
+  html.motion-paused *:not(.hero-enter),
+  html.motion-paused *:not(.hero-enter)::before,
+  html.motion-paused *:not(.hero-enter)::after {
+    animation-play-state: paused !important;
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-accent);
+    color: var(--color-ink);
+    font-family: "Barlow", "Barlow Fallback", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 0.9375rem;
+    letter-spacing: 0.02em;
+    padding: 0.875rem 2rem;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.15s, transform 0.15s;
+    text-decoration: none;
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-sand);
+    transform: scale(1.01);
+  }
+
+  /* Intrarea textului pe paginile simple (legale, 404): estompare + alunecare (opacity 0 → 1, translateY 16 px → 0,
+     0,6 s). FĂRĂ întârziere: animația pornește la prima randare (LCP măsurat, neschimbat). Animație CSS: rulează fără
+     JS. Fill-mode `backwards` (nu `both`): după animație elementul revine la starea naturală, deci un :hover cu
+     transform (ex. .btn-primary) nu e bătut de keyframe. Se folosește împreună cu `hero-enter`, clasa pe care regula de
+     pauză o exclude (durează sub 1 s). `enter-eyebrow`, `enter-title`, `enter-body`, `enter-cta` sunt etichete
+     semantice în markup, fără stil. */
+  @keyframes pageEnter {
+    from { opacity: 0; transform: translateY(var(--enter-y, 16px)); }
+  }
+  .page-enter {
+    animation: pageEnter var(--enter-dur, 0.6s) cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+  }
+  @media (prefers-reduced-motion: reduce), print {
+    .page-enter {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .eyebrow {
+    font-family: "Barlow", "Barlow Fallback", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .section-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  /* Skip to content — accesibilitate */
+  .skip-link {
+    position: absolute;
+    top: -100%;
+    left: 1rem;
+    background: var(--color-accent);
+    color: var(--color-ink);
+    padding: 0.5rem 1rem;
+    font-weight: 700;
+    z-index: 9999;
+    transition: top 0.2s;
+  }
+
+  .skip-link:focus {
+    top: 1rem;
+  }
+}
+
+/* Aparițiile la scroll (src/lib/motion-system.ts): starea ascunsă există DOAR după ce scriptul a pus html.js-motion,
+   doar pe ecran (nu la tipărire) și doar fără prefers-reduced-motion; fără JS tot conținutul e vizibil. Până la
+   is-revealed nu rulează nicio tranziție CSS pe element, ca să nu se adune cu animația GSAP. În afara layer-elor:
+   trebuie să bată utilitarele Tailwind. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  html.js-motion [data-reveal]:not(.is-revealed),
+  html.js-motion [data-reveal-item]:not(.is-revealed) {
+    opacity: 0;
+    transition: none;
+  }
+}
