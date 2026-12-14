@@ -1,0 +1,176 @@
+# Arhitectura — Site SAS 360
+
+> Diagramele C4 stau aici, în Mermaid, ca să se schimbe în același PR cu codul care le-a invalidat.
+> „Diagrame actualizate” e un punct din Definition of Done. Actualizat: 2026-12-14 (plan; codul nu există încă).
+
+## Nivelul 1 — Contextul
+
+*Ce e sistemul, cine îl folosește, de ce depinde.*
+
+```mermaid
+graph TB
+    vizitator["👤 <b>Vizitator</b><br/><i>Persoană</i><br/>Caută un arhitect sau un topograf"]
+    echipa["👤 <b>Echipa SAS 360</b><br/><i>Persoană</i><br/>Primește cererile și răspunde"]
+    editor["👤 <b>Editor de conținut</b><br/><i>Persoană, din M4</i><br/>Actualizează texte și proiecte"]
+
+    site["<b>Site SAS 360</b><br/><i>Sistem software</i><br/>Prezintă firma și preia<br/>cereri de proiect"]
+
+    cautare["<b>Motoare de căutare</b><br/><i>Sistem extern</i><br/>Google, Bing"]
+    ai["<b>Asistenți AI</b><br/><i>Sistem extern</i><br/>Răspund cu citări din site"]
+    email["<b>Email tranzacțional</b><br/><i>Sistem extern</i><br/>Livrează notificări și confirmări"]
+    inbox["<b>Inboxul firmei</b><br/><i>Sistem extern</i><br/>Căsuța de email a SAS 360"]
+    masurare["<b>Măsurare</b><br/><i>Sistem extern</i><br/>Statistici, indexare, profil local"]
+    cod["<b>Găzduirea codului</b><br/><i>Sistem extern</i><br/>Cod și conținut versionate"]
+
+    vizitator -->|"Citește, trimite o cerere [HTTPS]"| site
+    editor -->|"Editează conținutul [HTTPS]"| site
+    cautare -->|"Indexează paginile [HTTPS]"| site
+    ai -->|"Citesc paginile la cerere [HTTPS]"| site
+    site -->|"Cere trimiterea emailurilor [API]"| email
+    email -->|"Livrează [SMTP]"| inbox
+    echipa -->|"Citește cererile"| inbox
+    vizitator -->|"Evenimente, doar cu acord [HTTPS]"| masurare
+    site -->|"Se construiește din [git]"| cod
+
+    style site fill:#2F4F4F,stroke:#2A3439,color:#fff
+    style vizitator fill:#468984,stroke:#2A3439,color:#fff
+    style echipa fill:#468984,stroke:#2A3439,color:#fff
+    style editor fill:#468984,stroke:#2A3439,color:#fff
+    style cautare fill:#E4E7E7,stroke:#2A3439,color:#2A3439
+    style ai fill:#E4E7E7,stroke:#2A3439,color:#2A3439
+    style email fill:#E4E7E7,stroke:#2A3439,color:#2A3439
+    style inbox fill:#E4E7E7,stroke:#2A3439,color:#2A3439
+    style masurare fill:#E4E7E7,stroke:#2A3439,color:#2A3439
+    style cod fill:#E4E7E7,stroke:#2A3439,color:#2A3439
+```
+
+**Granița sistemului:** în sistem sunt paginile, formularul și editorul de conținut. În afara lui:
+căutarea, asistenții AI, livrarea emailurilor, inboxul firmei, măsurarea și găzduirea codului.
+Campania de reclame (conturile, bugetul) e în afara sistemului; sistemul doar o măsoară.
+
+**Actori:**
+
+| Actor | Ce face |
+|---|---|
+| Vizitator | citește paginile, trimite o cerere, acceptă sau refuză cookie-urile |
+| Echipa SAS 360 | primește cererile pe email și răspunde |
+| Editor de conținut | din M4, modifică textele și proiectele prin editor; publicarea trece prin porți |
+
+**Sisteme externe:**
+
+| Sistem | Direcție | Ce circulă | Dacă pică |
+|---|---|---|---|
+| Google, Bing | ei citesc site-ul | pagini, sitemap | site-ul merge; indexarea întârzie |
+| Asistenți AI | ei citesc site-ul | pagini, `llms.txt` | site-ul merge; firma nu e citată |
+| Resend | site-ul trimite | notificarea și confirmarea | cererea dă eroare; vizitatorul vede datele de contact |
+| Zoho Mail (al firmei) | primește | emailurile | cererile nu ajung; problema e a contului de email |
+| GA4, Cloudflare Web Analytics, Search Console, Google Business | browserul trimite / Google citește | evenimente, statistici | doar măsurarea are goluri |
+| GitHub | site-ul se construiește din el | cod și conținut | nu se pot publica versiuni noi; site-ul live merge |
+
+---
+
+## Nivelul 2 — Containerele
+
+```mermaid
+graph TB
+    vizitator["👤 Vizitator"]
+    editor["👤 Editor (M4)"]
+
+    subgraph cf["Cloudflare — contul clientului (ADR-0007)"]
+        assets["<b>Site static</b><br/><i>Container: Astro 7 → Workers static assets</i><br/>HTML, CSS, JS, imagini; servite fără cod"]
+        worker["<b>Worker API</b><br/><i>Container: Cloudflare Worker</i><br/>/api/contact; din M4 /api/cms/*"]
+        turnstile["<b>Turnstile</b><br/><i>Serviciu Cloudflare</i><br/>Verificare anti-bot"]
+        builds["<b>Workers Builds</b><br/><i>Container: CI Cloudflare</i><br/>Build și publicare la merge"]
+    end
+
+    subgraph gh["GitHub"]
+        repo["<b>Repo</b><br/><i>Container: git</i><br/>Cod + conținut Markdown"]
+        actions["<b>CI</b><br/><i>Container: GitHub Actions</i><br/>Teste, porți de securitate, Lighthouse"]
+    end
+
+    cms["<b>Editor Decap</b><br/><i>Container: SPA, mediu separat (M4)</i><br/>Creează PR-uri de conținut"]
+    resend["<b>Resend</b><br/><i>Extern</i>"]
+    zoho["<b>Zoho Mail</b><br/><i>Extern</i>"]
+    analytics["<b>GA4 + CF Web Analytics</b><br/><i>Extern</i>"]
+
+    vizitator -->|"GET pagini [HTTPS]"| assets
+    vizitator -->|"POST /api/contact [JSON/HTTPS]"| worker
+    vizitator -->|"Evenimente, GA4 doar cu acord [HTTPS]"| analytics
+    worker -->|"siteverify [HTTPS]"| turnstile
+    worker -->|"Trimite emailurile [REST/HTTPS]"| resend
+    resend -->|"Livrează [SMTP]"| zoho
+    editor -->|"Editează [HTTPS]"| cms
+    cms -->|"Branch + PR [GitHub API]"| repo
+    repo -->|"PR → verificări"| actions
+    repo -->|"Merge în main → build"| builds
+    builds -->|"Publică versiunea"| assets
+    builds -->|"Publică versiunea"| worker
+
+    style assets fill:#468984,stroke:#2A3439,color:#fff
+    style worker fill:#468984,stroke:#2A3439,color:#fff
+    style builds fill:#468984,stroke:#2A3439,color:#fff
+    style cms fill:#468984,stroke:#2A3439,color:#fff
+    style repo fill:#2F4F4F,stroke:#2A3439,color:#fff
+    style actions fill:#2F4F4F,stroke:#2A3439,color:#fff
+    style turnstile fill:#E4E7E7,stroke:#2A3439,color:#2A3439
+    style resend fill:#E4E7E7,stroke:#2A3439,color:#2A3439
+    style zoho fill:#E4E7E7,stroke:#2A3439,color:#2A3439
+    style analytics fill:#E4E7E7,stroke:#2A3439,color:#2A3439
+```
+
+| Container | Tehnologie | Responsabilitate | Scalare / eșec |
+|---|---|---|---|
+| Site static | Astro 7 → Workers static assets | toate paginile | cererile statice nu consumă din cota Worker-ului; cache la margine |
+| Worker API | Cloudflare Worker (`worker/` + `server/`) | `POST /api/contact`; din M4 OAuth pentru editor | plan gratuit; dacă pică, formularul arată datele de contact |
+| Turnstile | Cloudflare | verifică vizitatorul | fără token valid, cererea e respinsă |
+| Workers Builds | Cloudflare | build + publicare la merge în `main`; preview pe branch-uri | dacă pică, rămâne versiunea live anterioară |
+| Repo | GitHub | sursa de adevăr pentru cod și conținut | — |
+| CI | GitHub Actions | porțile de merge | merge blocat cât CI-ul nu e verde |
+| Editor Decap | SPA pe mediu separat (M4) | editare fără cod | dacă pică, conținutul se editează prin PR |
+
+**Comunicare:**
+
+| De la | La | Protocol | Sincron | Reîncercare |
+|---|---|---|---|---|
+| Browser | Worker | JSON/HTTPS | da | nu; vizitatorul vede eroarea și datele de contact |
+| Worker | Turnstile | HTTPS | da | nu |
+| Worker | Resend | REST/HTTPS | da (notificarea); confirmarea în fundal (`waitUntil`) | o reîncercare la timeout sau 5xx, cu cheie de idempotență |
+| Editor | GitHub | GitHub API | da | — |
+| GitHub | Workers Builds | webhook | nu | Cloudflare |
+
+---
+
+## Nivelul 3 — Componente
+
+Nedesenat: niciun container nu are complexitate internă care să-l justifice. Worker-ul are o singură
+rută la lansare; logica lui (validare, Turnstile, Resend) e descrisă în `server/` și în teste.
+
+## Nivelul 4 — Cod
+
+Nu se întreține de mână.
+
+---
+
+## Teme transversale
+
+| Temă | Abordare |
+|---|---|
+| Autentificare | niciuna pe site; editorul (M4) prin GitHub App (OAuth), ca la ai17hub |
+| Autorizare | publicarea trece doar prin PR + porți; editorul atinge doar `src/content/**` și imaginile (content-guard) |
+| Configurare și secrete | `wrangler.jsonc` pentru variabile publice; secretele ca secrete ale Worker-ului; local în Keychain (`secret`) |
+| Tratarea erorilor | formularul întoarce coduri JSON clare; la eroare, pagina arată emailul și telefonul firmei |
+| Loguri | Workers Logs; fără nume, email sau mesaj în loguri |
+| Cache | resursele cu hash: `immutable` un an; HTML: cache scurt la margine |
+| Limitarea abuzului | Turnstile, câmp-capcană, verificarea originii, limită de corp; regula WAF de rată dacă planul gratuit o permite |
+| Lucru în fundal | confirmarea către vizitator prin `waitUntil`, după ce notificarea a reușit |
+| Mișcare și accesibilitate | animații doar pe `transform`/`opacity`; reduced-motion tratat în JS; buton de pauză (WCAG 2.2.2) |
+
+## Slăbiciuni acceptate
+
+| Slăbiciune | De ce o acceptăm | Când revenim |
+|---|---|---|
+| Fără stocarea cererilor: dacă emailul pică, cererea se pierde (vizitatorul vede eroarea) | 0 €, fără date personale stocate, la fel ca la ai17hub | primul incident sau cererea clientului → D1 (UE) |
+| GA4 vede doar vizitatorii care acceptă cookie-urile | e legal; Cloudflare Web Analytics dă totalurile | măsurarea unei campanii cere mai mult |
+| Planul gratuit Resend are o limită zilnică | volumul de cereri al unei firme de arhitectură e mic | apropierea de limită în loguri |
+| Editorul depinde de GitHub | fără server și fără cost | clientul cere alt mod de editare |
+| Spike-ul din M0 rulează pe contul Cloudflare comun | M0 nu așteaptă contul firmei | contul firmei e creat (ADR-0007) |
