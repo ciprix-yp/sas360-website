@@ -200,12 +200,26 @@ test('pageUrlOf, resolveFile, pageExists', () => {
   });
 });
 
-test('astro.config.mjs: distGuardIntegration({ site: SITE }) e în integrations (fără ea, garda de linkuri nu rulează în build)', () => {
-  // Fără comentarii, ca o linie comentată să nu treacă testul.
-  const source = readFileSync(fileURLToPath(new URL('../astro.config.mjs', import.meta.url)), 'utf8')
+// Fără comentarii bloc și fără linii `//`, ca o integrare comentată să nu treacă testul.
+function stripComments(text) {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
     .split('\n')
     .filter((line) => !line.trimStart().startsWith('//'))
     .join('\n');
+}
+
+test('stripComments: o integrare comentată (bloc sau linie) nu păcălește testul de legare', () => {
+  const wrapped = (inner) => `integrations: [\n${inner}\n],\nvite: {}`;
+  const matches = (text) => /\bdistGuardIntegration\(\{\s*site:\s*SITE\s*\}\)/.test(stripComments(text));
+  assert.equal(matches(wrapped('/* distGuardIntegration({ site: SITE }) */')), false, 'bloc pe o linie');
+  assert.equal(matches(wrapped('/*\n  distGuardIntegration({ site: SITE }),\n*/')), false, 'bloc pe mai multe linii');
+  assert.equal(matches(wrapped('// distGuardIntegration({ site: SITE }),')), false, 'linie comentată');
+  assert.equal(matches(wrapped('/* x */ distGuardIntegration({ site: SITE }),')), true, 'integrarea reală rămâne');
+});
+
+test('astro.config.mjs: distGuardIntegration({ site: SITE }) e în integrations (fără ea, garda de linkuri nu rulează în build)', () => {
+  const source = stripComments(readFileSync(fileURLToPath(new URL('../astro.config.mjs', import.meta.url)), 'utf8'));
   assert.match(source, /import \{ distGuardIntegration \} from '\.\/src\/lib\/dist-guard\.js';/);
   assert.match(source, /const SITE = 'https:\/\/sas360\.ro';/);
   const start = source.indexOf('integrations: [');
