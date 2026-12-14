@@ -3,17 +3,17 @@
 
 function cases(name, pattern, text, parts) {
   // ruleid: regexp-from-non-literal
-  new RegExp(pattern);
+  new RegExp(pattern); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu intenționat greșit pentru testul regulii casei
   // ruleid: regexp-from-non-literal
-  new RegExp(pattern, 'g');
+  new RegExp(pattern, 'g'); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu intenționat greșit pentru testul regulii casei
   // ruleid: regexp-from-non-literal
-  new RegExp('^' + name + '$');
+  new RegExp('^' + name + '$'); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu intenționat greșit pentru testul regulii casei
   // ruleid: regexp-from-non-literal
-  new RegExp(parts.join('|'));
+  new RegExp(parts.join('|')); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu intenționat greșit pentru testul regulii casei
   // ruleid: regexp-from-non-literal, regexp-escape-class-without-backslash
-  new RegExp(name.replace(/[./]/g, '\\$&'));
+  new RegExp(name.replace(/[./]/g, '\\$&')); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu intenționat greșit pentru testul regulii casei
   // ruleid: regexp-from-non-literal
-  RegExp(pattern);
+  RegExp(pattern); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu intenționat greșit pentru testul regulii casei
 
   // ok: regexp-from-non-literal
   new RegExp('^abc$');
@@ -22,22 +22,22 @@ function cases(name, pattern, text, parts) {
   // ok: regexp-from-non-literal
   new RegExp(`^abc$`);
   // ok: regexp-from-non-literal
-  new RegExp(escapeRegExp(name));
+  new RegExp(escapeRegExp(name)); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu corect pentru testul regulii casei; regula de registru nu distinge escapeRegExp
   // ok: regexp-from-non-literal
-  new RegExp(escapeRegExp(name), 'g');
+  new RegExp(escapeRegExp(name), 'g'); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu corect pentru testul regulii casei; regula de registru nu distinge escapeRegExp
   // ok: regexp-from-non-literal
   /^abc$/.test(text);
 
   // ruleid: regexp-template-unescaped-interpolation
-  new RegExp(`^${name}$`);
+  new RegExp(`^${name}$`); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu intenționat greșit pentru testul regulii casei
   // ruleid: regexp-template-unescaped-interpolation
-  new RegExp(`pages/${escapeRegExp(name)}\\.md: ${name}`);
+  new RegExp(`pages/${escapeRegExp(name)}\\.md: ${name}`); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu intenționat greșit pentru testul regulii casei
   // ruleid: regexp-template-unescaped-interpolation
-  new RegExp(`\\b${name}\\s*=`, 'g');
+  new RegExp(`\\b${name}\\s*=`, 'g'); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu intenționat greșit pentru testul regulii casei
   // ok: regexp-template-unescaped-interpolation
-  new RegExp(`^${escapeRegExp(name)}$`);
+  new RegExp(`^${escapeRegExp(name)}$`); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu corect pentru testul regulii casei; regula de registru nu distinge escapeRegExp
   // ok: regexp-template-unescaped-interpolation
-  new RegExp(`pages/${escapeRegExp(name)}\\.md: ${escapeRegExp(text)}`);
+  new RegExp(`pages/${escapeRegExp(name)}\\.md: ${escapeRegExp(text)}`); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp — exemplu corect pentru testul regulii casei; regula de registru nu distinge escapeRegExp
   // ok: regexp-template-unescaped-interpolation
   new RegExp(`^abc$`);
   // ok: regexp-template-unescaped-interpolation
