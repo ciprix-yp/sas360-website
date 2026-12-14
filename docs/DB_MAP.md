@@ -40,7 +40,7 @@ flowchart LR
 | câmp-capcană | — | trebuie gol | nicăieri |
 | token Turnstile | da | verificat la Cloudflare | nicăieri după verificare |
 
-Câmpurile exacte sunt cele din cod (`/api/lead`); lista de mai sus se aliniază la ele în T9, împreună cu
+Câmpurile exacte sunt cele din cod (`/api/lead`); lista de mai sus se aliniază la ele în M1 (formularul), împreună cu
 testele de contract dintre formular și server. Preselecția vine din `?interes=…&serviciu=…`; canonical
 rămâne `/contact/`. Textul de ajutor de la mesaj cere să nu se treacă date despre copii.
 

@@ -4,13 +4,13 @@ Cea mai nouă sus. Un ADR există ca peste șase luni nimeni să nu redeschidă 
 să nu încalce o decizie pe care n-o știa. Partea valoroasă e contextul și opțiunile respinse.
 Un ADR nu se șterge: se înlocuiește cu altul, cu trimitere înapoi.
 
-Stări: **acceptat** (decis), **propus** (recomandarea echipei; așteaptă decizia lui Ciprian sau un spike).
+Stări: **acceptat** (decis), **propus** (recomandarea echipei; așteaptă decizia operatorului (Deep Logic) sau un spike).
 
 ---
 
 ## ADR-0013 — Formularul unic cu interes
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** Ciprian · **Completează:** ADR-0003, ADR-0004
+**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** operatorul · **Completează:** ADR-0003, ADR-0004
 
 ### Context
 Site-ul are acum mai multe intenții de contact: ofertă, educație, colaborare. Manualul de brand aprobat
@@ -32,7 +32,7 @@ B. Un singur formular, endpoint `/api/lead`. Documentele care spun `/api/contact
 - Stocare: zero, ca în ADR-0003.
 - Fără înscrieri individuale și fără date despre copii prin formular la lansare; textul de ajutor cere să nu se treacă date despre copii.
 - Preselecție prin `?interes=…&serviciu=…`; canonical rămâne `/contact/`.
-- Implementarea vine în T9.
+- Implementarea vine în M1 (formularul).
 
 **Măsurare (completează ADR-0004):**
 - `generate_lead`, cu parametrii `interes`, `serviciu`, `pagina_sursa` (fără date personale);
@@ -49,13 +49,13 @@ datelor minorilor) sau volumul cere stocare (ADR-0003, varianta B).
 
 ## ADR-0012 — Harta de rute după activitate
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** Ciprian · **Înlocuiește:** D8 (decizia veche despre rute, care exista doar în repo-ul privat). În planul proiectului, decizia nouă are numărul D9.
+**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** operatorul · **Înlocuiește:** D8 (decizia veche despre rute, care exista doar în repo-ul privat). În planul proiectului, decizia nouă are numărul D9.
 
 ### Context
 Manualul de brand aprobat de client definește SAS 360 ca firmă de servicii de scanare 3D, măsurători și
 digitalizare a mediului construit, cu inovație aplicată și o componentă educațională și socială, într-o
 structură cu 7 secțiuni: Despre noi, Servicii, Tehnologii, Proiecte, Impact social, Academy, Contact.
-Serviciile firmei, clarificate ulterior de Ciprian (2026-12-14), sunt servicii de arhitectură și servicii de
+Serviciile firmei, clarificate ulterior de operator (2026-12-14), sunt servicii de arhitectură și servicii de
 topografie, aliniate cu echipamentele: scanare 3D portabilă SLAM, geoscanare a subsolului, GNSS RTK și robotică
 pentru demonstrații și cercetare. CAEN-ul principal al firmei e 7111, activități de arhitectură.
 Adresele trebuie să se potrivească cu ce
@@ -104,12 +104,12 @@ structura celor 7 secțiuni.
 
 ## ADR-0011 — Echipa de agenți: PM-ul își alege echipa și modelele; scribul scrie în creier
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** Ciprian
+**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** operatorul
 
 ### Context
 Proiectul se construiește în Claude Code, ca roi (`sef`, `pm-dev`, executanți, verificatori, experți,
 `scrib`). Definițiile globale din dotfiles spun „nu le trece `model`”: fiecare agent rulează pe modelul din
-definiția lui. Ciprian a cerut ca PM-ul să-și aleagă echipa, experții și modelul fiecărui agent, iar
+definiția lui. Operatorul a cerut ca PM-ul să-și aleagă echipa, experții și modelul fiecărui agent, iar
 scribul să documenteze produsul și să noteze greșelile, care trebuie să ajungă în Obsidian.
 
 ### Opțiuni
@@ -117,10 +117,10 @@ scribul să documenteze produsul și să noteze greșelile, care trebuie să aju
 |---|---|---|---|
 | A — modelele fixe din definiții | simplu, deja testat | aceeași putere pe task-uri ușoare și grele | nu răspunde cererii |
 | B — PM-ul alege modelul, cu limite și cu tabelul echipei | cost potrivit riscului; diversitate la verificare | o regulă de proiect peste regula globală | **ales** |
-| C — schimbarea regulii global, în dotfiles | o singură regulă peste tot | atinge toate proiectele; cere OK separat | rămâne propunere pentru Ciprian |
+| C — schimbarea regulii global, în dotfiles | o singură regulă peste tot | atinge toate proiectele; cere OK separat | rămâne propunere pentru operator |
 
 ### Decizie
-B. PM-ul trece explicit `model: "sonnet"` sau `"opus"`; Opus e maximul, Haiku doar cu OK-ul lui Ciprian;
+B. PM-ul trece explicit `model: "sonnet"` sau `"opus"`; Opus e maximul, Haiku doar cu OK-ul operatorului;
 cel puțin un verificator rulează pe alt model decât executantul. PM-ul poate porni `general-purpose` doar
 pentru rolurile de specialist listate în `ECHIPA.md` (excepție de la `pm-dev.md` §0, doar pe acest proiect). Alegerea și motivul intră în tabelul
 echipei din `STARE.md`. Scribul e obligatoriu: jurnalul greșelilor stă în creier (nota
@@ -135,7 +135,7 @@ fiecare model, deci alegerile se corectează pe date. **Revenim dacă:** regula 
 
 ## ADR-0010 — Doar română la lansare
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** Ciprian (2026-12-14)
+**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** operatorul (2026-12-14)
 
 ### Context
 Nicio cerință nu cere altă limbă. Engleza dublează textele și verificarea, într-un termen scurt.
@@ -156,7 +156,7 @@ B. Harta de rute din proiectul-sursă intern (`src/i18n/routes.ts`, stare `live`
 
 ## ADR-0009 — Mișcarea: sistemul din proiectul-sursă, View Transitions native și metoda Cinematic Web pe scena-semnătură
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa, pe cerința lui Ciprian („motion premium”)
+**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa, pe cerința operatorului („motion premium”)
 
 ### Context
 Se cere un design premium, cu tranziții fluide. Mișcarea grea strică Core Web Vitals și accesibilitatea.
@@ -184,7 +184,7 @@ View Transitions native între pagini, ca îmbunătățire progresivă (browsere
 
 ## ADR-0008 — Roboții AI: căutarea și cererile utilizatorilor da, antrenarea nu
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** Ciprian (2026-12-14)
+**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** operatorul (2026-12-14)
 
 ### Context
 GEO cere ca asistenții AI să poată citi site-ul când un om întreabă. Antrenarea modelelor e altă întrebare.
@@ -209,12 +209,12 @@ corespundă; robots.txt gestionat de Cloudflare oprit, ca sursa să fie una. Se 
 
 ## ADR-0007 — Conturile sunt ale SAS 360 SRL de la început; Deep Logic e administrator
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** Ciprian (2026-12-14)
+**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** operatorul (2026-12-14)
 
 ### Context
 Site-ul e al SAS 360 SRL, deci și conturile pe care rulează. Azi, zona sas360.ro e în contul Cloudflare al
-lui Ciprian, comun cu alte zone; emailul firmei e pe Zoho. Domeniul e cumpărat și avem acces la registrar
-(Ciprian, 2026-12-14). Mutarea zonei în alt cont cere schimbarea nameserverelor la registrar și refacerea
+operatorului, comun cu alte zone; emailul firmei e pe Zoho. Domeniul e cumpărat și avem acces la registrar
+(operatorul, 2026-12-14). Mutarea zonei în alt cont cere schimbarea nameserverelor la registrar și refacerea
 înregistrărilor DNS; o greșeală pe MX/SPF/DKIM oprește emailul firmei. Turnstile și Workers Builds sunt pe cont.
 
 ### Opțiuni
@@ -228,9 +228,9 @@ lui Ciprian, comun cu alte zone; emailul firmei e pe Zoho. Domeniul e cumpărat 
 A. Cont Cloudflare nou al firmei, cu Deep Logic administrator; zona se mută acolo înainte de publicare, după
 runbook: export DNS, MX/SPF/DKIM notate înainte și verificate după, fereastră anunțată, nameserverele
 schimbate la registrar. Worker, Turnstile și Workers Builds se creează direct pe contul firmei; Resend la fel
-(ADR-0003). GitHub: repo pe `ciprix-yp`; transferul către firmă îl decide Ciprian. Google (GA4, Search Console,
+(ADR-0003). GitHub: repo pe `ciprix-yp`; transferul către firmă îl decide operatorul. Google (GA4, Search Console,
 Business): proprietar contul firmei, Deep Logic administrator. Fiecare cont creat și mutarea zonei cer OK-ul
-lui Ciprian (`CLAUDE.md` §8). Lipsește adresa @sas360.ro care deține conturile (`MATERIALE.md`).
+operatorului (`CLAUDE.md` §8). Lipsește adresa @sas360.ro care deține conturile (`MATERIALE.md`).
 
 ### Consecințe
 **Costuri:** o fereastră de lucru pe DNS înainte de 22.12; spike-ul din M0 se reface pe contul firmei.
@@ -241,7 +241,7 @@ să nu alunece.
 
 ## ADR-0006 — Repo public cu documente neutre; internul în `sas360-intern` (privat)
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** Ciprian (2026-12-14)
+**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** operatorul (2026-12-14)
 
 ### Context
 Editorul CMS (M4) e sigur doar cu rulesets aplicate pe GitHub (garda `content-guard`, scrierea restricționată).
@@ -370,7 +370,7 @@ branch prin Workers Builds, fără secrete în GitHub Actions. Dacă spike-ul pi
 
 ## ADR-0001 — Pornim dintr-un cod intern existent, fără istoria lui, plus o metodă internă de conținut și SEO
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa, pe cerința lui Ciprian (refolosirea modulelor)
+**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa, pe cerința operatorului (refolosirea modulelor)
 
 ### Context
 Un cod intern existent (proiectul-sursă) are stack-ul cerut: Astro 7, Tailwind 4, GSAP + Lenis, formularul

@@ -314,7 +314,7 @@ Butonul de pauză (`MotionToggle.astro`) stă și peste pagina deschisă, și pe
 ### 3.4 Formularul: `src/components/CaptureForm.astro`
 
 Câmpurile și valorile sunt cele din **ADR-0013** (`docs/DECISIONS.md`): un singur formular, endpoint `/api/lead`,
-implementarea în T9. Secțiunea de contact: textul în coloanele 1–5, formularul în 7–12 de la 960 px; pe mobil, unul
+implementarea în M1 (formularul). Secțiunea de contact: textul în coloanele 1–5, formularul în 7–12 de la 960 px; pe mobil, unul
 sub altul. Fundalul e `surface` (nu mai e `bg-charcoal`).
 
 | Câmp | Element | Obligatoriu | Detalii |
@@ -349,10 +349,10 @@ Stil:
   `#ff8080`) dispar.
 - Butonul: „Trimite cererea” (`.btn-primary`); în timpul cererii „Se trimite…” și `aria-disabled`.
 
-Contractul (ADR-0013, implementat în T9; aici doar ce atinge șablonul):
+Contractul (ADR-0013, implementat în M1 odată cu formularul; aici doar ce atinge șablonul):
 
 - Azi, formularul și `server/lead.js` au încă `interest` = `arhitectura` | `topografie` | `altceva` și nu au
-  `service`, `message`, `page`. T9 le schimbă împreună: `FIELD_CODES` din `src/lib/lead-form.js`, validarea din
+  `service`, `message`, `page`. Formularul din M1 le schimbă împreună: `FIELD_CODES` din `src/lib/lead-form.js`, validarea din
   server (lungimea maximă a mesajului, fără caractere de control, text simplu în notificare) și
   `tests/capture-form-contract.test.mjs`.
 - Serverul primește `service` doar la `interest=oferta` și doar cu una din cele trei valori; altfel îl ignoră.
@@ -539,7 +539,7 @@ Fiecare pas se termină cu testele existente verzi, `pre-commit` curat și o cap
 2. Butoanele și linkurile (§3.3), inclusiv `MotionToggle.astro`.
 3. Antetul (§3.1) și subsolul (§3.2). Criteriu: 0, 1, 2 și 6 elemente de meniu fără suprapuneri la 320–1280 px;
    panoul se închide cu Escape; Label in Name corect.
-4. Formularul (§3.4): întâi stilul pe câmpurile existente, apoi câmpurile din ADR-0013, odată cu T9.
+4. Formularul (§3.4): întâi stilul pe câmpurile existente, apoi câmpurile din ADR-0013, odată cu schimbarea serverului.
 5. Acasă (§3.7) cu scena (§4). Criteriu: verificările de la §4.6 și lista iOS de la §4.5.
 6. Șabloanele de text și de serviciu (§3.5, §3.6), pe măsură ce rutele devin live.
 7. `lighthouserc.json` (§5).
@@ -557,7 +557,7 @@ Fiecare pas se termină cu testele existente verzi, `pre-commit` curat și o cap
   fără el arată scena finală, apoi o resetează.
 - **Câmpurile din ADR-0013** (`interest` cu valori noi, `service` condiționat, `message`, `page`) schimbă contractul
   formular–server și ating date personale (mesajul poate conține orice): validare pe server, text simplu în email,
-  preselecția din URL fără reflectarea parametrului. Șablonul și T9 trebuie livrate împreună, altfel formularul
+  preselecția din URL fără reflectarea parametrului. Șablonul și schimbarea serverului trebuie livrate împreună, altfel formularul
   trimite valori pe care serverul de azi le respinge.
 - **Fonturile:** fără subset, Acasă încarcă zece fișiere de font (≈ 197 KB); bugetul de la §5 pică.
 - **REVEAL de 650 ms** e în afara intervalelor din manual (§1.5); dacă review-ul final cere 300 ms, se schimbă o

@@ -251,7 +251,7 @@ pre-commit pentru fișiere mari):
 - [ ] Sigla, în lucru; până atunci doar cuvântul „SAS 360” (Orbital nu se folosește).
 - [ ] Descrierile celor două servicii și asocierea echipament–serviciu (text de lucru).
 - [x] Câmpurile formularului: decise în ADR-0013 (`interest`, `service` doar la ofertă, `message`, `page`);
-      implementarea în T9.
+      implementarea în M1 (formularul).
 - [x] Secțiunile Despre, Tehnologii, Impact social și Academy rămân pe Acasă și la lansare.
 - [ ] Finanțare: decizia după ghidul finanțatorului (așteptat până pe 16.12). Până atunci: celula din subsol și
       pagina `/finantare/`, fără link în meniu.
@@ -259,6 +259,6 @@ pre-commit pentru fișiere mari):
 - [ ] Nori de puncte reali, cu permisiune și metadate (p. 22), și fotografii cu oameni reali, cu acord de imagine.
 - [ ] Conținutul secțiunii Impact social, doar după validare (p. 24, p. 30).
 - [ ] Datele firmei din subsol.
-- [ ] Documentele proiectului: rămân de actualizat de cei care le dețin presupunerea „SAS 360 folosește brandul
-      SAS (sigla de pe stebingar.ro)” din `CLAUDE.md` (brandul e acum manualul SAS 360) și harta paginilor din
-      `CLAUDE.md` (5 pagini) față de rutele din `src/i18n/routes.ts`.
+- [x] Documentele proiectului: presupunerea despre brand din `CLAUDE.md` §16 e aliniată la manualul SAS 360 și la
+      direcția B.
+- [ ] Harta paginilor din `CLAUDE.md` față de rutele din `src/i18n/routes.ts`: de verificat de cine deține documentul.

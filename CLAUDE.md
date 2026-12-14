@@ -26,7 +26,7 @@ Măsurăm: cererile din formular, paginile indexate, Core Web Vitals și apariț
 - Fără înscrieri individuale sau date despre copii prin formular (ADR-0013).
 - Fără texte copiate de pe alte site-uri, inclusiv de pe site-urile existente ale clientului: din surse luăm fapte, formularea e nouă (altfel e conținut duplicat).
 - Nicio afirmație despre firmă fără sursă (§11).
-- Contractul nu e treaba echipei: recepția, procesele-verbale, rapoartele către client și campania le gestionează Ciprian separat.
+- Contractul nu e treaba echipei: recepția, procesele-verbale, rapoartele către client și campania le gestionează operatorul (Deep Logic) separat.
 
 ## 3. Stare
 
@@ -34,7 +34,7 @@ Măsurăm: cererile din formular, paginile indexate, Core Web Vitals și apariț
 |---|---|
 | **Fază** | planificare → M0 (fundația) |
 | **Milestone curent** | M0 — repo, Worker, formular simulat, primul preview |
-| **Decizii cerute lui Ciprian** | niciuna deschisă; pe 2026-12-14 a decis: repo public, conturile pe firmă înainte de publicare, roboții de antrenare blocați, doar română (ADR-0006/0007/0008/0010) |
+| **Decizii cerute operatorului** | niciuna deschisă; pe 2026-12-14 a decis: repo public, conturile pe firmă înainte de publicare, roboții de antrenare blocați, doar română (ADR-0006/0007/0008/0010) |
 | **Structura site-ului** | D9 / ADR-0012: harta de rute după activitate, peste structura cu 7 secțiuni din manualul de brand aprobat de client; formularul unic cu interes: ADR-0013 |
 
 ## 4. Stack
@@ -101,10 +101,10 @@ cms/              editorul (M4), copiat în build doar pe mediul de editare
 
 ## 8. Cum lucrăm
 
-**Echipa.** Lucrăm ca roi: `sef` conduce și e singurul care vorbește cu Ciprian; câte un `pm-dev` pe
+**Echipa.** Lucrăm ca roi: `sef` conduce și e singurul care vorbește cu operatorul; câte un `pm-dev` pe
 flux își alege echipa, experții și **modelul fiecărui agent**; `scrib` scrie documentația și jurnalul
 greșelilor, care ajunge în creier (Obsidian). Regulile complete: `../sas360-intern/ECHIPA.md`.
-Pe acest repo, la cererea lui Ciprian (2026-12-14), două reguli din dotfiles se schimbă (ADR-0011):
+Pe acest repo, la cererea operatorului (2026-12-14), două reguli din dotfiles se schimbă (ADR-0011):
 PM-ul trece explicit `model` (`sonnet` sau `opus`) și poate porni `general-purpose` doar pentru rolurile de
 specialist din `ECHIPA.md`; fiecare alegere intră în tabelul echipei din `STARE.md`.
 
@@ -117,13 +117,13 @@ specialist din `ECHIPA.md`; fiecare alegere intră în tabelul echipei din `STAR
 
 **Feature loop** pentru orice e mai mare decât un PR mic: `spec.md` → `plan.md` → `tasks.md` →
 implementare → converge făcut de un agent care n-a scris codul (`docs/features/README.md`). Pe
-Ciprian îl întrebăm doar despre scope, prioritate, reguli de business și UX; cum construim decide echipa.
+operator îl întrebăm doar despre scope, prioritate, reguli de business și UX; cum construim decide echipa.
 
 **Git:** trunk-based (`main` + `feat/*`, `fix/*`); merge doar squash, legat de commit-ul verificat
 (`--match-head-commit`), fără `--admin`. **PR:** maximum ~300 de linii fără fișiere generate.
 **Paralel:** doar pe căi disjuncte, în worktree-uri; un singur scriitor pe director.
 
-**Cer OK-ul lui Ciprian (prin `sef`):**
+**Cer OK-ul operatorului (prin `sef`):**
 - prima publicare pe sas360.ro;
 - orice schimbare în zona DNS sas360.ro, mutarea zonei sau a conturilor (ADR-0007);
 - conturi create pe numele clientului; orice cost (buget de reclame, serviciu plătit — costul se spune primul);
@@ -149,7 +149,7 @@ Lighthouse CI pe fiecare tip de pagină; QA-ul Cinematic Web pe scena-semnătur�
       CWV: LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1.
 - [ ] Verificare independentă: `qa-verificator` PASS; `reviewer-cod` și, când se aplică,
       `expert-securitate` fără blocante; maximum 3 cicluri.
-- [ ] Vizual: capturi pe telefon și desktop citite de `sef` și arătate lui Ciprian înainte de publicare.
+- [ ] Vizual: capturi pe telefon și desktop citite de `sef` și arătate operatorului înainte de publicare.
 - [ ] `pre-commit` trece; nimic secret în diff.
 - [ ] `docs/` actualizat; ADR nou dacă s-a luat o decizie.
 - [ ] `scrib` a actualizat STARE.md, nota proiectului din creier și jurnalul greșelilor.
@@ -186,7 +186,7 @@ Merge în `main` → Workers Builds publică.
 - [ ] Secretele și variabilele citite de cod există în producție (verificat pe listă).
 - [ ] Banner + GA4: niciun cookie Google înainte de acord (verificat în browser curat).
 - [ ] `robots.txt`, politica Cloudflare pentru roboți AI, `sitemap-index.xml`, `llms.txt` verificate cu `curl`.
-- [ ] Smoke-ul din §13 scris dinainte și OK-ul lui Ciprian.
+- [ ] Smoke-ul din §13 scris dinainte și OK-ul operatorului.
 
 ## 13. Operare
 
@@ -203,9 +203,9 @@ certificatul valid; eșecul trimite notificarea GitHub.
 | # | Milestone | Livrează | Verificat prin | Țintă |
 |---|---|---|---|---|
 | M0 | Fundația | repo fără istoria proiectului-sursă, Worker + static assets pe preview, CI și porți, rute înghețate, colecții, `firm.js`, formular simulat | preview live; CI verde; `curl -I`; teste | 15.12 |
-| M1 | Macheta | macheta pe manualul de brand: Acasă, hub-ul de servicii cu un serviciu, contact, meniul pe mobil; scena-semnătură cu storyboard | 3 runde de design; Lighthouse; capturi la Ciprian | 17.12 |
+| M1 | Macheta | direcția B „Macheta”, după `docs/design/implementare-B.md`: tokeni și fonturi, butoane, antet cu meniu din rutele `live` (inclusiv pe mobil), subsol-cartuș, formularul unic (ADR-0013), șabloanele de text și de serviciu, Acasă cu scena-semnătură (storyboard B) | 3 runde de design; Lighthouse; capturi la operator | 17.12 |
 | M2 | Site complet pe preview | toate rutele `live` din hartă, formular, politici + banner + GA4, SEO de bază, GEO, texte aprobate; zona și conturile pe firmă | tabelul din §15; QA pe telefon și desktop | 21.12 |
-| GL | Publicare | sas360.ro live; Search Console, Bing, GA4, sitemap trimis | smoke §13; OK Ciprian | 22.12 |
+| GL | Publicare | sas360.ro live; Search Console, Bing, GA4, sitemap trimis | smoke §13; OK operator | 22.12 |
 | M3 | SEO după lansare | profil Google Business, indexarea verificată în Search Console, remedierile, conversia „cerere trimisă” în GA4, primul set de întrebări AI | capturi din conturi; conversia vizibilă în GA4 | 23.12–15.01 |
 | M4 | Editorul de conținut | editorul CMS + ghidul editorului; `CONTURI.md` la zi | sesiune de probă cu editorul | 29.01 |
 
@@ -233,7 +233,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 
 | Presupunere | Se validează prin | Stare |
 |---|---|---|
-| Structura, serviciile și textul de prezentare sunt aprobate de client (manualul de brand); sloganul și sigla finală: de confirmat | confirmarea clientului | parțial închisă |
+| Linia de design e manualul de brand v2.0 (PDF-ul nu e în repo); structura, serviciile și textul de prezentare sunt aprobate de client; direcția aleasă e B „Macheta” (`docs/design/directie.md`); sloganul e confirmat; sigla e în lucru (până atunci doar cuvântul „SAS 360”) | confirmarea clientului pentru siglă | parțial închisă (sigla deschisă) |
 | Există studii de caz publicabile, cu permisiune | confirmarea clientului | deschisă |
 | Finanțarea cere o pagină de descriere a proiectului | ghidul de vizibilitate | deschisă |
 | Inboxul firmei e pe Zoho (MX-ul e Zoho; adresa exactă, nu) | clientul | deschisă |
@@ -246,9 +246,9 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 - [ ] Datele firmei (sediu, Registrul Comerțului, email și telefon publice) — blochează: publicarea.
 - [ ] Adresa care deține conturile firmei — blochează: contul Cloudflare al firmei (ADR-0007).
 - [ ] Contul Google al firmei (GA4, Search Console, Business) — blochează: M3.
-- [ ] Elementele de afișat cerute de o finanțare, dacă există (le dă Ciprian); pictogramele ANPC — de verificat juridic.
+- [ ] Elementele de afișat cerute de o finanțare, dacă există (le dă operatorul); pictogramele ANPC — de verificat juridic.
 - [ ] Ghidul de vizibilitate al finanțării (decide dacă `/finantare/` devine `live`) — blochează: minimul din ADR-0012.
-- [ ] Sigla finală și sloganul — blochează: M1.
+- [ ] Sigla finală (sloganul e confirmat) — nu blochează M1: până atunci apare doar cuvântul „SAS 360”.
 
-<!-- Context intern: există doar pe mașina lui Ciprian; în alte clone importul lipsește. -->
+<!-- Context intern: există doar pe mașina operatorului; în alte clone importul lipsește. -->
 @../sas360-intern/CLAUDE.intern.md
