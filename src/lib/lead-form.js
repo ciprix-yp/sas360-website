@@ -82,20 +82,41 @@ export async function guardScriptLoad(loading, ms = SCRIPT_LOAD_TIMEOUT_MS, time
 
 /**
  * Starea butonului de trimitere: `busy()` la pornire, `idle()` la reactivare (după orice rezultat în afară de succes).
- * Separat de DOM-ul real ca să poată fi testat cu un obiect minimal (`disabled`, `textContent`).
- * @param {{ disabled: boolean, textContent: string | null }} button
+ * Separat de DOM-ul real ca să poată fi testat cu un obiect minimal (atribute + `textContent`).
+ * @param {{ setAttribute(name: string, value: string): void, getAttribute(name: string): string | null, textContent: string | null }} button
  * @param {{ label: string, busyLabel: string }} labels
  */
 export function createSubmitButton(button, { label, busyLabel }) {
   return {
     busy() {
-      button.disabled = true;
+      // `aria-disabled`, nu `disabled`: butonul rămâne în ordinea de tab, deci focusul nu se pierde în timpul cererii.
+      button.setAttribute('aria-disabled', 'true');
       button.textContent = busyLabel;
     },
     idle() {
-      button.disabled = false;
+      button.setAttribute('aria-disabled', 'false');
       button.textContent = label;
     },
+    isBusy() {
+      return button.getAttribute('aria-disabled') === 'true';
+    },
+  };
+}
+
+/**
+ * Garda anti-dublă trimitere: cât timp butonul e ocupat (`aria-disabled="true"`), un al doilea submit (Enter într-un
+ * câmp, al doilea click) nu face nimic. `aria-disabled` nu oprește singur submitul, deci garda stă aici.
+ * `preventDefault` se apelează mereu: formularul nu se trimite niciodată nativ.
+ * @template E
+ * @param {{ isBusy(): boolean }} submit
+ * @param {(event: E) => unknown} run
+ * @returns {(event: E & { preventDefault(): void }) => Promise<void>}
+ */
+export function guardSubmit(submit, run) {
+  return async (event) => {
+    event.preventDefault();
+    if (submit.isBusy()) return;
+    await run(event);
   };
 }
 

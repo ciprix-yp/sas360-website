@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { escapeRegExp } from './regex-helpers.mjs';
-import { submitLead, withTimeout, createSubmitButton, clearConsentErrorOnCheck, guardScriptLoad, turnstileFailure, CaptchaUnavailableError, SCRIPT_LOAD_TIMEOUT_MS, FIELD_CODES } from '../src/lib/lead-form.js';
+import { submitLead, withTimeout, createSubmitButton, guardSubmit, clearConsentErrorOnCheck, guardScriptLoad, turnstileFailure, CaptchaUnavailableError, SCRIPT_LOAD_TIMEOUT_MS, FIELD_CODES } from '../src/lib/lead-form.js';
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -171,13 +171,13 @@ test('C2: butonul real (DOM fals) e reactivat cu eticheta de repaus chiar daca r
       [async () => json(500, { ok: false, error: 'server' }), false],
       [async () => json(200, { ok: true }), true],
     ]) {
-      const button = { disabled: false, textContent: 'Trimite' };
-      const submit = createSubmitButton(button, { label: 'Trimite', busyLabel: 'Trimitere…' });
+      const button = fakeButton('Trimite cererea');
+      const submit = createSubmitButton(button, { label: 'Trimite cererea', busyLabel: 'Se trimite…' });
       let busyDuringToken = null;
       await run({
         fetchFn,
         getToken: async () => {
-          busyDuringToken = { ...button };
+          busyDuringToken = { disabled: button.getAttribute('aria-disabled') === 'true', textContent: button.textContent, hasDisabledAttr: button.disabled };
           return 'tok';
         },
         busy: submit.busy,
@@ -186,13 +186,53 @@ test('C2: butonul real (DOM fals) e reactivat cu eticheta de repaus chiar daca r
           throw new Error('reset a aruncat');
         },
       }).promise;
-      assert.deepEqual(busyDuringToken, { disabled: true, textContent: 'Trimitere…' }, 'submitLead pune butonul pe busy inainte de token');
-      assert.equal(button.disabled, expectDisabled);
-      assert.equal(button.textContent, expectDisabled ? 'Trimitere…' : 'Trimite');
+      assert.deepEqual(busyDuringToken, { disabled: true, textContent: 'Se trimite…', hasDisabledAttr: false }, 'submitLead pune butonul pe busy (aria-disabled, nu disabled) inainte de token');
+      assert.equal(button.getAttribute('aria-disabled') === 'true', expectDisabled);
+      assert.equal(button.disabled, false, 'butonul nu primeste niciodata `disabled`: focusul nu se pierde');
+      assert.equal(button.textContent, expectDisabled ? 'Se trimite…' : 'Trimite cererea');
     }
   } finally {
     console.error = quietError;
   }
+});
+
+/** Buton fals: doar atributele si textul pe care le foloseste createSubmitButton. */
+function fakeButton(text) {
+  const attrs = new Map();
+  return {
+    disabled: false,
+    textContent: text,
+    setAttribute: (name, value) => attrs.set(name, value),
+    getAttribute: (name) => attrs.get(name) ?? null,
+  };
+}
+
+test('garda anti-dubla trimitere: cat timp aria-disabled e true, al doilea submit nu face nimic; dupa idle() merge din nou', async () => {
+  const button = fakeButton('Trimite cererea');
+  const submit = createSubmitButton(button, { label: 'Trimite cererea', busyLabel: 'Se trimite…' });
+  assert.equal(submit.isBusy(), false);
+  let runs = 0;
+  let prevented = 0;
+  const event = { preventDefault: () => { prevented += 1; } };
+  const handler = guardSubmit(submit, async () => {
+    runs += 1;
+    submit.busy(); // ca submitLead: butonul devine ocupat inainte de primul await
+    await Promise.resolve();
+  });
+  await handler(event);
+  assert.equal(runs, 1);
+  assert.equal(submit.isBusy(), true);
+  assert.equal(button.getAttribute('aria-disabled'), 'true');
+  // Al doilea submit (Enter intr-un camp, al doilea click): nimic, dar submitul nativ ramane oprit.
+  await handler(event);
+  await handler(event);
+  assert.equal(runs, 1, 'cat timp e ocupat, run nu se mai apeleaza');
+  assert.equal(prevented, 3, 'preventDefault mereu: formularul nu se trimite nativ');
+  submit.idle();
+  assert.equal(submit.isBusy(), false);
+  assert.equal(button.getAttribute('aria-disabled'), 'false');
+  await handler(event);
+  assert.equal(runs, 2, 'dupa o eroare (idle) se poate retrimite');
 });
 
 test('withTimeout: rezolva cu valoarea, respinge la timeout, curata timerul', async () => {

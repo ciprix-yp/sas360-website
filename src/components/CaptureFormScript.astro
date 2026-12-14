@@ -34,7 +34,7 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
 <script type="application/json" id="form-texts" is:inline set:html={textsJson} />
 
 <script>
-  import { submitLead, guardScriptLoad, turnstileFailure, createSubmitButton, clearConsentErrorOnCheck } from '../lib/lead-form.js';
+  import { submitLead, guardScriptLoad, turnstileFailure, createSubmitButton, guardSubmit, clearConsentErrorOnCheck } from '../lib/lead-form.js';
   import { isValidEmail } from '../lib/email.js';
   import { parsePhone } from '../lib/phone.js';
 
@@ -242,8 +242,8 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       return token;
     }
 
-    // Locul implicit al mesajului: deasupra butonului.
-    function showError(msg: Message, field?: HTMLElement | null) {
+    // Eroarea generală (rețea, anti-spam, tehnică): panoul #form-error, deasupra butonului.
+    function showError(msg: Message) {
       const parts: MessagePart[] = typeof msg === 'string' ? [msg] : msg;
       errorDiv.replaceChildren(
         ...parts.map((part) => {
@@ -251,41 +251,54 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
           const link = document.createElement('a');
           link.href = `mailto:${part.mail}`;
           link.textContent = part.mail;
-          link.className = 'underline';
-          link.style.color = 'inherit';
+          link.className = 'underline text-fg';
           return link;
         }),
       );
       errorDiv.classList.remove('hidden');
-      if (field) {
-        // Mesajul stă imediat deasupra câmpului respins, ca ambele să încapă pe ecran (mobil), apoi câmpul primește focus.
-        const wrapper = field.closest('fieldset') ?? field.closest('div');
-        if (wrapper) wrapper.before(errorDiv);
-        // aria-invalid nu e suportat pe radio individual: la grupul de radio-uri se pune pe containerul radiogroup.
-        const invalid = field.closest('[role="radiogroup"]') ?? field;
-        invalid.setAttribute('aria-invalid', 'true');
-        // Câmpul cu text de ajutor (data-help-id) păstrează și ajutorul în aria-describedby.
-        const helpId = invalid.getAttribute('data-help-id');
-        invalid.setAttribute('aria-describedby', helpId ? `${helpId} form-error` : 'form-error');
-        if (field.classList.contains('form-input')) field.classList.add('error');
-        field.focus();
-      } else {
-        submitBtn.before(errorDiv);
-      }
-      // „nearest”: nu mută pagina dacă mesajul e deja vizibil; altfel îl aduce în vedere (câmpul e imediat sub el).
+      // „nearest”: nu mută pagina dacă panoul e deja vizibil; altfel îl aduce în vedere.
       errorDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Eroarea unui câmp: mesajul sub câmp (#error-<cod>), legat prin aria-describedby, plus aria-invalid.
+    function showFieldError(code: string, message: string) {
+      const field = fieldFor(code);
+      const slot = document.getElementById(`error-${code}`);
+      if (!field || !slot) return null;
+      slot.textContent = message;
+      slot.hidden = false;
+      // aria-invalid nu e suportat pe radio individual: la grupul de radio-uri se pune pe containerul radiogroup.
+      const invalid = field.closest('[role="radiogroup"]') ?? field;
+      invalid.setAttribute('aria-invalid', 'true');
+      // Câmpul cu text de ajutor (data-help-id) păstrează și ajutorul în aria-describedby.
+      const helpId = invalid.getAttribute('data-help-id');
+      invalid.setAttribute('aria-describedby', helpId ? `${helpId} ${slot.id}` : slot.id);
+      return field;
+    }
+
+    // Toate erorile câmpurilor deodată; focusul merge pe primul câmp greșit, în ordinea formularului.
+    function showFieldErrors(entries: { code: string; message: string }[]) {
+      let first: HTMLElement | null = null;
+      for (const { code, message } of entries) {
+        const field = showFieldError(code, message); // fără `??=`: toate câmpurile greșite primesc mesaj
+        first ??= field;
+      }
+      first?.focus();
+      first?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function hideError() {
       errorDiv.classList.add('hidden');
       errorDiv.replaceChildren();
-      submitBtn.before(errorDiv);
+      form.querySelectorAll<HTMLElement>('.field-error').forEach((slot) => {
+        slot.hidden = true;
+        slot.textContent = '';
+      });
       form.querySelectorAll<HTMLElement>('[aria-invalid="true"]').forEach((el) => {
         el.removeAttribute('aria-invalid');
         const helpId = el.getAttribute('data-help-id');
         if (helpId) el.setAttribute('aria-describedby', helpId);
-        else if (el.getAttribute('aria-describedby') === 'form-error') el.removeAttribute('aria-describedby');
-        el.classList.remove('error');
+        else el.removeAttribute('aria-describedby');
       });
     }
 
@@ -293,8 +306,8 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
     const gdprBox = document.getElementById('field-gdpr') as HTMLInputElement | null;
     if (gdprBox) clearConsentErrorOnCheck(gdprBox, hideError);
 
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
+    // Garda anti-dublă trimitere: cât timp butonul e `aria-disabled="true"`, un al doilea submit nu face nimic.
+    form.addEventListener('submit', guardSubmit(submit, async () => {
       hideError();
 
       const data = new FormData(form);
@@ -306,12 +319,14 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       const company = (data.get('company') as string)?.trim() || null;
       const gdpr = data.get('gdpr') === 'on';
 
-      // Validare client-side
-      if (!name) return showError(FIELD_MESSAGES.name, fieldFor('name'));
-      if (!email || !isValidEmail(email)) return showError(FIELD_MESSAGES.email, fieldFor('email'));
-      if (phone && !parsePhone(phone).ok) return showError(FIELD_MESSAGES.phone, fieldFor('phone'));
-      if (!interest) return showError(FIELD_MESSAGES.interest, fieldFor('interest'));
-      if (!gdpr) return showError(FIELD_MESSAGES.gdpr, fieldFor('gdpr'));
+      // Validare client-side: toate câmpurile greșite deodată, în ordinea formularului; focus pe primul.
+      const invalid: { code: string; message: string }[] = [];
+      if (!name) invalid.push({ code: 'name', message: FIELD_MESSAGES.name });
+      if (!email || !isValidEmail(email)) invalid.push({ code: 'email', message: FIELD_MESSAGES.email });
+      if (phone && !parsePhone(phone).ok) invalid.push({ code: 'phone', message: FIELD_MESSAGES.phone });
+      if (!interest) invalid.push({ code: 'interest', message: FIELD_MESSAGES.interest });
+      if (!gdpr) invalid.push({ code: 'gdpr', message: FIELD_MESSAGES.gdpr });
+      if (invalid.length > 0) return showFieldErrors(invalid);
 
       // UI: loading (rândul de stare până vine tokenul); butonul „Trimitere…” îl pune submitLead prin `busy`
       setStatus(TEXT.antiSpamChecking);
@@ -359,7 +374,7 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
           showError(RATE_ERROR);
           break;
         case 'field':
-          showError(FIELD_MESSAGES[result.code], fieldFor(result.code));
+          showFieldErrors([{ code: result.code, message: FIELD_MESSAGES[result.code] }]);
           break;
         case 'captcha_unavailable':
           console.error('Turnstile indisponibil:', result.error);
@@ -369,6 +384,6 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
           console.error('Form error:', result.error);
           showError(TECHNICAL_ERROR);
       }
-    });
+    }));
   }
 </script>
