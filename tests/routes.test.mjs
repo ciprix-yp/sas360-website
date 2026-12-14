@@ -12,6 +12,17 @@ const SNAPSHOT = [
   ['privacy', '/legal/confidentialitate/', '/en/legal/privacy/', 'live', 'planned'],
   ['cookies', '/legal/cookies/', '/en/legal/cookies/', 'live', 'planned'],
   ['404', '/404', '/en/404', 'live', 'planned'],
+  // D9 (ADR-0012): rutele noi sunt `planned` până apar paginile.
+  ['about', '/despre/', '/en/about/', 'planned', 'planned'],
+  ['services', '/servicii/', '/en/services/', 'planned', 'planned'],
+  ['service', '/servicii/{slug}/', '/en/services/{slug}/', 'planned', 'planned'],
+  ['technologies', '/tehnologii/', '/en/technologies/', 'planned', 'planned'],
+  ['projects', '/proiecte/', '/en/projects/', 'planned', 'planned'],
+  ['project', '/proiecte/{slug}/', '/en/projects/{slug}/', 'planned', 'planned'],
+  ['socialImpact', '/impact-social/', '/en/social-impact/', 'planned', 'planned'],
+  ['education', '/educatie/', '/en/education/', 'planned', 'planned'],
+  ['contact', '/contact/', '/en/contact/', 'planned', 'planned'],
+  ['funding', '/finantare/', '/en/funding/', 'planned', 'planned'],
 ];
 
 test('adresele sunt înghețate (snapshot al întregului tabel)', () => {
@@ -25,8 +36,8 @@ test('adresele sunt înghețate (snapshot al întregului tabel)', () => {
   );
 });
 
-test('4 chei în M0', () => {
-  assert.equal(ROUTE_KEYS.length, 4);
+test('14 chei: 4 din M0 și 10 din D9', () => {
+  assert.equal(ROUTE_KEYS.length, 14);
 });
 
 test('slug-uri unice: RO, EN și global', () => {
