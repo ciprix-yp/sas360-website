@@ -8,7 +8,7 @@
 //   3 – 7    în rând de la 1120 px (xl); sub 1120 px în panoul „Meniu”.
 // Butonul Contact nu face parte din meniu și e vizibil la orice lățime.
 
-/** Numărul maxim de elemente de meniu (lungimea lui `MENU_KEYS`). */
+/** Numărul maxim de elemente de meniu: cele 6 din `MENU_KEYS` plus Finanțare, dacă ghidul o cere în meniu. */
 export const NAV_MAX_ITEMS = 7;
 /** Pragul `xs`, în px (30rem). */
 export const BREAKPOINT_XS = 480;

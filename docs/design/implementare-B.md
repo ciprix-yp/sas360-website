@@ -99,7 +99,7 @@ numele vechi se înlocuiesc, nu se reinterpretează. Comentariul se actualizeaz�
 
 ### 1.3 Tipografie
 
-Fonturile din manual (p. 20), licență SIL OFL 1.1, găzduite local (`font-src 'self'`), cu `OFL.txt` lângă ele:
+Fonturile din manual (p. 20), licență SIL OFL 1.1, găzduite local (`font-src 'self'`), cu `OFL.v1.txt` lângă ele:
 Space Grotesk 600 și 700 (titluri), Inter 400 și 500 (text), IBM Plex Mono 400 (date, etichete). Barlow și
 „Barlow Fallback” ies din `global.css`.
 

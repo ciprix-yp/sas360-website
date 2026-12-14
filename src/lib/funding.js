@@ -24,6 +24,28 @@ export const FUNDING = null;
 const isText = (v) => typeof v === 'string' && v.trim() !== '' && !/\{\{[A-Z_]+\}\}/.test(v);
 
 /**
+ * Cale locală sigură: începe cu un singur „/”, fără „\”, fără segmente „..”.
+ * @param {unknown} v
+ */
+function isLocalAssetPath(v) {
+  if (!isText(v)) return false;
+  const s = /** @type {string} */ (v);
+  return /^\/(?![/\\])/.test(s) && !s.includes('\\') && !s.split('/').includes('..');
+}
+
+/**
+ * Siglele fără fișier în public/ (doar indexul în mesaj). `exists` primește calea relativă la public/ (fără „/” la început).
+ * @param {unknown} value
+ * @param {(relPath: string) => boolean} exists
+ * @returns {string[]}
+ */
+export function fundingAssetProblems(value, exists) {
+  if (fundingProblems(value).length > 0) return [];
+  const f = /** @type {Funding} */ (value);
+  return f.logos.flatMap((logo, i) => (exists(logo.src.slice(1)) ? [] : [`FUNDING.logos[${i}]: fișierul din public/ lipsește.`]));
+}
+
+/**
  * Problemele datelor de finanțare, ca mesaje fără valori (build-ul le afișează în log). Listă goală = complet.
  * @param {unknown} value
  * @returns {string[]}
@@ -54,7 +76,7 @@ export function fundingProblems(value) {
     f.logos.forEach((logo, i) => {
       const l = /** @type {Record<string, unknown>} */ (logo && typeof logo === 'object' ? logo : {});
       const src = l.src;
-      if (!isText(src) || !/^\/(?!\/)/.test(/** @type {string} */ (src))) problems.push(`FUNDING.logos[${i}].src trebuie să fie o cale locală (începe cu „/”).`);
+      if (!isLocalAssetPath(src)) problems.push(`FUNDING.logos[${i}].src trebuie să fie o cale locală sub /public (începe cu un singur „/”, fără backslash și fără segmente „..”).`);
       if (!isText(l.alt)) problems.push(`FUNDING.logos[${i}].alt (textul alternativ) lipsește sau e gol.`);
       for (const dim of /** @type {const} */ (['width', 'height'])) {
         const n = l[dim];

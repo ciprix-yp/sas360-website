@@ -10,6 +10,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { openBuild, PAGES, textFiles, read } from './legal-build.mjs';
 import { stripHtmlComments } from './html-helpers.mjs';
+import { inlineFromWidth } from '../src/lib/nav-layout.js';
 
 /** Există un element <style> (început de tag, nu text) într-un HTML, fără comentarii? */
 export function hasStyleElement(html) {
@@ -84,6 +85,71 @@ test('dist: aceleași patru pagini, fiecare cu foaia de stil ca fișier din /_as
       assert.ok(existsSync(join(dir, href)), `${page}: lipsește ${href}`);
     }
   }
+});
+
+/**
+ * Regulile din CSS-ul final, cu pragul `min-width` (px) al media query-ului în care stau (0 = fără). Parser simplu pe
+ * acolade; recursează în @media, @layer și @supports.
+ * @param {string} css
+ * @returns {{ minPx: number, selector: string, body: string }[]}
+ */
+export function cssRules(css, minPx = 0, out = []) {
+  let i = 0;
+  while (i < css.length) {
+    const open = css.indexOf('{', i);
+    if (open < 0) break;
+    const head = css.slice(i, open).trim();
+    let depth = 1;
+    let j = open + 1;
+    while (depth > 0 && j < css.length) {
+      if (css[j] === '{') depth++;
+      else if (css[j] === '}') depth--;
+      j++;
+    }
+    const body = css.slice(open + 1, j - 1);
+    if (head.startsWith('@media')) {
+      const m = /(\d+(?:\.\d+)?)rem/.exec(head);
+      cssRules(body, m ? Number(m[1]) * 16 : minPx, out);
+    } else if (head.startsWith('@layer') || head.startsWith('@supports')) cssRules(body, minPx, out);
+    else if (!head.startsWith('@')) out.push({ minPx, selector: head, body: body.replace(/\s+/g, '') });
+    i = j;
+  }
+  return out;
+}
+
+/** Pragul (px) de la care o regulă `display: <value>` se aplică lui `target` pentru `count` elemente (null = fără count). */
+export function displayThresholds(rules, target, value, count) {
+  return rules
+    .filter((r) => r.body.includes(`display:${value}`))
+    .filter((r) => r.selector.split(',').some((s) => {
+      if (!s.includes(target) || s.includes('.is-open') || s.includes(':not') || s.includes('[hidden]')) return false;
+      const hasCount = s.includes('data-nav-count');
+      return count === null ? !hasCount : s.includes(`data-nav-count="${count}"`) || s.includes(`data-nav-count=${count}`);
+    }))
+    .map((r) => r.minPx);
+}
+
+test('dist: CSS-ul antetului leagă fiecare data-nav-count de pragul din nav-layout.js (meniu în rând și buton „Meniu”)', () => {
+  const dir = openBuild();
+  const cssDir = join(dir, '_astro');
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+  const rules = cssRules(css);
+  // 1 și 2 elemente au reguli proprii; 3–7 folosesc regula generală (fără data-nav-count), de la 1120 px
+  for (const [count, scope] of [[1, 1], [2, 2], [3, null], [7, null]]) {
+    const from = inlineFromWidth(count);
+    assert.deepEqual(displayThresholds(rules, '.nav-panel', 'block', scope), [from], `${count} elemente: meniul în rând de la ${from}px`);
+    assert.deepEqual(displayThresholds(rules, '.menu-button', 'none', scope), [from], `${count} elemente: butonul „Meniu” dispare de la ${from}px`);
+  }
+  // 0 elemente: nu există nici panou, nici buton în HTML
+  assert.ok(!read(dir, 'index.html').includes('data-menu-button'), 'fără elemente de meniu, fără buton');
+});
+
+test('ajutor: cssRules și displayThresholds găsesc pragul și nu confundă contextele', () => {
+  const rules = cssRules('.a{x:1}@media (min-width:30rem){[data-nav-count="2"] .nav-panel{display:block}}@media (min-width: 70rem){.nav-panel{display: block}.menu-button{display:none}}');
+  assert.deepEqual(displayThresholds(rules, '.nav-panel', 'block', 2), [480]);
+  assert.deepEqual(displayThresholds(rules, '.nav-panel', 'block', null), [1120]);
+  assert.deepEqual(displayThresholds(rules, '.nav-panel', 'block', 1), []);
+  assert.deepEqual(displayThresholds(rules, '.menu-button', 'none', null), [1120]);
 });
 
 test('dist: CSS-ul final are tokenii și cele șase @font-face, fără Barlow și fără paleta veche', () => {

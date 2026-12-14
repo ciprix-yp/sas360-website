@@ -74,6 +74,15 @@ test('antetul: fără aria-label pe sigla, fără stil inline pe linie, butonul 
   assert.ok(NAVBAR.includes('class="nav-cta btn btn-primary btn-small"'), 'Contact e mereu în rând (nu depinde de meniu)');
 });
 
+test('antetul: panoul are data-lenis-prevent, antetul cu focus înăuntru nu se ascunde, linia de accent doar pe meniul în rând', () => {
+  assert.ok(NAVBAR.includes('data-nav-panel data-lenis-prevent'));
+  assert.ok(NAVBAR.includes('#navbar.is-hidden:focus-within'));
+  assert.ok(NAVBAR.includes('.nav-panel:not(.is-open) a::after'));
+  assert.match(NAVBAR, /\.nav-panel\.is-open a \{[^}]*min-height: 52px;/, 'rândurile panoului au 52 px');
+  assert.match(NAVBAR, /\.nav-panel a \{[^}]*min-height: 44px;/, 'linkurile din rând au 44 px');
+  assert.ok(NAVBAR.includes("import { initNavPanel } from '../lib/nav-panel-init.js'"));
+});
+
 test('subsolul: linkurile au ținta de 44 px, celula de finanțare e condiționată, culorile vin din tokeni', () => {
   assert.ok(FOOTER.includes('fundingForFooter()') && FOOTER.includes('{funding && ('));
   assert.ok(FOOTER.includes('data-surface="inverse"'));

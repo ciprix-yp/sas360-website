@@ -25,12 +25,18 @@ const FUNDING_SRC = readFileSync(join(LIB, 'funding.js'), 'utf8');
 const NULL_FUNDING = 'export const FUNDING = null;';
 const COMPLETE_FUNDING = `export const FUNDING = { program: 'Program de test', notice: 'Mențiune de test', href: 'https://exemplu.ro/', logos: [{ src: '/x.svg', alt: 'Sigla', width: 10, height: 10 }] };`;
 // Fixture: funding.js real, cu valoarea FUNDING înlocuită (ca testele de producție să nu depindă de datele de la client).
-const withFunding = (decl) => FUNDING_SRC.replace(NULL_FUNDING, decl);
+// Înlocuirea declarației `export const FUNDING = …;` (null azi, obiect cu date reale mai târziu) cu regex; aruncă dacă n-o găsește.
+const FUNDING_DECL = /^export const FUNDING = [\s\S]*?;$/m;
+const withFunding = (decl) => {
+  if (!FUNDING_DECL.test(FUNDING_SRC)) throw new Error('funding.js: declarația `export const FUNDING = …;` nu a fost găsită');
+  return FUNDING_SRC.replace(FUNDING_DECL, () => decl);
+};
 
 const run = (env, { server = CLEAN_SERVER, script = readFileSync(SCRIPT, 'utf8'), firm = CLEAN_FIRM, funding = withFunding(COMPLETE_FUNDING) } = {}) => {
   const root = mkdtempSync(join(tmpdir(), 'guard-build-'));
   try {
-    for (const dir of ['scripts', 'src/lib', 'server']) mkdirSync(join(root, dir), { recursive: true });
+    for (const dir of ['scripts', 'src/lib', 'server', 'public']) mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(join(root, 'public', 'x.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
     writeFileSync(join(root, 'scripts', 'guard-build.mjs'), script);
     for (const name of ['site-stage.js', 'build-guards.js']) writeFileSync(join(root, 'src', 'lib', name), readFileSync(join(LIB, name)));
     writeFileSync(join(root, 'src', 'lib', 'firm.js'), firm);
@@ -145,13 +151,14 @@ test('mutație: fără consentProblems în guard-build, dată greșită trece (t
 
 // Finanțarea (src/lib/funding.js): obligatorie doar în producție.
 test('producție: FUNDING null sau incomplet oprește build-ul cu mesaj despre finanțare; non-producție trece', () => {
-  assert.ok(FUNDING_SRC.includes(NULL_FUNDING), 'funding.js are FUNDING = null până vin datele');
   const incomplete = withFunding(COMPLETE_FUNDING.replace("logos: [{ src: '/x.svg', alt: 'Sigla', width: 10, height: 10 }]", 'logos: []'));
-  for (const funding of [withFunding(NULL_FUNDING), incomplete]) {
+  const missingFile = withFunding(COMPLETE_FUNDING.replace('/x.svg', '/lipsa.svg'));
+  for (const funding of [withFunding(NULL_FUNDING), incomplete, missingFile]) {
     const r = run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { funding });
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /FUNDING/);
     assert.match(r.out, /Build oprit/);
+    assert.ok(!r.out.includes('lipsa.svg'), 'mesajul dă doar indexul siglei, nu calea');
     for (const [, env] of NON_PRODUCTION_ENVS) assert.equal(run(env, { funding }).code, 0, JSON.stringify(env));
   }
 });

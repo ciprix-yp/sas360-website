@@ -1,6 +1,7 @@
 ---
 import { t, homePath, type Lang } from '../lib/i18n';
-import { contactHref, menuItems, type MenuKey } from '../i18n/menu';
+import { contactHref, menuItems } from '../i18n/menu';
+import { menuLabels } from '../i18n/menu-labels';
 import { hasMenuButton } from '../lib/nav-layout.js';
 
 interface Props {
@@ -17,16 +18,7 @@ const ctaHref = contactHref(`${homePath(lang)}#contact`, undefined, lang);
 // „Meniu” se hotărăște în CSS după `data-nav-count` (pragurile: src/lib/nav-layout.js).
 const items = menuItems(undefined, lang);
 const here = Astro.url.pathname;
-// Etichetele, cu chei literale (testul de i18n urmărește cheile folosite în cod); `Record<MenuKey, …>` cere o
-// etichetă pentru fiecare cheie nouă din `MENU_KEYS`.
-const labels: Record<MenuKey, string> = {
-  about: t(lang, 'nav.menu.about'),
-  services: t(lang, 'nav.menu.services'),
-  technologies: t(lang, 'nav.menu.technologies'),
-  projects: t(lang, 'nav.menu.projects'),
-  socialImpact: t(lang, 'nav.menu.socialImpact'),
-  education: t(lang, 'nav.menu.education'),
-};
+const labels = menuLabels(lang);
 ---
 
 <header id="navbar" class="fixed top-0 left-0 right-0 z-50" data-nav-count={items.length}>
@@ -49,8 +41,9 @@ const labels: Record<MenuKey, string> = {
       </button>
     )}
 
+    {/* data-lenis-prevent: panoul se derulează cu rotița chiar cu Lenis activ */}
     {items.length > 0 && (
-      <div id="nav-principal" class="nav-panel" data-nav-panel>
+      <div id="nav-principal" class="nav-panel" data-nav-panel data-lenis-prevent>
         <ul>
           {items.map((item) => (
             <li>
@@ -75,9 +68,14 @@ const labels: Record<MenuKey, string> = {
   #navbar {
     transition: transform var(--t-base) var(--ease-signature), background-color var(--t-base) var(--ease-signature);
   }
+  /* Ascuns: doar `transform` se animă (fundalul nu mai are tranziție cât timp antetul stă ascuns). Cu focusul înăuntru
+     nu se ascunde: focusul n-are voie să ajungă pe un element invizibil (WCAG 2.4.11). */
   #navbar.is-hidden {
     transform: translateY(-100%);
-    transition-timing-function: var(--ease-exit);
+    transition: transform var(--t-base) var(--ease-exit);
+  }
+  #navbar.is-hidden:focus-within {
+    transform: none;
   }
   #navbar.is-scrolled {
     background-color: var(--color-surface);
@@ -115,11 +113,49 @@ const labels: Record<MenuKey, string> = {
     display: none;
   }
 
-  /* Panoul „Meniu” (sub prag): sub antet, fundal `surface`, linie jos; rânduri de 52 px despărțite de linii fine, în
-     Space Grotesk 600 / 18 px. Fără blocarea derulării paginii: panoul are propria derulare, doar dacă nu încape. */
+  /* Meniul în rând (stilul de bază): Inter 500 / 15 px, `fg-muted`; la hover și pe pagina curentă `fg`, cu linia
+     `accent` de 1 px. Același spațiu (1.5rem) între elemente la orice număr de elemente. */
   .nav-panel {
     display: none;
   }
+  .nav-panel ul {
+    display: flex;
+    gap: 1.5rem;
+  }
+  .nav-panel a {
+    position: relative;
+    min-height: 44px;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 0.9375rem;
+    color: var(--color-fg-muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .nav-panel:not(.is-open) a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 10px;
+    height: 1px;
+    background-color: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--t-base) var(--ease-signature);
+  }
+  .nav-panel a:hover,
+  .nav-panel a[aria-current="page"] {
+    color: var(--color-fg);
+  }
+  .nav-panel:not(.is-open) a:hover::after,
+  .nav-panel:not(.is-open) a[aria-current="page"]::after {
+    transform: scaleX(1);
+  }
+
+  /* Panoul „Meniu” (clasa `is-open` apare doar sub prag; scriptul o scoate la trecerea peste prag): sub antet, fundal
+     `surface`, linie jos; rânduri de 52 px despărțite de linii fine, în Space Grotesk 600 / 18 px. Fără blocarea
+     derulării paginii: panoul are propria derulare, doar dacă nu încape. */
   .nav-panel.is-open {
     display: block;
     position: absolute;
@@ -132,11 +168,14 @@ const labels: Record<MenuKey, string> = {
     background-color: var(--color-surface);
     border-bottom: 1px solid var(--color-line);
   }
-  .nav-panel li + li {
+  .nav-panel.is-open ul {
+    display: grid;
+    gap: 0;
+  }
+  .nav-panel.is-open li + li {
     border-top: 1px solid var(--color-line);
   }
-  .nav-panel a {
-    position: relative;
+  .nav-panel.is-open a {
     display: flex;
     min-height: 52px;
     font-family: var(--font-display);
@@ -144,11 +183,11 @@ const labels: Record<MenuKey, string> = {
     font-size: 1.125rem;
     line-height: 1.2;
     color: var(--color-fg);
-    text-decoration: none;
   }
 
-  /* Meniul în rând: 1 element la orice lățime, 2 de la 30rem (480 px), 3–7 de la 70rem (1120 px). Pragurile sunt
-     cele din src/lib/nav-layout.js (tests/nav.test.mjs le verifică). Peste prag butonul „Meniu” dispare. */
+  /* Când stă meniul în rând: 1 element la orice lățime, 2 de la 30rem (480 px), 3–7 de la 70rem (1120 px). Pragurile
+     sunt cele din src/lib/nav-layout.js (tests/nav-css.test.mjs le verifică pe CSS-ul din dist). Peste prag butonul
+     „Meniu” dispare. */
   [data-nav-count="1"] .menu-button {
     display: none;
   }
@@ -171,116 +210,9 @@ const labels: Record<MenuKey, string> = {
       display: block;
     }
   }
-  [data-nav-count="1"] .nav-panel,
-  [data-nav-count="1"] .nav-panel.is-open {
-    position: static;
-    max-height: none;
-    overflow: visible;
-    padding: 0;
-    background: none;
-    border: 0;
-  }
-  @media (min-width: 30rem) {
-    [data-nav-count="2"] .nav-panel,
-    [data-nav-count="2"] .nav-panel.is-open {
-      position: static;
-      max-height: none;
-      overflow: visible;
-      padding: 0;
-      background: none;
-      border: 0;
-    }
-  }
-  @media (min-width: 70rem) {
-    .nav-row {
-      column-gap: 1.75rem;
-    }
-    .nav-panel,
-    .nav-panel.is-open {
-      position: static;
-      max-height: none;
-      overflow: visible;
-      padding: 0;
-      background: none;
-      border: 0;
-    }
-  }
-  @media (min-width: 70rem) {
-    .nav-panel ul {
-      display: flex;
-      gap: 1.75rem;
-    }
-  }
-  [data-nav-count="1"] .nav-panel ul {
-    display: flex;
-    gap: 1.5rem;
-  }
-  @media (min-width: 30rem) {
-    [data-nav-count="2"] .nav-panel ul {
-      display: flex;
-      gap: 1.5rem;
-    }
-  }
-  /* Elementele în rând: Inter 500 / 15 px, `fg-muted`; la hover și pe pagina curentă `fg`, cu linia `accent` de 1 px */
-  @media (min-width: 70rem) {
-    .nav-panel li + li {
-      border-top: 0;
-    }
-    .nav-panel a {
-      min-height: 44px;
-      font-family: var(--font-sans);
-      font-weight: 500;
-      font-size: 0.9375rem;
-      color: var(--color-fg-muted);
-      white-space: nowrap;
-    }
-  }
-  [data-nav-count="1"] .nav-panel li + li {
-    border-top: 0;
-  }
-  [data-nav-count="1"] .nav-panel a {
-    min-height: 44px;
-    font-family: var(--font-sans);
-    font-weight: 500;
-    font-size: 0.9375rem;
-    color: var(--color-fg-muted);
-    white-space: nowrap;
-  }
-  @media (min-width: 30rem) {
-    [data-nav-count="2"] .nav-panel li + li {
-      border-top: 0;
-    }
-    [data-nav-count="2"] .nav-panel a {
-      min-height: 44px;
-      font-family: var(--font-sans);
-      font-weight: 500;
-      font-size: 0.9375rem;
-      color: var(--color-fg-muted);
-      white-space: nowrap;
-    }
-  }
-  .nav-panel a::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 10px;
-    height: 1px;
-    background-color: var(--color-accent);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform var(--t-base) var(--ease-signature);
-  }
-  .nav-panel a:hover,
-  .nav-panel a[aria-current="page"] {
-    color: var(--color-fg);
-  }
-  .nav-panel a:hover::after,
-  .nav-panel a[aria-current="page"]::after {
-    transform: scaleX(1);
-  }
   @media (prefers-reduced-motion: reduce) {
     #navbar,
+    #navbar.is-hidden,
     .nav-line,
     .nav-panel a::after {
       transition: none;
@@ -289,47 +221,12 @@ const labels: Record<MenuKey, string> = {
 </style>
 
 <script>
-  import { inlineFromWidth } from '../lib/nav-layout.js';
-  import { panelNext, PANEL_CLOSED, type PanelEvent } from '../lib/nav-panel.js';
+  import { initNavPanel } from '../lib/nav-panel-init.js';
 
   const navbar = document.getElementById('navbar') as HTMLElement;
   const button = navbar.querySelector<HTMLButtonElement>('[data-menu-button]');
   const panel = navbar.querySelector<HTMLElement>('[data-nav-panel]');
-  const count = Number(navbar.dataset.navCount);
-
-  let state: { open: boolean } = PANEL_CLOSED;
-
-  // Panoul „Meniu”: starea o hotărăște panelNext (src/lib/nav-panel.js), aici se aplică doar efectele.
-  function send(event: PanelEvent) {
-    if (!button || !panel) return;
-    const result = panelNext(state, event);
-    state = { open: result.open };
-    panel.classList.toggle('is-open', result.open);
-    button.setAttribute('aria-expanded', String(result.open));
-    if (result.focus === 'panel') panel.querySelector<HTMLElement>('a')?.focus();
-    else if (result.focus === 'button') button.focus();
-  }
-
-  if (button && panel) {
-    button.hidden = false;
-    button.addEventListener('click', () => send('toggle'));
-    panel.addEventListener('click', (e) => {
-      if ((e.target as Element).closest('a')) send('link');
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && state.open) send('escape');
-    });
-    document.addEventListener('click', (e) => {
-      if (state.open && !navbar.contains(e.target as Node)) send('outside');
-    });
-    // La trecerea peste prag meniul stă în rând: panoul se închide (pragul în rem, ca media query din CSS)
-    const from = inlineFromWidth(count);
-    if (from !== null) {
-      window.matchMedia(`(min-width: ${from / 16}rem)`).addEventListener('change', (e) => {
-        if (e.matches) send('inline');
-      });
-    }
-  }
+  const nav = button && panel ? initNavPanel({ navbar, button, panel, doc: document, win: window, count: Number(navbar.dataset.navCount) }) : null;
 
   let lastScrollY = 0;
   let ticking = false;
@@ -345,7 +242,7 @@ const labels: Record<MenuKey, string> = {
       // Ascunde la scroll în jos (>80px de la top), arată la scroll în sus; panoul deschis se închide odată cu antetul
       const hidden = scrollY > 80 && diff > 0;
       navbar.classList.toggle('is-hidden', hidden);
-      if (hidden && state.open) send('hide');
+      if (hidden) nav?.hide();
 
       // Fundal plin și linia de sub antet după 20px (clasa comandă linia: `#navbar.is-scrolled #nav-line`)
       navbar.classList.toggle('is-scrolled', scrollY > 20);

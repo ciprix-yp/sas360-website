@@ -1,16 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FUNDING, fundingForFooter, fundingProblems } from '../src/lib/funding.js';
+import { FUNDING, fundingAssetProblems, fundingForFooter, fundingProblems } from '../src/lib/funding.js';
 
 const LOGO = { src: '/finantare/sigla.svg', alt: 'Sigla programului', width: 120, height: 48 };
 const COMPLETE = { program: 'Program de test', notice: 'Mențiune de test', href: 'https://exemplu.ro/program', logos: [LOGO] };
 
-test('FUNDING e null până vin datele de la client, iar garda îl respinge', () => {
-  assert.equal(FUNDING, null);
-  const problems = fundingProblems(FUNDING);
+test('FUNDING: null (până vin datele) sau complet; garda respinge null', () => {
+  assert.ok(FUNDING === null || fundingProblems(FUNDING).length === 0);
+  const problems = fundingProblems(null);
   assert.equal(problems.length, 1);
   assert.match(problems[0], /FUNDING/);
-  assert.deepEqual(fundingProblems(undefined).length, 1);
+  assert.equal(fundingProblems(undefined).length, 1);
+});
+
+test('fundingAssetProblems: dă doar indexul siglelor fără fișier; datele invalide nu produc zgomot', () => {
+  const two = { ...COMPLETE, logos: [LOGO, { ...LOGO, src: '/lipsa.svg' }] };
+  const problems = fundingAssetProblems(two, (rel) => rel === 'finantare/sigla.svg');
+  assert.deepEqual(problems, ['FUNDING.logos[1]: fișierul din public/ lipsește.']);
+  assert.ok(!problems[0].includes('lipsa'));
+  assert.deepEqual(fundingAssetProblems(COMPLETE, () => true), []);
+  assert.deepEqual(fundingAssetProblems(null, () => false), []);
+});
+
+test('fundingProblems: src cu „\\”, „..” sau „//” la început e respins', () => {
+  for (const src of ['/a\\b.svg', '/\\evil.svg', '/../x.svg', '/a/../b.svg', '//host/x.svg', '/a/..']) {
+    assert.ok(fundingProblems({ ...COMPLETE, logos: [{ ...LOGO, src }] }).some((p) => /logos\[0\]\.src/.test(p)), src);
+  }
+  assert.deepEqual(fundingProblems({ ...COMPLETE, logos: [{ ...LOGO, src: '/a..b/x.svg' }] }), []);
 });
 
 test('fundingProblems: datele complete nu au probleme', () => {
@@ -48,7 +64,7 @@ test('fundingProblems: fiecare câmp lipsă sau greșit e semnalat, fără a rep
 });
 
 test('fundingForFooter: celula apare doar cu date complete', () => {
-  assert.equal(fundingForFooter(), null, 'FUNDING e null azi');
+  assert.equal(fundingForFooter(), fundingProblems(FUNDING).length === 0 ? FUNDING : null);
   assert.equal(fundingForFooter({ ...COMPLETE, logos: [] }), null);
   assert.equal(fundingForFooter(COMPLETE), COMPLETE);
 });
