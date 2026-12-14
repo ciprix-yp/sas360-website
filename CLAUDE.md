@@ -167,7 +167,7 @@ scripturile Google, editorul CMS (M4). Până la mutarea în contul firmei (ADR-
 comun cu alte proiecte: atingi DOAR resursele `sas360-*` și zona sas360.ro.
 **Conținut:** fiecare fișier din `src/content/` are `sursa` (`client` = furnizat sau aprobat de client |
 `derivat` = redactat de echipă din sursele clientului), `stare` (de-validat | aprobat) și `aprobatLa`
-(dată ISO, obligatorie la `aprobat`). Build-ul de producție pică pe orice `de-validat` sau `{{…}}`. Fără cifre,
+(dată ISO, obligatorie la `aprobat`). Build-ul de producție pică pe orice `{{…}}` și pe conținut `de-validat` al unei rute `live`. Ciornele de servicii și proiecte nu se generează în producție (ADR-0012). Fără cifre,
 premii sau afirmații pe care nu le avem dintr-o sursă.
 
 ## 12. Livrare
@@ -193,7 +193,7 @@ Merge în `main` → Workers Builds publică.
 **Loguri:** Workers Logs, fără date personale. **Trafic:** Cloudflare Web Analytics, GA4, Search Console.
 **Alertă:** workflow zilnic (cron în Actions): pagina principală 200, `GET /api/lead` → 405,
 certificatul valid; eșecul trimite notificarea GitHub.
-**Smoke după publicare:** `/`, `/servicii/`, o pagină de serviciu (dacă e `live`), `/contact/` (trimitere reală, anunțată), `/finantare/`,
+**Smoke după publicare:** `/`, `/servicii/`, o pagină de serviciu (dacă e `live`), `/contact/` (trimitere reală, anunțată), `/finantare/` (dacă e `live`),
 `/robots.txt`, `/sitemap-index.xml`, antetele de securitate (`curl -I`).
 **Backup:** sursa de adevăr e git; nu există bază de date. Restaurare = redeploy din `main`.
 **Incident:** formular căzut peste o oră = critic → post-mortem fără vinovați, în jurnalul greșelilor.

@@ -35,7 +35,7 @@ flowchart LR
 | serviciu (`service`) | nu; doar la interesul „oferta” | listă fixă: scanare, masuratori, cercetare, nu-stiu | notificare |
 | mesaj | da | maximum ~2000 de caractere, fără HTML, fără caractere de control | notificare |
 | acord GDPR (`gdpr`) | da | trebuie bifat | nicăieri |
-| pagina sursă (`page`) | da | cale internă a site-ului | notificare |
+| pagina sursă (`page`) | nu | cale internă a site-ului, dintr-o listă permisă; lipsă = necunoscută | notificare |
 | UTM (sursă, mediu, campanie) | nu | listă albă de caractere | notificare |
 | câmp-capcană | — | trebuie gol | nicăieri |
 | token Turnstile | da | verificat la Cloudflare | nicăieri după verificare |
