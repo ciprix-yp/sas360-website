@@ -1,8 +1,92 @@
 // Trimiterea formularului de contact (CaptureForm): modul pur, fără DOM, ca să poată fi testat cu `node --test`.
 // Tot ce ține de browser (fetch, timere, tokenul Turnstile, butonul) intră prin parametri.
 
+// Listele și regulile de text vin din src/lib/lead-contract.js, aceeași sursă ca la server.
+import { INTERESTS, SERVICES, cleanText, parseMessage, sanitizePage } from './lead-contract.js';
+import { isValidEmail } from './email.js';
+import { parsePhone } from './phone.js';
+
 /** Codurile de câmp pe care serverul le poate întoarce (server/lead.js, parseLead); orice alt cod => mesajul tehnic. */
-export const FIELD_CODES = ['name', 'email', 'phone', 'interest', 'gdpr'];
+export const FIELD_CODES = ['name', 'email', 'phone', 'interest', 'message', 'message_chars', 'company', 'gdpr'];
+
+const NAME_MAX_CHARS = 120;
+
+/**
+ * Validarea formularului, o singură funcție pură: scriptul o apelează ÎNAINTE de `submitLead` și de Turnstile.
+ * Întoarce codurile câmpurilor greșite, în ordinea câmpurilor din formular (nume, email, telefon, interes, mesaj,
+ * companie, GDPR). Numele, mesajul și compania folosesc aceeași regulă de text ca serverul (lead-contract.js).
+ * @param {{ name?: unknown, email?: unknown, phone?: unknown, interest?: unknown, message?: unknown, company?: unknown, gdpr?: unknown }} values
+ * @returns {string[]} coduri din `FIELD_CODES`; gol = formularul e valid
+ */
+export function validateLeadForm(values) {
+  const errors = [];
+  const name = cleanText(values.name);
+  if (!name.ok || name.text.length < 1 || name.text.length > NAME_MAX_CHARS) errors.push('name');
+  const email = typeof values.email === 'string' ? values.email.trim() : '';
+  if (!email || !isValidEmail(email)) errors.push('email');
+  const phone = typeof values.phone === 'string' ? values.phone.trim() : '';
+  if (phone && !parsePhone(phone).ok) errors.push('phone');
+  if (!INTERESTS.includes(/** @type {string} */ (values.interest))) errors.push('interest');
+  const message = parseMessage(values.message);
+  if (!message.ok) errors.push(message.error);
+  const company = values.company === undefined || values.company === null || values.company === '' ? null : cleanText(values.company);
+  if (company && !company.ok) errors.push('company');
+  if (values.gdpr !== true && values.gdpr !== 'on') errors.push('gdpr');
+  return errors;
+}
+
+/**
+ * Grupul „Serviciul”: apare doar la „Ofertă”. La alt interes (sau fără interes) e `hidden` și `disabled`, iar
+ * opțiunea aleasă se golește (un fieldset dezactivat nu trimite nimic, iar o valoare rămasă nu reapare la revenire).
+ * Funcție pură: elementele intră prin parametri. Nu ține nicio stare între apeluri.
+ * @param {{ selectedInterest: string | null | undefined, group: { hidden: boolean | string, disabled: boolean }, serviceRadios: Iterable<{ checked: boolean }> }} args
+ */
+export function syncServiceGroup({ selectedInterest, group, serviceRadios }) {
+  const offer = selectedInterest === 'oferta';
+  group.hidden = !offer;
+  group.disabled = !offer;
+  if (!offer) for (const radio of serviceRadios) radio.checked = false;
+}
+
+/**
+ * Preselecția din URL (`?interes=…&serviciu=…`): intrare din afară. Se întoarce DOAR o valoare din liste (comparație exactă),
+ * altfel `null`; textul din URL nu e folosit în niciun alt scop (nu intră în DOM, în text sau în atribute).
+ * `serviciu` contează doar împreună cu `interes=oferta`.
+ * @param {string} search `location.search`
+ * @returns {{ interest: string | null, service: string | null }}
+ */
+export function preselectionFromSearch(search) {
+  const params = new URLSearchParams(search);
+  const rawInterest = params.get('interes');
+  const rawService = params.get('serviciu');
+  const interest = INTERESTS.find((value) => value === rawInterest) ?? null;
+  const service = interest === 'oferta' ? (SERVICES.find((value) => value === rawService) ?? null) : null;
+  return { interest, service };
+}
+
+/**
+ * Parametrii evenimentului `generate_lead` (ADR-0013): doar interesul, serviciul și pagina sursă, valori din liste sau
+ * cale pe site; niciodată nume, email, telefon, companie sau mesaj.
+ * @param {{ interest: string, service?: string | null, page?: string | null }} lead
+ */
+export function leadEventParams({ interest, service, page }) {
+  return {
+    interes: INTERESTS.includes(interest) ? interest : 'necunoscut',
+    serviciu: interest === 'oferta' && service && SERVICES.includes(service) ? service : 'nespecificat',
+    pagina_sursa: sanitizePage(page) ?? '/',
+  };
+}
+
+/**
+ * Pune evenimentul `generate_lead` în `dataLayer`. Nu încarcă niciun script și nu face nicio cerere: GA4 (ADR-0004) se
+ * încarcă doar după acordul vizitatorului (Consent Mode v2), iar până atunci coada rămâne neconsumată.
+ * @param {{ dataLayer?: unknown[] }} win
+ * @param {{ interest: string, service?: string | null, page?: string | null }} lead
+ */
+export function trackLead(win, lead) {
+  win.dataLayer = win.dataLayer ?? [];
+  win.dataLayer.push({ event: 'generate_lead', ...leadEventParams(lead) });
+}
 
 export const TOKEN_TIMEOUT_MS = 60_000;
 export const SCRIPT_LOAD_TIMEOUT_MS = 12_000;
@@ -82,20 +166,41 @@ export async function guardScriptLoad(loading, ms = SCRIPT_LOAD_TIMEOUT_MS, time
 
 /**
  * Starea butonului de trimitere: `busy()` la pornire, `idle()` la reactivare (după orice rezultat în afară de succes).
- * Separat de DOM-ul real ca să poată fi testat cu un obiect minimal (`disabled`, `textContent`).
- * @param {{ disabled: boolean, textContent: string | null }} button
+ * Separat de DOM-ul real ca să poată fi testat cu un obiect minimal (atribute + `textContent`).
+ * @param {{ setAttribute(name: string, value: string): void, getAttribute(name: string): string | null, textContent: string | null }} button
  * @param {{ label: string, busyLabel: string }} labels
  */
 export function createSubmitButton(button, { label, busyLabel }) {
   return {
     busy() {
-      button.disabled = true;
+      // `aria-disabled`, nu `disabled`: butonul rămâne în ordinea de tab, deci focusul nu se pierde în timpul cererii.
+      button.setAttribute('aria-disabled', 'true');
       button.textContent = busyLabel;
     },
     idle() {
-      button.disabled = false;
+      button.setAttribute('aria-disabled', 'false');
       button.textContent = label;
     },
+    isBusy() {
+      return button.getAttribute('aria-disabled') === 'true';
+    },
+  };
+}
+
+/**
+ * Garda anti-dublă trimitere: cât timp butonul e ocupat (`aria-disabled="true"`), un al doilea submit (Enter într-un
+ * câmp, al doilea click) nu face nimic. `aria-disabled` nu oprește singur submitul, deci garda stă aici.
+ * `preventDefault` se apelează mereu: formularul nu se trimite niciodată nativ.
+ * @template E
+ * @param {{ isBusy(): boolean }} submit
+ * @param {(event: E) => unknown} run
+ * @returns {(event: E & { preventDefault(): void }) => Promise<void>}
+ */
+export function guardSubmit(submit, run) {
+  return async (event) => {
+    event.preventDefault();
+    if (submit.isBusy()) return;
+    await run(event);
   };
 }
 

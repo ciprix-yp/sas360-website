@@ -6,14 +6,17 @@
 import { isValidEmail } from '../src/lib/email.js';
 import { parsePhone, assumedRomanianPrefix } from '../src/lib/phone.js';
 import { buildConfirmEmail, confirmIdempotencyKey } from './confirm-email.js';
+import { INTERESTS, SERVICES, cleanText, parseMessage, sanitizePage } from '../src/lib/lead-contract.js';
 
-export const MAX_BODY_BYTES = 8 * 1024;
+// 16 KB: un mesaj de 2000 de caractere poate ajunge la 8000 de octeți (4 octeți pe caracter) înainte de JSON și celelalte câmpuri.
+export const MAX_BODY_BYTES = 16 * 1024;
 // Data publicarii politicii de confidentialitate = DATA_PUBLICARII din src/lib/firm.js. Se tine in pas cu ea;
 // tests/legal-consistency.test.mjs pica daca difera. Nu importam firm.js aici: serverul ruleaza in Worker,
 // separat de build-ul site-ului.
 export const CONSENT_VERSION = 'confidentialitate-{{DATA_PUBLICARII}}';
 export const SOURCE = 'site';
-export const INTERESTS = ['arhitectura', 'topografie', 'altceva'];
+// ADR-0013: contractul câmpurilor are o singură sursă, partajată cu formularul (src/lib/lead-contract.js).
+export { INTERESTS, SERVICES, MESSAGE_MAX_CHARS, sanitizePage } from '../src/lib/lead-contract.js';
 /** Limbile formularului (azi doar `ro`; `en` e pregatit in harta de rute). */
 const FORM_LANGS = ['ro', 'en'];
 
@@ -33,10 +36,6 @@ const TEST_SECRET_KEY = /^[123]x0+AA$/;
 const TEST_HOSTNAME = 'example.com';
 const FETCH_TIMEOUT_MS = 8000;
 const RETRY_DELAY_MS = 1000;
-// Caractere de control, zero-width si bidi (inclusiv separatoarele de linie Unicode): nu au ce cauta in nume/companie.
-// TAB-ul se transforma intai in spatiu (TAB_RE), deci nu se respinge.
-const TAB_RE = /\t/g;
-const CONTROL_OR_BIDI = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/;
 // Numele campului-capcana: identic in CaptureForm.astro si CaptureFormScript.astro (test de contract).
 // Neutru, ca managerii de parole sa nu-l completeze; vechiul `website` se ignora (pagini din cache).
 export const HONEYPOT_FIELD = 'hp_x7';
@@ -143,12 +142,14 @@ function trimmed(value) {
 /**
  * Valideaza corpul cererii si intoarce doar campurile cunoscute; orice altceva trimis de browser se ignora
  * (momentul acordului, sursa si versiunea consimtamantului le pune serverul).
- * @returns {{ ok: true, lead: object } | { ok: false, error: 'name'|'email'|'phone'|'interest'|'gdpr'|'invalid' }}
+ * @returns {{ ok: true, lead: object } | { ok: false, error: 'name'|'email'|'phone'|'interest'|'message'|'gdpr'|'invalid' }}
  */
 export function parseLead(payload) {
   if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return { ok: false, error: 'invalid' };
-  const name = trimmed(payload.name).replace(TAB_RE, ' ');
-  if (name.length < 1 || name.length > 120 || CONTROL_OR_BIDI.test(name)) return { ok: false, error: 'name' };
+  // Regula de text din src/lib/lead-contract.js (aceeași la client): invizibilele de copy-paste se scot, restul interzis se respinge.
+  const cleanName = cleanText(payload.name);
+  const name = cleanName.ok ? cleanName.text : '';
+  if (!cleanName.ok || name.length < 1 || name.length > 120) return { ok: false, error: 'name' };
   const email = trimmed(payload.email);
   if (!isValidEmail(email)) return { ok: false, error: 'email' };
   // Telefon optional (src/lib/phone.js, aceleasi reguli ca la client): lipsa/null/gol => null; format gresit sau
@@ -159,13 +160,20 @@ export function parseLead(payload) {
   // un numar strain in format national nu se pierde. Ajunge doar in randul „Telefon” al notificarii.
   const phoneInput = parsedPhone.value !== null && assumedRomanianPrefix(payload.phone) ? payload.phone.trim() : null;
   if (typeof payload.interest !== 'string' || !INTERESTS.includes(payload.interest)) return { ok: false, error: 'interest' };
+  const parsedMessage = parseMessage(payload.message);
+  if (!parsedMessage.ok) return { ok: false, error: parsedMessage.error };
+  const message = parsedMessage.text;
   if (payload.gdpr !== true) return { ok: false, error: 'gdpr' };
+  // Serviciul: doar la ofertă și doar cu o valoare din listă; altfel se ignoră.
+  const service = payload.interest === 'oferta' && typeof payload.service === 'string' && SERVICES.includes(payload.service) ? payload.service : null;
 
   let company = null;
   if (payload.company !== undefined && payload.company !== null) {
     if (typeof payload.company !== 'string') return { ok: false, error: 'invalid' };
-    company = payload.company.replace(TAB_RE, ' ').trim() || null;
-    if (company !== null && (company.length > 200 || CONTROL_OR_BIDI.test(company))) return { ok: false, error: 'invalid' };
+    const cleanCompany = cleanText(payload.company);
+    if (!cleanCompany.ok) return { ok: false, error: 'company' };
+    company = cleanCompany.text || null;
+    if (company !== null && company.length > 200) return { ok: false, error: 'invalid' };
   }
   // Limba formularului: optionala, doar 'ro' sau 'en' (sensibil la majuscule); lipsa sau null => 'ro'; orice altceva => invalid.
   let lang = 'ro';
@@ -183,6 +191,9 @@ export function parseLead(payload) {
       phone: parsedPhone.value,
       phoneInput,
       interest: payload.interest,
+      service,
+      message,
+      page: sanitizePage(payload.page),
       company,
       lang,
       utm_source: utm(payload.utm_source),
@@ -207,11 +218,19 @@ export function notifyEmail(lead) {
     `Telefon: ${phoneLine}`,
     `Companie: ${lead.company ? oneLine(lead.company) : '-'}`,
     `Interes: ${lead.interest}`,
+    `Serviciu: ${lead.service ?? '-'}`,
+    // `page` a trecut prin sanitizePage (cale pe site) sau lipsește; oneLine pentru cazul în care lead-ul vine din altă parte.
+    `Pagina: ${lead.page ? oneLine(lead.page) : '-'}`,
     `UTM: ${[lead.utm_source, lead.utm_medium, lead.utm_campaign].map((v) => v ?? '-').join(' / ')}`,
     `Acord GDPR: ${lead.consentAt} (${CONSENT_VERSION})`,
     `Sursa: ${SOURCE}`,
     `Limba formularului: ${lead.lang === 'en' ? 'EN' : 'RO'}`, // notificarea ramane in romana, indiferent de limba formularului
     `ID: ${lead.id}`,
+    '',
+    // Mesajul vine ca text simplu (fără html în corp); fiecare rând începe cu `> `, ca un rând al vizitatorului să nu
+    // poată imita un rând al notificării (de ex. „Email: …”). Nu ajunge în niciun header.
+    'Mesaj:',
+    ...(lead.message ? lead.message.split('\n').map((line) => `> ${line}`) : ['-']),
     '',
     'Răspunde direct la acest email ca să-i scrii persoanei (Reply-To).',
   ];

@@ -10,7 +10,7 @@ import { MAIL_FROM, prodEnv, TEST_SECRET } from './lead-helpers.mjs';
 const NOW = new Date('2026-11-25T10:00:00.000Z');
 const REAL_SECRET = 'secret-real-de-productie';
 
-const body = () => ({ name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'arhitectura', gdpr: true, turnstileToken: 'tok' });
+const body = () => ({ name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'oferta', message: 'Mesaj', gdpr: true, turnstileToken: 'tok' });
 
 const hostOf = (url) => new URL(String(url)).hostname;
 

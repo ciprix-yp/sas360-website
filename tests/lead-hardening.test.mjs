@@ -7,7 +7,7 @@ import { escapeRegExp } from './regex-helpers.mjs';
 
 const ORIGIN = 'https://sas360.ro';
 const NOW = new Date('2026-11-25T10:00:00.000Z');
-const body = () => ({ name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'arhitectura', gdpr: true, turnstileToken: 'tok', hp_x7: '' });
+const body = () => ({ name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'oferta', message: 'Mesaj', gdpr: true, turnstileToken: 'tok', hp_x7: '' });
 const hostOf = (url) => new URL(String(url)).hostname;
 
 const request = (payload = body()) =>

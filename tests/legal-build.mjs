@@ -212,7 +212,7 @@ test('bifa din formular: operatorul prin denumirea legală, linkul spre politic�
   assert.ok(html.includes('Sunt de acord ca {{FIRMA_DENUMIRE}} să folosească datele din formular ca să mă contacteze în legătură cu cererea mea.'));
   const filled = read(filledBuild(), 'index.html');
   assert.ok(filled.includes(`Sunt de acord ca ${FILLED.FIRMA_DENUMIRE} să folosească datele din formular`));
-  const label = html.slice(html.indexOf('<label class="flex items-start gap-3'), html.indexOf('</label>', html.indexOf('id="field-gdpr"')));
+  const label = html.slice(html.indexOf('<label class="gdpr-label'), html.indexOf('</label>', html.indexOf('id="field-gdpr"')));
   assert.ok(!label.includes('/legal/confidentialitate'), 'eticheta bifei nu conține linkul');
   assert.ok(label.includes('mailto:contact@sas360.ro'));
   assert.match(html, /Cum folosim datele:\s*<a href="\/legal\/confidentialitate\/"[^>]*target="_blank"[^>]*rel="noopener"/);

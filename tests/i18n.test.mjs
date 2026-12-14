@@ -163,7 +163,7 @@ test('i18n: regulile de text românesc (ghilimele „ ”, diacritice cu virgul�
 });
 
 test('i18n: t() și helperii de marcaje', () => {
-  assert.equal(t('ro', 'form.submit'), 'Trimite');
+  assert.equal(t('ro', 'form.submit'), 'Trimite cererea');
   assert.throws(() => t('ro', 'nu.exista'), /lipsește din ro\.json/);
   assert.deepEqual(segments('a {link}b{/link} c {strong}d{/strong} {n}\ne', { n: 3 }), [
     { type: 'text', text: 'a ' },

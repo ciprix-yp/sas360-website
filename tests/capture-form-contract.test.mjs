@@ -28,13 +28,15 @@ function recordKeys(name) {
   return [...m[1].matchAll(/(\w+)\s*:\s*(?:'|TEXT\.)/g)].map((x) => x[1]);
 }
 
-const GOOD = { name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'arhitectura', gdpr: true };
+const GOOD = { name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'oferta', message: 'Mesaj de test', gdpr: true };
 
 // Un payload per cod de eroare pe care serverul il poate intoarce din parseLead.
 const BAD_PAYLOADS = {
   name: { ...GOOD, name: '   ' },
   email: { ...GOOD, email: 'ion@' },
   interest: { ...GOOD, interest: 'altceva-invalid' },
+  message: { ...GOOD, message: '  ' },
+  message_chars: { ...GOOD, message: 'a\u0000b' },
   gdpr: { ...GOOD, gdpr: false },
   invalid: { ...GOOD, company: 42 },
 };
@@ -52,10 +54,10 @@ test('fiecare cod de eroare al serverului are mesaj la client (sau cade pe mesaj
 
 test('codurile cu camp vizibil primesc focus: name, email, gdpr prin id; interest prin primul radio', () => {
   const ids = recordKeys('FIELD_IDS');
-  assert.deepEqual(ids.sort(), ['email', 'gdpr', 'name', 'phone']);
+  assert.deepEqual(ids.sort(), ['company', 'email', 'gdpr', 'message', 'message_chars', 'name', 'phone']);
   assert.match(SOURCE, /code === 'interest'[\s\S]{0,120}input\[name="interest"\]/);
   // Fiecare id folosit pentru focus exista in markup.
-  for (const id of ['field-name', 'field-email', 'field-phone', 'field-gdpr']) assert.ok(SOURCE.includes(`id="${id}"`), id);
+  for (const id of ['field-name', 'field-email', 'field-phone', 'field-message', 'field-company', 'field-gdpr']) assert.ok(SOURCE.includes(`id="${id}"`), id);
 });
 
 test('a11y si scroll: aria-invalid pe radiogroup (nu pe radio), scroll-margin pe #form-error, un singur <script> Turnstile', () => {
@@ -63,7 +65,9 @@ test('a11y si scroll: aria-invalid pe radiogroup (nu pe radio), scroll-margin pe
   assert.match(MARKUP, /id="interest-legend"/);
   assert.ok(!/role="group"/.test(MARKUP), 'radio-urile sunt in radiogroup');
   assert.match(SCRIPT, /field\.closest\('\[role="radiogroup"\]'\) \?\? field/);
-  assert.match(MARKUP, /id="form-error"[^>]*scroll-margin-top: calc\(var\(--nav-h\) \+ 12px\)/);
+  // Panoul de eroare nu mai are stil inline: scroll-margin vine din clasa .form-panel.
+  assert.match(MARKUP, /<div id="form-error" class="form-panel /);
+  assert.match(MARKUP, /\.form-panel\s*\{[^}]*scroll-margin-top: calc\(var\(--nav-h\) \+ 12px\)/);
   // La esec/timeout scriptul vechi se scoate inainte de reincercare, cu handlerele anulate.
   assert.match(SCRIPT, /script\.onload = null;\s*script\.onerror = null;\s*script\.remove\(\);\s*turnstileLoading = null/);
 });
@@ -72,8 +76,11 @@ test('butonul de trimitere: fara aria-label, etichetele de stare cu caracterul �
   const button = SOURCE.match(/<button\s[^>]*id="submit-btn"[^>]*>/);
   assert.ok(button, 'butonul #submit-btn lipseste');
   assert.ok(!/aria-label/.test(button[0]), 'aria-label ar putea diferi de textul vizibil');
-  assert.equal(RO['form.submitting'], 'Trimitere…');
-  assert.ok(!/Trimitere\.\.\./.test(JSON.stringify(RO)), 'trei puncte in loc de …');
+  assert.equal(RO['form.submit'], 'Trimite cererea');
+  assert.equal(RO['form.submitting'], 'Se trimite…');
+  assert.ok(!/Se trimite\.\.\./.test(JSON.stringify(RO)), 'trei puncte in loc de …');
+  assert.match(button[0], /class="btn btn-primary/);
+  assert.ok(!/\bdisabled\b/.test(button[0].replace(/aria-disabled/g, '')), 'fara atributul `disabled`: focusul nu se pierde');
   // Eticheta de repaus din script e identica cu textul din markup (se restaureaza dupa eroare): aceeasi cheie in ambele.
   assert.match(MARKUP, />\n\s+\{t\(lang, 'form\.submit'\)\}\n\s+<\/button>/, 'textul din buton vine din form.submit');
   assert.match(SCRIPT, /submit: t\(lang, 'form\.submit'\)/);
@@ -200,7 +207,11 @@ test('submitLead nu are valori implicite pentru busy/reenable/resetWidget (omisi
 });
 
 test('GDPR: eroarea se curata la bifare (script) si linkul politicii are tinta >= 44 px', () => {
-  assert.match(SCRIPT, /clearConsentErrorOnCheck\(gdprBox,\s*hideError\)/);
+  // Bifarea șterge DOAR eroarea GDPR (celelalte erori rămân).
+  assert.match(SCRIPT, /clearConsentErrorOnCheck\(gdprBox,\s*clearGdprError\)/);
+  const clear = SCRIPT.match(/function clearGdprError\(\) \{([\s\S]*?)\n    \}/)[1];
+  assert.match(clear, /getElementById\('error-gdpr'\)/);
+  assert.ok(!/hideError|querySelectorAll/.test(clear), 'nu atinge celelalte câmpuri');
   assert.match(SCRIPT, /getElementById\('field-gdpr'\)/);
   // Linkul vine din legalLink(lang, 'privacy') (RO: /legal/confidentialitate; EN: pagina EN sau cea românească).
   assert.match(MARKUP, /legalLink\(lang, 'privacy'\)/);
@@ -222,6 +233,59 @@ test('limba paginii: lang in corpul trimis la /api/lead si language la turnstile
   // JSON-ul de texte nu e cod executabil (CSP script-src 'self').
   assert.match(SCRIPT, /type="application\/json" id="form-texts"/);
   assert.match(SCRIPT, /replace\(\/<\/g, '\\\\u003c'\)/);
+});
+
+test('T12a: garda anti-dubla trimitere e legata in handlerul de submit; butonul nu foloseste `disabled`', () => {
+  const code = SCRIPT.replace(/\/\/.*$/gm, '');
+  assert.match(code, /form\.addEventListener\('submit', guardSubmit\(submit, async \(\) => \{/);
+  assert.ok(!/submitBtn\.disabled/.test(code), 'butonul nu se blocheaza cu `disabled`');
+  assert.ok(!/button\.disabled|\bdisabled = true/.test(LIB.replace(/\/\/.*$/gm, '')), 'lead-form.js nu pune `disabled` pe buton');
+});
+
+test('T12a: fiecare camp are mesajul de eroare sub el, legat prin aria-describedby (indiciul telefonului ramane legat)', () => {
+  for (const code of ['name', 'email', 'phone', 'interest', 'message', 'company', 'gdpr']) {
+    assert.match(MARKUP, new RegExp(`<p id="error-${escapeRegExp(code)}" class="field-error[^"]*" hidden></p>`), `error-${code}`);
+  }
+  // Indiciul telefonului sta sub camp si e legat din start; la eroare se adauga mesajul, nu il inlocuieste.
+  assert.match(MARKUP, /<input[^>]*id="field-phone"[^>]*aria-describedby="phone-help"/);
+  assert.match(MARKUP, /<p id="phone-help" class="form-hint">/);
+  assert.ok(MARKUP.indexOf('id="phone-help"') > MARKUP.indexOf('id="field-phone"'), 'indiciul e sub camp');
+  assert.match(SCRIPT, /helpId \? `\$\{helpId\} \$\{slot\.id\}` : slot\.id/);
+  assert.match(SCRIPT, /setAttribute\('aria-invalid', 'true'\)/);
+  // Validare completa, focus pe primul camp gresit.
+  assert.match(SCRIPT, /first\?\.focus\(\)/);
+  assert.match(SCRIPT, /if \(errors\.length > 0\) return showFieldErrors\(errors\.map/);
+});
+
+test('T12a: fara culori inline (#ff5050, #ff8080), fara stil inline, fara placeholder; eticheta „Nume și prenume”', () => {
+  const all = `${MARKUP}\n${SCRIPT}`;
+  assert.ok(!/#ff5050|#ff8080/i.test(all), 'culorile inline vechi au disparut');
+  assert.ok(!/#[0-9a-f]{3,8}\b(?![\w-])/i.test(MARKUP.replace(/id="[^"]*"|href="[^"]*"/g, '')), 'nicio culoare hex in componenta');
+  assert.ok(!/\sstyle=/.test(MARKUP), 'fara atribut style in markup');
+  assert.ok(!/\.style\./.test(SCRIPT.replace(/form\.style\.display = 'none'/g, '')), 'fara stil inline setat din script (in afara de ascunderea formularului)');
+  assert.ok(!/placeholder/i.test(MARKUP), 'fara placeholder, nici in markup, nici in CSS');
+  assert.equal(RO['form.nameLabel'], 'Nume și prenume');
+  assert.ok(!/bg-charcoal/.test(MARKUP), 'fundalul sectiunii e surface');
+  assert.match(MARKUP, /<section id="contact" class="contact bg-surface /);
+});
+
+test('T12a: dimensiuni din specificatie — camp 48 px / 11-14 px / 4 px / 16 px, casuta GDPR 24 px, eticheta >= 44 px', () => {
+  const input = MARKUP.match(/\n  \.form-input\s*\{([^}]*)\}/)[1];
+  assert.match(input, /min-height: 48px/);
+  assert.match(input, /padding: 11px 14px/);
+  assert.match(input, /border: 1px solid var\(--color-line-strong\)/);
+  assert.match(input, /border-radius: var\(--radius-field\)/);
+  assert.match(input, /font-size: 1rem/);
+  assert.match(input, /background: var\(--color-surface\)/);
+  assert.match(MARKUP, /\.form-input:hover\s*\{[^}]*border-color: var\(--color-fg\)/);
+  assert.match(MARKUP, /\.form-input\[aria-invalid='true'\]\s*\{[^}]*border-width: 2px;[^}]*border-color: var\(--color-danger\)/);
+  assert.match(MARKUP, /\.gdpr-box\s*\{[^}]*width: 24px;[^}]*height: 24px/);
+  assert.match(MARKUP, /\.gdpr-label\s*\{[^}]*min-height: 44px/);
+  assert.match(MARKUP, /\.contact-form\s*\{\s*grid-column: 7 \/ 13/);
+  assert.match(MARKUP, /\.contact-copy\s*\{\s*grid-column: 1 \/ 6/);
+  assert.match(MARKUP, /id="form-success" class="form-success hidden bg-surface-alt border-l-\[3px\] border-accent"/);
+  assert.match(MARKUP, /class="success-mark text-accent font-display" aria-hidden="true">✓/);
+  assert.match(MARKUP, /id="form-error" class="form-panel hidden [^"]*border-l-\[3px\] border-danger"/);
 });
 
 test('focus de tastatura vizibil pe .form-input (contur 2px accent, nu doar linia de jos)', () => {

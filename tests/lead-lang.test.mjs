@@ -12,7 +12,8 @@ const NOW = new Date('2026-11-25T10:00:00.000Z');
 const validBody = () => ({
   name: 'Ion Popescu',
   email: 'ion@firmata.ro',
-  interest: 'arhitectura',
+  interest: 'oferta',
+  message: 'Mesaj',
   company: 'Firma SRL',
   gdpr: true,
   turnstileToken: 'tok',
@@ -73,7 +74,7 @@ test('lang "ro" și "en": rândul pe limbă, în română; subiectul neschimbat;
     assert.ok(!lines.includes(`Limba formularului: ${lang === 'ro' ? 'EN' : 'RO'}`));
     subjects.push(sent[0].subject);
   }
-  assert.deepEqual(subjects, ['[sas360] Cerere nouă (arhitectura): Ion Popescu', '[sas360] Cerere nouă (arhitectura): Ion Popescu']);
+  assert.deepEqual(subjects, ['[sas360] Cerere nouă (oferta): Ion Popescu', '[sas360] Cerere nouă (oferta): Ion Popescu']);
 });
 
 test('lang invalid ("EN", "fr", "", 123, {}, [], true, " en") => 400 invalid, fără apel la siteverify, fără email', async () => {
@@ -88,16 +89,16 @@ test('lang invalid ("EN", "fr", "", 123, {}, [], true, " en") => 400 invalid, f�
 });
 
 test('parseLead: lang normalizat în lead; notifyEmail fără lang (apel direct) cade pe RO', () => {
-  const base = { name: 'A', email: 'a@b.ro', interest: 'topografie', gdpr: true };
+  const base = { name: 'A', email: 'a@b.ro', interest: 'oferta', message: 'Mesaj', gdpr: true };
   assert.equal(parseLead({ ...base, lang: 'en' }).lead.lang, 'en');
   assert.equal(parseLead(base).lead.lang, 'ro');
   assert.equal(parseLead({ ...base, lang: null }).lead.lang, 'ro');
   assert.deepEqual(parseLead({ ...base, lang: 'EN' }), { ok: false, error: 'invalid' });
-  const { subject, text } = notifyEmail({ name: 'a', interest: 'topografie', email: 'a@b.ro', company: null, consentAt: 'x', id: 'i' });
+  const { subject, text } = notifyEmail({ name: 'a', interest: 'oferta', email: 'a@b.ro', company: null, consentAt: 'x', id: 'i' });
   assert.ok(text.includes('Limba formularului: RO'));
-  assert.equal(subject, '[sas360] Cerere nouă (topografie): a');
+  assert.equal(subject, '[sas360] Cerere nouă (oferta): a');
 });
 
 test('un câmp nevalid mai înainte (nume) rămâne cu codul lui, nu "invalid" din cauza lang', () => {
-  assert.deepEqual(parseLead({ name: '', email: 'a@b.ro', interest: 'topografie', gdpr: true, lang: 'xx' }), { ok: false, error: 'name' });
+  assert.deepEqual(parseLead({ name: '', email: 'a@b.ro', interest: 'oferta', message: 'Mesaj', gdpr: true, lang: 'xx' }), { ok: false, error: 'name' });
 });

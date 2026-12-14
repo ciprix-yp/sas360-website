@@ -358,16 +358,19 @@ Stil:
 
 Contractul (ADR-0013, implementat în M1 odată cu formularul; aici doar ce atinge șablonul):
 
-- Azi, formularul și `server/lead.js` au încă `interest` = `arhitectura` | `topografie` | `altceva` și nu au
-  `service`, `message`, `page`. Formularul din M1 le schimbă împreună: `FIELD_CODES` din `src/lib/lead-form.js`, validarea din
-  server (lungimea maximă a mesajului, fără caractere de control, text simplu în notificare) și
-  `tests/capture-form-contract.test.mjs`.
+- Implementat (T12b): formularul și `server/lead.js` au `interest` = `oferta` | `educatie` | `colaborare` | `altceva`,
+  `service`, `message` (obligatoriu, cel mult 2000 de code points, doar `\n` ca să nu fie caractere de control) și `page`
+  (cale relativă pe site, pusă la build din `Astro.url.pathname`; serverul o înlocuiește cu „-” dacă nu e o cale validă, fără
+  să respingă cererea). Listele sunt în `src/lib/lead-form.js` și `server/lead.js`, iar `tests/lead-contract.test.mjs` le
+  compară. Notificarea trece toate valorile ca text simplu (fără corp `html`).
 - Serverul primește `service` doar la `interest=oferta` și doar cu una din cele trei valori; altfel îl ignoră.
 - **Preselecția din URL** (`?interes=…&serviciu=…`, canonical `/contact/`) e intrare din afară: scriptul bifează
   radio-ul care are exact acea valoare, dacă există, și nu scrie niciodată parametrul în DOM sau în text. Fără
   parametru, nimic nu e preselectat (macheta arată starea „Ofertă”, în care ajungi din „Solicită o ofertă”).
 - Apelurile la acțiune duc la formular cu interesul lor: „Solicită o ofertă” → `?interes=oferta`, „Participă la
   activitățile educaționale” → `?interes=educatie`; măsurarea (`cta_click`, `generate_lead`) e cea din ADR-0013.
+  `generate_lead` (cu `interes`, `serviciu`, `pagina_sursa`) se pune în `dataLayer` la succes (T12b), fără date personale și
+  fără să încarce vreun script; `cta_click` vine odată cu butoanele (T13).
 
 ### 3.5 Șablonul de pagină de text
 

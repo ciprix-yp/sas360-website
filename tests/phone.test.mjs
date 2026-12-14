@@ -9,7 +9,7 @@ import { DATA_PUBLICARII } from '../src/lib/firm.js';
 // Telefonul opțional: validare + normalizare (src/lib/phone.js), parseLead, notificarea către echipă, cerere end-to-end
 // prin handler cu fetch fals, câmpul din formular (sursa componentei) și politica de confidențialitate.
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const GOOD = { name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'arhitectura', gdpr: true };
+const GOOD = { name: 'Ion Popescu', email: 'ion@firmata.ro', interest: 'oferta', message: 'Mesaj', gdpr: true };
 
 test('telefon valid: normalizare (0 -> +40, 00 -> +, + păstrat, doar cifre în rest)', () => {
   const cases = [
@@ -207,7 +207,7 @@ test('formular: câmp telefon opțional, în ambele limbi, cu etichetă asociat�
   assert.match(markup, /t\(lang, 'form\.phoneHelp'\)/);
   // Scriptul: aceeași validare ca serverul, telefonul doar când nu e gol, codul 400 `phone` mapat pe câmp.
   const script = read('src/components/CaptureFormScript.astro');
-  assert.match(script, /import \{ parsePhone \} from '\.\.\/lib\/phone\.js'/);
+  assert.match(read('src/lib/lead-form.js'), /import \{ parsePhone \} from '\.\/phone\.js'/);
   assert.match(script, /\.\.\.\(phone \? \{ phone \} : \{\}\)/);
   assert.match(script, /phone: TEXT\.errorPhone/);
   assert.match(script, /phone: 'field-phone'/);
