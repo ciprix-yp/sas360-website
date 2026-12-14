@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SAS 360, macheta B: Macheta</title>
+<link rel="preload" href="../../../public/fonts/barlow-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../../public/fonts/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  /* Reduced-motion tratat în JS: clasa motion-ok există doar dacă mișcarea e permisă. Fără ea, macheta e în starea finală. */
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion-ok');
+</script>
+<style>
+  /* Barlow (SIL OFL 1.1, public/fonts/OFL.txt): 400 text, 600 butoane și H3, 700 titluri. */
+  @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url(../../../public/fonts/barlow-400-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url(../../../public/fonts/barlow-400-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url(../../../public/fonts/barlow-600-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url(../../../public/fonts/barlow-600-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; src: url(../../../public/fonts/barlow-700-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; src: url(../../../public/fonts/barlow-700-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: "Barlow Fallback"; font-weight: 400; src: local("Arial"); size-adjust: 97.9%; }
+  @font-face { font-family: "Barlow Fallback"; font-weight: 600; src: local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 91.9%; }
+  @font-face { font-family: "Barlow Fallback"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 92.7%; }
+
+  :root {
+    --ground: #EBEBE7; --sheet: #F6F6F3; --board: #D9D8D2;
+    --ink: #2E2E2E; --ink-2: #565653; --ochre: #DAB63D; --ochre-ink: #7A5D0C;
+    --line: #A3A39C; --line-strong: #6B6B66; --line-dark: #575755;
+    --on-dark: #F2F2F2; --on-dark-2: #BDBDB8;
+    --ease-signature: cubic-bezier(0.22, 1, 0.36, 1);
+    --margin: clamp(20px, 4vw, 56px); --maxw: 1320px; --gap: 16px; --section: 96px;
+    --tilt: rotateX(56deg) rotateZ(-40deg);
+    --lift: 10px;
+    --font: "Barlow", "Barlow Fallback", Arial, sans-serif;
+  }
+  @media (min-width: 960px) { :root { --gap: 24px; --section: 160px; --lift: 22px; } }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font);
+    font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem); line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  svg { display: block; max-width: 100%; }
+  a { color: inherit; }
+  h1, h2, h3 { margin: 0; text-wrap: balance; }
+  p { margin: 0; text-wrap: pretty; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  .wrap { max-width: calc(var(--maxw) + 2 * var(--margin)); margin-inline: auto; padding-inline: var(--margin); }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--gap); }
+  @media (min-width: 960px) { .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+
+  .draft-note { background: var(--sheet); color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; padding-block: 10px; border-bottom: 1px solid var(--line); }
+  .draft-note strong { color: var(--ochre-ink); font-weight: 600; }
+
+  /* Butoane și linkuri: doar transform și opacity se animă */
+  .btn {
+    position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center;
+    min-height: 48px; padding: 12px 24px; font: 600 1rem/1.2 var(--font); text-decoration: none; cursor: pointer;
+    border: 1px solid transparent; transition: transform 120ms var(--ease-signature);
+  }
+  .btn::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity 200ms var(--ease-signature); }
+  .btn:hover::before { opacity: 1; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--ochre); color: var(--ink); }
+  .btn-primary::before { background: #E6C65A; }
+  .btn-ghost { color: var(--ink); border-color: var(--line-strong); }
+  .btn-ghost::before { background: rgba(46, 46, 46, 0.06); }
+  .btn-ink { background: var(--ink); color: var(--on-dark); }
+  .btn-ink::before { background: #404040; }
+  .link { position: relative; display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 600; color: var(--ochre-ink); }
+  .link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 1px; background: currentColor; transform-origin: left; transform: scaleX(0.35); transition: transform 200ms var(--ease-signature); }
+  .link:hover::after { transform: scaleX(1); }
+  .link:active { transform: translateY(1px); }
+
+  /* Antet */
+  .site-header { border-bottom: 1px solid var(--line); }
+  .site-header .wrap { position: relative; }
+  .header-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font-weight: 700; font-size: 1.125rem; letter-spacing: -0.01em; }
+  .brand:active { transform: translateY(1px); }
+  /* Locul siglei: cutie cu X, convenția pentru o imagine care lipsește */
+  .brand-mark { width: 28px; height: 28px; border: 1px dashed var(--line-strong); background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--line) calc(50% - 0.5px), var(--line) calc(50% + 0.5px), transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), var(--line) calc(50% - 0.5px), var(--line) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+  .brand:hover .brand-mark { border-color: var(--ink); }
+  .menu-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; background: none; color: var(--ink); border: 1px solid var(--line-strong); font: 600 1rem var(--font); cursor: pointer; }
+  .menu-button:hover { border-color: var(--ink); }
+  .menu-button:active { transform: scale(0.98); }
+  .nav { display: none; }
+  .nav.is-open { display: block; position: absolute; left: 0; right: 0; top: 100%; background: var(--sheet); border-bottom: 1px solid var(--line); padding: 8px var(--margin) 24px; z-index: 10; }
+  .nav ul { display: grid; gap: 4px; }
+  .nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--ink-2); font-weight: 600; }
+  .nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 10px; height: 2px; background: var(--ochre); transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--ease-signature); }
+  .nav a:hover { color: var(--ink); }
+  .nav a:hover::after { transform: scaleX(1); }
+  .header-cta { display: none; }
+  @media (min-width: 960px) {
+    .header-row { min-height: 80px; }
+    .menu-button { display: none; }
+    .nav, .nav.is-open { display: block; position: static; padding: 0; background: none; border: 0; }
+    .nav ul { display: flex; gap: 32px; }
+    .header-cta { display: inline-flex; }
+  }
+
+  /* Hero. Pe desktop, cu mișcare permisă, secțiunea are 200vh și interiorul stă fixat un ecran. */
+  .hero-inner { padding-block: 40px 64px; }
+  .hero-inner .grid { row-gap: 40px; align-items: center; }
+  .hero-copy { grid-column: 1 / -1; }
+  .hero h1 { font-weight: 700; font-size: clamp(2.75rem, 1.6rem + 4.9vw, 5rem); line-height: 0.98; letter-spacing: -0.035em; }
+  .lead { margin-top: 24px; max-width: 30em; color: var(--ink-2); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
+  .hero-figure { grid-column: 1 / -1; margin: 0; width: 100%; max-width: 480px; justify-self: center; }
+  @media (min-width: 960px) {
+    .hero-inner { padding-block: 40px; min-height: calc(100dvh - 81px - 42px); display: grid; align-items: center; }
+    .hero-copy { grid-column: 1 / 6; }
+    .hero-figure { grid-column: 6 / 13; max-width: 640px; justify-self: end; }
+    .motion-ok .hero { height: 200vh; }
+    .motion-ok .hero-inner { position: sticky; top: 0; height: 100vh; height: 100dvh; min-height: 0; }
+  }
+
+  /* Macheta: foi de carton în axonometrie (proiecție ortogonală, fără perspectivă). Starea implicită e cea finală. */
+  .model { position: relative; aspect-ratio: 10 / 9; container-type: inline-size; }
+  /* Foaia (pătratul planului) e 95% din lățimea machetei; proiectată, ocupă ~75%. Centrul ei stă la 62% din înălțime, ca deasupra să încapă foile ridicate și clădirea. */
+  .sheet, .bplane { position: absolute; left: 2.5%; top: 9.4%; width: 95%; aspect-ratio: 1; transform-origin: 50% 50%; }
+  .sheet { transform: translateY(calc(var(--k) * var(--lift) * -1)) var(--tilt); }
+  .sheet svg { width: 100%; height: 100%; overflow: visible; }
+  .sheet .face { stroke: var(--line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .sheet .edge { fill: #B3B2AB; }
+  .bplane { transform: translateY(calc(5 * var(--lift) * -1)) var(--tilt); transform-style: preserve-3d; }
+  .box { position: absolute; transform-style: preserve-3d; }
+  /* Înălțimile în cqw: o unitate de plan = 95% / 460 din lățimea machetei = 0,2065 cqw (46 și 26 de unități). */
+  .box-main { left: 35.87%; top: 38.04%; width: 14.13%; height: 8.7%; --h: 9.5cqw; }
+  .box-wing { left: 43.48%; top: 46.74%; width: 6.52%; height: 6.09%; --h: 5.4cqw; }
+  .f { position: absolute; backface-visibility: hidden; border: 1px solid var(--line-strong); }
+  .f-top { inset: 0; background: var(--sheet); transform: translateZ(var(--h)); }
+  .f-s { left: 0; width: 100%; height: var(--h); top: calc(100% - var(--h)); transform-origin: 50% 100%; transform: rotateX(-90deg); background: #C4C3BC; }
+  .f-n { left: 0; width: 100%; height: var(--h); top: 0; transform-origin: 50% 0; transform: rotateX(90deg); background: #C4C3BC; }
+  .f-w { top: 0; height: 100%; width: var(--h); left: 0; transform-origin: 0 50%; transform: rotateY(-90deg); background: var(--board); }
+  .f-e { top: 0; height: 100%; width: var(--h); left: calc(100% - var(--h)); transform-origin: 100% 50%; transform: rotateY(90deg); background: var(--board); }
+  .tag { position: absolute; display: flex; align-items: center; gap: 10px; font-size: 0.875rem; font-weight: 600; line-height: 1.4; color: var(--ink); }
+  .tag::before { content: ""; width: 8px; height: 8px; background: var(--ochre); border: 1px solid var(--ochre-ink); flex: none; }
+  .tag::after { content: ""; height: 1px; width: clamp(24px, 9cqw, 64px); background: var(--line-strong); order: -1; }
+  .tag-topo { left: 0; top: 90%; }
+  .tag-arh { right: 12%; top: 31%; flex-direction: row-reverse; }
+  .tag-arh::after { order: 0; }
+  .tags { display: none; }
+  .legend { display: grid; gap: 8px; margin-top: 16px; font-size: 0.875rem; color: var(--ink-2); }
+  .legend b { color: var(--ink); font-weight: 600; }
+  @media (min-width: 960px) { .tags { display: block; } .legend { display: none; } }
+  figcaption { margin-top: 12px; font-size: 0.875rem; color: var(--ink-2); }
+
+  /* Secțiuni */
+  .section { padding-block: var(--section); }
+  .section h2 { font-weight: 700; font-size: clamp(1.875rem, 1.4rem + 1.9vw, 2.75rem); line-height: 1.05; letter-spacing: -0.025em; }
+  .section-head { grid-column: 1 / -1; }
+  .section-intro { margin-top: 16px; max-width: 34em; color: var(--ink-2); }
+  .on-sheet { background: var(--sheet); }
+
+  .service { grid-column: 1 / -1; margin-top: 64px; display: grid; gap: 16px; align-content: start; }
+  @media (min-width: 960px) {
+    .service { margin-top: 96px; }
+    .service:first-of-type { grid-column: 1 / 6; }
+    .service + .service { grid-column: 7 / 12; }
+  }
+  .service svg { width: 132px; height: 96px; }
+  .service h3 { font-weight: 700; font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); line-height: 1.1; letter-spacing: -0.02em; }
+  .service > p { color: var(--ink-2); max-width: 34em; }
+  .service ul { margin-top: 8px; border-top: 2px solid var(--ink); }
+  .service li { padding-block: 12px; border-bottom: 1px solid var(--line); }
+  .note { font-size: 0.875rem; color: var(--ink-2); }
+
+  .projects { grid-column: 1 / -1; display: grid; gap: 40px; margin-top: 64px; }
+  @media (min-width: 720px) { .projects { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--gap); } .projects li:nth-child(2) { margin-top: 64px; } }
+  .project { display: grid; gap: 12px; text-decoration: none; }
+  .project-media { position: relative; aspect-ratio: 4 / 5; background: var(--board); overflow: hidden; transition: transform 200ms var(--ease-signature); }
+  .project-media svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .project-media::after { content: ""; position: absolute; inset: 0; background: rgba(46, 46, 46, 0.06); opacity: 0; transition: opacity 200ms var(--ease-signature); }
+  .project:hover .project-media::after { opacity: 1; }
+  .project:active .project-media { transform: scale(0.99); }
+  .media-tag { position: absolute; left: 12px; bottom: 12px; font-size: 0.875rem; color: var(--ink); background: var(--sheet); padding: 4px 8px; }
+  .project h3 { font-weight: 600; font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.375rem); line-height: 1.25; }
+  .project:hover h3 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; text-decoration-color: var(--ochre); }
+  .project p { color: var(--ink-2); font-size: 1rem; }
+  .all-projects { grid-column: 1 / -1; margin-top: 40px; }
+
+  .contact { background: var(--ochre); color: var(--ink); }
+  .contact .grid { row-gap: 24px; align-items: end; }
+  .contact h2 { grid-column: 1 / -1; font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4rem); line-height: 1; letter-spacing: -0.035em; }
+  .contact .side { grid-column: 1 / -1; display: grid; gap: 24px; justify-items: start; }
+  @media (min-width: 960px) { .contact h2 { grid-column: 1 / 8; } .contact .side { grid-column: 8 / 13; } }
+  .contact p { color: var(--ink); }
+  .contact .small { font-size: 0.875rem; }
+  .placeholder { border-bottom: 1px dashed var(--ink); }
+
+  /* Subsolul ca un cartuș de planșă: fiecare informație are celula ei, inclusiv finanțarea */
+  .site-footer { background: var(--ink); color: var(--on-dark); padding-block: 64px 40px; font-size: 1rem; }
+  .site-footer :focus-visible { outline-color: var(--ochre); }
+  .cartus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line-dark); border-left: 1px solid var(--line-dark); }
+  .cell { border-right: 1px solid var(--line-dark); border-bottom: 1px solid var(--line-dark); padding: 16px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+  .cell h2 { font-size: 0.875rem; font-weight: 600; color: var(--on-dark-2); letter-spacing: 0.01em; }
+  .cell-brand, .cell-funding, .cell-data { grid-column: 1 / -1; }
+  @media (min-width: 960px) {
+    .cartus { grid-template-columns: 3fr 2fr 2fr 2fr; }
+    .cell-brand { grid-column: 1; grid-row: 1 / 3; }
+    .cell-funding { grid-column: 2 / 5; }
+    .cell-data { grid-column: 1 / -1; }
+  }
+  .cell-brand p { color: var(--on-dark-2); }
+  .cell-brand .brand-mark { border-color: var(--on-dark-2); background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--line-dark) calc(50% - 0.5px), var(--line-dark) calc(50% + 0.5px), transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), var(--line-dark) calc(50% - 0.5px), var(--line-dark) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+  .cell-brand .brand:hover .brand-mark { border-color: var(--ochre); }
+  .cell a:not(.brand) { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--on-dark-2); }
+  .cell a:not(.brand):hover { color: var(--on-dark); text-decoration: underline; text-underline-offset: 4px; }
+  .cell a:not(.brand):active { transform: translateY(1px); }
+  .cell-funding { min-height: 140px; outline: 1px dashed var(--on-dark-2); outline-offset: -8px; padding: 24px; }
+  .cell-funding h2 { color: var(--ochre); }
+  .cell-funding p { color: var(--on-dark-2); font-size: 0.875rem; max-width: 48em; }
+  .funding-logos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+  .funding-logos span { width: 96px; height: 48px; border: 1px solid var(--line-dark); display: grid; place-items: center; font-size: 0.75rem; color: var(--on-dark-2); }
+  .cell-data p { color: var(--on-dark-2); font-size: 0.875rem; }
+</style>
+</head>
+<body>
+<p class="draft-note"><span class="wrap" style="display:block"><strong>Macheta B, „Macheta”.</strong> Textele sunt de lucru; sigla, imaginile și datele firmei sunt provizorii.</span></p>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="#acasa" aria-label="SAS 360, pagina principală"><span class="brand-mark" aria-hidden="true"></span>SAS 360</a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-principal" data-menu-button>Meniu</button>
+    <nav class="nav" id="nav-principal" aria-label="Navigare principală">
+      <ul>
+        <li><a href="#topografie">Topografie</a></li>
+        <li><a href="#arhitectura">Arhitectură</a></li>
+        <li><a href="#portofoliu">Portofoliu</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn-primary header-cta" href="#contact">Trimite o cerere</a>
+  </div>
+</header>
+
+<main id="acasa">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-inner">
+      <div class="wrap grid">
+        <div class="hero-copy">
+          <h1 id="hero-title">De la teren la clădire.</h1>
+          <p class="lead">Topografie și arhitectură la SAS 360: măsurăm terenul și proiectăm ce se construiește pe el. Spune-ne unde e terenul și ce ai în plan.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#contact">Trimite o cerere</a>
+            <a class="btn btn-ghost" href="#portofoliu">Vezi proiectele</a>
+          </div>
+        </div>
+
+        <figure class="hero-figure">
+          <div class="model" data-model>
+            <!-- Scena 1, „relief”: foile tăiate după curbele de nivel se ridică una peste alta -->
+            <div data-scene="relief" aria-hidden="true">
+              <div class="sheet" data-el="sheet-0" style="--k:0"><svg viewBox="-15 -15 460 460" focusable="false"><path class="edge" transform="translate(-4.5 5.4)" d="M424.3 205C427.3 231.7 418.9 266 402.7 289C386.6 311.9 354.5 330.8 327.6 342.6C300.6 354.3 269 356.8 241 359.5C212.9 362.1 186.2 362.4 159.3 358.3C132.4 354.2 101.7 348.5 79.5 334.9C57.3 321.4 35.3 298.7 26 277.1C16.6 255.4 18.4 227 23.4 205C28.4 183 42.9 163 56 145.4C69 127.7 83.9 112.3 101.8 99.1C119.6 85.9 140.3 72.8 163.1 66.1C186 59.4 213.4 56.5 238.8 58.8C264.2 61.2 291.4 68.6 315.7 80.3C340 91.9 366.6 107.7 384.7 128.5C402.8 149.3 421.3 178.3 424.3 205Z"/><path class="face" fill="#CFCEC7" d="M424.3 205C427.3 231.7 418.9 266 402.7 289C386.6 311.9 354.5 330.8 327.6 342.6C300.6 354.3 269 356.8 241 359.5C212.9 362.1 186.2 362.4 159.3 358.3C132.4 354.2 101.7 348.5 79.5 334.9C57.3 321.4 35.3 298.7 26 277.1C16.6 255.4 18.4 227 23.4 205C28.4 183 42.9 163 56 145.4C69 127.7 83.9 112.3 101.8 99.1C119.6 85.9 140.3 72.8 163.1 66.1C186 59.4 213.4 56.5 238.8 58.8C264.2 61.2 291.4 68.6 315.7 80.3C340 91.9 366.6 107.7 384.7 128.5C402.8 149.3 421.3 178.3 424.3 205Z"/></svg></div>
+              <div class="sheet" data-el="sheet-1" style="--k:1"><svg viewBox="-15 -15 460 460" focusable="false"><path class="edge" transform="translate(-4.5 5.4)" d="M395.7 202C398.5 225.7 390.3 256.2 375.8 276.5C361.3 296.7 332.4 313 308.5 323.3C284.6 333.6 257 336 232.2 338.4C207.4 340.8 183.7 341.4 160 337.8C136.3 334.1 109.3 328.5 89.9 316.4C70.6 304.2 52.1 284 44 265C35.8 245.9 37.1 221.4 41 202C44.9 182.6 56.2 164.6 67.3 148.7C78.4 132.8 91.6 118.3 107.6 106.7C123.6 95 143 84.3 163.3 79C183.7 73.7 207.5 72.4 229.7 74.8C252 77.2 275.1 83.4 296.7 93.4C318.3 103.3 342.8 116.3 359.3 134.4C375.8 152.5 393 178.3 395.7 202Z"/><path class="face" fill="#D6D5CF" d="M395.7 202C398.5 225.7 390.3 256.2 375.8 276.5C361.3 296.7 332.4 313 308.5 323.3C284.6 333.6 257 336 232.2 338.4C207.4 340.8 183.7 341.4 160 337.8C136.3 334.1 109.3 328.5 89.9 316.4C70.6 304.2 52.1 284 44 265C35.8 245.9 37.1 221.4 41 202C44.9 182.6 56.2 164.6 67.3 148.7C78.4 132.8 91.6 118.3 107.6 106.7C123.6 95 143 84.3 163.3 79C183.7 73.7 207.5 72.4 229.7 74.8C252 77.2 275.1 83.4 296.7 93.4C318.3 103.3 342.8 116.3 359.3 134.4C375.8 152.5 393 178.3 395.7 202Z"/></svg></div>
+              <div class="sheet" data-el="sheet-2" style="--k:2"><svg viewBox="-15 -15 460 460" focusable="false"><path class="edge" transform="translate(-4.5 5.4)" d="M366.4 199C368.9 219.6 361.2 246.2 348.4 263.8C335.6 281.3 310.3 295.2 289.5 304.2C268.7 313.1 245 315.5 223.5 317.6C202 319.8 181.1 320.6 160.6 317.3C140.1 314 116.9 308.5 100.4 297.8C84 287 68.8 269.4 61.8 252.9C54.8 236.5 55.5 215.8 58.4 199C61.2 182.2 69.6 166.2 78.9 152.2C88.1 138.1 99.7 124.7 113.8 114.7C127.9 104.7 145.8 96.1 163.6 92C181.4 87.9 201.7 88 220.8 90.3C240 92.6 259.5 97.6 278.3 105.9C297.1 114.3 319.1 124.8 333.8 140.3C348.5 155.8 364 178.4 366.4 199Z"/><path class="face" fill="#DCDBD5" d="M366.4 199C368.9 219.6 361.2 246.2 348.4 263.8C335.6 281.3 310.3 295.2 289.5 304.2C268.7 313.1 245 315.5 223.5 317.6C202 319.8 181.1 320.6 160.6 317.3C140.1 314 116.9 308.5 100.4 297.8C84 287 68.8 269.4 61.8 252.9C54.8 236.5 55.5 215.8 58.4 199C61.2 182.2 69.6 166.2 78.9 152.2C88.1 138.1 99.7 124.7 113.8 114.7C127.9 104.7 145.8 96.1 163.6 92C181.4 87.9 201.7 88 220.8 90.3C240 92.6 259.5 97.6 278.3 105.9C297.1 114.3 319.1 124.8 333.8 140.3C348.5 155.8 364 178.4 366.4 199Z"/></svg></div>
+              <div class="sheet" data-el="sheet-3" style="--k:3"><svg viewBox="-15 -15 460 460" focusable="false"><path class="edge" transform="translate(-4.5 5.4)" d="M336.5 196C338.5 213.5 331.6 236.1 320.6 250.9C309.6 265.8 288.2 277.4 270.6 285.1C253 292.8 233 295.1 214.8 297.1C196.6 299 178.6 299.7 161.3 296.7C143.9 293.7 124.6 288.4 110.9 279.2C97.2 269.9 85.2 254.9 79.3 241C73.4 227.2 73.5 210.2 75.4 196C77.4 181.8 83.3 167.9 90.8 155.8C98.3 143.6 108.4 131.7 120.5 123.2C132.7 114.8 148.6 108.2 163.9 105.2C179.2 102.2 196 103.1 212.1 105.2C228.2 107.4 244.3 111.2 260.3 118C276.4 124.8 295.6 133.2 308.3 146.2C321 159.2 334.5 178.5 336.5 196Z"/><path class="face" fill="#E2E1DC" d="M336.5 196C338.5 213.5 331.6 236.1 320.6 250.9C309.6 265.8 288.2 277.4 270.6 285.1C253 292.8 233 295.1 214.8 297.1C196.6 299 178.6 299.7 161.3 296.7C143.9 293.7 124.6 288.4 110.9 279.2C97.2 269.9 85.2 254.9 79.3 241C73.4 227.2 73.5 210.2 75.4 196C77.4 181.8 83.3 167.9 90.8 155.8C98.3 143.6 108.4 131.7 120.5 123.2C132.7 114.8 148.6 108.2 163.9 105.2C179.2 102.2 196 103.1 212.1 105.2C228.2 107.4 244.3 111.2 260.3 118C276.4 124.8 295.6 133.2 308.3 146.2C321 159.2 334.5 178.5 336.5 196Z"/></svg></div>
+              <div class="sheet" data-el="sheet-4" style="--k:4"><svg viewBox="-15 -15 460 460" focusable="false"><path class="edge" transform="translate(-4.5 5.4)" d="M306.1 193C307.7 207.3 301.7 225.8 292.6 238C283.6 250.2 266.2 259.7 251.8 266.1C237.4 272.5 221.1 274.9 206.2 276.5C191.2 278.2 176.1 278.7 162 276.1C147.8 273.4 132.2 268.4 121.3 260.6C110.3 252.8 101.1 240.6 96.3 229.3C91.5 218 91.1 204.6 92.2 193C93.4 181.4 97.3 169.6 103.2 159.5C109.1 149.4 117.6 139.2 127.7 132.3C137.9 125.5 151.6 120.6 164.2 118.5C176.9 116.4 190.4 117.7 203.5 119.6C216.6 121.4 229.6 124.2 242.8 129.6C256 135 272.2 141.5 282.8 152.1C293.3 162.7 304.4 178.7 306.1 193Z"/><path class="face" fill="#E8E7E2" d="M306.1 193C307.7 207.3 301.7 225.8 292.6 238C283.6 250.2 266.2 259.7 251.8 266.1C237.4 272.5 221.1 274.9 206.2 276.5C191.2 278.2 176.1 278.7 162 276.1C147.8 273.4 132.2 268.4 121.3 260.6C110.3 252.8 101.1 240.6 96.3 229.3C91.5 218 91.1 204.6 92.2 193C93.4 181.4 97.3 169.6 103.2 159.5C109.1 149.4 117.6 139.2 127.7 132.3C137.9 125.5 151.6 120.6 164.2 118.5C176.9 116.4 190.4 117.7 203.5 119.6C216.6 121.4 229.6 124.2 242.8 129.6C256 135 272.2 141.5 282.8 152.1C293.3 162.7 304.4 178.7 306.1 193Z"/></svg></div>
+              <div class="sheet" data-el="sheet-5" style="--k:5"><svg viewBox="-15 -15 460 460" focusable="false"><path class="edge" fill="#A88A25" transform="translate(-4.5 5.4)" d="M275.3 190C276.5 201.2 271.6 215.5 264.5 225C257.5 234.5 244.2 242 233 247.2C221.8 252.3 209.2 254.5 197.5 255.8C185.8 257.2 173.7 257.5 162.7 255.2C151.7 252.9 139.9 248.5 131.5 242.3C123.2 236 116.6 226.6 112.8 217.9C109 209.1 108.2 199.1 108.7 190C109.3 180.9 111.6 171.5 116 163.5C120.5 155.5 127.3 147.2 135.4 141.9C143.5 136.7 154.7 133.3 164.6 131.9C174.5 130.5 184.9 131.9 195 133.4C205.2 134.9 215.2 136.8 225.6 140.9C235.9 145 248.9 149.9 257.2 158C265.4 166.2 274 178.8 275.3 190Z"/><path class="face" fill="#DAB63D" d="M275.3 190C276.5 201.2 271.6 215.5 264.5 225C257.5 234.5 244.2 242 233 247.2C221.8 252.3 209.2 254.5 197.5 255.8C185.8 257.2 173.7 257.5 162.7 255.2C151.7 252.9 139.9 248.5 131.5 242.3C123.2 236 116.6 226.6 112.8 217.9C109 209.1 108.2 199.1 108.7 190C109.3 180.9 111.6 171.5 116 163.5C120.5 155.5 127.3 147.2 135.4 141.9C143.5 136.7 154.7 133.3 164.6 131.9C174.5 130.5 184.9 131.9 195 133.4C205.2 134.9 215.2 136.8 225.6 140.9C235.9 145 248.9 149.9 257.2 158C265.4 166.2 274 178.8 275.3 190Z"/></svg></div>
+            </div>
+            <!-- Scena 2, „cladire”: clădirea (două volume) se așază pe platou; apoi etichetele de cotă -->
+            <div data-scene="cladire">
+              <div class="bplane" data-el="building" aria-hidden="true">
+                <div class="box box-main"><div class="f f-n" data-el="face"></div><div class="f f-e" data-el="face"></div><div class="f f-s" data-el="face"></div><div class="f f-w" data-el="face"></div><div class="f f-top" data-el="roof"></div></div>
+                <div class="box box-wing"><div class="f f-n" data-el="face"></div><div class="f f-e" data-el="face"></div><div class="f f-s" data-el="face"></div><div class="f f-w" data-el="face"></div><div class="f f-top" data-el="face"></div></div>
+              </div>
+              <div class="tags">
+                <span class="tag tag-arh" data-el="tag-arh">Arhitectură</span>
+                <span class="tag tag-topo" data-el="tag-topo">Topografie</span>
+              </div>
+            </div>
+          </div>
+          <ul class="legend">
+            <li><b>Topografie:</b> terenul, măsurat și desenat curbă cu curbă.</li>
+            <li><b>Arhitectură:</b> clădirea, proiectată pentru terenul ei.</li>
+          </ul>
+          <figcaption>Desen orientativ: o machetă de teren din foi de carton și clădirea așezată pe ea.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section on-sheet" id="servicii" aria-labelledby="servicii-title">
+    <div class="wrap grid">
+      <div class="section-head">
+        <h2 id="servicii-title">Terenul, apoi clădirea</h2>
+        <p class="section-intro">Două servicii care se folosesc unul pe altul: proiectul pornește din măsurătorile terenului.</p>
+      </div>
+
+      <article class="service" id="topografie" aria-labelledby="topografie-title">
+        <svg viewBox="0 0 132 96" aria-hidden="true" focusable="false">
+          <path d="M66 52L120 72L66 92L12 72Z" fill="#CFCEC7" stroke="#6B6B66"/>
+          <path d="M66 40L108 56L66 72L24 56Z" fill="#E2E1DC" stroke="#6B6B66"/>
+          <path d="M66 28L94 40L66 52L38 40Z" fill="#DAB63D" stroke="#7A5D0C"/>
+        </svg>
+        <h3 id="topografie-title">Topografie</h3>
+        <p>Măsurăm terenul și îți dăm planurile de care ai nevoie pentru proiect, pentru cadastru sau pentru construcție.</p>
+        <ul>
+          <li>Ridicări topografice pentru proiectare</li>
+          <li>Trasarea construcției pe teren</li>
+          <li>Documentații pentru cadastru și intabulare</li>
+        </ul>
+        <p class="note">Lista e de lucru: se confirmă cu firma.</p>
+        <a class="link" href="#topografie">Despre topografie</a>
+      </article>
+
+      <article class="service" id="arhitectura" aria-labelledby="arhitectura-title">
+        <svg viewBox="0 0 132 96" aria-hidden="true" focusable="false">
+          <path d="M66 22L106 38L66 54L26 38Z" fill="#F6F6F3" stroke="#6B6B66"/>
+          <path d="M26 38V70L66 86V54Z" fill="#D9D8D2" stroke="#6B6B66"/>
+          <path d="M106 38V70L66 86V54Z" fill="#C4C3BC" stroke="#6B6B66"/>
+        </svg>
+        <h3 id="arhitectura-title">Arhitectură</h3>
+        <p>Proiectăm clădirea pornind de la teren, de la buget și de la ce îți trebuie, până la documentația pentru autorizație.</p>
+        <ul>
+          <li>Studiu de fezabilitate și concept</li>
+          <li>Proiect pentru autorizația de construire</li>
+          <li>Proiect tehnic și detalii de execuție</li>
+        </ul>
+        <p class="note">Lista e de lucru: se confirmă cu firma.</p>
+        <a class="link" href="#arhitectura">Despre arhitectură</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="portofoliu" aria-labelledby="portofoliu-title">
+    <div class="wrap grid">
+      <div class="section-head">
+        <h2 id="portofoliu-title">Proiecte</h2>
+        <p class="section-intro">Câteva lucrări, cu terenul și clădirea fiecăreia.</p>
+      </div>
+      <ul class="projects">
+        <li>
+          <a class="project" href="#portofoliu">
+            <div class="project-media">
+              <svg viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+                <path d="M160 170L260 210L160 250L60 210Z" fill="#F6F6F3" stroke="#6B6B66"/><path d="M60 210V280L160 320V250Z" fill="#E2E1DC" stroke="#6B6B66"/><path d="M260 210V280L160 320V250Z" fill="#C4C3BC" stroke="#6B6B66"/>
+              </svg>
+              <span class="media-tag">Imagine provizorie</span>
+            </div>
+            <h3>Proiect de exemplu 1</h3>
+            <p>Tipul clădirii, localitatea</p>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="#portofoliu">
+            <div class="project-media">
+              <svg viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+                <path d="M160 250L290 300L160 350L30 300Z" fill="#CFCEC7" stroke="#6B6B66"/><path d="M160 225L250 260L160 295L70 260Z" fill="#E2E1DC" stroke="#6B6B66"/><path d="M160 200L210 220L160 240L110 220Z" fill="#DAB63D" stroke="#7A5D0C"/>
+              </svg>
+              <span class="media-tag">Imagine provizorie</span>
+            </div>
+            <h3>Proiect de exemplu 2</h3>
+            <p>Ridicare topografică, localitatea</p>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="#portofoliu">
+            <div class="project-media">
+              <svg viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+                <path d="M120 150L200 182L120 214L40 182Z" fill="#F6F6F3" stroke="#6B6B66"/><path d="M40 182V300L120 332V214Z" fill="#E2E1DC" stroke="#6B6B66"/><path d="M200 182V300L120 332V214Z" fill="#C4C3BC" stroke="#6B6B66"/><path d="M220 230L280 254L220 278L160 254Z" fill="#F6F6F3" stroke="#6B6B66"/><path d="M280 254V300L220 324V278Z" fill="#C4C3BC" stroke="#6B6B66"/>
+              </svg>
+              <span class="media-tag">Imagine provizorie</span>
+            </div>
+            <h3>Proiect de exemplu 3</h3>
+            <p>Tipul clădirii, localitatea</p>
+          </a>
+        </li>
+      </ul>
+      <div class="all-projects"><a class="link" href="#portofoliu">Toate proiectele</a></div>
+    </div>
+  </section>
+
+  <section class="section contact" id="contact" aria-labelledby="contact-title">
+    <div class="wrap grid">
+      <h2 id="contact-title">Ai un teren și o idee? Începem de acolo.</h2>
+      <div class="side">
+        <p>Spune-ne unde e terenul și ce vrei să construiești. Cererea ajunge direct pe emailul firmei.</p>
+        <a class="btn btn-ink" href="#contact">Trimite o cerere</a>
+        <p class="small">Sau scrie-ne la <span class="placeholder">adresa de email (de completat)</span>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" aria-label="Subsol">
+  <div class="wrap">
+    <div class="cartus">
+      <div class="cell cell-brand">
+        <a class="brand" href="#acasa" aria-label="SAS 360, pagina principală"><span class="brand-mark" aria-hidden="true"></span>SAS 360</a>
+        <p>Arhitectură și topografie.</p>
+      </div>
+      <nav class="cell" aria-labelledby="f-servicii">
+        <h2 id="f-servicii">Servicii</h2>
+        <ul><li><a href="#topografie">Topografie</a></li><li><a href="#arhitectura">Arhitectură</a></li></ul>
+      </nav>
+      <nav class="cell" aria-labelledby="f-firma">
+        <h2 id="f-firma">Firmă</h2>
+        <ul><li><a href="#portofoliu">Portofoliu</a></li><li><a href="#contact">Contact</a></li></ul>
+      </nav>
+      <nav class="cell" aria-labelledby="f-legal">
+        <h2 id="f-legal">Legal</h2>
+        <ul><li><a href="#acasa">Politica de confidențialitate</a></li><li><a href="#acasa">Politica de cookie-uri</a></li></ul>
+      </nav>
+      <section class="cell cell-funding" aria-labelledby="finantare-title">
+        <h2 id="finantare-title">Loc rezervat: elementele de vizibilitate ale finanțării</h2>
+        <p>Aici intră siglele programului de finanțare și mențiunea obligatorie, după ghidul de identitate al programului. Conținutul vine până pe 16.12; dacă ghidul cere vizibilitate deasupra pliului, se adaugă și o bandă în antet.</p>
+        <div class="funding-logos" aria-hidden="true"><span>sigla 1</span><span>sigla 2</span><span>sigla 3</span></div>
+      </section>
+      <div class="cell cell-data">
+        <p>SAS 360 S.R.L. Sediul, numărul de la Registrul Comerțului și CUI: de completat.</p>
+        <p>© 2026 SAS 360 S.R.L.</p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (() => {
+    // Meniul de pe mobil
+    const menuButton = document.querySelector('[data-menu-button]');
+    const nav = document.getElementById('nav-principal');
+    if (menuButton && nav) {
+      menuButton.addEventListener('click', () => {
+        const open = menuButton.getAttribute('aria-expanded') === 'true';
+        menuButton.setAttribute('aria-expanded', String(!open));
+        nav.classList.toggle('is-open', !open);
+      });
+    }
+
+    // Reduced-motion: fără motion-ok, macheta rămâne în starea finală din CSS și nu se atașează niciun handler.
+    if (!document.documentElement.classList.contains('motion-ok')) return;
+
+    const hero = document.querySelector('.hero');
+    const model = document.querySelector('[data-model]');
+    const sheets = Array.from(document.querySelectorAll('[data-scene="relief"] [data-el^="sheet-"]'));
+    const building = document.querySelector('[data-el="building"]');
+    const faces = Array.from(building.querySelectorAll('.f'));
+    const tags = Array.from(document.querySelectorAll('[data-el^="tag-"]'));
+    const desktop = window.matchMedia('(min-width: 960px)');
+    const TILT = 'rotateX(56deg) rotateZ(-40deg)';
+
+    const clamp01 = (v) => Math.min(1, Math.max(0, v));
+    // Progresul local al unui segment [start, start + length] din progresul scenei (liniar: scroll-linked).
+    const segment = (p, start, length) => clamp01((p - start) / length);
+
+    // Măsurători doar la încărcare și la redimensionare; la scroll se citește doar scrollY.
+    let metrics = null;
+    const measure = () => {
+      const vh = window.innerHeight;
+      if (desktop.matches) {
+        const top = hero.getBoundingClientRect().top + window.scrollY;
+        metrics = { pinned: true, start: top, range: Math.max(1, hero.offsetHeight - vh), lift: 22, drop: 160 };
+      } else {
+        const rect = model.getBoundingClientRect();
+        // Fără fixare: scena merge de când centrul machetei intră în ecran (sau de la încărcare, dacă e deja în ecran)
+        // până când centrul ajunge la 35% din înălțimea ecranului. Amplitudinile sunt ~45% din cele de pe desktop.
+        const center = rect.top + window.scrollY + rect.height / 2;
+        const start = Math.max(0, center - vh);
+        const end = Math.max(start + 1, center - vh * 0.35);
+        metrics = { pinned: false, start, range: end - start, lift: 10, drop: 72 };
+      }
+    };
+    const progress = () => clamp01((window.scrollY - metrics.start) / metrics.range);
+
+    const render = () => {
+      ticking = false;
+      const p = progress();
+      // Foile 1–5 pornesc la 0, 9, 18, 27, 36% din scenă și urcă fiecare în 19%; o foaie ridicată le duce și pe cele de deasupra.
+      let raised = 0;
+      sheets.forEach((sheet, k) => {
+        if (k > 0) raised += segment(p, (k - 1) * 0.09, 0.19);
+        sheet.style.transform = `translateY(${(-raised * metrics.lift).toFixed(2)}px) ${TILT}`;
+      });
+      const landing = segment(p, 0.5, 0.3);
+      const drop = -metrics.drop * (1 - landing);
+      building.style.transform = `translateY(${(-raised * metrics.lift + drop).toFixed(2)}px) ${TILT}`;
+      // Opacitatea pe fețe, nu pe volum: opacitatea pe un element preserve-3d l-ar turti. Ajunge la 1 în primele 40%
+      // din coborâre, ca fețele translucide să nu se vadă una prin alta prea mult timp.
+      const solid = clamp01(landing / 0.4).toFixed(3);
+      faces.forEach((face) => { face.style.opacity = solid; });
+      const labels = segment(p, 0.78, 0.17);
+      tags.forEach((tag) => { tag.style.opacity = labels.toFixed(3); });
+    };
+
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(render);
+    };
+
+    measure();
+    render();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', () => { measure(); onScroll(); });
+    desktop.addEventListener('change', () => { measure(); onScroll(); });
+  })();
+</script>
+</body>
+</html>
