@@ -35,3 +35,23 @@ jobs:
           # Cheia publică de test Cloudflare Turnstile (valoare documentată, nu secret).
           # CF_PAGES nu se setează: build-ul de producție nu rulează aici.
           PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+
+  # Lighthouse CI pe dist/ servit static, profil mobil (implicit în Lighthouse).
+  # Pragurile sunt în lighthouserc.json (CLAUDE.md §10). INP nu se măsoară în laborator:
+  # Total Blocking Time (≤ 200 ms) e aproximarea.
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA # cheie publică de test, nu secret
+      - run: pnpm lhci
