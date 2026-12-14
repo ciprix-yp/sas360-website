@@ -68,7 +68,7 @@
   "form.submitting": "Se trimite…",
   "form.antiSpamChecking": "Verificare anti-spam…",
   "form.previewNothingSent": "TEST: nimic nu a fost trimis.",
-  "form.errorName": "Te rugăm să completezi numele.",
+  "form.errorName": "Te rugăm să completezi numele, fără caractere speciale.",
   "form.errorEmail": "Te rugăm să introduci un email valid.",
   "form.errorPhone": "Numărul de telefon nu pare valid. Folosește 6–15 cifre, cu prefix internațional dacă nu e număr românesc (ex. +44 20 7946 0958), sau lasă câmpul gol.",
   "form.errorInterest": "Te rugăm să selectezi un domeniu de interes.",

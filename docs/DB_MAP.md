@@ -49,7 +49,7 @@ punctuația, simbolurile și spațiul (`\p{L}`, `\p{N}`, `\p{P}`, `\p{S}`, U+002
 respinge. Înainte se scot fără eroare U+00AD, 200B, 200E, 200F, 061C, 2060–2064, FEFF și ZWNJ; orice `\p{Zs}` (NBSP,
 NNBSP, 2000–200A, 3000 etc.) devine U+0020, TAB devine spațiu, CRLF și CR devin `\n`. Excepții cu context:
 - semne combinate (`\p{M}`): doar cele din blocurile 0300–036F, 1AB0–1AFF, 1DC0–1DFF, 20D0–20FF și FE20–FE2F, doar după o
-  literă sau după alt semn acceptat, cel mult 4 la rând (orice `\p{M}` se numără); U+034F e respins explicit. Restul
+  literă sau după alt semn acceptat, cel mult 4 la rând (orice `\p{M}` se numără, dar FE0E/FE0F și U+20E3 nu intră în contor); U+034F e respins explicit. Restul
   (selectoare de variație, Mongolian FVS, Khmer, U+16FE4, semne după cifră sau spațiu, `❤️` + semn) se respinge;
 - keycap U+20E3: doar după `[0-9#*]` sau `[0-9#*]` + FE0F;
 - U+FE0E și FE0F: după `[0-9#*]` doar înaintea keycap-ului, altfel doar după o pictogramă (`Extended_Pictographic`) sau

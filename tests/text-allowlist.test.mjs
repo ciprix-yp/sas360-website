@@ -92,5 +92,5 @@ test('sanitizePage: valoarea decodată trece regula de text; UTF-8 invalid sau o
   for (const bad of ['/%00', '/a%0d%0ab', '/%e2%80%ae', '/%e0%80%ae', '/%f0%80%80%ae', '/%e2%80%8b', '/%c3', '/a%5cb', '/%ef%bf%bd%ff']) assert.equal(sanitizePage(bad), null, bad);
   for (const good of ['/%C8%99', '/%C8%9B/x', '/ro/servicii/', '/']) assert.equal(sanitizePage(good), good, good);
   // După decodare: doar litere, cifre și `. _ ~ / -`.
-  for (const bad of ['/x%3Femail%3Dion%40x.ro', '/a%23b', '/a%3Ab', '/a%20b']) assert.equal(sanitizePage(bad), null, bad);
+  for (const bad of ['/x%3Femail%3Dion%40x.ro', '/x%3F', '/a%23b', '/a%3Ab', '/a%20b']) assert.equal(sanitizePage(bad), null, bad);
 });

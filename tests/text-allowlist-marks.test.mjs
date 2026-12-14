@@ -2,7 +2,7 @@
 // tonurile pielii. Caracterele speciale se scriu doar prin code points.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanText } from '../src/lib/lead-contract.js';
+import { cleanText, parseMessage } from '../src/lib/lead-contract.js';
 
 const c = (...points) => String.fromCodePoint(...points);
 const text = (value, options) => {
@@ -35,6 +35,9 @@ test('semne combinate: doar blocurile de diacritice, după literă sau după alt
   rejected(`a ${c(0x0301)}`);
   rejected(`${c(0x0301)}a`);
   rejected(`${c(0x0903)}`); // Mc (devanagari) la început
+  // Devanagari cu literă în față: trebuie respins cu `message_chars`.
+  assert.deepEqual(parseMessage('नमस्ते'), { ok: false, error: 'message_chars' });
+  rejected('नमस्ते');
   rejected(`a${c(0x0e31)}`); // thai: în afara blocurilor permise
   rejected(`a${c(0x05b0)}`); // ebraică cu niqqud
   rejected(`a${c(0x034f)}`);
