@@ -3,7 +3,7 @@
     "project": "SAS 360",
     "page": "home",
     "url": "http://localhost:8787/",
-    "brief": "SAS 360 transformă realitatea fizică în informații utile. Vizitatorul vede în două secunde cum un scaner portabil SLAM parcurge un traseu, fațadele devin nor de puncte și apoi model legat de un punct GNSS RTK, găsește cele patru direcții de activitate și solicită o ofertă.",
+    "brief": "SAS 360 transformă realitatea fizică în informații utile. Vizitatorul vede în două secunde cum un scaner portabil SLAM parcurge un traseu, fațadele devin nor de puncte și apoi model legat de un punct GNSS RTK, găsește cele două servicii (Arhitectură, Topografie) și solicită o ofertă.",
     "audience": "Arhitecți, ingineri, firme de construcții și autorități care au nevoie să documenteze mediul construit; școli și comunități pentru activitățile educaționale",
     "created": "2026-12-14"
   },
@@ -20,7 +20,7 @@
       "id": "scanare",
       "title": "Traseul",
       "message": "Trasează, scanează, reconstruiește, pe echipamentele firmei: scanerul portabil SLAM parcurge traseul, fațadele devin nor de puncte, volumul se reconstruiește, iar un punct GNSS RTK îl leagă de coordonate. O singură dată, în aproximativ două secunde.",
-      "scroll": { "start": 0.0, "end": 0.083 },
+      "scroll": { "start": 0.0, "end": 0.084 },
       "technique": "css",
       "pinned": false,
       "camera": "static",
@@ -99,7 +99,7 @@
         }
       ],
       "mobile": {
-        "scroll": { "start": 0.0, "end": 0.096 },
+        "scroll": { "start": 0.0, "end": 0.1 },
         "technique": "css",
         "pinned": false,
         "notes": "Aceeași demonstrație; cartela stă sub text și pornește când e vizibilă 40%. Cartela e mai înaltă (600 × 570), cu desenul jos, ca etichetele să nu atingă clădirea."
@@ -109,9 +109,9 @@
 
     {
       "id": "servicii",
-      "title": "Direcțiile de activitate",
-      "message": "Patru direcții, fiecare cu rezultatul ei: ce primește beneficiarul, înaintea tehnologiei (manual p. 23).",
-      "scroll": { "start": 0.083, "end": 0.23 },
+      "title": "Serviciile",
+      "message": "Două servicii, Arhitectură și Topografie, fiecare cu echipamentul și rezultatul ei: ce primește beneficiarul, înaintea tehnologiei. Înlocuiesc cele patru direcții din macheta de site a manualului (p. 23).",
+      "scroll": { "start": 0.084, "end": 0.226 },
       "technique": "css",
       "camera": "static",
       "elements": [
@@ -131,11 +131,11 @@
           "to": { "opacity": 1, "y": 0 },
           "reveal": 0.6,
           "ease": "signature",
-          "notes": "Cele patru cartele apar în grup, cu stagger 80 ms (REVEAL)."
+          "notes": "Cele două cartele apar în grup, cu stagger 80 ms (REVEAL)."
         }
       ],
       "mobile": {
-        "scroll": { "start": 0.096, "end": 0.281 },
+        "scroll": { "start": 0.1, "end": 0.25 },
         "technique": "css",
         "pinned": false
       },
@@ -146,7 +146,7 @@
       "id": "despre",
       "title": "Despre noi și procesul",
       "message": "Tehnologia e mijlocul, valoarea e rezultatul livrat: cinci pași, de la nevoie la interpretare, cu limitele explicate.",
-      "scroll": { "start": 0.23, "end": 0.411 },
+      "scroll": { "start": 0.226, "end": 0.409 },
       "technique": "css",
       "camera": "static",
       "elements": [
@@ -169,7 +169,7 @@
         }
       ],
       "mobile": {
-        "scroll": { "start": 0.281, "end": 0.478 },
+        "scroll": { "start": 0.25, "end": 0.456 },
         "technique": "css",
         "pinned": false
       },
@@ -180,7 +180,7 @@
       "id": "proiecte",
       "title": "Proiecte",
       "message": "De la problemă la rezultat: fiecare proiect arată contextul, metoda, livrabilele și limitele, doar cu date aprobate.",
-      "scroll": { "start": 0.411, "end": 0.599 },
+      "scroll": { "start": 0.409, "end": 0.597 },
       "technique": "css",
       "camera": "static",
       "elements": [
@@ -203,7 +203,7 @@
         }
       ],
       "mobile": {
-        "scroll": { "start": 0.478, "end": 0.689 },
+        "scroll": { "start": 0.456, "end": 0.676 },
         "technique": "css",
         "pinned": false
       },
@@ -214,7 +214,7 @@
       "id": "impact",
       "title": "Impact social și Academy",
       "message": "Tehnologia devine accesibilă: activități educaționale, iar impactul social se arată doar cu rezultate validate.",
-      "scroll": { "start": 0.599, "end": 0.816 },
+      "scroll": { "start": 0.597, "end": 0.815 },
       "technique": "css",
       "camera": "static",
       "elements": [
@@ -236,7 +236,7 @@
         }
       ],
       "mobile": {
-        "scroll": { "start": 0.689, "end": 0.833 },
+        "scroll": { "start": 0.676, "end": 0.826 },
         "technique": "css",
         "pinned": false
       },
@@ -247,7 +247,7 @@
       "id": "contact",
       "title": "Solicită o ofertă",
       "message": "Întrebarea consultativă din manual: ce informații îți sunt necesare pentru proiect? Apoi un singur buton.",
-      "scroll": { "start": 0.816, "end": 1.0 },
+      "scroll": { "start": 0.815, "end": 1.0 },
       "technique": "css",
       "camera": "static",
       "elements": [
@@ -269,7 +269,7 @@
         }
       ],
       "mobile": {
-        "scroll": { "start": 0.833, "end": 1.0 },
+        "scroll": { "start": 0.826, "end": 1.0 },
         "technique": "css",
         "pinned": false
       },

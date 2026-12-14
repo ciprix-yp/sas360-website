@@ -212,17 +212,21 @@
   .section-intro { color: var(--titanium); max-width: 36em; }
   .note { color: var(--titanium); font-size: 0.875rem; }
 
-  /* Direcțiile de activitate: patru cartele Steel, ca în macheta de site (p. 23) */
+  /* Serviciile: două cartele Steel (Arhitectură, Topografie), în locul celor patru direcții din macheta de site (p. 23) */
   .directions { padding-top: 24px; }
   .cards { display: grid; gap: 12px; margin-top: 40px; }
   @media (min-width: 720px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 1120px) { .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
-  .card { display: grid; grid-template-rows: auto auto 1fr auto; gap: 12px; padding: 22px 20px 20px; background: var(--steel); border-radius: var(--radius-card); }
+  @media (min-width: 1120px) { .cards { gap: 16px; } }
+  .card { display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 12px; padding: 22px 20px 20px; background: var(--steel); border-radius: var(--radius-card); }
+  @media (min-width: 960px) { .card { padding: 28px 28px 24px; } }
   .card-top { display: flex; align-items: center; justify-content: space-between; }
   .card-top .mono { color: var(--titanium); }
   .icon { width: 24px; height: 24px; fill: none; stroke: var(--cyan); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-  .card h3 { font-size: 1.25rem; line-height: 1.25; }
-  .card p { color: var(--titanium); font-size: 1rem; }
+  .card h3 { font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); line-height: 1.2; }
+  .card p { color: var(--titanium); font-size: 1rem; max-width: 34em; }
+  .gear { display: grid; gap: 2px; }
+  .gear .mono { color: var(--titanium); }
+  .gear p { color: var(--white); }
   .result { padding-top: 12px; border-top: 1px solid var(--hairline-steel); display: grid; gap: 2px; }
   .result .mono { color: var(--cyan); }
   .result p { color: var(--white); }
@@ -314,7 +318,7 @@
 </head>
 <body>
 <header class="site-header">
-  <div class="draft-note" role="note"><div class="wrap"><strong>Macheta A, „Traseul”.</strong> Structura și textele de prezentare vin din manualul aprobat; sloganul și sigla se confirmă. Imaginile sunt provizorii.</div></div>
+  <div class="draft-note" role="note"><div class="wrap"><strong>Macheta A, „Traseul”.</strong> Serviciile și sloganul sunt stabilite; descrierile sunt text de lucru, sigla e în lucru. Imaginile sunt provizorii.</div></div>
   <div class="wrap header-row">
     <a class="wordmark" href="#acasa" aria-label="SAS 360, pagina principală">SAS 360</a>
     <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav-principal" data-menu-button>Meniu</button>
@@ -337,7 +341,7 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap grid">
       <div class="hero-copy">
-        <p class="mono eyebrow">Servicii / Inovație / Impact social</p>
+        <p class="mono eyebrow">Arhitectură / Topografie</p>
         <h1 id="hero-title">Dincolo de vizibil.</h1>
         <p class="lead">Transformăm realitatea fizică în informații utile proiectelor tale și tehnologia în oportunități pentru oameni.</p>
         <div class="actions">
@@ -433,36 +437,26 @@
   <section class="section directions" id="servicii" aria-labelledby="servicii-title">
     <div class="wrap">
       <div class="section-head">
-        <p class="mono eyebrow">Direcții de activitate</p>
-        <h2 id="servicii-title">Scanare, măsurare și digitalizare. Inovație și impact social.</h2>
+        <p class="mono eyebrow">Servicii</p>
+        <h2 id="servicii-title">Scanare, măsurare și digitalizare a mediului construit.</h2>
       </div>
       <ul class="cards">
         <li class="card">
           <div class="card-top"><span class="mono">01</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8V4a1 1 0 0 1 1-1h4M16 3h4a1 1 0 0 1 1 1v4M21 16v4a1 1 0 0 1-1 1h-4M8 21H4a1 1 0 0 1-1-1v-4"/><path d="M12 7.5l4.5 2.25v4.5L12 16.5l-4.5-2.25v-4.5z"/><path d="M7.5 9.75L12 12l4.5-2.25M12 12v4.5"/></svg></div>
-          <h3>Reality Capture</h3>
+          <h3>Arhitectură</h3>
           <p>Scanare 3D, nori de puncte, relevee și documentarea clădirilor existente.</p>
+          <div class="gear"><span class="mono">Echipament</span><p>Scaner portabil SLAM</p></div>
           <div class="result"><span class="mono">Rezultat</span><p>Reprezentări digitale utile proiectării și intervențiilor.</p></div>
         </li>
         <li class="card">
           <div class="card-top"><span class="mono">02</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.25"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg></div>
-          <h3>Geo Intelligence</h3>
-          <p>Geoscanare, GNSS RTK, măsurători și investigații de teren.</p>
+          <h3>Topografie</h3>
+          <p>Măsurători și investigații de teren: poziția punctelor cu GNSS RTK și investigarea subsolului prin geoscanare.</p>
+          <div class="gear"><span class="mono">Echipamente</span><p>Receptor GNSS RTK; sistem de geoscanare montat pe cărucior</p></div>
           <div class="result"><span class="mono">Rezultat</span><p>Date spațiale și interpretări în limitele metodei.</p></div>
         </li>
-        <li class="card">
-          <div class="card-top"><span class="mono">03</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 21h9M8.5 21v-4"/><circle cx="8.5" cy="15.5" r="1.5"/><path d="M9.5 14.3l4-4.6"/><circle cx="14.5" cy="8.5" r="1.5"/><path d="M15.9 9.2L19 11M19 11l2-1M19 11l1 2"/></svg></div>
-          <h3>Advanced Technologies</h3>
-          <p>Robotică, automatizare, cercetare și testare de tehnologii emergente.</p>
-          <div class="result"><span class="mono">Rezultat</span><p>Aplicații evaluate în contexte reale.</p></div>
-        </li>
-        <li class="card">
-          <div class="card-top"><span class="mono">04</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><circle cx="16.5" cy="9" r="2.5"/><path d="M15.5 14.1A4.5 4.5 0 0 1 21 18.5"/></svg></div>
-          <h3>Education &amp; Social Impact</h3>
-          <p>Workshopuri, incluziune profesională, educație tehnologică și proiecte comunitare.</p>
-          <div class="result"><span class="mono">Rezultat</span><p>Acces, competențe și oportunități.</p></div>
-        </li>
       </ul>
-      <p class="note">Denumirile direcțiilor rămân text de lucru până la confirmarea lor; nu sunt mărci sau sub-branduri.</p>
+      <p class="note">Serviciile sunt stabilite; descrierile și echipamentele asociate sunt text de lucru. Robotica apare la Tehnologii.</p>
     </div>
   </section>
 
@@ -515,7 +509,7 @@
               </svg>
               <span class="mono media-tag">Ilustrație conceptuală</span>
             </div>
-            <span class="mono">Reality Capture / localitate</span>
+            <span class="mono">Arhitectură / localitate</span>
             <h3>Studiu de caz 1 (de completat)</h3>
             <p>Context, nevoie, metodă și livrabile, după aprobarea beneficiarului.</p>
           </a>
@@ -535,7 +529,7 @@
               </svg>
               <span class="mono media-tag">Ilustrație conceptuală</span>
             </div>
-            <span class="mono">Geo Intelligence / localitate</span>
+            <span class="mono">Topografie / localitate</span>
             <h3>Studiu de caz 2 (de completat)</h3>
             <p>Teren, metodă de măsurare și limitele ei, cu date aprobate.</p>
           </a>
@@ -551,7 +545,7 @@
               </svg>
               <span class="mono media-tag">Ilustrație conceptuală</span>
             </div>
-            <span class="mono">Advanced Technologies / localitate</span>
+            <span class="mono">Tehnologii / localitate</span>
             <h3>Studiu de caz 3 (de completat)</h3>
             <p>Tehnologia testată, contextul real și rezultatul evaluat.</p>
           </a>
@@ -607,9 +601,9 @@
         <a class="wordmark" href="#acasa" aria-label="SAS 360, pagina principală">SAS 360</a>
         <p>Dincolo de vizibil.</p>
       </div>
-      <nav class="footer-col" aria-labelledby="f-directii">
-        <h2 id="f-directii">Direcții</h2>
-        <ul><li><a href="#servicii">Reality Capture</a></li><li><a href="#servicii">Geo Intelligence</a></li><li><a href="#servicii">Advanced Technologies</a></li><li><a href="#servicii">Education &amp; Social Impact</a></li></ul>
+      <nav class="footer-col" aria-labelledby="f-servicii">
+        <h2 id="f-servicii">Servicii</h2>
+        <ul><li><a href="#servicii">Arhitectură</a></li><li><a href="#servicii">Topografie</a></li><li><a href="#tehnologii">Tehnologii</a></li></ul>
       </nav>
       <nav class="footer-col" aria-labelledby="f-sas">
         <h2 id="f-sas">SAS 360</h2>
