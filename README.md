@@ -12,7 +12,8 @@ mise exec node@22.23.4 pnpm@12.4.1 -- pnpm astro check
 PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA mise exec node@22.23.4 pnpm@12.4.1 -- pnpm build
 ```
 
-Variabilele de mediu (doar numele) sunt în `.env.example`; valorile nu se comit.
+Variabilele de mediu (doar numele) sunt în `.env.example`; valorile nu se comit. Dacă `CI` e setat local fără o platformă
+cunoscută (Workers Builds, Pages, GitHub Actions), build-ul se oprește intenționat (fail-closed).
 
 ## Licență
 

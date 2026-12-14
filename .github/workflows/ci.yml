@@ -28,19 +28,20 @@ jobs:
         with:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      # Prag 80% (linii) pe server/ și src/lib/, CLAUDE.md §9; pică sub prag.
+      # Rulează aceeași suită ca `pnpm test`, cu prag 80% (linii) pe server/ și src/lib/, CLAUDE.md §9; pică sub prag.
       - run: pnpm test:coverage
       - run: pnpm astro check
       - run: pnpm build
         env:
           # Cheia publică de test Cloudflare Turnstile (valoare documentată, nu secret).
-          # CF_PAGES nu se setează: build-ul de producție nu rulează aici.
+          # GITHUB_ACTIONS → ținta preview (noindex); build-ul de producție rulează doar în Workers Builds.
           PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
 
   # Lighthouse CI pe dist/ servit static, profil mobil (implicit în Lighthouse).
   # Pragurile sunt în lighthouserc.json (CLAUDE.md §10). INP nu se măsoară în laborator:
   # Total Blocking Time (≤ 200 ms) e aproximarea.
+  # Scorurile sunt pe dist/ servit static: fără `_headers` (antetele Cloudflare nu se aplică) și, în build-urile
+  # non-producție, cu marcaje {{…}} în pagini. Măsurarea reală va fi pe URL-ul de preview al Worker-ului.
   lighthouse:
     runs-on: ubuntu-latest
     timeout-minutes: 15

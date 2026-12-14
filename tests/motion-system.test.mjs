@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { MOTION_CLASS, REVEAL, REVEALED_CLASS, initMotion } from '../src/lib/motion-system.ts';
 
 // Contract pe sursă pentru sistemul comun de mișcare (src/lib/motion-system.ts, global.css, BaseLayout), ADR-0009.
 // Măsurătoarea reală (hover, capturi) se face în browser; aici se păzesc atributele, clasele și garanțiile de accesibilitate.
@@ -8,6 +9,13 @@ const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8'
 const LIB = read('src/lib/motion-system.ts');
 const CSS = read('src/styles/global.css');
 const LAYOUT = read('src/layouts/BaseLayout.astro');
+
+test('modulul se încarcă fără DOM (window/document se folosesc doar în funcții) și exportă contractul', () => {
+  assert.equal(typeof initMotion, 'function');
+  assert.equal(MOTION_CLASS, 'js-motion');
+  assert.equal(REVEALED_CLASS, 'is-revealed');
+  assert.equal(typeof REVEAL, 'object');
+});
 
 test('mecanismul: atributele data-reveal, data-reveal-stagger, data-reveal-item și data-reveal-y', () => {
   for (const attr of ['[data-reveal]', '[data-reveal-stagger]', '[data-reveal-item]']) {
