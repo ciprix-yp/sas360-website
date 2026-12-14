@@ -359,11 +359,11 @@ test('caractere de control sau bidi in nume/companie => respins; TAB se transfor
   ].map((c) => `Ion${c}X`);
   for (const value of bad) {
     assert.deepEqual(parseLead({ ...validBody(), name: value }), { ok: false, error: 'name' }, JSON.stringify(value));
-    assert.deepEqual(parseLead({ ...validBody(), company: value }), { ok: false, error: 'invalid' }, JSON.stringify(value));
+    assert.deepEqual(parseLead({ ...validBody(), company: value }), { ok: false, error: 'company' }, JSON.stringify(value));
   }
   // Invizibilele de copy-paste (ZWSP, LRM, RLM, ALM, BOM) se scot; ZWNJ \u0219i ZWJ r\u0103m\u00e2n (regula din src/lib/lead-contract.js).
   for (const c of ['\u200b', '\u200e', '\u200f', '\u061c', '\ufeff']) assert.equal(parseLead({ ...validBody(), name: `Ion${c}X` }).lead.name, 'IonX');
-  for (const c of ['\u200c', '\u200d']) assert.equal(parseLead({ ...validBody(), name: `Ion${c}X` }).lead.name, `Ion${c}X`);
+  for (const c of ['\u200c', '\u200d']) assert.equal(parseLead({ ...validBody(), name: `Ion${c}X` }).lead.name, 'IonX');
   assert.equal(parseLead({ ...validBody(), name: 'Ion\tPopescu' }).lead.name, 'Ion Popescu');
   const diacritics = parseLead({ ...validBody(), name: '\u0218tefan \u021a\u0103ranu-\u00ceng\u00e2mfat', company: '\u0218&\u021a SRL' });
   assert.equal(diacritics.ok, true, 'diacriticele legitime trec');

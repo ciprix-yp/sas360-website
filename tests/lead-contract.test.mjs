@@ -88,7 +88,7 @@ test('invizibile de copy-paste: se SCOT fără eroare (soft hyphen, ZWSP, LRM, R
   const developer = `Salut ${String.fromCodePoint(0x1f468, 0x200d, 0x1f4bb)}`;
   assert.equal(parseLead({ ...GOOD, message: developer }).lead.message, developer);
   const zwnj = `a${String.fromCodePoint(0x200c)}b`;
-  assert.equal(parseLead({ ...GOOD, message: zwnj }).lead.message, zwnj);
+  assert.equal(parseLead({ ...GOOD, message: zwnj }).lead.message, 'ab');
   // Un mesaj doar din invizibile devine gol => `message`, nu `message_chars`.
   assert.deepEqual(parseLead({ ...GOOD, message: `${String.fromCodePoint(0x200b)}${String.fromCodePoint(0xfeff)}` }), { ok: false, error: 'message' });
   // Aceeași regulă la nume și companie (fără \n).
@@ -96,7 +96,7 @@ test('invizibile de copy-paste: se SCOT fără eroare (soft hyphen, ZWSP, LRM, R
   assert.equal(parseLead({ ...GOOD, company: `Fi${String.fromCodePoint(0x00ad)}rma` }).lead.company, 'Firma');
   assert.deepEqual(parseLead({ ...GOOD, name: `Ion${String.fromCodePoint(0x202e)}` }), { ok: false, error: 'name' });
   assert.deepEqual(parseLead({ ...GOOD, name: `Ion${String.fromCodePoint(0xe0041)}` }), { ok: false, error: 'name' });
-  assert.deepEqual(parseLead({ ...GOOD, company: `X${String.fromCodePoint(0x202e)}` }), { ok: false, error: 'invalid' });
+  assert.deepEqual(parseLead({ ...GOOD, company: `X${String.fromCodePoint(0x202e)}` }), { ok: false, error: 'company' });
   assert.deepEqual(parseLead({ ...GOOD, name: 'Ion\nPopescu' }), { ok: false, error: 'name' });
 });
 

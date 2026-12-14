@@ -1,11 +1,39 @@
 // Trimiterea formularului de contact (CaptureForm): modul pur, fără DOM, ca să poată fi testat cu `node --test`.
 // Tot ce ține de browser (fetch, timere, tokenul Turnstile, butonul) intră prin parametri.
 
-/** Codurile de câmp pe care serverul le poate întoarce (server/lead.js, parseLead); orice alt cod => mesajul tehnic. */
-export const FIELD_CODES = ['name', 'email', 'phone', 'interest', 'message', 'message_chars', 'gdpr'];
-
 // Listele și regulile de text vin din src/lib/lead-contract.js, aceeași sursă ca la server.
-import { INTERESTS, SERVICES, sanitizePage } from './lead-contract.js';
+import { INTERESTS, SERVICES, cleanText, parseMessage, sanitizePage } from './lead-contract.js';
+import { isValidEmail } from './email.js';
+import { parsePhone } from './phone.js';
+
+/** Codurile de câmp pe care serverul le poate întoarce (server/lead.js, parseLead); orice alt cod => mesajul tehnic. */
+export const FIELD_CODES = ['name', 'email', 'phone', 'interest', 'message', 'message_chars', 'company', 'gdpr'];
+
+const NAME_MAX_CHARS = 120;
+
+/**
+ * Validarea formularului, o singură funcție pură: scriptul o apelează ÎNAINTE de `submitLead` și de Turnstile.
+ * Întoarce codurile câmpurilor greșite, în ordinea câmpurilor din formular (nume, email, telefon, interes, mesaj,
+ * companie, GDPR). Numele, mesajul și compania folosesc aceeași regulă de text ca serverul (lead-contract.js).
+ * @param {{ name?: unknown, email?: unknown, phone?: unknown, interest?: unknown, message?: unknown, company?: unknown, gdpr?: unknown }} values
+ * @returns {string[]} coduri din `FIELD_CODES`; gol = formularul e valid
+ */
+export function validateLeadForm(values) {
+  const errors = [];
+  const name = cleanText(values.name);
+  if (!name.ok || name.text.length < 1 || name.text.length > NAME_MAX_CHARS) errors.push('name');
+  const email = typeof values.email === 'string' ? values.email.trim() : '';
+  if (!email || !isValidEmail(email)) errors.push('email');
+  const phone = typeof values.phone === 'string' ? values.phone.trim() : '';
+  if (phone && !parsePhone(phone).ok) errors.push('phone');
+  if (!INTERESTS.includes(/** @type {string} */ (values.interest))) errors.push('interest');
+  const message = parseMessage(values.message);
+  if (!message.ok) errors.push(message.error);
+  const company = values.company === undefined || values.company === null || values.company === '' ? null : cleanText(values.company);
+  if (company && !company.ok) errors.push('company');
+  if (values.gdpr !== true && values.gdpr !== 'on') errors.push('gdpr');
+  return errors;
+}
 
 /**
  * Grupul „Serviciul”: apare doar la „Ofertă”. La alt interes (sau fără interes) e `hidden` și `disabled`, iar

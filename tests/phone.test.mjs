@@ -207,7 +207,7 @@ test('formular: câmp telefon opțional, în ambele limbi, cu etichetă asociat�
   assert.match(markup, /t\(lang, 'form\.phoneHelp'\)/);
   // Scriptul: aceeași validare ca serverul, telefonul doar când nu e gol, codul 400 `phone` mapat pe câmp.
   const script = read('src/components/CaptureFormScript.astro');
-  assert.match(script, /import \{ parsePhone \} from '\.\.\/lib\/phone\.js'/);
+  assert.match(read('src/lib/lead-form.js'), /import \{ parsePhone \} from '\.\/phone\.js'/);
   assert.match(script, /\.\.\.\(phone \? \{ phone \} : \{\}\)/);
   assert.match(script, /phone: TEXT\.errorPhone/);
   assert.match(script, /phone: 'field-phone'/);

@@ -4,8 +4,7 @@ import { firm } from '../lib/firm.js';
 import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
 import RichText from './RichText.astro';
 import { t, legalLink, type Lang } from '../lib/i18n';
-import { INTERESTS, SERVICES } from '../lib/lead-contract.js';
-
+import { INTERESTS, SERVICES, MESSAGE_MAX_CHARS } from '../lib/lead-contract.js';
 
 interface Props {
   lang?: Lang;
@@ -163,7 +162,7 @@ const contactLinkClass =
             name="message"
             class="form-input"
             rows="5"
-            maxlength="2000"
+            maxlength={MESSAGE_MAX_CHARS}
             required
             aria-required="true"
             aria-describedby="message-help"
@@ -190,6 +189,7 @@ const contactLinkClass =
             maxlength="200"
             autocomplete="organization"
           />
+          <p id="error-company" class="field-error" hidden></p>
         </div>
 
         <!-- GDPR -->

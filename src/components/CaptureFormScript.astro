@@ -24,6 +24,7 @@ const texts = {
   errorInterest: t(lang, 'form.errorInterest'),
   errorMessage: t(lang, 'form.errorMessage'),
   errorMessageChars: t(lang, 'form.errorMessageChars'),
+  errorCompany: t(lang, 'form.errorCompany'),
   errorGdpr: t(lang, 'form.errorGdpr'),
   // Șabloane cu {mail}: scriptul îl transformă în text + link (createElement, fără innerHTML).
   errorRate: t(lang, 'form.errorRate'),
@@ -36,10 +37,8 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
 <script type="application/json" id="form-texts" is:inline set:html={textsJson} />
 
 <script>
-  import { submitLead, guardScriptLoad, turnstileFailure, createSubmitButton, guardSubmit, clearConsentErrorOnCheck, preselectionFromSearch, syncServiceGroup, trackLead } from '../lib/lead-form.js';
-  import { parseMessage } from '../lib/lead-contract.js';
-  import { isValidEmail } from '../lib/email.js';
-  import { parsePhone } from '../lib/phone.js';
+  import { submitLead, guardScriptLoad, turnstileFailure, createSubmitButton, guardSubmit, clearConsentErrorOnCheck, preselectionFromSearch, syncServiceGroup, trackLead, validateLeadForm } from '../lib/lead-form.js';
+  import { cleanText, parseMessage } from '../lib/lead-contract.js';
 
   const form = document.getElementById('capture-form') as HTMLFormElement | null;
   const successDiv = document.getElementById('form-success') as HTMLElement | null;
@@ -69,6 +68,7 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       errorInterest: string;
       errorMessage: string;
       errorMessageChars: string;
+      errorCompany: string;
       errorGdpr: string;
       errorRate: string;
       errorTechnical: string;
@@ -129,11 +129,12 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       interest: TEXT.errorInterest,
       message: TEXT.errorMessage,
       message_chars: TEXT.errorMessageChars,
+      company: TEXT.errorCompany,
       gdpr: TEXT.errorGdpr,
     };
 
     // Câmpul care primește focusul când e respins (interest are radio-uri: primul din grup).
-    const FIELD_IDS: Record<string, string> = { name: 'field-name', email: 'field-email', phone: 'field-phone', message: 'field-message', message_chars: 'field-message', gdpr: 'field-gdpr' };
+    const FIELD_IDS: Record<string, string> = { name: 'field-name', email: 'field-email', phone: 'field-phone', message: 'field-message', message_chars: 'field-message', company: 'field-company', gdpr: 'field-gdpr' };
     function fieldFor(code: string): HTMLElement | null {
       if (code === 'interest') return document.querySelector<HTMLInputElement>('input[name="interest"]');
       const fieldId = FIELD_IDS[code];
@@ -338,29 +339,34 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       hideError();
 
       const data = new FormData(form);
-      const name = (data.get('name') as string)?.trim();
       const email = (data.get('email') as string)?.trim();
       // Telefon opțional: gol => nu se trimite; altfel aceleași reguli ca serverul (src/lib/phone.js), serverul normalizează.
       const phone = ((data.get('phone') as string | null) ?? '').trim();
       const interest = data.get('interest') as string;
       // Un fieldset dezactivat nu intră în FormData: `service` există doar la „Ofertă”.
       const service = (data.get('service') as string | null) || null;
-      // Regula de text (src/lib/lead-contract.js) e aceeași ca pe server și se verifică înainte de Turnstile.
-      const parsedMessage = parseMessage(data.get('message'));
-      const message = parsedMessage.ok ? parsedMessage.text : '';
       const page = (data.get('page') as string | null) ?? '/';
-      const company = (data.get('company') as string)?.trim() || null;
       const gdpr = data.get('gdpr') === 'on';
 
-      // Validare client-side: toate câmpurile greșite deodată, în ordinea formularului; focus pe primul.
-      const invalid: { code: string; message: string }[] = [];
-      if (!name) invalid.push({ code: 'name', message: FIELD_MESSAGES.name });
-      if (!email || !isValidEmail(email)) invalid.push({ code: 'email', message: FIELD_MESSAGES.email });
-      if (phone && !parsePhone(phone).ok) invalid.push({ code: 'phone', message: FIELD_MESSAGES.phone });
-      if (!interest) invalid.push({ code: 'interest', message: FIELD_MESSAGES.interest });
-      if (!parsedMessage.ok) invalid.push({ code: parsedMessage.error, message: FIELD_MESSAGES[parsedMessage.error] });
-      if (!gdpr) invalid.push({ code: 'gdpr', message: FIELD_MESSAGES.gdpr });
-      if (invalid.length > 0) return showFieldErrors(invalid);
+      // Validare client-side dintr-o singură funcție (lead-form.js, aceleași reguli ca serverul), ÎNAINTE de Turnstile
+      // și de trimitere: toate câmpurile greșite deodată, în ordinea formularului; focus pe primul.
+      const errors = validateLeadForm({
+        name: data.get('name'),
+        email,
+        phone,
+        interest,
+        message: data.get('message'),
+        company: data.get('company'),
+        gdpr,
+      });
+      if (errors.length > 0) return showFieldErrors(errors.map((code) => ({ code, message: FIELD_MESSAGES[code] })));
+      // Valide: valorile curățate (aceeași regulă de text) intră în cerere.
+      const cleanName = cleanText(data.get('name'));
+      const cleanMessage = parseMessage(data.get('message'));
+      const cleanCompany = cleanText(data.get('company'));
+      const name = cleanName.ok ? cleanName.text : '';
+      const message = cleanMessage.ok ? cleanMessage.text : '';
+      const company = cleanCompany.ok ? cleanCompany.text || null : null;
 
       // UI: loading (rândul de stare până vine tokenul); butonul „Trimitere…” îl pune submitLead prin `busy`
       setStatus(TEXT.antiSpamChecking);

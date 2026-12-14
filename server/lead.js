@@ -171,7 +171,7 @@ export function parseLead(payload) {
   if (payload.company !== undefined && payload.company !== null) {
     if (typeof payload.company !== 'string') return { ok: false, error: 'invalid' };
     const cleanCompany = cleanText(payload.company);
-    if (!cleanCompany.ok) return { ok: false, error: 'invalid' };
+    if (!cleanCompany.ok) return { ok: false, error: 'company' };
     company = cleanCompany.text || null;
     if (company !== null && company.length > 200) return { ok: false, error: 'invalid' };
   }

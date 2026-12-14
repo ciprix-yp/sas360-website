@@ -11,7 +11,7 @@ const RO = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.ur
 
 test('markup: interest cu 4 radio (ADR-0013) în fieldset/legend; 2 × 2 sub 480 px, 4 pe rând de la 480 px', () => {
   // Componenta face `map` peste listele din src/lib/lead-contract.js; fiecare valoare are cheie de text în ro.json.
-  assert.match(MARKUP, /import \{ INTERESTS, SERVICES \} from '\.\.\/lib\/lead-contract\.js'/);
+  assert.match(MARKUP, /import \{ INTERESTS, SERVICES, MESSAGE_MAX_CHARS \} from '\.\.\/lib\/lead-contract\.js'/);
   assert.match(MARKUP, /\{INTERESTS\.map\(\(value\) => \(/);
   for (const value of INTERESTS) assert.ok(MARKUP.includes(`${value}: t(lang, 'form.interest`) && RO[`form.interest${value[0].toUpperCase()}${value.slice(1)}`], value);
   assert.match(MARKUP, /<legend id="interest-legend"/);
@@ -47,7 +47,7 @@ test('markup: grupul „Serviciul (opțional)” cu 3 radio, 3 coloane, ascuns �
 test('markup: message = textarea cu 5 rânduri, maxlength 2000, obligatoriu, indiciul exact legat prin aria-describedby', () => {
   const area = MARKUP.match(/<textarea[\s\S]*?><\/textarea>/)[0];
   assert.match(area, /rows="5"/);
-  assert.match(area, /maxlength="2000"/);
+  assert.match(area, /maxlength=\{MESSAGE_MAX_CHARS\}/);
   assert.match(area, /\brequired\b/);
   assert.match(area, /aria-describedby="message-help"/);
   assert.match(MARKUP, /<p id="message-help" class="form-hint">/);
@@ -133,7 +133,7 @@ test('limita de 2000 de caractere la client (funcția pură folosită de script)
   assert.deepEqual(parseMessage('a\ud800'), { ok: false, error: 'message_chars' });
   assert.match(RO['form.errorMessageChars'], /^Mesajul conține caractere speciale invizibile pe care nu le putem primi\. Rescrie textul fără ele\.$/);
   // Verificarea rulează în script, înainte de Turnstile (validarea locală precede submitLead).
-  assert.ok(SCRIPT.indexOf('parseMessage(data.get') < SCRIPT.indexOf('await submitLead('));
+  assert.ok(SCRIPT.indexOf('validateLeadForm(') > 0 && SCRIPT.indexOf('validateLeadForm(') < SCRIPT.indexOf('await submitLead('));
 });
 
 test('două submit-uri pornite fără await între ele: pleacă o singură cerere', async () => {

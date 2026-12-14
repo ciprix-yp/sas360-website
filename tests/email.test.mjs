@@ -77,7 +77,9 @@ test('sursa unica: nicio alta regula de email in server/lead.js sau in script; c
   const server = readFileSync(new URL('../server/lead.js', import.meta.url), 'utf8');
   const script = readFileSync(new URL('../src/components/CaptureFormScript.astro', import.meta.url), 'utf8');
   assert.match(server, /import \{ isValidEmail \} from '\.\.\/src\/lib\/email\.js'/);
-  assert.match(script, /import \{ isValidEmail \} from '\.\.\/lib\/email\.js'/);
+  const form = readFileSync(new URL('../src/lib/lead-form.js', import.meta.url), 'utf8');
+  assert.match(form, /import \{ isValidEmail \} from '\.\/email\.js'/);
+  assert.ok(!/isValidEmail/.test(script), 'scriptul nu are regula proprie: validează prin validateLeadForm');
   assert.ok(!/EMAIL_REGEX/.test(server));
   assert.ok(!/\[\^\\s@\]/.test(server + script), 'vechiul regex permisiv a ramas');
   assert.ok(EMAIL_REGEX instanceof RegExp);

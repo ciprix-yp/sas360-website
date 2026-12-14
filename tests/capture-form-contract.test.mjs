@@ -54,10 +54,10 @@ test('fiecare cod de eroare al serverului are mesaj la client (sau cade pe mesaj
 
 test('codurile cu camp vizibil primesc focus: name, email, gdpr prin id; interest prin primul radio', () => {
   const ids = recordKeys('FIELD_IDS');
-  assert.deepEqual(ids.sort(), ['email', 'gdpr', 'message', 'message_chars', 'name', 'phone']);
+  assert.deepEqual(ids.sort(), ['company', 'email', 'gdpr', 'message', 'message_chars', 'name', 'phone']);
   assert.match(SOURCE, /code === 'interest'[\s\S]{0,120}input\[name="interest"\]/);
   // Fiecare id folosit pentru focus exista in markup.
-  for (const id of ['field-name', 'field-email', 'field-phone', 'field-message', 'field-gdpr']) assert.ok(SOURCE.includes(`id="${id}"`), id);
+  for (const id of ['field-name', 'field-email', 'field-phone', 'field-message', 'field-company', 'field-gdpr']) assert.ok(SOURCE.includes(`id="${id}"`), id);
 });
 
 test('a11y si scroll: aria-invalid pe radiogroup (nu pe radio), scroll-margin pe #form-error, un singur <script> Turnstile', () => {
@@ -243,7 +243,7 @@ test('T12a: garda anti-dubla trimitere e legata in handlerul de submit; butonul 
 });
 
 test('T12a: fiecare camp are mesajul de eroare sub el, legat prin aria-describedby (indiciul telefonului ramane legat)', () => {
-  for (const code of ['name', 'email', 'phone', 'interest', 'gdpr']) {
+  for (const code of ['name', 'email', 'phone', 'interest', 'message', 'company', 'gdpr']) {
     assert.match(MARKUP, new RegExp(`<p id="error-${escapeRegExp(code)}" class="field-error[^"]*" hidden></p>`), `error-${code}`);
   }
   // Indiciul telefonului sta sub camp si e legat din start; la eroare se adauga mesajul, nu il inlocuieste.
@@ -254,7 +254,7 @@ test('T12a: fiecare camp are mesajul de eroare sub el, legat prin aria-described
   assert.match(SCRIPT, /setAttribute\('aria-invalid', 'true'\)/);
   // Validare completa, focus pe primul camp gresit.
   assert.match(SCRIPT, /first\?\.focus\(\)/);
-  assert.match(SCRIPT, /if \(invalid\.length > 0\) return showFieldErrors\(invalid\)/);
+  assert.match(SCRIPT, /if \(errors\.length > 0\) return showFieldErrors\(errors\.map/);
 });
 
 test('T12a: fara culori inline (#ff5050, #ff8080), fara stil inline, fara placeholder; eticheta „Nume și prenume”', () => {

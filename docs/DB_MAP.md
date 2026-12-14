@@ -30,12 +30,12 @@ flowchart LR
 | nume | da | text pe un rând; invizibilele de copy-paste se scot, caracterele de control și bidi se resping (`src/lib/lead-contract.js`) | notificare |
 | email | da | format valid, normalizat | notificare; destinatarul confirmării |
 | telefon | nu | format RO/internațional, normalizat E.164 | doar notificare |
-| firmă (`company`) | nu | aceeași regulă de text ca la nume | doar notificare |
+| firmă (`company`) | nu | aceeași regulă de text ca la nume; caracterele interzise dau codul propriu `company` | doar notificare |
 | interes (`interest`) | da | listă fixă: oferta, educatie, colaborare, altceva | notificare |
 | serviciu (`service`) | nu; doar la interesul „oferta” | listă fixă: arhitectura, topografie, nu-stiu | notificare |
 | mesaj (`message`) | da | cel mult 2000 de code points; text simplu: HTML-ul nu se filtrează, ajunge ca text (notificarea nu are corp `html`), iar fiecare rând începe cu `> `; se păstrează doar `\n`, invizibilele de copy-paste se scot, caracterele de control, bidi, tag și surogatele izolate se resping (`message_chars`) | notificare |
 | acord GDPR (`gdpr`) | da | trebuie bifat | nicăieri |
-| pagina sursă (`page`) | nu | cale validată, nu listă: începe cu un singur `/`, cel mult 200 de caractere, doar `[A-Za-z0-9_.~%/-]`, fără `//`, `..`, segment `.`, `%2e`, `%2f`, `%5c`; orice altceva devine „-” și cererea nu se respinge | notificare |
+| pagina sursă (`page`) | nu | cale validată, nu listă: începe cu un singur `/`, cel mult 200 de caractere, doar `[A-Za-z0-9_.~%/-]`, fără `//`, `..`, segment `.`, `%2e`, `%2f`, `%5c`; `%` doar urmat de 2 cifre hex, deci fără `%25` (dublă codare), `%c0`, `%c1` (overlong) și `%u`; orice altceva devine „-” și cererea nu se respinge | notificare |
 | UTM (sursă, mediu, campanie) | nu | listă albă de caractere | notificare |
 | câmp-capcană | — | trebuie gol | nicăieri |
 | token Turnstile | da | verificat la Cloudflare | nicăieri după verificare |
@@ -43,6 +43,13 @@ flowchart LR
 Câmpurile exacte sunt cele din cod (`/api/lead`); lista de mai sus e aliniată la ele (M1, T12b). Contractul are o
 singură sursă, `src/lib/lead-contract.js`, importată de server și de formular. Preselecția vine din `?interes=…&serviciu=…`; canonical
 rămâne `/contact/`. Textul de ajutor de la mesaj cere să nu se treacă date despre copii.
+
+Regula de text, în detaliu: ZWNJ se scoate mereu; ZWJ se păstrează doar între emoji (👨‍💻, 🏳️‍🌈), în rest se scoate;
+selectorii de variație FE00–FE0F se acceptă cel mult unul, imediat după un caracter care nu e selector (❤️), iar
+E0100–E01EF se resping (ascundere de text în spatele unui emoji); U+034F, U+115F, U+1160, U+3164, U+FFA0, U+2800 și U+2065
+se resping explicit (nu cu `\p{Cn}`, care depinde de versiunea Unicode a browserului). Limită cunoscută: drapelele
+Angliei, Scoției și Țării Galilor sunt secvențe de caractere tag și rămân respinse (`message_chars`).
+Validarea din browser vine dintr-o singură funcție, `validateLeadForm`, aceleași reguli ca serverul.
 
 ## Unde rămân datele
 
