@@ -193,10 +193,9 @@ test('legatura script -> submitLead: busy, reenable si resetWidget sunt date, bu
 test('submitLead nu are valori implicite pentru busy/reenable/resetWidget (omisiunea se prinde la tipuri si la rulare)', () => {
   const signature = LIB.slice(LIB.indexOf('export async function submitLead'), LIB.indexOf('}) {', LIB.indexOf('export async function submitLead')));
   for (const name of ['busy', 'reenable', 'resetWidget']) {
-    const id = escapeRegExp(name);
-    assert.match(signature, new RegExp(`\\b${id},`), `${name} lipseste din parametri`);
-    assert.ok(!new RegExp(`\\b${id}\\s*=`).test(signature), `${name} nu are voie sa aiba valoare implicita`);
-    assert.match(LIB, new RegExp(`@param \\{\\(\\) => void\\} options\\.${id}\\b`), `JSDoc: ${name} obligatoriu (fara [])`);
+    assert.match(signature, new RegExp(`\\b${escapeRegExp(name)},`), `${name} lipseste din parametri`);
+    assert.ok(!new RegExp(`\\b${escapeRegExp(name)}\\s*=`).test(signature), `${name} nu are voie sa aiba valoare implicita`);
+    assert.match(LIB, new RegExp(`@param \\{\\(\\) => void\\} options\\.${escapeRegExp(name)}\\b`), `JSDoc: ${name} obligatoriu (fara [])`);
   }
 });
 

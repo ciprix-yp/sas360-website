@@ -86,3 +86,5 @@ import './legal-build.mjs';
 import './i18n-routes.mjs';
 // Gărzile de linkuri interne și de adrese publicate (D9), pe același build de preview.
 import './links-build.mjs';
+// Stiluri și fonturi pe dist: niciun <style> (CSP), cinci fonturi, preload, theme-color; tot pe același build.
+import './dist-styles-build.mjs';

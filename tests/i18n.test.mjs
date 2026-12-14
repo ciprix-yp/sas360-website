@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { t, segments, tSegments, alternateUrl, parseEnEnabled, legalLink, homePath, EN_ENABLED, fillFirmTokens } from '../src/lib/i18n.ts';
-import { firm, NUME_SITE, FIRMA_STRADA, FIRMA_LOCALITATE } from '../src/lib/firm.js';
+import { t, segments, tSegments, alternateUrl, parseEnEnabled, legalLink, homePath, EN_ENABLED, fillFirmTokens, buildYear, resolveText } from '../src/lib/i18n.ts';
+import { NUME_SITE, FIRMA_STRADA, FIRMA_LOCALITATE } from '../src/lib/firm.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -99,18 +99,49 @@ test('i18n: cheile cu marcaje {{CÂMP}} nu au și marcaje {link}/{strong}/parame
 });
 
 test('i18n: marcajele cu date de firmă vin din sursa unică; cele de conținut și juridice rămân marcaje', () => {
-  const year = String(new Date().getFullYear());
+  const year = buildYear(new Date());
   assert.equal(fillFirmTokens('{{NUME_SITE}}'), NUME_SITE);
   assert.equal(NUME_SITE, 'SAS 360');
-  assert.equal(fillFirmTokens('{{NUME_AFACERE}}'), firm('FIRMA_DENUMIRE'));
   assert.equal(fillFirmTokens('{{STRADA}}'), FIRMA_STRADA);
   assert.equal(fillFirmTokens('{{LOCALITATE}}'), FIRMA_LOCALITATE);
-  assert.equal(fillFirmTokens('{{AN}}'), year);
+  assert.equal(fillFirmTokens('{{AN_BUILD}}'), year);
   assert.equal(t('ro', 'footer.copyright'), `© ${year} · SAS 360 · Toate drepturile rezervate`);
-  for (const keep of ['TITLU_SITE', 'DESCRIERE_SITE', 'DESCRIERE_AFACERE', 'TEXT_PAGINA', 'TEXT_JURIDIC', 'TITLU_PAGINA', 'TITLU_SOCIAL', 'DATA_PUBLICARII', 'NECUNOSCUT']) {
+  for (const keep of ['NUME_AFACERE', 'AN', 'TITLU_SITE', 'DESCRIERE_SITE', 'DESCRIERE_AFACERE', 'TEXT_PAGINA', 'TEXT_JURIDIC', 'TITLU_PAGINA', 'TITLU_SOCIAL', 'DATA_PUBLICARII', 'NECUNOSCUT']) {
     assert.equal(fillFirmTokens(`{{${keep}}}`), `{{${keep}}}`, keep);
   }
 });
+test('i18n: AN_BUILD e anul în fusul Europe/Bucharest, nu pe ora mașinii', () => {
+  // 31.12.2026, 23:30 UTC = 1.01.2027, 01:30 la București (UTC+2 iarna).
+  assert.equal(buildYear(new Date('2026-12-31T23:30:00Z')), '2027');
+  assert.equal(fillFirmTokens('© {{AN_BUILD}}', new Date('2026-12-31T23:30:00Z')), '© 2027');
+  // 31.12.2026, 21:30 UTC = 31.12, 23:30 la București: încă 2026.
+  assert.equal(buildYear(new Date('2026-12-31T21:30:00Z')), '2026');
+  // vara (UTC+3): 31.12 nu se aplică, dar 30.06 23:59 UTC rămâne în același an
+  assert.equal(buildYear(new Date('2026-06-30T23:59:00Z')), '2026');
+});
+
+test('i18n: valoare goală pentru un marcaj de firmă = marcajul rămâne (fail-closed, îl prinde garda {{…}})', () => {
+  assert.equal(fillFirmTokens('{{NU_EXISTA}} x'), '{{NU_EXISTA}} x');
+  const now = new Date();
+  assert.equal(fillFirmTokens('a {{X}} b', now, { X: () => '' }), 'a {{X}} b', 'valoare goală');
+  assert.equal(fillFirmTokens('a {{X}} b', now, { X: () => '  ' }), 'a {{X}} b', 'doar spații');
+  assert.equal(fillFirmTokens('a {{X}} b', now, { X: () => 'v' }), 'a v b', 'valoare nevidă');
+});
+
+test('i18n: ramura EN trece și ea prin fillFirmTokens (dicționar EN sintetic)', () => {
+  const dicts = {
+    ro: { a: 'RO {{NUME_SITE}}', b: '© {{AN_BUILD}}' },
+    en: { a: 'EN {{NUME_SITE}} {{TITLU_SITE}}', b: '' },
+    enEnabled: true,
+  };
+  const now = new Date('2026-12-31T23:30:00Z');
+  assert.equal(resolveText('en', 'a', dicts, now), 'EN SAS 360 {{TITLU_SITE}}', 'marcajele de firmă se completează, cele de conținut rămân');
+  assert.equal(resolveText('ro', 'a', dicts, now), 'RO SAS 360');
+  assert.throws(() => resolveText('en', 'b', dicts, now), /en\.json/);
+  assert.equal(resolveText('en', 'b', { ...dicts, enEnabled: false }, now), '© 2027', 'EN închis cade pe română, completată');
+  assert.throws(() => resolveText('ro', 'lipsa', dicts, now), /lipsește/);
+});
+
 // Chei randate prin segmente (RichText / tSegments / tf): acolo {{CÂMP}} ar face fill() să arunce.
 const RENDERED_RICH = new Set(
   SOURCES.flatMap((f) => [...read(f).matchAll(/\bk="([^"]+)"|\btSegments\(\s*\w+\s*,\s*'([^']+)'|\btf\(\s*\w+\s*,\s*'([^']+)'/g)].map((m) => m[1] ?? m[2] ?? m[3])),

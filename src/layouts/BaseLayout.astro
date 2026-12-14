@@ -86,7 +86,14 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
 
     <!-- Fără favicon până la M1: pictograma goală evită o cerere 404 la /favicon.ico -->
     <link rel="icon" href="data:," />
-    <meta name="theme-color" content="#1A1A1A" />
+    <meta name="theme-color" content="#F5F7FA" />
+
+    <!-- Fonturile din primul ecran (textul și titlul): doar Inter 400 și Space Grotesk 700; restul se cer la nevoie.
+         `crossorigin` e obligatoriu și pentru fonturile de pe același domeniu, altfel preload-ul nu se potrivește. -->
+    <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- font de pe același domeniu (/fonts, font-src 'self'); SRI nu se aplică -->
+    <link rel="preload" href="/fonts/inter-400.v1.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- font de pe același domeniu (/fonts, font-src 'self'); SRI nu se aplică -->
+    <link rel="preload" href="/fonts/space-grotesk-700.v1.woff2" as="font" type="font/woff2" crossorigin />
 
     <!-- JSON-LD Structured Data -->
     <script type="application/ld+json" set:html={jsonLd}></script>

@@ -19,41 +19,38 @@ const PHONE_TEL = CONTACT_TELEPHONE_INTL;
 const privacy = legalLink(lang, 'privacy');
 const linkClass = 'text-accent underline underline-offset-2 hover:no-underline';
 const contactLinkClass =
-  'flex items-center justify-center min-h-[44px] px-4 py-2 font-sans text-sand hover:text-accent transition-colors';
-const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
+  'flex items-center justify-center min-h-[44px] px-4 py-2 font-sans text-fg border border-line-strong rounded-(--radius-field) hover:border-accent transition-colors';
 ---
 
-<section id="contact" class="bg-charcoal py-20 md:py-28" aria-labelledby="form-title">
+<section id="contact" class="bg-surface py-20 md:py-28" aria-labelledby="form-title">
   <div class="section-container">
     <div class="max-w-2xl mx-auto text-center mb-12">
       <p class="eyebrow mb-4">{t(lang, 'form.eyebrow')}</p>
       <h2
         id="form-title"
-        class="font-editorial text-sand mb-4"
-        style="font-size: clamp(1.75rem, 4vw, 2.75rem);"
+        class="font-display text-h2 text-fg mb-4"
       >
         <RichText lang={lang} k="form.title" brClass="hidden md:block" />
       </h2>
-      <p class="font-sans text-grey-light" style="font-size: 1rem; line-height: 1.7;">
+      <p class="font-sans text-body text-fg-muted">
         {hasTurnstileKey ? t(lang, 'form.intro') : t(lang, 'form.introDirect')}
       </p>
     </div>
 
     <!-- Form container -->
     <div
-      class="max-w-lg mx-auto bg-ink p-6 sm:p-8 md:p-12"
-      style="border: 1px solid rgba(255,255,255,0.08);"
+      class="max-w-lg mx-auto bg-surface border border-line p-6 sm:p-8 md:p-12"
     >
 
       {!hasTurnstileKey && (
         <div id="direct-contact">
-          <h3 class="font-editorial text-sand mb-6 text-center" style="font-size: 1.5rem;">{t(lang, 'form.directTitle')}</h3>
+          <h3 class="font-display text-h3 text-fg mb-6 text-center">{t(lang, 'form.directTitle')}</h3>
           <ul class="space-y-3">
             <li>
-              <a href={`mailto:${EMAIL}`} class={contactLinkClass} style={contactLinkStyle}>{EMAIL}</a>
+              <a href={`mailto:${EMAIL}`} class={contactLinkClass}>{EMAIL}</a>
             </li>
             <li>
-              <a href={`tel:${PHONE_TEL}`} class={contactLinkClass} style={contactLinkStyle}>{CONTACT_TELEPHONE}</a>
+              <a href={`tel:${PHONE_TEL}`} class={contactLinkClass}>{CONTACT_TELEPHONE}</a>
             </li>
           </ul>
         </div>
@@ -71,7 +68,6 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
             type="text"
             id="field-name"
             name="name"
-            placeholder={t(lang, 'form.namePlaceholder')}
             class="form-input"
             maxlength="120"
             required
@@ -87,7 +83,6 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
             type="email"
             id="field-email"
             name="email"
-            placeholder={t(lang, 'form.emailPlaceholder')}
             class="form-input"
             maxlength="254"
             required
@@ -100,7 +95,7 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
         <div class="form-field mb-6">
           <label for="field-phone" class="form-label">
             {t(lang, 'form.phoneLabel')}
-            <span class="text-grey font-normal normal-case tracking-normal ml-1" style="font-size: 0.75rem;">{t(lang, 'form.optional')}</span>
+            <span class="text-fg-muted font-normal text-small ml-1">{t(lang, 'form.optional')}</span>
           </label>
           <input
             type="tel"
@@ -113,7 +108,7 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
             aria-describedby="phone-help"
             data-help-id="phone-help"
           />
-          <p id="phone-help" class="font-sans text-grey mt-1" style="font-size: 0.75rem;">{t(lang, 'form.phoneHelp')}</p>
+          <p id="phone-help" class="font-sans text-fg-muted text-small mt-1">{t(lang, 'form.phoneHelp')}</p>
         </div>
 
         <!-- Interes -->
@@ -134,7 +129,7 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
                   required
                 />
                 <span class="radio-custom" aria-hidden="true"></span>
-                <span class="font-sans text-grey text-sm group-has-[:checked]/radio:text-sand transition-colors">
+                <span class="font-sans text-fg-muted text-small group-has-[:checked]/radio:text-fg transition-colors">
                   {opt.label}
                 </span>
               </label>
@@ -146,13 +141,12 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
         <div class="form-field mb-8">
           <label for="field-company" class="form-label">
             {t(lang, 'form.companyLabel')}
-            <span class="text-grey font-normal normal-case tracking-normal ml-1" style="font-size: 0.75rem;">{t(lang, 'form.optional')}</span>
+            <span class="text-fg-muted font-normal text-small ml-1">{t(lang, 'form.optional')}</span>
           </label>
           <input
             type="text"
             id="field-company"
             name="company"
-            placeholder={t(lang, 'form.companyPlaceholder')}
             class="form-input"
             maxlength="200"
             autocomplete="organization"
@@ -171,11 +165,11 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
               aria-required="true"
             />
             <span class="gdpr-box flex-shrink-0 mt-0.5" aria-hidden="true"></span>
-            <span class="font-sans text-grey" style="font-size: 0.875rem; line-height: 1.6;">
+            <span class="font-sans text-fg-muted text-small">
               <RichText lang={lang} k="form.gdprConsent" params={{ firm: firm('FIRMA_DENUMIRE'), mail: EMAIL }} links={[`mailto:${EMAIL}`]} linkClass={linkClass} />
             </span>
           </label>
-          <p class="font-sans text-grey" style="font-size: 0.875rem; line-height: 1.6; padding-left: 30px;">
+          <p class="font-sans text-fg-muted text-small" style="padding-left: 30px;">
             {t(lang, 'form.gdprPolicyLead')}
             <a href={privacy.href} hreflang={privacy.romanian ? 'ro' : undefined} class="text-accent underline underline-offset-2 hover:no-underline min-h-[44px] inline-flex items-center" target="_blank" rel="noopener">{t(lang, 'form.gdprPolicyLink')}</a>
           </p>
@@ -200,17 +194,16 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
         <div id="turnstile-box"></div>
 
         <!-- Stare de așteptare (anti-spam), deasupra butonului ca să fie vizibilă: regiune live prezentă din start, ca anunțul să fie citit -->
-        <p id="form-status" class="font-sans text-sm text-sand mb-3 empty:mb-0" role="status" aria-live="polite"></p>
+        <p id="form-status" class="font-sans text-small text-fg mb-3 empty:mb-0" role="status" aria-live="polite"></p>
 
         <!-- Error message -->
-        <div id="form-error" class="hidden mb-4 p-3 font-sans text-sm" style="background: rgba(255,80,80,0.1); border-left: 3px solid #ff5050; color: #ff8080; scroll-margin-top: calc(var(--nav-h) + 12px);" role="alert" aria-live="assertive" data-mail={EMAIL}></div>
+        <div id="form-error" class="hidden mb-4 p-3 font-sans text-small text-fg bg-surface-alt border-l-[3px] border-danger" style="scroll-margin-top: calc(var(--nav-h) + 12px);" role="alert" aria-live="assertive" data-mail={EMAIL}></div>
 
         <!-- Submit -->
         <button
           type="submit"
           id="submit-btn"
-          class="w-full btn-primary justify-center"
-          style="min-height: 52px; padding-inline: 0.75rem; font-size: 1rem;"
+          class="btn btn-primary w-full"
         >
           {t(lang, 'form.submit')}
         </button>
@@ -219,10 +212,10 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
 
       <!-- Stare succes (ascunsă inițial) -->
       <div id="form-success" class="hidden text-center py-8 outline-none" role="status" aria-live="polite" tabindex="-1">
-        <div class="text-accent font-editorial font-bold mb-4" style="font-size: 3rem;">✓</div>
-        <h3 class="font-editorial text-sand mb-4" style="font-size: 1.5rem;">{t(lang, 'form.successTitle')}</h3>
-        <p class="font-sans text-grey mb-6" style="font-size: 0.9375rem; line-height: 1.7;">
-          <RichText lang={lang} k="form.successBody" params={{ mail: EMAIL }} strongClass="text-sand" />
+        <div class="text-accent font-display font-bold mb-4" style="font-size: 3rem;">✓</div>
+        <h3 class="font-display text-h3 text-fg mb-4">{t(lang, 'form.successTitle')}</h3>
+        <p class="font-sans text-fg-muted text-ui mb-6">
+          <RichText lang={lang} k="form.successBody" params={{ mail: EMAIL }} strongClass="text-fg" />
         </p>
       </div>
       <CaptureFormScript lang={lang} />
@@ -236,12 +229,11 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
 <style>
   .form-label {
     display: block;
-    font-family: 'Barlow', Arial, sans-serif;
-    font-weight: 600;
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #888888;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: var(--text-ui);
+    line-height: 1.4;
+    color: var(--color-fg);
     margin-bottom: 0.5rem;
   }
 
@@ -249,9 +241,9 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
     width: 100%;
     background: transparent;
     border: none;
-    border-bottom: 1px solid #888888;
-    color: var(--color-sand);
-    font-family: 'Barlow', Arial, sans-serif;
+    border-bottom: 1px solid var(--color-line-strong);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
     font-size: 1rem;
     padding: 0.625rem 0;
     outline: none;
@@ -259,7 +251,7 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
   }
 
   .form-input::placeholder {
-    color: #707070;
+    color: var(--color-fg-muted);
   }
 
   .form-input:focus {
@@ -273,7 +265,7 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
   }
 
   .form-input.error {
-    border-bottom-color: #ff5050;
+    border-bottom-color: var(--color-danger);
   }
 
   /* Honeypot: scos din ecran (nu display:none, ca boții să-l completeze) */
@@ -291,7 +283,7 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    border: 1.5px solid #888888;
+    border: 1.5px solid var(--color-line-strong);
     flex-shrink: 0;
     transition: border-color 0.2s, background-color 0.2s;
     position: relative;
@@ -311,7 +303,7 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
   .gdpr-box {
     width: 18px;
     height: 18px;
-    border: 1.5px solid #888888;
+    border: 1.5px solid var(--color-line-strong);
     transition: border-color 0.2s, background-color 0.2s;
     flex-shrink: 0;
     position: relative;
@@ -329,7 +321,7 @@ const contactLinkStyle = 'border: 1px solid rgba(255,255,255,0.16);';
     top: 1px;
     width: 6px;
     height: 10px;
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-surface);
     border-top: none;
     border-left: none;
     transform: rotate(45deg);

@@ -9,7 +9,7 @@
 // - Textele cu marcaje trec prin `segments()`: `{link}…{/link}`, `{strong}…{/strong}`, `{n}` (parametri) și `\n`
 //   (rând nou). Componenta randează segmentele cu <a>/<strong>/<br />, fără `set:html`.
 import roJson from '../i18n/ro.json' with { type: 'json' };
-import { firm, NUME_SITE, FIRMA_STRADA, FIRMA_LOCALITATE } from './firm.js';
+import { NUME_SITE, FIRMA_STRADA, FIRMA_LOCALITATE } from './firm.js';
 
 import { alternatesFor, isLive, keyForPath, liveRoutes, pathFor } from '../i18n/routes.ts';
 
@@ -41,33 +41,58 @@ export const EN_ENABLED: boolean = parseEnEnabled(import.meta.env?.PUBLIC_EN_ENA
 /**
  * Marcajele cu date de firmă din ro.json (`{{NUME_SITE}}` etc.) se completează la build din sursa unică (firm.js),
  * fără să se copieze valorile în JSON. Celelalte marcaje (titluri, descrieri, texte) rămân neatinse: vin cu conținutul
- * aprobat și le oprește garda de producție. `AN` e anul curent la build, nu literal.
+ * aprobat și le oprește garda de producție. `AN_BUILD` e anul la build, în fusul României, nu literal.
+ * Fail-closed: o valoare goală lasă marcajul în text, ca garda generică `{{…}}` din producție să-l prindă.
  */
-const FIRM_TOKENS: Readonly<Record<string, () => string>> = {
+const FIRM_TOKENS: Readonly<Record<string, (now: Date) => string>> = {
   NUME_SITE: () => NUME_SITE,
-  NUME_AFACERE: () => firm('FIRMA_DENUMIRE'),
   STRADA: () => FIRMA_STRADA,
   LOCALITATE: () => FIRMA_LOCALITATE,
-  AN: () => String(new Date().getFullYear()),
+  AN_BUILD: (now) => buildYear(now),
 };
 
-/** Înlocuiește marcajele de firmă dintr-un text; orice alt `{{…}}` rămâne ca atare. */
-export function fillFirmTokens(text: string): string {
-  return text.replace(/\{\{([A-Z_]+)\}\}/g, (whole, name: string) => FIRM_TOKENS[name]?.() ?? whole);
+/** Anul datei în fusul Europe/Bucharest (31.12, 23:30 UTC e deja 1 ianuarie la București), nu pe ora mașinii de build. */
+export function buildYear(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en', { timeZone: 'Europe/Bucharest', year: 'numeric' }).format(now);
+}
+
+/** Înlocuiește marcajele de firmă dintr-un text; orice alt `{{…}}`, ca și o valoare goală, rămâne ca atare. */
+export function fillFirmTokens(
+  text: string,
+  now: Date = new Date(),
+  tokens: Readonly<Record<string, (now: Date) => string>> = FIRM_TOKENS,
+): string {
+  return text.replace(/\{\{([A-Z_]+)\}\}/g, (whole, name: string) => {
+    const value = tokens[name]?.(now) ?? '';
+    return value.trim() === '' ? whole : value;
+  });
+}
+
+/**
+ * Textul unei chei din dicționarele date (RO obligatoriu, EN opțional); ambele limbi trec prin `fillFirmTokens`.
+ * Separat de `t` ca să se testeze cu un EN sintetic (dicționarul EN real e gol până în faza EN).
+ */
+export function resolveText(
+  lang: Lang,
+  key: string,
+  dicts: { ro: Readonly<Record<string, string>>; en: Readonly<Record<string, string>>; enEnabled: boolean },
+  now: Date = new Date(),
+): string {
+  const raw = dicts.ro[key];
+  if (raw === undefined) throw new Error(`i18n: cheia „${key}” lipsește din ro.json`);
+  const ro = fillFirmTokens(raw, now);
+  if (lang === 'ro') return ro;
+  const en = dicts.en[key];
+  if (en !== undefined && en !== '') return fillFirmTokens(en, now);
+  // Un șir gol în RO (ex. prefixul monedei) e gol intenționat și în EN.
+  if (ro === '') return '';
+  if (dicts.enEnabled) throw new Error(`i18n: cheia „${key}” nu are valoare în en.json`);
+  return ro;
 }
 
 /** Textul cheii în limba cerută. Aruncă dacă cheia lipsește în RO sau (cu EN activat) dacă EN e gol. */
 export function t(lang: Lang, key: TextKey): string {
-  const raw = RO[key];
-  if (raw === undefined) throw new Error(`i18n: cheia „${key}” lipsește din ro.json`);
-  const ro = fillFirmTokens(raw);
-  if (lang === 'ro') return ro;
-  const en = EN[key];
-  if (en !== undefined && en !== '') return en;
-  // Un șir gol în RO (ex. prefixul monedei) e gol intenționat și în EN.
-  if (ro === '') return '';
-  if (EN_ENABLED) throw new Error(`i18n: cheia „${key}” nu are valoare în en.json`);
-  return ro;
+  return resolveText(lang, key, { ro: RO, en: EN, enEnabled: EN_ENABLED });
 }
 
 export type SegmentType = 'text' | 'link' | 'strong' | 'br';

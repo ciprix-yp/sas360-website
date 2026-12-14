@@ -1,0 +1,74 @@
+rules:
+  # Familia CodeQL js/incomplete-sanitization (și js/regex-injection): un RegExp construit din date fără escapare completă.
+  - id: regexp-from-non-literal
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      `new RegExp(...)` cu argument care nu e literal (variabilă, concatenare, apel) și nu trece prin `escapeRegExp(...)`:
+      un caracter special din date schimbă tiparul (CodeQL js/incomplete-sanitization, js/regex-injection). Compară pe text
+      (`includes`, `startsWith`, `split`) sau escapează complet, inclusiv `\`, cu `escapeRegExp` din `src/lib/regex.js`.
+      Dacă argumentul e o constantă controlată de cod, suprimă cu `// nosemgrep: regexp-from-non-literal — <motiv>`.
+    paths:
+      exclude:
+        - .semgrep/
+    metadata:
+      category: security
+      cwe: "CWE-1333: Inefficient Regular Expression Complexity"
+    patterns:
+      - pattern-either:
+          - pattern: new RegExp($ARG, ...)
+          - pattern: RegExp($ARG, ...)
+      - pattern-not: new RegExp("...", ...)
+      - pattern-not: RegExp("...", ...)
+      - pattern-not: new RegExp(`...`, ...)
+      - pattern-not: RegExp(`...`, ...)
+      - pattern-not: new RegExp(escapeRegExp(...), ...)
+      - pattern-not: RegExp(escapeRegExp(...), ...)
+
+  # Template literal cu interpolare: fiecare `${…}` trebuie să fie EXACT `${escapeRegExp(…)}` (paranteze echilibrate,
+  # nimic după apel): `${escapeRegExp(a) + b}` e semnalat.
+  - id: regexp-template-unescaped-interpolation
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Template literal cu `${…}` în `new RegExp(...)`, unde interpolarea nu trece prin `escapeRegExp(...)`: un caracter special
+      din date schimbă tiparul (CodeQL js/incomplete-sanitization). Compară pe text (`includes`, `startsWith`) sau scrie
+      `${escapeRegExp(valoare)}` (din `src/lib/regex.js`); interpolarea trebuie să fie exact `escapeRegExp(<expresie>)`,
+      fără nimic înainte sau după în `${…}`. Constantă controlată de cod:
+      `// nosemgrep: regexp-template-unescaped-interpolation — <motiv>`.
+    paths:
+      exclude:
+        - .semgrep/
+    metadata:
+      category: security
+      cwe: "CWE-1333: Inefficient Regular Expression Complexity"
+    patterns:
+      - pattern-either:
+          - pattern: new RegExp(`...`, ...)
+          - pattern: RegExp(`...`, ...)
+      - pattern-regex: |-
+          (?s)RegExp\(\s*`[^`]*?\$\{(?!\s*escapeRegExp\s*(?<c>\((?:[^()]++|(?&c))*\))\s*\})
+
+  # Escapare de metacaractere în care clasa de caractere nu conține `\\` (backslash-ul rămâne neescapat).
+  - id: regexp-escape-class-without-backslash
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Escapare de metacaractere (`.replace(/[…]/g, '\\$&')`, cu orice flaguri, sau `.replaceAll`) cu o clasă de caractere
+      care nu conține backslash (`\\`): un `\` din date rămâne neescapat și anulează escaparea (CodeQL
+      js/incomplete-sanitization). Folosește `escapeRegExp` din `src/lib/regex.js` (clasa lui:
+      `/[.*+?^${}()|[\]\\]/g`) sau compară pe text.
+    paths:
+      exclude:
+        - .semgrep/
+    metadata:
+      category: security
+      cwe: "CWE-116: Improper Encoding or Escaping of Output"
+    patterns:
+      - pattern-either:
+          - pattern: $S.replace(/.../, "\\$&")
+          - pattern: $S.replace(/.../, '\\$&')
+          - pattern: $S.replaceAll(/.../, "\\$&")
+          - pattern: $S.replaceAll(/.../, '\\$&')
+      - pattern-regex: |-
+          \.replace(?:All)?\(\s*/\[(?!(?:[^\]\\]|\\[^\\])*\\\\)(?:[^\]\\]|\\.)*\]/[a-z]*\s*,\s*['"]\\\\\$&['"]

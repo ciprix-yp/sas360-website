@@ -26,23 +26,23 @@ const updated = lang === 'en' ? DATA_PUBLICARII_EN : DATA_PUBLICARII_RO;
 ---
 
 <BaseLayout lang={lang} title={doc.title} description={doc.description}>
-  <main id="main-content" class="bg-ink" style="padding-top: 100px; padding-bottom: 80px;">
+  <main id="main-content" class="bg-surface" style="padding-top: 100px; padding-bottom: 80px;">
     <div class="section-container">
-      <div class="max-w-2xl mx-auto text-sand">
+      <div class="max-w-2xl mx-auto text-fg">
 
         <p class="eyebrow page-enter hero-enter enter-eyebrow mb-4">{t(lang, 'legal.eyebrow')}</p>
-        <h1 class="page-enter hero-enter enter-title font-editorial text-sand mb-4" style="font-size: clamp(1.75rem, 4vw, 2.75rem);">
+        <h1 class="page-enter hero-enter enter-title font-display text-h1 text-fg mb-4">
           {doc.heading}
         </h1>
-        <p class="page-enter hero-enter enter-body font-sans text-grey mb-12" style="font-size: 0.875rem;">
+        <p class="page-enter hero-enter enter-body font-mono text-fg-muted text-mono mb-12">
           {t(lang, 'legal.updated')} {updated}
         </p>
 
-        <div class="font-sans text-grey space-y-8" style="font-size: 1rem; line-height: 1.8;">
+        <div class="font-sans text-fg-muted text-body space-y-8" style="line-height: 1.8;">
           {sections.length === 0 && <p>{t(lang, 'legal.placeholder')}</p>}
           {sections.map((section) => (
             <section data-reveal>
-              <h2 class="font-sans font-bold text-sand mb-3" style="font-size: 1.125rem;">{section.heading}</h2>
+              <h2 class="font-display text-title-s text-fg mb-3">{section.heading}</h2>
               {section.blocks.map((block, i) =>
                 typeof block === 'string' ? (
                   <p class={i > 0 ? 'mt-3' : undefined}><LegalInline text={block} lang={lang} /></p>
@@ -58,8 +58,8 @@ const updated = lang === 'en' ? DATA_PUBLICARII_EN : DATA_PUBLICARII_RO;
           ))}
         </div>
 
-        <div class="mt-14 pt-8" data-reveal style="border-top: 1px solid rgba(255,255,255,0.08);">
-          <a href={homePath(lang)} class="font-sans text-accent text-sm underline underline-offset-2 hover:no-underline inline-flex items-center min-h-[44px]">{t(lang, 'legal.back')}</a>
+        <div class="mt-14 pt-8 border-t border-line" data-reveal>
+          <a href={homePath(lang)} class="font-sans text-accent text-small underline underline-offset-2 hover:no-underline inline-flex items-center min-h-[44px]">{t(lang, 'legal.back')}</a>
         </div>
       </div>
     </div>

@@ -122,10 +122,9 @@ test('honeypot: numele e identic in server, markup si script si nu e un nume cun
   assert.equal(HONEYPOT_FIELD, 'hp_x7');
   const markup = readFileSync(new URL('../src/components/CaptureForm.astro', import.meta.url), 'utf8');
   const script = readFileSync(new URL('../src/components/CaptureFormScript.astro', import.meta.url), 'utf8');
-  const hp = escapeRegExp(HONEYPOT_FIELD);
-  assert.match(markup, new RegExp(`name="${hp}"`));
-  assert.match(script, new RegExp(`input\\[name="${hp}"\\]`));
-  assert.match(script, new RegExp(`${hp}: honeypot\\?\\.value`));
+  assert.match(markup, new RegExp(`name="${escapeRegExp(HONEYPOT_FIELD)}"`));
+  assert.match(script, new RegExp(`input\\[name="${escapeRegExp(HONEYPOT_FIELD)}"\\]`));
+  assert.match(script, new RegExp(`${escapeRegExp(HONEYPOT_FIELD)}: honeypot\\?\\.value`));
   // `phone` nu mai e în listă: e câmp real al formularului (field-phone); capcana rămâne `hp_x7`, nume neutru.
   for (const old of ['website', 'url', 'address', 'fax', 'nickname']) {
     assert.ok(!markup.includes(`name="${old}"`), old);
