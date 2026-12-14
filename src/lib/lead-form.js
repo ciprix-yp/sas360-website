@@ -2,15 +2,23 @@
 // Tot ce ține de browser (fetch, timere, tokenul Turnstile, butonul) intră prin parametri.
 
 /** Codurile de câmp pe care serverul le poate întoarce (server/lead.js, parseLead); orice alt cod => mesajul tehnic. */
-export const FIELD_CODES = ['name', 'email', 'phone', 'interest', 'message', 'gdpr'];
+export const FIELD_CODES = ['name', 'email', 'phone', 'interest', 'message', 'message_chars', 'gdpr'];
 
-/** Valorile din ADR-0013: aceleași ca în server/lead.js (INTERESTS, SERVICES); tests/capture-form-contract.test.mjs le compară. */
-export const INTERESTS = ['oferta', 'educatie', 'colaborare', 'altceva'];
-export const SERVICES = ['arhitectura', 'topografie', 'nu-stiu'];
-export const MESSAGE_MAX_CHARS = 2000;
+// Listele și regulile de text vin din src/lib/lead-contract.js, aceeași sursă ca la server.
+import { INTERESTS, SERVICES, sanitizePage } from './lead-contract.js';
 
-/** Lungimea în code points (ca serverul), nu în unități UTF-16. */
-export const charCount = (text) => [...text].length;
+/**
+ * Grupul „Serviciul”: apare doar la „Ofertă”. La alt interes (sau fără interes) e `hidden` și `disabled`, iar
+ * opțiunea aleasă se golește (un fieldset dezactivat nu trimite nimic, iar o valoare rămasă nu reapare la revenire).
+ * Funcție pură: elementele intră prin parametri. Nu ține nicio stare între apeluri.
+ * @param {{ selectedInterest: string | null | undefined, group: { hidden: boolean | string, disabled: boolean }, serviceRadios: Iterable<{ checked: boolean }> }} args
+ */
+export function syncServiceGroup({ selectedInterest, group, serviceRadios }) {
+  const offer = selectedInterest === 'oferta';
+  group.hidden = !offer;
+  group.disabled = !offer;
+  if (!offer) for (const radio of serviceRadios) radio.checked = false;
+}
 
 /**
  * Preselecția din URL (`?interes=…&serviciu=…`): intrare din afară. Se întoarce DOAR o valoare din liste (comparație exactă),
@@ -36,8 +44,8 @@ export function preselectionFromSearch(search) {
 export function leadEventParams({ interest, service, page }) {
   return {
     interes: INTERESTS.includes(interest) ? interest : 'necunoscut',
-    serviciu: service && SERVICES.includes(service) ? service : 'nespecificat',
-    pagina_sursa: typeof page === 'string' && page.startsWith('/') && !page.startsWith('//') && page.length <= 200 ? page : '/',
+    serviciu: interest === 'oferta' && service && SERVICES.includes(service) ? service : 'nespecificat',
+    pagina_sursa: sanitizePage(page) ?? '/',
   };
 }
 

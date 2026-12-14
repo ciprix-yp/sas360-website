@@ -2,14 +2,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { INTERESTS, SERVICES, charCount, preselectionFromSearch, leadEventParams, trackLead } from '../src/lib/lead-form.js';
+import { preselectionFromSearch, leadEventParams, trackLead, syncServiceGroup, guardSubmit, createSubmitButton, submitLead } from '../src/lib/lead-form.js';
+import { INTERESTS, SERVICES, MESSAGE_MAX_CHARS, charCount, parseMessage } from '../src/lib/lead-contract.js';
 
 const MARKUP = readFileSync(new URL('../src/components/CaptureForm.astro', import.meta.url), 'utf8');
 const SCRIPT = readFileSync(new URL('../src/components/CaptureFormScript.astro', import.meta.url), 'utf8');
 const RO = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
 
 test('markup: interest cu 4 radio (ADR-0013) în fieldset/legend; 2 × 2 sub 480 px, 4 pe rând de la 480 px', () => {
-  for (const value of INTERESTS) assert.ok(MARKUP.includes(`value: '${value}', label: t(lang, 'form.interest`), value);
+  // Componenta face `map` peste listele din src/lib/lead-contract.js; fiecare valoare are cheie de text în ro.json.
+  assert.match(MARKUP, /import \{ INTERESTS, SERVICES \} from '\.\.\/lib\/lead-contract\.js'/);
+  assert.match(MARKUP, /\{INTERESTS\.map\(\(value\) => \(/);
+  for (const value of INTERESTS) assert.ok(MARKUP.includes(`${value}: t(lang, 'form.interest`) && RO[`form.interest${value[0].toUpperCase()}${value.slice(1)}`], value);
   assert.match(MARKUP, /<legend id="interest-legend"/);
   assert.match(MARKUP, /class="choices choices-4" role="radiogroup" aria-labelledby="interest-legend"/);
   assert.match(MARKUP, /\.choices\s*\{[^}]*grid-template-columns: repeat\(2,/);
@@ -23,7 +27,9 @@ test('markup: interest cu 4 radio (ADR-0013) în fieldset/legend; 2 × 2 sub 480
 
 test('markup: grupul „Serviciul (opțional)” cu 3 radio, 3 coloane, ascuns și dezactivat din start', () => {
   assert.match(MARKUP, /<fieldset class="form-field" id="service-group" hidden disabled>/);
-  for (const value of SERVICES) assert.ok(MARKUP.includes(`value: '${value}', label: t(lang, 'form.service`), value);
+  assert.match(MARKUP, /\{SERVICES\.map\(\(value\) => \(/);
+  assert.equal(SERVICES.length, 3);
+  for (const key of ['form.serviceArhitectura', 'form.serviceTopografie', 'form.serviceNuStiu']) assert.ok(MARKUP.includes(`t(lang, '${key}')`) && RO[key], key);
   assert.match(MARKUP, /class="choices choices-3" role="radiogroup" aria-labelledby="service-legend"/);
   assert.match(MARKUP, /\.choices-3\s*\{\s*grid-template-columns: repeat\(3,/);
   assert.match(MARKUP, /\.form-field\[hidden\]\s*\{\s*display: none/);
@@ -31,9 +37,9 @@ test('markup: grupul „Serviciul (opțional)” cu 3 radio, 3 coloane, ascuns �
   assert.equal(RO['form.serviceNuStiu'], 'Nu știu încă');
   // Fără animație de înălțime: apariția e instantanee.
   assert.ok(!/transition:[^;]*height/.test(MARKUP));
-  // Scriptul: hidden + disabled la alt interes; valoarea se golește.
-  assert.match(SCRIPT, /serviceGroup\.hidden = !offer;\s*serviceGroup\.disabled = !offer;/);
-  assert.match(SCRIPT, /if \(!offer\) serviceRadios\.forEach\(\(radio\) => \(radio\.checked = false\)\)/);
+  // Logica e în funcția pură syncServiceGroup (testată mai jos); scriptul doar o apelează. Debifarea la clic a dispărut.
+  assert.match(SCRIPT, /syncServiceGroup\(\{ selectedInterest, group: serviceGroup, serviceRadios \}\)/);
+  assert.ok(!/lastService/.test(SCRIPT), 'fără debifare la clic (opțiunea „Nu știu încă” acoperă cazul)');
   // Payload: service doar dacă e bifat (un fieldset dezactivat nu intră în FormData).
   assert.match(SCRIPT, /\.\.\.\(service \? \{ service \} : \{\}\)/);
 });
@@ -58,6 +64,110 @@ test('markup: page vine de la build din Astro.url.pathname, nu din location pe c
   const code = SCRIPT.replace(/\/\/.*$/gm, '');
   assert.ok(!/location\.(pathname|href)/.test(code), 'scriptul nu citește pathname/href din location');
   assert.match(code, /data\.get\('page'\)/);
+});
+
+/** DOM fals pentru grupul „Serviciul”: aceleași proprietăți pe care le folosește syncServiceGroup. */
+function fakeForm() {
+  const group = { hidden: true, disabled: true };
+  const radios = SERVICES.map((value) => ({ value, checked: false }));
+  const state = { interest: null };
+  // ca scriptul: la schimbarea interesului se apelează sincronizarea; la clic, radio-ul se bifează (ca în browser)
+  return {
+    group,
+    radios,
+    chooseInterest(value) {
+      state.interest = value;
+      syncServiceGroup({ selectedInterest: state.interest, group, serviceRadios: radios });
+    },
+    clickService(value) {
+      for (const radio of radios) radio.checked = radio.value === value && !group.disabled;
+    },
+    checked: () => radios.find((radio) => radio.checked)?.value ?? null,
+  };
+}
+
+test('syncServiceGroup: apare doar la „Ofertă”; la alt interes hidden + disabled + golit', () => {
+  const f = fakeForm();
+  f.chooseInterest('oferta');
+  assert.deepEqual([f.group.hidden, f.group.disabled], [false, false]);
+  f.clickService('topografie');
+  assert.equal(f.checked(), 'topografie');
+  for (const interest of ['educatie', 'colaborare', 'altceva', null]) {
+    f.chooseInterest('oferta');
+    f.clickService('nu-stiu');
+    f.chooseInterest(interest);
+    assert.deepEqual([f.group.hidden, f.group.disabled, f.checked()], [true, true, null], String(interest));
+  }
+});
+
+test('secvența din review: Ofertă → Topografie → Educație → Ofertă → Topografie: primul clic bifează (și rămâne bifat)', () => {
+  const f = fakeForm();
+  f.chooseInterest('oferta');
+  f.clickService('topografie');
+  assert.equal(f.checked(), 'topografie');
+  f.chooseInterest('educatie');
+  assert.equal(f.checked(), null);
+  f.chooseInterest('oferta');
+  assert.equal(f.checked(), null, 'valoarea nu reapare la revenire');
+  f.clickService('topografie');
+  assert.equal(f.checked(), 'topografie', 'primul clic după revenire bifează');
+  // alt serviciu înlocuiește, nu se acumulează
+  f.clickService('arhitectura');
+  assert.equal(f.checked(), 'arhitectura');
+});
+
+test('limita de 2000 de caractere la client (funcția pură folosită de script): 2000 trec, 2001 nu; gol nu; code points', () => {
+  assert.equal(MESSAGE_MAX_CHARS, 2000);
+  assert.equal(parseMessage('a'.repeat(2000)).ok, true);
+  assert.deepEqual(parseMessage('a'.repeat(2001)), { ok: false, error: 'message' });
+  assert.deepEqual(parseMessage('   '), { ok: false, error: 'message' });
+  assert.deepEqual(parseMessage(null), { ok: false, error: 'message' });
+  const emoji = String.fromCodePoint(0x1f600);
+  assert.equal(parseMessage(emoji.repeat(2000)).ok, true);
+  assert.deepEqual(parseMessage(emoji.repeat(2001)), { ok: false, error: 'message' });
+  // Regula de caractere, aceeași ca pe server: LRM și soft hyphen se scot, ZWJ rămâne, RLO / tag / surogat pică.
+  assert.equal(parseMessage(`a${String.fromCodePoint(0x200e)}b${String.fromCodePoint(0xad)}c`).text, 'abc');
+  const dev = `Salut ${String.fromCodePoint(0x1f468, 0x200d, 0x1f4bb)}`;
+  assert.equal(parseMessage(dev).text, dev);
+  for (const cp of [0x202e, 0xe0041]) assert.deepEqual(parseMessage(`a${String.fromCodePoint(cp)}`), { ok: false, error: 'message_chars' }, cp.toString(16));
+  assert.deepEqual(parseMessage('a\ud800'), { ok: false, error: 'message_chars' });
+  assert.match(RO['form.errorMessageChars'], /^Mesajul conține caractere speciale invizibile pe care nu le putem primi\. Rescrie textul fără ele\.$/);
+  // Verificarea rulează în script, înainte de Turnstile (validarea locală precede submitLead).
+  assert.ok(SCRIPT.indexOf('parseMessage(data.get') < SCRIPT.indexOf('await submitLead('));
+});
+
+test('două submit-uri pornite fără await între ele: pleacă o singură cerere', async () => {
+  const classes = new Map();
+  const button = {
+    textContent: 'Trimite cererea',
+    setAttribute: (k, v) => classes.set(k, v),
+    getAttribute: (k) => classes.get(k) ?? null,
+  };
+  const submit = createSubmitButton(button, { label: 'Trimite cererea', busyLabel: 'Se trimite…' });
+  let fetches = 0;
+  const fetchFn = async () => {
+    fetches += 1;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  const handler = guardSubmit(submit, () =>
+    submitLead({ payload: {}, getToken: async () => 'tok', fetchFn, busy: submit.busy, reenable: submit.idle, resetWidget: () => {} }),
+  );
+  const event = { preventDefault() {} };
+  const first = handler(event); // fără await între ele
+  const second = handler(event);
+  await Promise.all([first, second]);
+  assert.equal(fetches, 1, 'o singură cerere');
+});
+
+test('buton: lățime completă sub 480 px, automată de la 480 px; eroarea grupului nu schimbă dimensiunea (outline, nu chenar de 2 px)', () => {
+  assert.match(MARKUP, /class="btn btn-primary form-submit"/);
+  assert.match(MARKUP, /\.form-submit\s*\{\s*width: 100%;\s*\}/);
+  assert.match(MARKUP, /@media \(min-width: 480px\)\s*\{\s*\.form-submit\s*\{\s*width: auto;/);
+  assert.ok(!/w-full/.test(MARKUP.match(/<button[\s\S]*?>/)[0]));
+  const invalid = MARKUP.match(/\.choices\[aria-invalid='true'\]\s*\{([^}]*)\}/)[1];
+  assert.match(invalid, /outline: 1px solid var\(--color-danger\)/);
+  assert.ok(!/border:\s*2px|border-width/.test(invalid), 'fără chenar de 2 px: grupul nu sare cu 1 px');
 });
 
 test('charCount: code points, ca serverul', () => {
@@ -123,6 +233,10 @@ test('generate_lead: doar interes, serviciu și pagina sursă; niciun câmp pers
   // Fără serviciu, cu valori necunoscute: valori neutre, nu textul primit.
   assert.deepEqual(leadEventParams({ interest: '<x>', service: '<y>', page: 'https://evil.example' }), { interes: 'necunoscut', serviciu: 'nespecificat', pagina_sursa: '/' });
   assert.deepEqual(leadEventParams({ interest: 'educatie' }), { interes: 'educatie', serviciu: 'nespecificat', pagina_sursa: '/' });
+  // serviciul contează doar la ofertă; pagina trece prin sanitizePage (cu `%2e`, `/./` și `//` => '/').
+  assert.equal(leadEventParams({ interest: 'educatie', service: 'topografie' }).serviciu, 'nespecificat');
+  assert.equal(leadEventParams({ interest: 'oferta', service: 'topografie' }).serviciu, 'topografie');
+  for (const page of ['/%2e%2e/x', '/a/./b', '//evil.example', '/a%2Fb', 'javascript:1', null]) assert.equal(leadEventParams({ interest: 'oferta', page }).pagina_sursa, '/', String(page));
   // Coada existentă se păstrează.
   const existing = { dataLayer: [{ event: 'x' }] };
   trackLead(existing, { interest: 'altceva' });
@@ -132,7 +246,8 @@ test('generate_lead: doar interes, serviciu și pagina sursă; niciun câmp pers
 test('generate_lead: se declanșează doar la succes, o singură dată; cta_click nu există încă (T13)', () => {
   const code = SCRIPT.replace(/\/\/.*$/gm, '');
   assert.equal(code.split('trackLead(window').length - 1, 1);
-  assert.match(code, /case 'success':[\s\S]{0,400}trackLead\(window as unknown as \{ dataLayer\?: unknown\[\] \}, \{ interest, service, page \}\);[\s\S]{0,40}break;/);
+  // Nu la succesul `simulated` (preview/local): nu a plecat nimic.
+  assert.match(code, /case 'success':[\s\S]{0,500}if \(!result\.simulated\) trackLead\(window as unknown as \{ dataLayer\?: unknown\[\] \}, \{ interest, service, page \}\);[\s\S]{0,40}break;/);
   assert.ok(!/cta_click/.test(`${MARKUP}${SCRIPT}`));
   // Nu încarcă nicio bibliotecă de măsurare: nicio referință la gtag/googletagmanager în componente.
   assert.ok(!/gtag|googletagmanager|google-analytics/i.test(`${MARKUP}${SCRIPT}`));

@@ -27,21 +27,21 @@ flowchart LR
 
 | Câmp | Obligatoriu | Validare | Unde ajunge |
 |---|---|---|---|
-| nume | da | text, fără caractere de control | notificare |
+| nume | da | text pe un rând; invizibilele de copy-paste se scot, caracterele de control și bidi se resping (`src/lib/lead-contract.js`) | notificare |
 | email | da | format valid, normalizat | notificare; destinatarul confirmării |
 | telefon | nu | format RO/internațional, normalizat E.164 | doar notificare |
-| firmă (`company`) | nu | text, fără caractere de control | doar notificare |
+| firmă (`company`) | nu | aceeași regulă de text ca la nume | doar notificare |
 | interes (`interest`) | da | listă fixă: oferta, educatie, colaborare, altceva | notificare |
 | serviciu (`service`) | nu; doar la interesul „oferta” | listă fixă: arhitectura, topografie, nu-stiu | notificare |
-| mesaj | da | maximum ~2000 de caractere, fără HTML, fără caractere de control | notificare |
+| mesaj (`message`) | da | cel mult 2000 de code points; text simplu: HTML-ul nu se filtrează, ajunge ca text (notificarea nu are corp `html`), iar fiecare rând începe cu `> `; se păstrează doar `\n`, invizibilele de copy-paste se scot, caracterele de control, bidi, tag și surogatele izolate se resping (`message_chars`) | notificare |
 | acord GDPR (`gdpr`) | da | trebuie bifat | nicăieri |
-| pagina sursă (`page`) | nu | cale internă a site-ului, dintr-o listă permisă; lipsă = necunoscută | notificare |
+| pagina sursă (`page`) | nu | cale validată, nu listă: începe cu un singur `/`, cel mult 200 de caractere, doar `[A-Za-z0-9_.~%/-]`, fără `//`, `..`, segment `.`, `%2e`, `%2f`, `%5c`; orice altceva devine „-” și cererea nu se respinge | notificare |
 | UTM (sursă, mediu, campanie) | nu | listă albă de caractere | notificare |
 | câmp-capcană | — | trebuie gol | nicăieri |
 | token Turnstile | da | verificat la Cloudflare | nicăieri după verificare |
 
-Câmpurile exacte sunt cele din cod (`/api/lead`); lista de mai sus se aliniază la ele în M1 (formularul), împreună cu
-testele de contract dintre formular și server. Preselecția vine din `?interes=…&serviciu=…`; canonical
+Câmpurile exacte sunt cele din cod (`/api/lead`); lista de mai sus e aliniată la ele (M1, T12b). Contractul are o
+singură sursă, `src/lib/lead-contract.js`, importată de server și de formular. Preselecția vine din `?interes=…&serviciu=…`; canonical
 rămâne `/contact/`. Textul de ajutor de la mesaj cere să nu se treacă date despre copii.
 
 ## Unde rămân datele

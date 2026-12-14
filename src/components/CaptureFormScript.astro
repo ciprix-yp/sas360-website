@@ -23,6 +23,7 @@ const texts = {
   errorPhone: t(lang, 'form.errorPhone'),
   errorInterest: t(lang, 'form.errorInterest'),
   errorMessage: t(lang, 'form.errorMessage'),
+  errorMessageChars: t(lang, 'form.errorMessageChars'),
   errorGdpr: t(lang, 'form.errorGdpr'),
   // Șabloane cu {mail}: scriptul îl transformă în text + link (createElement, fără innerHTML).
   errorRate: t(lang, 'form.errorRate'),
@@ -35,7 +36,8 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
 <script type="application/json" id="form-texts" is:inline set:html={textsJson} />
 
 <script>
-  import { submitLead, guardScriptLoad, turnstileFailure, createSubmitButton, guardSubmit, clearConsentErrorOnCheck, preselectionFromSearch, charCount, MESSAGE_MAX_CHARS, trackLead } from '../lib/lead-form.js';
+  import { submitLead, guardScriptLoad, turnstileFailure, createSubmitButton, guardSubmit, clearConsentErrorOnCheck, preselectionFromSearch, syncServiceGroup, trackLead } from '../lib/lead-form.js';
+  import { parseMessage } from '../lib/lead-contract.js';
   import { isValidEmail } from '../lib/email.js';
   import { parsePhone } from '../lib/phone.js';
 
@@ -66,6 +68,7 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       errorPhone: string;
       errorInterest: string;
       errorMessage: string;
+      errorMessageChars: string;
       errorGdpr: string;
       errorRate: string;
       errorTechnical: string;
@@ -83,27 +86,13 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
     const serviceGroup = document.getElementById('service-group') as HTMLFieldSetElement | null;
     const interestRadios = document.querySelectorAll<HTMLInputElement>('input[name="interest"]');
     const serviceRadios = document.querySelectorAll<HTMLInputElement>('input[name="service"]');
-    function syncServiceGroup() {
+    // Logica e în syncServiceGroup (src/lib/lead-form.js, testată); aici doar citim interesul ales din DOM.
+    function syncService() {
       if (!serviceGroup) return;
-      const offer = document.querySelector<HTMLInputElement>('input[name="interest"]:checked')?.value === 'oferta';
-      serviceGroup.hidden = !offer;
-      serviceGroup.disabled = !offer;
-      if (!offer) serviceRadios.forEach((radio) => (radio.checked = false));
+      const selectedInterest = document.querySelector<HTMLInputElement>('input[name="interest"]:checked')?.value ?? null;
+      syncServiceGroup({ selectedInterest, group: serviceGroup, serviceRadios });
     }
-    interestRadios.forEach((radio) => radio.addEventListener('change', syncServiceGroup));
-
-    // Serviciul e opțional: un click pe opțiunea deja aleasă o debifează.
-    let lastService: HTMLInputElement | null = null;
-    serviceRadios.forEach((radio) => {
-      radio.addEventListener('click', () => {
-        if (lastService === radio) {
-          radio.checked = false;
-          lastService = null;
-        } else {
-          lastService = radio;
-        }
-      });
-    });
+    interestRadios.forEach((radio) => radio.addEventListener('change', syncService));
 
     // Preselecția din URL (`?interes=…&serviciu=…`): se bifează doar radio-ul cu valoarea exactă din listă; parametrul
     // în sine nu se scrie nicăieri (preselectionFromSearch întoarce doar valori din liste).
@@ -112,9 +101,8 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       for (const radio of radios) if (value !== null && radio.value === value) radio.checked = true;
     };
     pickRadio(interestRadios, preselected.interest);
-    syncServiceGroup();
+    syncService();
     pickRadio(serviceRadios, preselected.service);
-    lastService = document.querySelector<HTMLInputElement>('input[name="service"]:checked');
 
     const submit = createSubmitButton(submitBtn, { label: TEXT.submit, busyLabel: TEXT.submitting });
     // Emailul public vine din frontmatter (data-*): o singură sursă pentru el (src/lib/contact.ts).
@@ -140,11 +128,12 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       phone: TEXT.errorPhone,
       interest: TEXT.errorInterest,
       message: TEXT.errorMessage,
+      message_chars: TEXT.errorMessageChars,
       gdpr: TEXT.errorGdpr,
     };
 
     // Câmpul care primește focusul când e respins (interest are radio-uri: primul din grup).
-    const FIELD_IDS: Record<string, string> = { name: 'field-name', email: 'field-email', phone: 'field-phone', message: 'field-message', gdpr: 'field-gdpr' };
+    const FIELD_IDS: Record<string, string> = { name: 'field-name', email: 'field-email', phone: 'field-phone', message: 'field-message', message_chars: 'field-message', gdpr: 'field-gdpr' };
     function fieldFor(code: string): HTMLElement | null {
       if (code === 'interest') return document.querySelector<HTMLInputElement>('input[name="interest"]');
       const fieldId = FIELD_IDS[code];
@@ -291,7 +280,8 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
     // Eroarea unui câmp: mesajul sub câmp (#error-<cod>), legat prin aria-describedby, plus aria-invalid.
     function showFieldError(code: string, message: string) {
       const field = fieldFor(code);
-      const slot = document.getElementById(`error-${code}`);
+      // `message_chars` arată pe același câmp și în același loc ca `message`.
+      const slot = document.getElementById(`error-${code === 'message_chars' ? 'message' : code}`);
       if (!field || !slot) return null;
       slot.textContent = message;
       slot.hidden = false;
@@ -330,9 +320,18 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       });
     }
 
-    // Eroarea „Este necesar acordul…” dispare când vizitatorul bifează căsuța.
+    // Eroarea „Este necesar acordul…” dispare când vizitatorul bifează căsuța; celelalte erori rămân.
     const gdprBox = document.getElementById('field-gdpr') as HTMLInputElement | null;
-    if (gdprBox) clearConsentErrorOnCheck(gdprBox, hideError);
+    function clearGdprError() {
+      const slot = document.getElementById('error-gdpr');
+      if (slot) {
+        slot.hidden = true;
+        slot.textContent = '';
+      }
+      gdprBox?.removeAttribute('aria-invalid');
+      gdprBox?.removeAttribute('aria-describedby');
+    }
+    if (gdprBox) clearConsentErrorOnCheck(gdprBox, clearGdprError);
 
     // Garda anti-dublă trimitere: cât timp butonul e `aria-disabled="true"`, un al doilea submit nu face nimic.
     form.addEventListener('submit', guardSubmit(submit, async () => {
@@ -346,7 +345,9 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       const interest = data.get('interest') as string;
       // Un fieldset dezactivat nu intră în FormData: `service` există doar la „Ofertă”.
       const service = (data.get('service') as string | null) || null;
-      const message = ((data.get('message') as string | null) ?? '').trim();
+      // Regula de text (src/lib/lead-contract.js) e aceeași ca pe server și se verifică înainte de Turnstile.
+      const parsedMessage = parseMessage(data.get('message'));
+      const message = parsedMessage.ok ? parsedMessage.text : '';
       const page = (data.get('page') as string | null) ?? '/';
       const company = (data.get('company') as string)?.trim() || null;
       const gdpr = data.get('gdpr') === 'on';
@@ -357,7 +358,7 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       if (!email || !isValidEmail(email)) invalid.push({ code: 'email', message: FIELD_MESSAGES.email });
       if (phone && !parsePhone(phone).ok) invalid.push({ code: 'phone', message: FIELD_MESSAGES.phone });
       if (!interest) invalid.push({ code: 'interest', message: FIELD_MESSAGES.interest });
-      if (!message || charCount(message) > MESSAGE_MAX_CHARS) invalid.push({ code: 'message', message: FIELD_MESSAGES.message });
+      if (!parsedMessage.ok) invalid.push({ code: parsedMessage.error, message: FIELD_MESSAGES[parsedMessage.error] });
       if (!gdpr) invalid.push({ code: 'gdpr', message: FIELD_MESSAGES.gdpr });
       if (invalid.length > 0) return showFieldErrors(invalid);
 
@@ -406,7 +407,8 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
           // Focusul nu rămâne într-un formular ascuns; role="status" anunță mesajul.
           successDiv.focus();
           // Măsurare (ADR-0013): doar interes, serviciu și pagina sursă, fără date personale.
-          trackLead(window as unknown as { dataLayer?: unknown[] }, { interest, service, page });
+          // Nu și în preview/local: răspunsul `simulated` înseamnă că nu a plecat nimic, deci nu e un lead.
+          if (!result.simulated) trackLead(window as unknown as { dataLayer?: unknown[] }, { interest, service, page });
           break;
         case 'rate':
           showError(RATE_ERROR);

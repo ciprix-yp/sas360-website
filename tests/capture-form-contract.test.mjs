@@ -36,6 +36,7 @@ const BAD_PAYLOADS = {
   email: { ...GOOD, email: 'ion@' },
   interest: { ...GOOD, interest: 'altceva-invalid' },
   message: { ...GOOD, message: '  ' },
+  message_chars: { ...GOOD, message: 'a\u0000b' },
   gdpr: { ...GOOD, gdpr: false },
   invalid: { ...GOOD, company: 42 },
 };
@@ -53,7 +54,7 @@ test('fiecare cod de eroare al serverului are mesaj la client (sau cade pe mesaj
 
 test('codurile cu camp vizibil primesc focus: name, email, gdpr prin id; interest prin primul radio', () => {
   const ids = recordKeys('FIELD_IDS');
-  assert.deepEqual(ids.sort(), ['email', 'gdpr', 'message', 'name', 'phone']);
+  assert.deepEqual(ids.sort(), ['email', 'gdpr', 'message', 'message_chars', 'name', 'phone']);
   assert.match(SOURCE, /code === 'interest'[\s\S]{0,120}input\[name="interest"\]/);
   // Fiecare id folosit pentru focus exista in markup.
   for (const id of ['field-name', 'field-email', 'field-phone', 'field-message', 'field-gdpr']) assert.ok(SOURCE.includes(`id="${id}"`), id);
@@ -206,7 +207,11 @@ test('submitLead nu are valori implicite pentru busy/reenable/resetWidget (omisi
 });
 
 test('GDPR: eroarea se curata la bifare (script) si linkul politicii are tinta >= 44 px', () => {
-  assert.match(SCRIPT, /clearConsentErrorOnCheck\(gdprBox,\s*hideError\)/);
+  // Bifarea șterge DOAR eroarea GDPR (celelalte erori rămân).
+  assert.match(SCRIPT, /clearConsentErrorOnCheck\(gdprBox,\s*clearGdprError\)/);
+  const clear = SCRIPT.match(/function clearGdprError\(\) \{([\s\S]*?)\n    \}/)[1];
+  assert.match(clear, /getElementById\('error-gdpr'\)/);
+  assert.ok(!/hideError|querySelectorAll/.test(clear), 'nu atinge celelalte câmpuri');
   assert.match(SCRIPT, /getElementById\('field-gdpr'\)/);
   // Linkul vine din legalLink(lang, 'privacy') (RO: /legal/confidentialitate; EN: pagina EN sau cea românească).
   assert.match(MARKUP, /legalLink\(lang, 'privacy'\)/);
@@ -234,7 +239,7 @@ test('T12a: garda anti-dubla trimitere e legata in handlerul de submit; butonul 
   const code = SCRIPT.replace(/\/\/.*$/gm, '');
   assert.match(code, /form\.addEventListener\('submit', guardSubmit\(submit, async \(\) => \{/);
   assert.ok(!/submitBtn\.disabled/.test(code), 'butonul nu se blocheaza cu `disabled`');
-  assert.ok(!/\.disabled = |\bdisabled = true/.test(LIB.replace(/\/\/.*$/gm, '')), 'lead-form.js nu pune `disabled`');
+  assert.ok(!/button\.disabled|\bdisabled = true/.test(LIB.replace(/\/\/.*$/gm, '')), 'lead-form.js nu pune `disabled` pe buton');
 });
 
 test('T12a: fiecare camp are mesajul de eroare sub el, legat prin aria-describedby (indiciul telefonului ramane legat)', () => {

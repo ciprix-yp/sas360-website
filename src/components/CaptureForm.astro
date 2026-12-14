@@ -4,12 +4,27 @@ import { firm } from '../lib/firm.js';
 import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
 import RichText from './RichText.astro';
 import { t, legalLink, type Lang } from '../lib/i18n';
+import { INTERESTS, SERVICES } from '../lib/lead-contract.js';
+
 
 interface Props {
   lang?: Lang;
 }
 
 const { lang = 'ro' } = Astro.props;
+
+// Textul fiecărei opțiuni; listele de valori vin din src/lib/lead-contract.js (aceeași sursă ca serverul).
+const INTEREST_LABELS: Record<string, string> = {
+  oferta: t(lang, 'form.interestOferta'),
+  educatie: t(lang, 'form.interestEducatie'),
+  colaborare: t(lang, 'form.interestColaborare'),
+  altceva: t(lang, 'form.interestAltceva'),
+};
+const SERVICE_LABELS: Record<string, string> = {
+  arhitectura: t(lang, 'form.serviceArhitectura'),
+  topografie: t(lang, 'form.serviceTopografie'),
+  'nu-stiu': t(lang, 'form.serviceNuStiu'),
+};
 
 // Fără cheie Turnstile la build, formularul ar eșua mereu: în loc de el afișăm contactul direct.
 const hasTurnstileKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim() !== '';
@@ -114,15 +129,10 @@ const contactLinkClass =
         <fieldset class="form-field">
           <legend id="interest-legend" class="form-label">{t(lang, 'form.interestLabel')}</legend>
           <div class="choices choices-4" role="radiogroup" aria-labelledby="interest-legend">
-            {[
-              { value: 'oferta', label: t(lang, 'form.interestOferta') },
-              { value: 'educatie', label: t(lang, 'form.interestEducatie') },
-              { value: 'colaborare', label: t(lang, 'form.interestColaborare') },
-              { value: 'altceva', label: t(lang, 'form.interestAltceva') },
-            ].map((opt) => (
+            {INTERESTS.map((value) => (
               <label class="choice">
-                <input type="radio" name="interest" value={opt.value} required />
-                <span>{opt.label}</span>
+                <input type="radio" name="interest" value={value} required />
+                <span>{INTEREST_LABELS[value]}</span>
               </label>
             ))}
           </div>
@@ -136,14 +146,10 @@ const contactLinkClass =
             <span class="form-optional">{t(lang, 'form.optional')}</span>
           </legend>
           <div class="choices choices-3" role="radiogroup" aria-labelledby="service-legend">
-            {[
-              { value: 'arhitectura', label: t(lang, 'form.serviceArhitectura') },
-              { value: 'topografie', label: t(lang, 'form.serviceTopografie') },
-              { value: 'nu-stiu', label: t(lang, 'form.serviceNuStiu') },
-            ].map((opt) => (
+            {SERVICES.map((value) => (
               <label class="choice">
-                <input type="radio" name="service" value={opt.value} />
-                <span>{opt.label}</span>
+                <input type="radio" name="service" value={value} />
+                <span>{SERVICE_LABELS[value]}</span>
               </label>
             ))}
           </div>
@@ -237,7 +243,7 @@ const contactLinkClass =
         <button
           type="submit"
           id="submit-btn"
-          class="btn btn-primary w-full"
+          class="btn btn-primary form-submit"
         >
           {t(lang, 'form.submit')}
         </button>
@@ -438,8 +444,22 @@ const contactLinkClass =
     }
   }
 
+  /* Eroare: chenar danger + contur de 1 px în afară (total 2 px), fără să schimbe dimensiunea grupului */
   .choices[aria-invalid='true'] {
-    border: 2px solid var(--color-danger);
+    border-color: var(--color-danger);
+    outline: 1px solid var(--color-danger);
+  }
+
+  /* Buton: lățime completă sub 480 px, lățime automată de la 480 px (ca în macheta B) */
+  .form-submit {
+    width: 100%;
+  }
+
+  @media (min-width: 480px) {
+    .form-submit {
+      width: auto;
+      justify-self: start;
+    }
   }
 
   .choice {
