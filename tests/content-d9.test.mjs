@@ -109,6 +109,8 @@ const routesWith = (live) => ({
   projects: { ro: variant('/proiecte/', live.includes('projects') ? 'live' : 'planned'), en: variant('/en/projects/', 'planned') },
 });
 const e = (collection, key, stare, lang = 'ro') => ({ collection, key, lang, stare });
+/** Fișierele pages ale hub-urilor (un hub live cere și fișierul lui, nu doar intrări în colecție). */
+const HUB_PAGES = [e('pages', 'services', 'aprobat'), e('pages', 'projects', 'aprobat')];
 
 test('garda: pe preview și local nu blochează nimic, nici nu filtrează', () => {
   const entries = [e('pages', 'about', 'de-validat'), e('services', 'a', 'de-validat')];
@@ -151,7 +153,7 @@ test('garda, producție: ciornele services/projects nu se publică, cele aprobat
 test('selectContent (selecția din getContent): filtrează după colecție, limbă și țintă; garda aruncă în producție', () => {
   const entries = [
     e('services', 'a', 'aprobat'), e('services', 'b', 'de-validat'), e('services', 'c', 'aprobat', 'en'),
-    e('projects', 'p', 'aprobat'), e('pages', 'about', 'aprobat'),
+    e('projects', 'p', 'aprobat'), e('pages', 'about', 'aprobat'), ...HUB_PAGES,
   ];
   const routes = routesWith(['services']);
   assert.deepEqual(selectContent(entries, 'services', 'ro', 'production', routes).map((x) => x.key), ['a']);
@@ -163,24 +165,24 @@ test('selectContent (selecția din getContent): filtrează după colecție, limb
   assert.throws(() => selectContent([], 'services', 'ro', 'production', routes), /nicio intrare aprobată/);
   assert.deepEqual(selectContent([], 'services', 'ro', 'preview', routes), []);
   // elementele păstrează câmpurile suplimentare (getContent își poartă `entry`)
-  assert.equal(selectContent([{ ...e('services', 'a', 'aprobat'), entry: 42 }], 'services', 'ro', 'production', routes)[0].entry, 42);
+  assert.equal(selectContent([{ ...e('services', 'a', 'aprobat'), entry: 42 }, ...HUB_PAGES], 'services', 'ro', 'production', routes)[0].entry, 42);
 });
 
 test('garda, producție: services live fără nicio intrare aprobată oprește build-ul (și cu zero intrări)', () => {
   for (const live of [['services'], ['service']]) {
     const routes = routesWith(live);
-    assert.match(gateProblems([], 'production', routes)[0], /„services”.*nicio intrare aprobată/);
-    assert.match(gateProblems([e('services', 'a', 'de-validat')], 'production', routes)[0], /nicio intrare aprobată/);
-    assert.deepEqual(gateProblems([e('services', 'a', 'de-validat'), e('services', 'b', 'aprobat')], 'production', routes), []);
+    assert.match(gateProblems([...HUB_PAGES], 'production', routes)[0], /„services”.*nicio intrare aprobată/);
+    assert.match(gateProblems([e('services', 'a', 'de-validat'), ...HUB_PAGES], 'production', routes)[0], /nicio intrare aprobată/);
+    assert.deepEqual(gateProblems([e('services', 'a', 'de-validat'), e('services', 'b', 'aprobat'), ...HUB_PAGES], 'production', routes), []);
   }
   // Intrările aprobate ale altei colecții sau limbi nu ajută.
-  assert.equal(gateProblems([e('projects', 'a', 'aprobat')], 'production', routesWith(['services'])).length, 1);
-  assert.equal(gateProblems([e('services', 'a', 'aprobat', 'en')], 'production', routesWith(['services'])).length, 1);
+  assert.equal(gateProblems([e('projects', 'a', 'aprobat'), ...HUB_PAGES], 'production', routesWith(['services'])).length, 1);
+  assert.equal(gateProblems([e('services', 'a', 'aprobat', 'en'), ...HUB_PAGES], 'production', routesWith(['services'])).length, 1);
 });
 
 test('garda, producție: projects live fără intrări aprobate oprește build-ul; planned nu cere nimic', () => {
-  assert.match(gateProblems([], 'production', routesWith(['projects']))[0], /„projects”.*nicio intrare aprobată/);
-  assert.deepEqual(gateProblems([e('projects', 'a', 'aprobat')], 'production', routesWith(['projects'])), []);
+  assert.match(gateProblems([...HUB_PAGES], 'production', routesWith(['projects']))[0], /„projects”.*nicio intrare aprobată/);
+  assert.deepEqual(gateProblems([e('projects', 'a', 'aprobat'), ...HUB_PAGES], 'production', routesWith(['projects'])), []);
   assert.deepEqual(gateProblems([], 'production', routesWith([])), []);
 });
 
@@ -230,9 +232,20 @@ test('garda, producție: fișierul cerut e pages/<cheie> în limba rutei; aceea�
   }
 });
 
-test('garda: rutele colecțiilor de ciorne (services, service, projects, project) nu cer fișier în pages; EN planned nu cere nimic', () => {
-  assert.deepEqual(gateProblems([e('services', 'a', 'aprobat'), e('projects', 'b', 'aprobat')], 'production', routesWith(['services', 'service', 'projects'])), []);
+test('garda: rutele de detaliu (service, project) nu cer fișier în pages; EN planned nu cere nimic', () => {
+  const detail = { service: { ro: variant('/servicii/{slug}/', 'live'), en: variant('/en/services/{slug}/', 'planned') }, project: { ro: variant('/proiecte/{slug}/', 'live'), en: variant('/en/projects/{slug}/', 'planned') } };
+  assert.deepEqual(gateProblems([e('services', 'a', 'aprobat'), e('projects', 'b', 'aprobat')], 'production', detail), []);
   assert.deepEqual(gateProblems([], 'production', routesWith([])), []);
+});
+
+test('garda, producție: hub-urile services și projects, odată live, cer fișierul lor din pages (și o intrare aprobată în colecție)', () => {
+  const live = routesWith(['services', 'projects']);
+  const problems = gateProblems([e('services', 'a', 'aprobat'), e('projects', 'b', 'aprobat')], 'production', live);
+  assert.deepEqual(problems.map((p) => p.split(' lipsește')[0]), ['pages/services.ro.md', 'pages/projects.ro.md']);
+  // cu fișierul de-validat pică prin regula stării; aprobat trece
+  const entries = [e('services', 'a', 'aprobat'), e('projects', 'b', 'aprobat')];
+  assert.match(gateProblems([...entries, e('pages', 'services', 'de-validat'), e('pages', 'projects', 'aprobat')], 'production', live)[0], /pages\/services\.ro\.md: .*de-validat/);
+  assert.deepEqual(gateProblems([...entries, e('pages', 'services', 'aprobat'), e('pages', 'projects', 'aprobat')], 'production', live), []);
 });
 
 test('garda: preview și local nu cer fișierele pages (regula nouă e doar pentru producție)', () => {
@@ -241,17 +254,26 @@ test('garda: preview și local nu cer fișierele pages (regula nouă e doar pent
 
 test('mutație: fără regula fișierului lipsă, ruta live fără intrare trece (testele de mai sus o detectează)', async () => {
   const gateSrc = readFileSync(new URL('../src/lib/content-gate.ts', import.meta.url), 'utf8');
-  const guard = "if (entry[lang].status !== 'live' || draftRouteKeys.has(key)) continue;";
-  assert.ok(gateSrc.includes(guard), 'regula nouă trebuie să existe în sursă');
+  const guard = "if (entry[lang].status !== 'live' || detailRouteKeys.has(key)) continue;";
+  const detailKeys = '.map(([, detail]) => detail)';
+  assert.ok(gateSrc.includes(guard) && gateSrc.includes(detailKeys), 'regula nouă trebuie să existe în sursă');
   const root = mkdtempSync(join(tmpdir(), 'gate-mutant-'));
+  const load = async (name, source) => {
+    mkdirSync(join(root, name, 'lib'), { recursive: true });
+    mkdirSync(join(root, name, 'i18n'));
+    writeFileSync(join(root, name, 'lib', 'content-gate.ts'), source);
+    writeFileSync(join(root, name, 'i18n', 'routes.ts'), readFileSync(new URL('../src/i18n/routes.ts', import.meta.url)));
+    return import(pathToFileURL(join(root, name, 'lib', 'content-gate.ts')).href);
+  };
   try {
-    mkdirSync(join(root, 'lib'));
-    mkdirSync(join(root, 'i18n'));
-    writeFileSync(join(root, 'lib', 'content-gate.ts'), gateSrc.replace(guard, 'continue;'));
-    writeFileSync(join(root, 'i18n', 'routes.ts'), readFileSync(new URL('../src/i18n/routes.ts', import.meta.url)));
-    const mutant = await import(pathToFileURL(join(root, 'lib', 'content-gate.ts')).href);
+    const mutant = await load('a', gateSrc.replace(guard, 'continue;'));
     assert.deepEqual(mutant.gateProblems([], 'production', liveRoutes(['home'])), [], 'mutantul lasă ruta fără fișier să treacă');
     assert.equal(gateProblems([], 'production', liveRoutes(['home'])).length, 1, 'codul real o oprește');
+    // mutantul care scutește și hub-urile (toate cheile colecțiilor, nu doar cele de detaliu)
+    const hubMutant = await load('b', gateSrc.replace(detailKeys, '.flat()'));
+    const hubs = [e('services', 'a', 'aprobat'), e('projects', 'b', 'aprobat')];
+    assert.deepEqual(hubMutant.gateProblems(hubs, 'production', routesWith(['services', 'projects'])), [], 'mutantul lasă hub-urile fără fișier');
+    assert.equal(gateProblems(hubs, 'production', routesWith(['services', 'projects'])).length, 2, 'codul real cere fișierul hub-urilor');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -326,8 +348,13 @@ test('check-content: comentariile și ghilimelele YAML se citesc ca YAML (stare:
   assert.equal(runWith({ ...OTHER_LIVE, 'pages/privacy.ro.md': fm('stare: "aprobat"\n') }, PROD).status, 0, 'ghilimele duble');
   assert.equal(runWith({ ...OTHER_LIVE, 'pages/privacy.ro.md': fm("stare: 'aprobat'\n") }, PROD).status, 0, 'ghilimele simple');
   // un comentariu nu face dintr-un `de-validat` un `aprobat`, iar o stare doar în comentariu nu există
-  assert.equal(runWith({ 'pages/privacy.ro.md': fm('stare: de-validat # aprobat\n') }, PROD).status, 1);
-  assert.equal(runWith({ 'pages/privacy.ro.md': fm('# stare: aprobat\n') }, PROD).status, 1);
+  // (celelalte pagini live sunt aprobate, deci singurul motiv de eșec e starea lui privacy, nu lipsa fișierelor)
+  for (const stareLine of ['stare: de-validat # aprobat\n', '# stare: aprobat\n']) {
+    const r = runWith({ ...OTHER_LIVE, 'pages/privacy.ro.md': fm(stareLine) }, PROD);
+    assert.equal(r.status, 1, stareLine);
+    assert.ok(r.stderr.includes('pages/privacy.ro.md'), stareLine);
+    assert.ok(!r.stderr.includes('lipsește'), `${stareLine}: ${r.stderr}`);
+  }
   // slug cu comentariu
   assert.equal(runWith({ ...OTHER_LIVE, 'pages/privacy.ro.md': '---\nslug: confidentialitate # x\nstare: aprobat\n---\n' }, PROD).status, 0);
   // YAML stricat: eroare, nu trecere

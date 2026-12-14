@@ -11,6 +11,7 @@ const meta = await pageMeta('privacy', 'ro');
 const doc = {
   title: meta.title ?? t('ro', 'legal.privacyTitle'),
   description: meta.description ?? t('ro', 'legal.privacyDescription'),
+  noindex: meta.noindex,
   heading: t('ro', 'legal.privacyTitle'),
 };
 ---

@@ -1,8 +1,6 @@
 {
   "meta.title": "{{TITLU_SITE}}",
   "meta.description": "{{DESCRIERE_SITE}}",
-  "meta.ogTitle": "{{TITLU_SOCIAL}}",
-  "meta.ogDescription": "{{DESCRIERE_SOCIAL}}",
   "meta.ogImageAlt": "{{DESCRIERE_IMAGINE_SOCIAL}}",
   "meta.ogLocale": "ro_RO",
   "meta.siteName": "{{NUME_SITE}}",

@@ -25,10 +25,6 @@ const educationHref = interestHref('educatie', where);
 // „Vezi serviciile”: pagina de servicii dacă ruta e live, altfel secțiunea din pagina principală.
 const servicesHref = servicesLink(isLive('services', lang) ? pathFor('services', lang) : null);
 
-// Fotografia Academy: apare doar când există una configurată, cu acordul persoanelor din imagine (decizia 14.12).
-// Azi nu există: secțiunea arată complet și fără ea. Forma: { src: '/img/…', alt: '…', width: 1600, height: 900 }.
-const academyPhoto = null as { src: string; alt: string; width: number; height: number } | null;
-
 // Cheile se scriu literal, ca testul i18n să le găsească.
 const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.step3'), t(lang, 'about.step4'), t(lang, 'about.step5')];
 const equipment = [t(lang, 'about.eq1'), t(lang, 'about.eq2'), t(lang, 'about.eq3'), t(lang, 'about.eq4')];
@@ -127,14 +123,17 @@ const equipment = [t(lang, 'about.eq1'), t(lang, 'about.eq2'), t(lang, 'about.eq
         </div>
         <div class="people-grid" data-reveal-stagger>
           <article class="academy" id="academy" aria-labelledby="academy-title" data-reveal-item>
-            {academyPhoto && <img class="academy-photo" src={academyPhoto.src} alt={academyPhoto.alt} width={academyPhoto.width} height={academyPhoto.height} loading="lazy" decoding="async" />}
-            <h3 id="academy-title" class="font-display">{t(lang, 'impact.academyTitle')}</h3>
-            <p>{t(lang, 'impact.academyBody')}</p>
-            <div><a class="link" href={educationHref} data-cta-id="participa_educatie" data-cta-loc="impact">{t(lang, 'impact.academyCta')}</a></div>
+            <h3 id="academy-title" class="font-display text-h3 text-fg">{t(lang, 'impact.academyTitle')}</h3>
+            <div class="people-body">
+              <p>{t(lang, 'impact.academyBody')}</p>
+              <a class="link" href={educationHref} data-cta-id="participa_educatie" data-cta-loc="impact">{t(lang, 'impact.academyCta')}</a>
+            </div>
           </article>
           <article class="impact" aria-labelledby="community-title" data-reveal-item>
-            <h3 id="community-title" class="font-display">{t(lang, 'impact.communityTitle')}</h3>
-            <p>{t(lang, 'impact.communityBody')}</p>
+            <h3 id="community-title" class="font-display text-h3 text-fg">{t(lang, 'impact.communityTitle')}</h3>
+            <div class="people-body">
+              <p>{t(lang, 'impact.communityBody')}</p>
+            </div>
           </article>
         </div>
       </div>

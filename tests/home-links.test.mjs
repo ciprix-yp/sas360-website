@@ -43,9 +43,15 @@ test('Acasă: notele interne ale machetei (text de lucru, loc rezervat, slot fot
   const ro = readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8');
   assert.doesNotMatch(ro, /text de lucru|de completat|Loc rezervat|Fotografie:/i);
   assert.doesNotMatch(INDEX, /photo-slot|reserved/);
-  // slotul foto apare doar când există o fotografie configurată
-  assert.match(INDEX, /const academyPhoto = null as /);
-  assert.match(INDEX, /\{academyPhoto && <img /);
+  // fără fotografie: nu rămâne cod mort (revine cu fotografia și acordul persoanelor din imagine)
+  assert.doesNotMatch(INDEX, /academyPhoto|academy-photo|<img/);
+  assert.doesNotMatch(readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf8'), /academy-photo/);
+});
+
+test('Acasă: titlurile h3 din Impact au clasele tipografice din markup, ca la Servicii (nu regulă în home.css)', () => {
+  const impact = INDEX.slice(INDEX.indexOf('id="impact"'), INDEX.indexOf('<CaptureForm'));
+  assert.equal((impact.match(/<h3 [^>]*class="font-display text-h3 text-fg"/g) ?? []).length, 2);
+  assert.doesNotMatch(readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf8'), /\.(academy|impact) h3/);
 });
 
 test('Acasă: textele vin din ciornă (cu limitele ei) și nu leagă rute planned (servicii/…, tehnologii, impact-social)', () => {

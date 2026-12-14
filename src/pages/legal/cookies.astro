@@ -10,6 +10,7 @@ const meta = await pageMeta('cookies', 'ro');
 const doc = {
   title: meta.title ?? t('ro', 'legal.cookiesTitle'),
   description: meta.description ?? t('ro', 'legal.cookiesDescription'),
+  noindex: meta.noindex,
   heading: t('ro', 'legal.cookiesTitle'),
 };
 ---

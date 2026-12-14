@@ -76,12 +76,13 @@ export function gateProblems(entries: readonly GateEntry[], target: SiteTarget, 
     }
   }
 
-  // 1b. Fiecare rută `live` care nu e rută a unei colecții de ciorne are fișierul ei în `pages`: fără el textul paginii
-  // n-ar trece prin nicio aprobare (o rută nouă `live` fără fișier ar ajunge în producție neaprobată).
-  const draftRouteKeys = new Set<string>(Object.values(DRAFT_COLLECTIONS).flat());
+  // 1b. Fiecare rută `live` are fișierul ei în `pages`: fără el textul paginii n-ar trece prin nicio aprobare (o rută
+  // nouă `live` fără fișier ar ajunge în producție neaprobată). Fac excepție doar rutele de detaliu (`service`,
+  // `project`): pagina lor vine dintr-o intrare a colecției. Listele (hub-urile) cer fișierul lor, ca orice pagină.
+  const detailRouteKeys = new Set<string>(Object.values(DRAFT_COLLECTIONS).map(([, detail]) => detail));
   for (const [key, entry] of Object.entries(routes)) {
     for (const lang of ['ro', 'en'] as const) {
-      if (entry[lang].status !== 'live' || draftRouteKeys.has(key)) continue;
+      if (entry[lang].status !== 'live' || detailRouteKeys.has(key)) continue;
       if (!entries.some((e) => e.collection === 'pages' && e.key === key && e.lang === lang)) {
         problems.push(
           `pages/${key}.${lang}.md lipsește: ruta „${key}” (${entry[lang].path}) e live, dar nu are fișier de conținut; ` +

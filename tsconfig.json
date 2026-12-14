@@ -1,6 +1,6 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "exclude": ["dist", "functions", "server", "tests"],
+  "exclude": ["dist", "functions", "server", "tests", ".test-build-*"],
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {

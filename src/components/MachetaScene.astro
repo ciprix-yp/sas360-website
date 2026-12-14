@@ -20,7 +20,7 @@ const edgeTransform = `translate(${EDGE_OFFSET.x} ${EDGE_OFFSET.y})`;
 const pct = (fraction: number) => `${Number((fraction * 100).toFixed(2))}%`;
 const boxStyle = (box: (typeof BOXES)[number]) =>
   `left:${pct(box.left)};top:${pct(box.top)};width:${pct(box.width)};height:${pct(box.height)};--h:${box.h}cqw`;
-const faceNames =['n', 'e', 's', 'w'] as const;
+const faceNames = ['n', 'e', 's', 'w'] as const;
 ---
 
 <figure data-scene="macheta">

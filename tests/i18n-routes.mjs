@@ -121,8 +121,23 @@ test('formular: pagina trimite lang "ro" și textele din ro.json; eroarea tehnic
   assert.match(readFileSync(join(ROOT, 'src/components/CaptureFormScript.astro'), 'utf8'), /lang: TEXT\.lang,/);
 });
 
+test('noindex: robots noindex apare în dist exact pe paginile cu `noindex: true` în src/content/pages (404.ro.md e singura sursă)', () => {
+  const dir = openBuild();
+  const pageFiles = { 'index.html': 'home', 'legal/confidentialitate/index.html': 'privacy', 'legal/cookies/index.html': 'cookies', '404.html': '404' };
+  for (const [page, key] of Object.entries(pageFiles)) {
+    const flagged = /^noindex: true$/m.test(readFileSync(join(ROOT, `src/content/pages/${key}.ro.md`), 'utf8'));
+    const robots = meta(read(dir, page), 'robots');
+    assert.deepEqual(robots, flagged ? ['noindex'] : [], `${page}: robots`);
+  }
+  assert.match(readFileSync(join(ROOT, 'src/content/pages/404.ro.md'), 'utf8'), /^noindex: true$/m);
+  // componenta 404 nu mai are `noindex` scris în cod: valoarea vine din pageMeta
+  assert.doesNotMatch(readFileSync(join(ROOT, 'src/components/NotFoundPage.astro'), 'utf8'), /^\s*noindex\s*$/m);
+});
+
 test('og:/twitter: title și description sunt ale paginii pe legal și 404, nu ale homepage-ului', () => {
   const dir = openBuild();
+  const homeHtml = read(dir, 'index.html');
+  const homeOgTitle = decode(homeHtml.match(/<title>([^<]*)<\/title>/)[1]);
   for (const page of ['legal/cookies/index.html', 'legal/confidentialitate/index.html', '404.html']) {
     const html = read(dir, page);
     const title = decode(html.match(/<title>([^<]*)<\/title>/)[1]);
@@ -132,7 +147,7 @@ test('og:/twitter: title și description sunt ale paginii pe legal și 404, nu a
     assert.deepEqual(meta(html, 'twitter:title'), [title], `${page}: twitter:title`);
     assert.deepEqual(meta(html, 'og:description'), description, `${page}: og:description`);
     assert.deepEqual(meta(html, 'twitter:description'), description, `${page}: twitter:description`);
-    assert.notEqual(meta(html, 'og:title')[0], RO['meta.ogTitle'], `${page}: nu titlul homepage-ului`);
+    assert.notEqual(meta(html, 'og:title')[0], homeOgTitle, `${page}: nu titlul homepage-ului`);
   }
   // homepage-ul: titlul și descrierea vin din src/content/pages/home.ro.md (și în og:/twitter:), nu din rezerva meta.*
   const home = read(dir, 'index.html');

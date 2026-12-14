@@ -88,8 +88,10 @@ Reguli:
 
 Poarta de aprobare (una singură: `src/lib/content-gate.ts`, rulată în producție de `scripts/check-content.mjs`):
 - Aprobarea unei pagini = `stare: aprobat` plus `aprobatLa: AAAA-LL-ZZ` în fișierul ei din `src/content/pages/<cheie-rută>.<limbă>.md`, după confirmarea scrisă a clientului (dovada stă în repo-ul privat).
-- În producție, fiecare rută `live` care nu e rută de colecție (servicii, proiecte) cere fișierul `pages/<cheie>.<limbă>.md`; lipsa lui oprește build-ul și mesajul numește fișierul. Fișierele paginilor noi se creează cu `stare: de-validat`.
-- Titlul și descrierea fiecărei pagini vin din fișierul ei (`pageMeta`); `meta.title` și `meta.description` din `ro.json` rămân doar rezervă.
+- În producție, fiecare rută `live` cere fișierul `pages/<cheie>.<limbă>.md`; lipsa lui oprește build-ul și mesajul numește fișierul. Fac excepție doar rutele de detaliu (`service`, `project`), a căror pagină vine dintr-o intrare a colecției. Listele (`services`, `projects`) cer fișierul lor ca orice pagină, pe lângă cel puțin o intrare aprobată în colecție. Fișierele paginilor noi se creează cu `stare: de-validat`.
+- Titlul, descrierea și `noindex` ale fiecărei pagini vin din fișierul ei (`pageMeta`); `404.ro.md` e singura sursă pentru `noindex` pe 404. `meta.title` și `meta.description` din `ro.json` sunt doar rezervă (pagină fără fișier, ex. EN planned); `og:*` și `twitter:*` repetă titlul și descrierea paginii. `image` din schema `pages` nu e conectat încă (imaginea Open Graph vine odată cu fotografiile).
+- `stare: aprobat` fără `aprobatLa` e respins de schema colecției (`approvalRule` din `src/lib/content-schemas.ts`, testat în `tests/content-d9.test.mjs`) la `astro build`; `scripts/check-content.mjs` verifică doar starea și potrivirea cu harta de rute.
+- `pnpm build` rulează `guard-build`, apoi `check-content`, apoi `astro build`: paginile `de-validat` apar în eroare abia după ce trece `guard-build` (câmpurile firmei).
 - Textele din `ro.json` se aprobă pe prefixe de chei, odată cu pagina care le folosește: `home.md` acoperă `home.*`, `scene.*`, `services.*`, `about.*`, `impact.*`; `privacy.md`, `cookies.md` și `404.md` acoperă cheile paginilor respective. Cheile comune (header, footer, formular) se aprobă împreună cu Acasă.
 
 Gărzi:

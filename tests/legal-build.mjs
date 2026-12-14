@@ -52,18 +52,19 @@ export function build({ production = false, filled = false, real = false, extraE
   // legături simbolice) și se șterge la final; repo-ul nu se modifică.
   let cwd = root;
   let copy = null;
-  if (production) {
-    copy = mkdtempSync(join(root, '.test-build-'));
-    for (const name of ['src', 'public', 'server']) cpSync(join(root, name), join(copy, name), { recursive: true });
-    for (const name of ['astro.config.mjs', 'package.json', 'tsconfig.json']) copyFileSync(join(root, name), join(copy, name));
-    const pages = join(copy, 'src', 'content', 'pages');
-    for (const name of readdirSync(pages)) {
-      const file = join(pages, name);
-      writeFileSync(file, readFileSync(file, 'utf8').replace(/^stare: de-validat$/m, 'stare: aprobat\naprobatLa: 2026-12-14'));
-    }
-    cwd = copy;
-  }
   try {
+    if (production) {
+      // directorul e atribuit imediat după creare: `finally` șterge și o copie făcută pe jumătate
+      copy = mkdtempSync(join(root, '.test-build-'));
+      for (const name of ['src', 'public', 'server']) cpSync(join(root, name), join(copy, name), { recursive: true });
+      for (const name of ['astro.config.mjs', 'package.json', 'tsconfig.json']) copyFileSync(join(root, name), join(copy, name));
+      const pages = join(copy, 'src', 'content', 'pages');
+      for (const name of readdirSync(pages)) {
+        const file = join(pages, name);
+        writeFileSync(file, readFileSync(file, 'utf8').replace(/^stare: de-validat$/m, 'stare: aprobat\naprobatLa: 2026-12-14'));
+      }
+      cwd = copy;
+    }
     const r = spawnSync(process.execPath, [ASTRO, 'build', '--outDir', dir], { cwd, env, encoding: 'utf8' });
     return { status: r.status, output: `${r.stdout}${r.stderr}`, dir };
   } finally {

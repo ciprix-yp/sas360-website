@@ -177,16 +177,12 @@
 .people {
   border-top: 1px solid var(--color-line);
 }
+/* Două rânduri într-un tabel cu rigle, ca la Servicii: titlul într-o coloană, textul în alta (fără fotografie, nicio
+   coloană nu rămâne goală); pe mobil, titlul deasupra textului. */
 .people-grid {
   display: grid;
-  gap: 40px;
-  margin-top: 48px;
-}
-@media (min-width: 60rem) {
-  .people-grid {
-    grid-template-columns: 7fr 5fr;
-    gap: 48px;
-  }
+  margin: 48px 0 0;
+  border-top: 1px solid var(--color-rule);
 }
 .academy,
 .impact {
@@ -194,20 +190,25 @@
   gap: 14px;
   align-content: start;
   min-width: 0;
+  padding-block: 26px 30px;
+  border-bottom: 1px solid var(--color-line);
 }
-/* Fotografia Academy: doar când e configurată (index.astro, `academyPhoto`) */
-.academy-photo {
-  display: block;
-  width: 100%;
-  height: auto;
+@media (min-width: 60rem) {
+  .academy,
+  .impact {
+    grid-template-columns: 5fr 7fr;
+    column-gap: 48px;
+  }
 }
-.academy h3,
-.impact h3 {
-  font-size: var(--text-h3);
-  line-height: var(--text-h3--line-height);
+.people-body {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  justify-items: start;
 }
-.academy p,
-.impact > p {
+.people-body p {
   max-width: 34em;
   color: var(--color-fg-muted);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
 }
