@@ -1,4 +1,5 @@
 ---
+import '../styles/home.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
@@ -7,16 +8,28 @@ import MachetaScene from '../components/MachetaScene.astro';
 import { t, homePath } from '../lib/i18n';
 import { contactHref } from '../i18n/menu';
 import { isLive, pathFor } from '../i18n/routes';
+import { interestHref, servicesLink } from '../lib/home-links.js';
 
-// Acasă (docs/design/implementare-B.md §3.7). T13a: hero-ul cu scena „Macheta”; restul secțiunilor (servicii, despre,
-// impact) vin în T13b, deci după hero urmează formularul.
+// Acasă (docs/design/implementare-B.md §3.7): hero cu scena „Macheta”, Servicii, Despre, Impact social și Academy,
+// Contact (formularul). Secțiunea Proiecte nu există la lansare. Textele vin din ro.json; ele rămân sub poarta de
+// aprobare (src/lib/content-approval.js, `acasa`) până la confirmarea scrisă a clientului.
 const lang = 'ro';
 
-// „Solicită o ofertă” duce la formular cu interesul preselectat (parametrul îl validează formularul, CaptureFormScript).
-const contactBase = contactHref('', undefined, lang);
-const offerHref = contactBase === '' ? `${homePath(lang)}?interes=oferta#contact` : `${contactBase}?interes=oferta`;
+// CTA-urile duc la formular cu interesul preselectat (parametrul îl validează formularul, CaptureFormScript).
+const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
+const offerHref = interestHref('oferta', where);
+const educationHref = interestHref('educatie', where);
 // „Vezi serviciile”: pagina de servicii dacă ruta e live, altfel secțiunea din pagina principală.
-const servicesHref = isLive('services', lang) ? pathFor('services', lang) : '#servicii';
+const servicesHref = servicesLink(isLive('services', lang) ? pathFor('services', lang) : null);
+
+// Cheile se scriu literal, ca testul i18n să le găsească.
+const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.step3'), t(lang, 'about.step4'), t(lang, 'about.step5')];
+const equipment = [
+  { label: t(lang, 'about.eq1.label'), name: t(lang, 'about.eq1.name'), body: t(lang, 'about.eq1.body') },
+  { label: t(lang, 'about.eq2.label'), name: t(lang, 'about.eq2.name'), body: t(lang, 'about.eq2.body') },
+  { label: t(lang, 'about.eq3.label'), name: t(lang, 'about.eq3.name'), body: t(lang, 'about.eq3.body') },
+  { label: t(lang, 'about.eq4.label'), name: t(lang, 'about.eq4.name'), body: t(lang, 'about.eq4.body') },
+];
 ---
 
 <BaseLayout lang={lang}>
@@ -39,7 +52,7 @@ const servicesHref = isLive('services', lang) ? pathFor('services', lang) : '#se
               {t(lang, 'home.body')}
             </p>
             <div class="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3">
-              <a class="btn btn-primary" href={offerHref}>{t(lang, 'home.ctaOffer')}</a>
+              <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{t(lang, 'home.ctaOffer')}</a>
               <a class="link" href={servicesHref}>{t(lang, 'home.ctaServices')}</a>
             </div>
           </div>
@@ -49,6 +62,93 @@ const servicesHref = isLive('services', lang) ? pathFor('services', lang) : '#se
         </div>
       </div>
     </section>
+
+    <section id="servicii" class="home-section services" aria-labelledby="servicii-title">
+      <div class="section-container">
+        <div class="home-head" data-reveal>
+          <p class="eyebrow">{t(lang, 'services.eyebrow')}</p>
+          <h2 id="servicii-title" class="font-display text-h2 text-fg">{t(lang, 'services.title')}</h2>
+        </div>
+        <ul class="service-rows" data-reveal-stagger>
+          <li class="service-row" data-reveal-item>
+            <div class="service-top">
+              <span class="mono-label" aria-hidden="true">01</span>
+              <svg class="service-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8V4a1 1 0 0 1 1-1h4M16 3h4a1 1 0 0 1 1 1v4M21 16v4a1 1 0 0 1-1 1h-4M8 21H4a1 1 0 0 1-1-1v-4"/><path d="M12 7.5l4.5 2.25v4.5L12 16.5l-4.5-2.25v-4.5z"/><path d="M7.5 9.75L12 12l4.5-2.25M12 12v4.5"/></svg>
+            </div>
+            <h3 class="font-display text-h3 text-fg">{t(lang, 'services.architecture.name')}</h3>
+            <p>{t(lang, 'services.architecture.body')}</p>
+            <div class="service-gear"><span class="mono-label">{t(lang, 'services.architecture.gearLabel')}</span><p>{t(lang, 'services.architecture.gear')}</p></div>
+            <div class="service-result"><span class="mono-label">{t(lang, 'services.architecture.resultLabel')}</span><p>{t(lang, 'services.architecture.result')}</p></div>
+          </li>
+          <li class="service-row" data-reveal-item>
+            <div class="service-top">
+              <span class="mono-label" aria-hidden="true">02</span>
+              <svg class="service-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.25"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>
+            </div>
+            <h3 class="font-display text-h3 text-fg">{t(lang, 'services.topography.name')}</h3>
+            <p>{t(lang, 'services.topography.body')}</p>
+            <div class="service-gear"><span class="mono-label">{t(lang, 'services.topography.gearLabel')}</span><p>{t(lang, 'services.topography.gear')}</p></div>
+            <div class="service-result"><span class="mono-label">{t(lang, 'services.topography.resultLabel')}</span><p>{t(lang, 'services.topography.result')}</p></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="despre" class="home-section about" aria-labelledby="despre-title">
+      <div class="section-container">
+        <div class="about-copy" data-reveal>
+          <p class="eyebrow">{t(lang, 'about.eyebrow')}</p>
+          <h2 id="despre-title" class="font-display text-h2 text-fg">{t(lang, 'about.title')}</h2>
+          <p class="text-body">{t(lang, 'about.body')}</p>
+        </div>
+        <h3 class="sr-only">{t(lang, 'about.processTitle')}</h3>
+        <ol class="ruler" data-reveal>
+          {steps.map((step, i) => (
+            <li><span class="mono-label">{String(i + 1).padStart(2, '0')}</span><span>{step}</span></li>
+          ))}
+        </ol>
+        <p class="home-note">{t(lang, 'about.processNote')}</p>
+        <div class="tech" id="tehnologii">
+          <p class="mono-label">{t(lang, 'about.techLabel')}</p>
+          <ul class="equipment" data-reveal-stagger>
+            {equipment.map((eq) => (
+              <li data-reveal-item>
+                <span class="mono-label">{eq.label}</span>
+                <span class="equipment-name">{eq.name}</span>
+                <p>{eq.body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="impact" class="home-section people" aria-labelledby="oameni-title">
+      <div class="section-container">
+        <div class="home-head" data-reveal>
+          <p class="eyebrow">{t(lang, 'impact.eyebrow')}</p>
+          <h2 id="oameni-title" class="font-display text-h2 text-fg">{t(lang, 'impact.title')}</h2>
+        </div>
+        <div class="people-grid" data-reveal-stagger>
+          <article class="academy" id="academy" aria-labelledby="academy-title" data-reveal-item>
+            <div class="photo-slot mono-label">{t(lang, 'impact.photoSlot')}</div>
+            <h3 id="academy-title" class="font-display">{t(lang, 'impact.academyTitle')}</h3>
+            <p>{t(lang, 'impact.academyBody')}</p>
+            <p class="mono-label academy-meta">{t(lang, 'impact.academyMeta')}</p>
+            <div><a class="link" href={educationHref} data-cta-id="participa_educatie" data-cta-loc="impact">{t(lang, 'impact.academyCta')}</a></div>
+          </article>
+          <article class="impact" aria-labelledby="impact-title" data-reveal-item>
+            <h3 id="impact-title" class="font-display">{t(lang, 'impact.socialTitle')}</h3>
+            <p>{t(lang, 'impact.socialBody')}</p>
+            <div class="reserved">
+              <span class="mono-label">{t(lang, 'impact.reservedLabel')}</span>
+              <p>{t(lang, 'impact.reservedBody')}</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- Contactul apare ca un singur bloc (REVEAL, storyboard-B.json, scena „contact”); hero-ul, deja în ecran la încărcare, nu se animă -->
     <div data-reveal>
       <CaptureForm lang={lang} />
@@ -56,3 +156,10 @@ const servicesHref = isLive('services', lang) ? pathFor('services', lang) : '#se
   </main>
   <Footer lang={lang} />
 </BaseLayout>
+
+<!-- Măsurare (ADR-0013): `cta_click` în dataLayer, fără date personale și fără scripturi încărcate (src/lib/cta-track.js) -->
+<script>
+  import { ctaClickHandler } from '../lib/cta-track.js';
+
+  document.addEventListener('click', ctaClickHandler(window as unknown as { dataLayer?: unknown[] }));
+</script>

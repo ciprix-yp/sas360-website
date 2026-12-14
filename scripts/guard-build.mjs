@@ -8,6 +8,7 @@
 // - versiunea de consimțământ nu e gata: DATA_PUBLICARII (src/lib/firm.js) în format greșit sau nesincronizată cu
 //   CONSENT_VERSION (consentProblems);
 // - FUNDING (src/lib/funding.js) e null sau incomplet (fundingProblems): vizibilitatea finanțării e obligatorie.
+// - textul unei rute `live` nu e aprobat de client (APPROVED_COPY din src/lib/content-approval.js, copyApprovalProblems).
 // Marcajele din dist/ le prinde integrarea site-target la finalul lui `astro build` (src/lib/build-guards.js).
 // Local, în GitHub Actions și pe preview garda nu cere nimic în plus. Nu afișează valori de chei.
 import { statSync } from 'node:fs';
@@ -61,5 +62,9 @@ if (target === 'production') {
   problems.push(...fundingProblems(FUNDING));
   const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
   problems.push(...fundingAssetProblems(FUNDING, (rel) => isFile(join(publicDir, rel))));
+  // Textele paginilor `live` trebuie aprobate de client (src/lib/content-approval.js).
+  const { APPROVED_COPY, copyApprovalProblems } = await import('../src/lib/content-approval.js');
+  const { liveRoutes } = await import('../src/i18n/routes.ts');
+  problems.push(...copyApprovalProblems(APPROVED_COPY, liveRoutes().map((route) => route.key)));
   if (problems.length > 0) fail(problems.join('\n'));
 }
