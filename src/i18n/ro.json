@@ -13,7 +13,7 @@
 
   "nav.skipLink": "Sari la conținut",
   "nav.mainAria": "Navigare principală",
-  "nav.logoAria": "Acasă",
+  "nav.menuButton": "Meniu",
   "nav.logoAlt": "{{NUME_SITE}}",
   "nav.menu.about": "Despre noi",
   "nav.menu.services": "Servicii",
@@ -22,7 +22,7 @@
   "nav.menu.socialImpact": "Impact social",
   "nav.menu.education": "Academy",
   "nav.cta": "Contact",
-  "nav.ctaAria": "Mergi la formularul de contact",
+  "nav.ctaAria": "Contact: mergi la formular",
 
   "pause.label": "Pauză animații",
 
@@ -73,7 +73,14 @@
   "form.successBody": "Am primit datele tale și te contactăm în curând, de la {strong}{mail}{/strong}. Vei primi și o confirmare pe email. Dacă nu găsești mesajul, verifică și folderul Spam.",
 
   "footer.footerAria": "Subsol",
-  "footer.legalAria": "Pagini legale",
+  "footer.slogan": "Dincolo de vizibil.",
+  "footer.pagesTitle": "Pagini",
+  "footer.pagesHome": "Acasă",
+  "footer.contactTitle": "Contact",
+  "footer.contactEmail": "Email",
+  "footer.contactPhone": "Telefon",
+  "footer.legalTitle": "Legal",
+  "footer.fundingTitle": "Finanțare",
   "footer.legalPrivacy": "Politica de confidențialitate",
   "footer.legalCookies": "Politica de cookies",
   "footer.firmSeat": "Sediu:",

@@ -6,7 +6,8 @@
 // - PUBLIC_TURNSTILE_SITE_KEY lipsește sau e cheia de test (formularul ar eșua mereu);
 // - codul din server/ conține marcaje {{…}} (de ex. CONSENT_VERSION din server/lead.js), CLAUDE.md §11;
 // - versiunea de consimțământ nu e gata: DATA_PUBLICARII (src/lib/firm.js) în format greșit sau nesincronizată cu
-//   CONSENT_VERSION (consentProblems).
+//   CONSENT_VERSION (consentProblems);
+// - FUNDING (src/lib/funding.js) e null sau incomplet (fundingProblems): vizibilitatea finanțării e obligatorie.
 // Marcajele din dist/ le prinde integrarea site-target la finalul lui `astro build` (src/lib/build-guards.js).
 // Local, în GitHub Actions și pe preview garda nu cere nimic în plus. Nu afișează valori de chei.
 import { fileURLToPath } from 'node:url';
@@ -44,5 +45,8 @@ if (target === 'production') {
   const { CONSENT_VERSION } = await import('../server/lead.js');
   const { DATA_PUBLICARII } = await import('../src/lib/firm.js');
   problems.push(...consentProblems({ consentVersion: CONSENT_VERSION, dataPublicarii: DATA_PUBLICARII }));
+  // Finanțarea e obligatorie în producție: fără date complete (src/lib/funding.js) subsolul ar apărea fără mențiuni.
+  const { FUNDING, fundingProblems } = await import('../src/lib/funding.js');
+  problems.push(...fundingProblems(FUNDING));
   if (problems.length > 0) fail(problems.join('\n'));
 }
