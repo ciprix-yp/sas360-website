@@ -122,15 +122,16 @@ test('POST /api/lead fara Origin => 403 origin (handleLead primeste env-ul compl
   assert.equal(waited.length, 0);
 });
 
-test('host de preview al Worker-ului: WORKERS_SUBDOMAIN din env ajunge la handleLead', async () => {
+test('host de preview al Worker-ului: SITE_ENV din env ajunge la handleLead', async () => {
   const origin = 'https://x-sas360-site.acme.workers.dev';
-  const send = (workersSubdomain) => {
-    const { env } = makeEnv({ TURNSTILE_SECRET_KEY: TEST_SECRET, WORKERS_SUBDOMAIN: workersSubdomain });
+  const send = (siteEnv) => {
+    const { env } = makeEnv({ TURNSTILE_SECRET_KEY: TEST_SECRET, ...(siteEnv === undefined ? {} : { SITE_ENV: siteEnv }) });
     const { ctx } = makeCtx();
     const req = new Request(`${origin}/api/lead`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: '{}' });
     return worker.fetch(req, env, ctx);
   };
-  // subdomeniu gol => 403 origin; subdomeniu potrivit trece de poarta de host (corpul gol e apoi respins la validare)
+  // fara flag => 403 origin; cu flag trece de poarta de host (corpul gol e apoi respins la validare)
+  assert.equal((await send(undefined)).status, 403);
   assert.equal((await send('')).status, 403);
-  assert.notEqual((await send('acme')).status, 403);
+  assert.notEqual((await send('preview')).status, 403);
 });
