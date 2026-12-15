@@ -138,6 +138,40 @@ graph TB
 | Editor | GitHub | GitHub API | da | — |
 | GitHub | Workers Builds | webhook | nu | Cloudflare |
 
+**Rutarea în Worker (`worker/index.js`):** cu `assets.run_worker_first: ["/api/*"]`, doar cererile `/api/*` ajung la cod;
+paginile statice se servesc direct din `dist/`, iar căile inexistente primesc pagina 404 din assets (status 404), fără
+invocarea Worker-ului. În Worker:
+
+| Cale | Răspuns |
+|---|---|
+| `/api/lead`, metoda `POST` | `handleLead` (`server/lead.js`), cu `ctx.waitUntil` pentru confirmarea către vizitator |
+| `/api/lead`, orice altă metodă | 405 JSON, `Allow: POST` |
+| orice altă cale `/api/*` (inclusiv `/api/lead/`) | 404 JSON |
+| orice altceva | `env.ASSETS.fetch(request)` |
+
+**Clasificarea hosturilor (`environmentOf` în `server/lead.js`)**, pe URL-ul parsat, nu pe șiruri:
+
+| Mediu | Host | Efect |
+|---|---|---|
+| production | `https://sas360.ro`, `https://www.sas360.ro` (fără port) | secret real Turnstile, email real prin Resend |
+| preview | `https://<prefix>-sas360-site.<WORKERS_SUBDOMAIN>.workers.dev` (fără port; exact patru etichete; `WORKERS_SUBDOMAIN` din `previews.vars` din `wrangler.jsonc`) | doar secretul de test, nimic nu pleacă pe email (`simulated: true`) |
+| local | `localhost`, `127.0.0.1`, `[::1]` | ca preview |
+| refuz | orice alt host, inclusiv `<WORKER>.<sub>.workers.dev` fără prefix și `WORKERS_SUBDOMAIN` gol | 403 `origin`, înainte de citirea corpului |
+
+**De verificat de operator în dashboard (nu stau în repo):**
+- `sas360.ro` și `www` atașate ca Custom Domains (`workers_dev: false`, fără rute în `wrangler.jsonc`);
+- Workers Builds: build command `pnpm build && pnpm check:deploy`, preview command `npx wrangler preview` (Worker Previews, nu
+  `versions upload`), Base config al previews fără secretele producției;
+- `LEAD_FROM` pe domeniul verificat în Resend (în `wrangler.jsonc` e provizoriu).
+
+**Loguri:** `observability` e pornit, dar invocation logs sunt oprite (`logs.invocation_logs: false`, în ambele blocuri): ele
+rețin IP-ul și antetele fiecărei cereri `/api/*`, iar politica de confidențialitate nu le menționează. Rămân logurile `console.*`,
+fără date personale (vezi `docs/DB_MAP.md`).
+
+**Cheia Turnstile din build:** pe ținta `preview` și `local`, build-ul încorporează mereu cheia publică de test
+(`turnstileSiteKey` în `src/lib/site-stage.js`, pusă prin `astro.config.mjs`), oricare ar fi variabila de build; pe `production` rămâne
+cheia reală, cerută de garda de build. `check:deploy` pe preview verifică că `dist/_astro` are cheia de test și nicio alta.
+
 ---
 
 ## Nivelul 3 — Componente

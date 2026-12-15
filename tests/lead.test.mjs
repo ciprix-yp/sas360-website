@@ -392,10 +392,13 @@ test('normalizeEmail: litere mici, fara punct final in domeniu, fara +tag, gmail
   assert.equal(normalizeEmail('fara-arond'), 'fara-arond');
 });
 
-test('mediul: sas360.ro si www.sas360.ro sunt productie; orice alt host e preview', () => {
-  assert.equal(environmentOf('sas360.ro'), 'production');
-  assert.equal(environmentOf('www.sas360.ro'), 'production');
-  for (const host of ['localhost', 'sas360.pages.dev', 'evil.sas360.ro', 'sas360.ro.evil.ro']) assert.equal(environmentOf(host), 'preview', host);
+test('mediul: sas360.ro si www.sas360.ro sunt productie; localhost e preview; orice alt host e refuzat (null)', () => {
+  assert.equal(environmentOf(new URL('https://sas360.ro/'), {}), 'production');
+  assert.equal(environmentOf(new URL('https://www.sas360.ro/'), {}), 'production');
+  assert.equal(environmentOf(new URL('http://localhost:8788/'), {}), 'preview');
+  for (const origin of ['https://sas360.pages.dev', 'https://evil.sas360.ro', 'https://sas360.ro.evil.ro', 'http://sas360.ro']) {
+    assert.equal(environmentOf(new URL(origin), {}), null, origin);
+  }
 });
 
 test('destinatari: lista separata prin virgula, fara valori implicite', () => {

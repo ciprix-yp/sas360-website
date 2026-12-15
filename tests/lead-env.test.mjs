@@ -1,10 +1,10 @@
 // Mediul se decide dupa hostul cererii: productie (sas360.ro, www) strict, restul = preview care nu trimite email.
-// Preview-urile acceptate sunt doar cele locale; hostul de preview al Worker-ului se adauga odata cu Worker-ul.
+// Preview-urile acceptate: cele locale si `<prefix>-sas360-site.<WORKERS_SUBDOMAIN>.workers.dev`; orice alt host => 403 origin.
 // Fara retea: fetch fals. La orice 403 / 500 de configurare nu exista NICIUN apel extern.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { handleLead, isSameOrigin } from '../server/lead.js';
+import { handleLead, isSameOrigin, environmentOf, WORKER_NAME } from '../server/lead.js';
 import { MAIL_FROM, prodEnv, TEST_SECRET } from './lead-helpers.mjs';
 
 const NOW = new Date('2026-11-25T10:00:00.000Z');
@@ -216,4 +216,144 @@ test('isSameOrigin: hosturile de preview ne-locale (pages.dev, editor) sunt resp
   assert.equal(isSameOrigin(post('https://sas360.ro')), true);
   assert.equal(isSameOrigin(post('https://www.sas360.ro')), true);
   assert.equal(isSameOrigin(post('http://localhost:4321')), true);
+});
+
+// --- Hosturile de preview ale Worker-ului: `<prefix>-sas360-site.<WORKERS_SUBDOMAIN>.workers.dev` ---
+
+const SUB = 'acme-co';
+const ENV_SUB = { WORKERS_SUBDOMAIN: SUB };
+const hostUrl = (host, { protocol = 'https:', port = '' } = {}) => new URL(`${protocol}//${host}${port}/api/lead`);
+
+test('WORKER_NAME e numele din wrangler.jsonc', () => {
+  assert.equal(WORKER_NAME, 'sas360-site');
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(config, /"name":\s*"sas360-site"/);
+});
+
+test('preview Worker: hosturile cu forma exacta sunt preview', () => {
+  const ok = [
+    `feat-m2-${WORKER_NAME}.${SUB}.workers.dev`,
+    `a-${WORKER_NAME}.${SUB}.workers.dev`,
+    `0123456789abcdef-${WORKER_NAME}.${SUB}.workers.dev`,
+    // majusculele se normalizeaza la parsare (hostnames sunt insensibile la majuscule)
+    `Feat-${WORKER_NAME.toUpperCase()}.${SUB.toUpperCase()}.WORKERS.DEV`,
+    // exact 63 de caractere in prima eticheta
+    `${'a'.repeat(63 - `-${WORKER_NAME}`.length)}-${WORKER_NAME}.${SUB}.workers.dev`,
+  ];
+  for (const host of ok) assert.equal(environmentOf(hostUrl(host), ENV_SUB), 'preview', host);
+});
+
+test('preview Worker: hosturile gresite sunt refuzate (null)', () => {
+  const refused = [
+    // URL-ul de productie workers.dev (fara prefix): nu e preview
+    `${WORKER_NAME}.${SUB}.workers.dev`,
+    // prefix gol
+    `-${WORKER_NAME}.${SUB}.workers.dev`,
+    // alt subdomeniu workers.dev (alt cont)
+    `x-${WORKER_NAME}.alt.workers.dev`,
+    // sufix de domeniu in plus
+    `x-${WORKER_NAME}.${SUB}.workers.dev.evil.com`,
+    // cinci etichete / trei etichete
+    `y.x-${WORKER_NAME}.${SUB}.workers.dev`,
+    `x-${WORKER_NAME}.workers.dev`,
+    // alt Worker
+    `x-altul.${SUB}.workers.dev`,
+    `x-${WORKER_NAME}x.${SUB}.workers.dev`,
+    // alt domeniu decat workers.dev
+    `x-${WORKER_NAME}.${SUB}.pages.dev`,
+    `x-${WORKER_NAME}.${SUB}.workers.example`,
+    // prefix cu cratima la capat/inceput (forma `--` la inceput)
+    `--${WORKER_NAME}.${SUB}.workers.dev`,
+    // prima eticheta peste 63 de caractere
+    `${'a'.repeat(64 - `-${WORKER_NAME}`.length)}-${WORKER_NAME}.${SUB}.workers.dev`,
+  ];
+  for (const host of refused) {
+    // hosturile peste 63 de caractere pe eticheta sunt respinse chiar de parser (URL arunca) sau de regula noastra
+    let url;
+    try {
+      url = hostUrl(host);
+    } catch (_error) {
+      continue;
+    }
+    assert.equal(environmentOf(url, ENV_SUB), null, host);
+  }
+});
+
+test('preview Worker: numele Worker-ului trebuie precedat de cratima (nu doar sa fie sufix de sir)', () => {
+  const refused = [`x${WORKER_NAME}`, `evil${WORKER_NAME}`, `0${WORKER_NAME}`, WORKER_NAME.slice(1)];
+  for (const first of refused) {
+    assert.equal(environmentOf(hostUrl(`${first}.${SUB}.workers.dev`), ENV_SUB), null, first);
+  }
+  // si prin handleLead (cu Origin == originea cererii): 403 origin, fara apel extern
+  const url = hostUrl(`evil${WORKER_NAME}.${SUB}.workers.dev`);
+  assert.equal(isSameOrigin(new Request(url, { method: 'POST', headers: { Origin: url.origin } }), ENV_SUB), false);
+});
+
+test('preview Worker: punct final, http:, port explicit, alt protocol', () => {
+  const host = `x-${WORKER_NAME}.${SUB}.workers.dev`;
+  assert.equal(environmentOf(hostUrl(`${host}.`), ENV_SUB), null, 'punct final');
+  assert.equal(environmentOf(hostUrl(host, { protocol: 'http:' }), ENV_SUB), null, 'http:');
+  assert.equal(environmentOf(hostUrl(host, { port: ':8443' }), ENV_SUB), null, 'port explicit');
+  assert.equal(environmentOf(hostUrl(host, { port: ':443' }), ENV_SUB), 'preview', 'portul implicit dispare la parsare');
+  assert.equal(environmentOf(new URL(`ftp://${host}/`), ENV_SUB), null, 'alt protocol');
+});
+
+test('preview Worker: WORKERS_SUBDOMAIN lipsa, gol sau invalid => niciun host workers.dev nu e acceptat', () => {
+  const host = `x-${WORKER_NAME}.${SUB}.workers.dev`;
+  for (const env of [{}, undefined, { WORKERS_SUBDOMAIN: '' }, { WORKERS_SUBDOMAIN: undefined }, { WORKERS_SUBDOMAIN: 5 }, { WORKERS_SUBDOMAIN: 'Acme-Co' }, { WORKERS_SUBDOMAIN: 'a.b' }, { WORKERS_SUBDOMAIN: '-acme' }, { WORKERS_SUBDOMAIN: 'acme-' }, { WORKERS_SUBDOMAIN: '-' }, { WORKERS_SUBDOMAIN: 'a'.repeat(64) }]) {
+    assert.equal(environmentOf(hostUrl(host), env), null, JSON.stringify(env));
+  }
+  // subdomeniu cu cratima la capat: refuzat chiar daca hostul il contine identic (eticheta DNS invalida)
+  for (const sub of ['-acme', 'acme-', '-']) {
+    assert.equal(environmentOf(hostUrl(`x-${WORKER_NAME}.${sub}.workers.dev`), { WORKERS_SUBDOMAIN: sub }), null, sub);
+  }
+  assert.equal(environmentOf(hostUrl(`x-${WORKER_NAME}.a-b.workers.dev`), { WORKERS_SUBDOMAIN: 'a-b' }), 'preview');
+  assert.equal(environmentOf(hostUrl(`x-${WORKER_NAME}.a.workers.dev`), { WORKERS_SUBDOMAIN: 'a' }), 'preview');
+  // cazul "gol" nu deschide nici forma cu eticheta de subdomeniu goala
+  assert.equal(environmentOf(new URL(`https://x-${WORKER_NAME}..workers.dev/`), { WORKERS_SUBDOMAIN: '' }), null);
+});
+
+test('environmentOf: sirurile nevalide si hosturile necunoscute => null; productia cere https fara port', () => {
+  assert.equal(environmentOf('nu-e-url', ENV_SUB), null);
+  assert.equal(environmentOf('https://sas360.ro/x', ENV_SUB), 'production');
+  assert.equal(environmentOf('http://sas360.ro/', ENV_SUB), null);
+  assert.equal(environmentOf('https://sas360.ro:8443/', ENV_SUB), null);
+  assert.equal(environmentOf('https://sas360.ro./', ENV_SUB), null);
+  assert.equal(environmentOf('https://evil.example/', ENV_SUB), null);
+});
+
+test('isSameOrigin cu env: previewul Worker-ului trece doar cu Origin identic si WORKERS_SUBDOMAIN potrivit', () => {
+  const origin = `https://x-${WORKER_NAME}.${SUB}.workers.dev`;
+  const post = (o, originHeader = o) => new Request(`${o}/api/lead`, { method: 'POST', headers: { Origin: originHeader, 'Content-Type': 'application/json' }, body: '{}' });
+  assert.equal(isSameOrigin(post(origin), ENV_SUB), true);
+  assert.equal(isSameOrigin(post(origin), {}), false);
+  assert.equal(isSameOrigin(post(origin), { WORKERS_SUBDOMAIN: 'alt' }), false);
+  assert.equal(isSameOrigin(post(origin, 'https://sas360.ro'), ENV_SUB), false);
+});
+
+test('preview Worker prin handleLead: secret de test + example.com => 200 simulated, ZERO Resend', async () => {
+  const base = `https://feat-x-${WORKER_NAME}.${SUB}.workers.dev`;
+  const r = await quiet(() =>
+    call(req(base), { env: { TURNSTILE_SECRET_KEY: TEST_SECRET, WORKERS_SUBDOMAIN: SUB }, captcha: { success: true, hostname: 'example.com', metadata: { result_with_testing_key: true } } }),
+  );
+  assert.equal(r.res.status, 200);
+  assert.deepEqual(r.json, { ok: true, simulated: true });
+  assert.equal(r.resend.length, 0);
+});
+
+test('host workers.dev necunoscut sau WORKERS_SUBDOMAIN gol => 403 origin, fara apel extern', async () => {
+  const cases = [
+    [`https://x-${WORKER_NAME}.${SUB}.workers.dev`, { WORKERS_SUBDOMAIN: '' }],
+    [`https://x-${WORKER_NAME}.${SUB}.workers.dev`, {}],
+    [`https://${WORKER_NAME}.${SUB}.workers.dev`, { WORKERS_SUBDOMAIN: SUB }],
+    [`https://x-${WORKER_NAME}.alt.workers.dev`, { WORKERS_SUBDOMAIN: SUB }],
+    [`https://x-${WORKER_NAME}.${SUB}.workers.dev.evil.com`, { WORKERS_SUBDOMAIN: SUB }],
+    ['https://sas360.pages.dev', { WORKERS_SUBDOMAIN: SUB }],
+  ];
+  for (const [base, env] of cases) {
+    const r = await quiet(() => call(req(base), { env: { TURNSTILE_SECRET_KEY: TEST_SECRET, ...env } }));
+    assert.equal(r.res.status, 403, base);
+    assert.deepEqual(r.json, { ok: false, error: 'origin' });
+    assert.equal(r.calls.length, 0, base);
+  }
 });

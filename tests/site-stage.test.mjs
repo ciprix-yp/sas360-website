@@ -1,6 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveTarget, TARGETS, PRODUCTION_BRANCH } from '../src/lib/site-stage.js';
+import { resolveTarget, TARGETS, PRODUCTION_BRANCH, TEST_SITE_KEY, turnstileSiteKey } from '../src/lib/site-stage.js';
+
+test('turnstileSiteKey: preview si local => mereu cheia de test, oricare ar fi variabila; productie => variabila', () => {
+  assert.equal(TEST_SITE_KEY, '1x00000000000000000000AA');
+  const reale = [undefined, '', '   ', '0x4AAAAAAAfake-site-key-for-tests', TEST_SITE_KEY];
+  for (const value of reale) {
+    const env = value === undefined ? {} : { PUBLIC_TURNSTILE_SITE_KEY: value };
+    assert.equal(turnstileSiteKey('preview', env), TEST_SITE_KEY, `preview ${JSON.stringify(value)}`);
+    assert.equal(turnstileSiteKey('local', env), TEST_SITE_KEY, `local ${JSON.stringify(value)}`);
+  }
+  assert.equal(turnstileSiteKey('preview', null), TEST_SITE_KEY);
+  // productie: exact comportamentul de dinainte (valoarea fara spatii; garda de build o cere reala si refuza cheia de test)
+  assert.equal(turnstileSiteKey('production', { PUBLIC_TURNSTILE_SITE_KEY: ' 0x4AAAAAAAfake-site-key-for-tests ' }), '0x4AAAAAAAfake-site-key-for-tests');
+  assert.equal(turnstileSiteKey('production', { PUBLIC_TURNSTILE_SITE_KEY: '   ' }), '');
+  assert.equal(turnstileSiteKey('production', {}), '');
+  assert.equal(turnstileSiteKey('production', null), '');
+});
 
 test('constante: țintele în ordinea strictății și branch-ul de producție', () => {
   assert.deepEqual([...TARGETS], ['local', 'preview', 'production']);

@@ -75,7 +75,8 @@ src/content/      colecțiile `pages`, `services` (`grupa`: arhitectura | topogr
 src/components/   componente Astro; mișcarea în src/lib/motion-*.ts
 src/lib/          seo.ts (JSON-LD), firm.js (datele firmei), contact.ts, i18n
 server/           logica formularului, fără dependențe, testabilă în Node
-worker/           intrarea Worker-ului: /api/* → server/, restul → ASSETS
+worker/           intrarea Worker-ului (worker/index.js): /api/lead (POST) → server/, alte metode 405, restul /api/* 404, restul → ASSETS
+wrangler.jsonc    configurația Worker-ului `sas360-site` (assets, vars, blocul `previews` cu variabilele de preview)
 public/           _headers, robots.txt, llms.txt, fonturi, favicon
 scripts/          gărzile de build și deploy, verificarea conținutului, verificarea SEO
 tests/            node:test (logică), teste de build, teste în browser
@@ -91,7 +92,7 @@ cms/              editorul (M4), copiat în build doar pe mediul de editare
 | Ce | Comandă |
 |---|---|
 | Instalare | `mise exec node@22.23.4 pnpm@12.4.1 -- pnpm install` |
-| Dev (site + Worker) | `pnpm build && pnpm wrangler dev` |
+| Dev (site + Worker) | `pnpm build && pnpm wrangler dev --var TURNSTILE_SECRET_KEY:<secretul de test Turnstile>` (fără `.dev.vars`; `WRANGLER_SEND_METRICS=false`; nu rula `wrangler login/deploy/preview` local) |
 | Teste | `pnpm test` |
 | Typecheck | `pnpm astro check` |
 | Build | `pnpm build` (gărzile rulează înainte) |
@@ -174,6 +175,12 @@ premii sau afirmații pe care nu le avem dintr-o sursă.
 
 **Medii:** local (Worker cu email simulat, cheile de test Turnstile); preview (Workers Builds pe
 branch-uri, email simulat, `X-Robots-Tag: noindex`); producție (sas360.ro; `www` → 301).
+**Preview (ADR-0002, Worker Previews):** fiecare branch are un URL de preview stabil
+(`<preview-name>-sas360-site.<sub>.workers.dev`, cu numele de preview derivat din branch); previews nu moștenesc setările producției, variabilele lor stau în `previews`
+din `wrangler.jsonc`. Build-ul de preview încorporează mereu cheia Turnstile de test, oricare ar fi variabila de build
+(`turnstileSiteKey`, `src/lib/site-stage.js`), iar `check:deploy` verifică asta. Site-ul integrat se vede pe branch-ul
+permanent `previzualizare`, adus la zi cu `git push origin main:previzualizare` după fiecare merge în `main`; build-ul de pe
+`main` pică intenționat până la aprobarea textelor.
 **Pipeline:** PR → `ci` (teste, build, content-guard) + `security` (secrets, semgrep, semgrep-dist,
 codeql, dependencies) + Lighthouse CI. Orice stare în afară de succes blochează merge-ul.
 Merge în `main` → Workers Builds publică.
@@ -184,6 +191,11 @@ Merge în `main` → Workers Builds publică.
 - [ ] Zona e în contul firmei (ADR-0007); MX, SPF și DKIM notate înainte de mutare și verificate după.
 - [ ] Domeniul verificat în Resend; widgetul Turnstile are hostname-urile sas360.ro și www.sas360.ro.
 - [ ] Secretele și variabilele citite de cod există în producție (verificat pe listă).
+- [ ] `sas360.ro` și `www` atașate ca Custom Domains din dashboard (`workers_dev: false`, fără rute în config).
+- [ ] Workers Builds verificat: build command `pnpm build && pnpm check:deploy` (fără `guard-build` separat; un build direct ar cădea pe
+      cheia de test), preview command `npx wrangler preview` (Worker Previews, NU `versions upload`), Base config al previews fără
+      secretele producției.
+- [ ] `LEAD_FROM` pe domeniul verificat în Resend (în `wrangler.jsonc` e provizoriu, ADR-0003).
 - [ ] Banner + GA4: niciun cookie Google înainte de acord (verificat în browser curat).
 - [ ] `robots.txt`, politica Cloudflare pentru roboți AI, `sitemap-index.xml`, `llms.txt` verificate cu `curl`.
 - [ ] Smoke-ul din §13 scris dinainte și OK-ul operatorului.
@@ -236,8 +248,8 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 | Linia de design e manualul de brand v2.0 (PDF-ul nu e în repo); structura, serviciile și textul de prezentare sunt aprobate de client; direcția aleasă e B „Macheta” (`docs/design/directie.md`); sloganul e confirmat; sigla e în lucru (până atunci doar cuvântul „SAS 360”) | confirmarea clientului pentru siglă | parțial închisă (sigla deschisă) |
 | Există studii de caz publicabile, cu permisiune | confirmarea clientului | deschisă |
 | Finanțarea cere o pagină de descriere a proiectului | ghidul de vizibilitate | deschisă |
-| Inboxul firmei e pe Zoho (MX-ul e Zoho; adresa exactă, nu) | clientul | deschisă |
-| `_headers` și `_redirects` funcționează pe Workers static assets | spike M0 (`curl -I`) | deschisă |
+| Inboxul firmei e pe Zoho (MX-ul e Zoho); adresa e contact@sas360.ro (clientul, 14.12) | clientul | adresa închisă; Zoho rămâne de confirmat |
+| `_headers` și `_redirects` funcționează pe Workers static assets | spike M0 (`curl -I`) | confirmată local cu `wrangler dev` + `curl -I`; pe Cloudflare se confirmă la primul preview |
 | Go-live pe 22.12 e posibil dacă materialele vin până la 17.12 | STARE.md | deschisă |
 
 ## 17. Întrebări deschise

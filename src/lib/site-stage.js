@@ -92,3 +92,20 @@ export function resolveTarget(env) {
   }
   return wanted;
 }
+
+/** Cheia publică de test Cloudflare Turnstile (trece mereu; documentată). Singurul loc din codul care rulează (src/, scripts/, server/) în care e scrisă. */
+export const TEST_SITE_KEY = '1x00000000000000000000AA';
+
+/**
+ * Cheia publică Turnstile pe care o încorporează build-ul. Pe `preview` și `local` e MEREU cheia de test, oricare ar fi
+ * variabila (serverul de preview acceptă doar secretul de test; un preview cu cheia reală ar avea formularul stricat).
+ * Pe `production` e valoarea variabilei (fără spații); garda de build o cere reală. Workers Builds nu documentează o
+ * separare a variabilelor de build între producție și preview, de aceea decide ținta, nu variabila.
+ * @param {SiteTarget} target
+ * @param {BuildEnv | null | undefined} env
+ * @returns {string}
+ */
+export function turnstileSiteKey(target, env) {
+  if (target !== 'production') return TEST_SITE_KEY;
+  return (env?.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
+}

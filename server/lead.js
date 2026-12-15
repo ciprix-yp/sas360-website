@@ -28,9 +28,19 @@ export const REQUIRED_ENV_PRODUCTION = Object.freeze(['RESEND_API_KEY']);
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RESEND_URL = 'https://api.resend.com/emails';
 const PRODUCTION_HOSTS = ['sas360.ro', 'www.sas360.ro'];
-const PRODUCTION_ORIGINS = PRODUCTION_HOSTS.map((host) => `https://${host}`);
-// Preview: doar dezvoltarea locala; hostul de preview al Worker-ului se adauga odata cu Worker-ul.
+// Mediul se decide pe hostul cererii, parsat cu `new URL` (ADR-0002/ADR-0003):
+// - productie: https, fara port, exact sas360.ro sau www.sas360.ro;
+// - preview: https, fara port, `<prefix>-sas360-site.<WORKERS_SUBDOMAIN>.workers.dev` (Worker Previews), patru etichete exact;
+// - local: localhost, 127.0.0.1, [::1] (tratat ca preview);
+// - orice alt host: refuzat (403 `origin`).
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+/** Numele Worker-ului (wrangler.jsonc `name`): eticheta de preview se termina cu `-<WORKER_NAME>`. */
+export const WORKER_NAME = 'sas360-site';
+const PREVIEW_LABEL_SUFFIX = `-${WORKER_NAME}`;
+const DNS_LABEL_MAX = 63;
+const PREVIEW_PREFIX = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+// Eticheta DNS: 1-63 de caractere, fara cratima la capete.
+const WORKERS_SUBDOMAIN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 // Cheile de test Cloudflare (Turnstile): secretul are forma asta; siteverify raspunde cu acest hostname.
 const TEST_SECRET_KEY = /^[123]x0+AA$/;
 const TEST_HOSTNAME = 'example.com';
@@ -57,7 +67,8 @@ export function jsonResponse(body, status = 200, extraHeaders = {}) {
   });
 }
 
-const fail = (error, status) => jsonResponse({ ok: false, error }, status);
+/** Raspuns de eroare JSON `{ ok: false, error }` cu aceleasi antete ca jsonResponse (folosit si de worker/index.js). */
+export const fail = (error, status, extraHeaders = {}) => jsonResponse({ ok: false, error }, status, extraHeaders);
 
 /** Calea exacta a endpointului. */
 export const LEAD_PATH = '/api/lead';
@@ -81,9 +92,31 @@ export function rejectOtherPaths(request) {
 /** Un singur rand, fara CR/LF si fara caractere de control (subiecte de email). */
 export const oneLine = (value) => String(value ?? '').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim();
 
-/** Mediul se decide dupa hostul cererii: productia e sas360.ro si www.sas360.ro; orice alt host e "preview". */
-export function environmentOf(hostname) {
-  return PRODUCTION_HOSTS.includes(hostname) ? 'production' : 'preview';
+/**
+ * Mediul cererii, dupa URL-ul ei parsat (nu dupa prefixe/sufixe de sir).
+ * @param {URL | string} urlOrString  URL-ul cererii
+ * @param {{ WORKERS_SUBDOMAIN?: string }} [env]  WORKERS_SUBDOMAIN = subdomeniul workers.dev al contului (gol = niciun preview acceptat)
+ * @returns {'production' | 'preview' | null}  null = host necunoscut, cererea se refuza
+ */
+export function environmentOf(urlOrString, env = {}) {
+  let url;
+  try {
+    url = urlOrString instanceof URL ? urlOrString : new URL(String(urlOrString));
+  } catch (_error) {
+    return null;
+  }
+  if (LOCAL_HOSTS.includes(url.hostname)) return url.protocol === 'http:' || url.protocol === 'https:' ? 'preview' : null;
+  if (url.protocol !== 'https:' || url.port !== '') return null;
+  if (PRODUCTION_HOSTS.includes(url.hostname)) return 'production';
+  const subdomain = env?.WORKERS_SUBDOMAIN;
+  if (typeof subdomain !== 'string' || !WORKERS_SUBDOMAIN.test(subdomain)) return null;
+  const labels = url.hostname.split('.');
+  if (labels.length !== 4 || labels[1] !== subdomain || labels[2] !== 'workers' || labels[3] !== 'dev') return null;
+  const first = labels[0];
+  if (first.length > DNS_LABEL_MAX || !first.endsWith(PREVIEW_LABEL_SUFFIX)) return null;
+  const prefix = first.slice(0, -PREVIEW_LABEL_SUFFIX.length);
+  // Prefixul gol = URL-ul de productie workers.dev (`sas360-site.<sub>.workers.dev`): nu e preview, se refuza.
+  return PREVIEW_PREFIX.test(prefix) ? 'preview' : null;
 }
 
 const isTestSecret = (secret) => typeof secret === 'string' && TEST_SECRET_KEY.test(secret);
@@ -118,10 +151,12 @@ async function readBodyLimited(request, maxBytes) {
 
 /**
  * Browserul trimite Origin la orice POST facut cu fetch; un script fara Origin sau de pe alt site e refuzat.
- * Productia accepta DOAR sas360.ro / www.sas360.ro (https, fara port); previewul doar localhost,
- * mereu cu Origin == originea cererii.
+ * Mereu cu Origin == originea cererii, iar hostul trebuie sa fie cunoscut (environmentOf): productia (sas360.ro,
+ * www.sas360.ro), previewul Worker-ului (`<prefix>-sas360-site.<WORKERS_SUBDOMAIN>.workers.dev`) sau localhost.
+ * @param {Request} request
+ * @param {{ WORKERS_SUBDOMAIN?: string }} [env]
  */
-export function isSameOrigin(request) {
+export function isSameOrigin(request, env = {}) {
   const origin = request.headers.get('Origin');
   if (origin === null) return false;
   let url;
@@ -130,9 +165,7 @@ export function isSameOrigin(request) {
   } catch (_error) {
     return false;
   }
-  if (origin !== url.origin) return false;
-  if (environmentOf(url.hostname) === 'production') return PRODUCTION_ORIGINS.includes(origin);
-  return LOCAL_HOSTS.includes(url.hostname) && (url.protocol === 'http:' || url.protocol === 'https:');
+  return origin === url.origin && environmentOf(url, env) !== null;
 }
 
 function trimmed(value) {
@@ -412,8 +445,8 @@ function turnstileCodes(result) {
 }
 
 /** Verifica tokenul Turnstile. @returns {'ok'|'invalid'|'error'} */
-async function verifyTurnstile(env, fetchFn, token, ip, requestHostname) {
-  const production = environmentOf(requestHostname) === 'production';
+async function verifyTurnstile(env, fetchFn, token, ip, requestHostname, environment) {
+  const production = environment === 'production';
   const body = new URLSearchParams({ secret: env.TURNSTILE_SECRET_KEY, response: token });
   if (ip) body.set('remoteip', ip);
   let response;
@@ -473,7 +506,7 @@ export function normalizeEmail(email) {
 /**
  * Procesarea unei cereri POST /api/lead.
  * @param {Request} request
- * @param {Record<string, any>} env  TURNSTILE_SECRET_KEY, LEAD_NOTIFY_TO, LEAD_FROM (obligatorii), RESEND_API_KEY (obligatoriu in productie), LEAD_CONFIRM (optional)
+ * @param {Record<string, any>} env  TURNSTILE_SECRET_KEY, LEAD_NOTIFY_TO, LEAD_FROM (obligatorii), RESEND_API_KEY (obligatoriu in productie), LEAD_CONFIRM (optional), WORKERS_SUBDOMAIN (doar in preview: subdomeniul workers.dev al contului)
  * @param {{ waitUntil?: (p: Promise<unknown>) => void, fetchFn?: typeof fetch, now?: () => Date, randomId?: () => string, sleep?: (ms: number) => Promise<void> }} [deps]
  * @returns {Promise<Response>}
  */
@@ -486,12 +519,13 @@ export async function handleLead(request, env, deps = {}) {
   const waitUntil = deps.waitUntil ?? ((promise) => void promise.catch(() => {}));
   const sleep = deps.sleep ?? defaultSleep;
   const url = new URL(request.url);
-  const environment = environmentOf(url.hostname);
+  // null = host necunoscut: refuzat mai jos, inainte de orice altceva.
+  const environment = environmentOf(url, env);
   // Preview: raspunsul spune explicit ca nimic nu a plecat; productia raspunde exact { ok: true }.
   const okResponse = () => jsonResponse(environment === 'production' ? { ok: true } : { ok: true, simulated: true });
 
   // 1. Host + Origin (inainte de citirea corpului)
-  if (!isSameOrigin(request)) return fail('origin', 403);
+  if (environment === null || !isSameOrigin(request, env)) return fail('origin', 403);
 
   // 2. Content-Type, dimensiune, JSON
   if (!(request.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json')) return fail('invalid', 400);
@@ -532,7 +566,7 @@ export async function handleLead(request, env, deps = {}) {
     console.error(`lead: secretul Turnstile nu se potriveste mediului ${environment}, cererea nu ajunge la siteverify`);
     return fail('server', 500);
   }
-  const captcha = await verifyTurnstile(env, fetchFn, token, ip, url.hostname);
+  const captcha = await verifyTurnstile(env, fetchFn, token, ip, url.hostname, environment);
   if (captcha === 'invalid') return fail('captcha', 403);
   if (captcha === 'error') return fail('server', 500);
 

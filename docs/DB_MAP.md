@@ -75,7 +75,7 @@ Validarea din browser vine dintr-o singură funcție, `validateLeadForm`, acelea
 | Loc | Ce date | Cât rămân | Cine decide |
 |---|---|---|---|
 | Worker (memorie) | toată cererea | doar pe durata cererii | — |
-| Workers Logs | metadate tehnice (cod de răspuns, durată), fără nume, email sau mesaj | retenția planului Cloudflare | echipa |
+| Workers Logs | doar logurile `console.*` ale codului (cod de răspuns, motiv de respingere, cod de eroare Turnstile), fără nume, email, mesaj sau IP. Invocation logs (care rețin IP-ul și antetele fiecărei cereri `/api/*`) sunt oprite în `wrangler.jsonc`: `observability.logs.invocation_logs: false`, în ambele blocuri; un test din `tests/wrangler-config.test.mjs` păzește setarea | retenția planului Cloudflare | echipa |
 | Resend | emailurile trimise și jurnalul de livrare | retenția planului Resend (de verificat în M0) | SAS 360 SRL, ca operator |
 | Inboxul firmei (Zoho) | notificările | politica firmei | SAS 360 SRL |
 | GA4 | evenimente de navigare și evenimentele de mai jos, doar cu acord | setarea de retenție din GA4 (propunere: 14 luni) | SAS 360 SRL |
