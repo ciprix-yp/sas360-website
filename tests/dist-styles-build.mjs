@@ -465,6 +465,41 @@ test('dist producție: linkurile din introducere și din corp spre o ciornă (ș
   }
 });
 
+// QA T21 ciclul 3: ramurile de listă (`ul`, `ol`) ale transformării nu erau atinse de niciun test, iar „doar rutele de
+// serviciu negenerate” nu era verificat: hub-ul `/servicii/` și Contact trebuie să rămână linkuri chiar cu Topografie ciornă.
+test('dist producție: cu Topografie ciornă, linkurile din liste (ul, ol) devin text, iar hub-ul și Contact rămân linkuri', { timeout: 300_000 }, () => {
+  const file = (copy) => join(copy, 'src', 'content', 'services', 'arhitectura.ro.md');
+  const swaps = [
+    ['ai nevoie de dimensiuni și suprafețe', 'ai nevoie de [dimensiuni](/servicii/topografie/) și suprafețe'], // item de listă cu `-`
+    ['Discutăm scopul intervenției', '[Discutăm](/servicii/topografie/) scopul intervenției'], // item de listă numerotată
+    ['Un releveu al casei', 'Un [releveu](/servicii/) al casei'], // hub, în introducere
+    ['nu pe estimări.', 'nu pe [estimări](/contact/).'], // Contact, în corp
+  ];
+  const r = build({
+    production: true,
+    filled: true,
+    keepDraft: ['services/topografie.ro.md'],
+    mutate: (copy) => {
+      let md = readFileSync(file(copy), 'utf8');
+      for (const [from, to] of swaps) {
+        assert.notEqual(md.indexOf(from), -1, `în fișier: ${from}`);
+        md = md.replace(from, to);
+      }
+      writeFileSync(file(copy), md);
+    },
+  });
+  try {
+    const html = readFileSync(join(r.dir, 'servicii/arhitectura/index.html'), 'utf8');
+    assert.ok(!html.includes('/servicii/topografie/'), 'niciun link spre ciorna topografie');
+    assert.ok(html.includes('ai nevoie de dimensiuni și suprafețe măsurate'), 'lista cu `-`: textul linkului rămâne');
+    assert.ok(html.includes('Discutăm scopul intervenției'), 'lista numerotată: textul linkului rămâne');
+    assert.ok(html.includes('<a href="/servicii/">releveu</a>'), 'hub-ul rămâne link');
+    assert.ok(html.includes('<a href="/contact/">estimări</a>'), 'Contact rămâne link');
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
 test('dist: poziția și înălțimea corpurilor machetei din HTML sunt cele din BOXES, cu zecimalele lor (fără rotunjire)', () => {
   const html = readFileSync(join(openBuild(), 'index.html'), 'utf8');
   const pct = (f) => `${Number((f * 100).toFixed(2))}%`;
