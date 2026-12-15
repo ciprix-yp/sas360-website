@@ -376,7 +376,7 @@ const SECTIUNI_NOI = [
       'Când ai nevoie de o ridicare topografică?',
       'Ai nevoie de o ridicare topografică atunci când proiectul sau lucrarea depinde de date măsurate despre teren. Cele mai frecvente situații:',
       'Pentru proiectare: când proiectantul are nevoie de date despre configurația terenului și elementele existente.',
-      'Pentru autorizația de construire: când este necesară o documentație topografică pentru proiectul tău. Îți spunem ce trebuie pregătit în situația ta.',
+      'Pentru autorizația de construire: când este necesară o documentație topografică pentru proiectul tău. Îți spunem ce trebuie pregătit în situația ta, inclusiv dacă documentația trebuie recepționată de OCPI.',
       'Pentru lucrări pe teren: când ai nevoie de poziții, cote sau informații măsurate pentru a pregăti o intervenție.',
     ],
   },
@@ -394,6 +394,17 @@ test('dist: textul secțiunilor noi din lotul 1 (cost, „Când ai nevoie…”)
     const got = htmlText(flat, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
     assert.deepEqual(got, lines, `${page}: ${id}`);
   }
+});
+
+// Corectura juridică T22: SAS 360 nu e persoană juridică autorizată ANCPI; semnătura ridicărilor și recepția OCPI se
+// formulează exact, iar vechea frază fără precizarea OCPI nu mai există.
+test('dist: Topografie, paragraful despre semnătura ridicărilor și recepția OCPI e exact textul aprobat', () => {
+  const html = readFileSync(join(openBuild(), 'servicii/topografie/index.html'), 'utf8');
+  const lines = htmlText(html, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
+  const nou = 'Ridicările topografice pe care le realizăm sunt semnate de un specialist din echipa SAS 360, care deține certificatele necesare. Când lucrarea trebuie recepționată de oficiul de cadastru (OCPI), o întocmește și o semnează un specialist autorizat ANCPI.';
+  const vechi = 'Ridicările topografice sunt semnate de un specialist din echipa SAS 360, care deține certificatele necesare.';
+  assert.equal(lines.filter((l) => l === nou).length, 1, 'paragraful nou apare o singură dată');
+  assert.equal(lines.filter((l) => l.includes(vechi)).length, 0, 'fraza veche a dispărut');
 });
 
 // Runda 3 (securitate, MINOR A): niciun HTML generat nu are două elemente cu același id.

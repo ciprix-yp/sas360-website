@@ -37,7 +37,7 @@ Stabilim împreună ce informații sunt necesare și alegem metoda potrivită. S
 
 O ridicare topografică înseamnă măsurarea pe teren a poziției și a cotei punctelor care descriu terenul și elementele de pe el. Un plan topografic este reprezentarea grafică a terenului, întocmită pe baza acestor măsurători, care arată elementele relevante pentru scopul lucrării.
 
-Ridicările topografice sunt semnate de un specialist din echipa SAS 360, care deține certificatele necesare.
+Ridicările topografice pe care le realizăm sunt semnate de un specialist din echipa SAS 360, care deține certificatele necesare. Când lucrarea trebuie recepționată de oficiul de cadastru (OCPI), o întocmește și o semnează un specialist autorizat ANCPI.
 
 Măsurăm coordonatele și cotele punctelor din teren folosind un receptor GNSS RTK. GNSS utilizează semnalele sistemelor de navigație prin satelit, inclusiv GPS, iar tehnologia RTK folosește corecții în timp real pentru a îmbunătăți precizia poziționării.
 
@@ -50,7 +50,7 @@ Rezultatul este un set de date măsurate pentru proiectare, lucrări în teren s
 Ai nevoie de o ridicare topografică atunci când proiectul sau lucrarea depinde de date măsurate despre teren. Cele mai frecvente situații:
 
 - **Pentru proiectare:** când proiectantul are nevoie de date despre configurația terenului și elementele existente.
-- **Pentru autorizația de construire:** când este necesară o documentație topografică pentru proiectul tău. Îți spunem ce trebuie pregătit în situația ta.
+- **Pentru autorizația de construire:** când este necesară o documentație topografică pentru proiectul tău. Îți spunem ce trebuie pregătit în situația ta, inclusiv dacă documentația trebuie recepționată de OCPI.
 - **Pentru lucrări pe teren:** când ai nevoie de poziții, cote sau informații măsurate pentru a pregăti o intervenție.
 
 ## Investigarea subsolului cu georadarul
