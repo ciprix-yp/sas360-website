@@ -18,8 +18,11 @@ import { consentProblems, DIST_SCANNED, hasNoindexEverywhere, hasRobotsTag, scan
 import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
 import { resolveTarget, TEST_SITE_KEY } from '../src/lib/site-stage.js';
 
-// Forma unei chei publice Turnstile (reale `0x4…`, de test `[123]x0…`): orice alta in afara celei de test e interzisa pe preview.
-const SITE_KEY_SHAPE = /\b[0-3]x[0-9A-Za-z_-]{20,}/g;
+// Forma unei chei publice Turnstile (reale `0x4…`, de test `[123]x0…`), ca LITERAL intre ghilimele (asa o incorporeaza
+// build-ul in JS): orice alta in afara celei de test e interzisa pe preview. Daca un literal din JS-ul site-ului
+// are intamplator aceeasi forma (fals pozitiv), check:deploy pica pe preview si nu trece pe tacute: se rezolva
+// restrangand tiparul sau schimband literalul, nu relaxand verificarea.
+const SITE_KEY_LITERAL = /(["'`])([0-3]x[0-9A-Za-z_-]{20,})\1/g;
 const key = (process.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
 const distDir = process.env.DIST_DIR || 'dist';
 const assetsDir = join(distDir, '_astro');
@@ -74,7 +77,7 @@ if (target !== 'production') {
   for (const name of previewFiles) {
     const text = readFileSync(join(assetsDir, name), 'utf8');
     if (text.includes(TEST_SITE_KEY)) previewHasTestKey = true;
-    const others = (text.match(SITE_KEY_SHAPE) ?? []).filter((found) => found !== TEST_SITE_KEY);
+    const others = [...text.matchAll(SITE_KEY_LITERAL)].map((match) => match[2]).filter((found) => found !== TEST_SITE_KEY);
     if (others.length > 0 || (key !== '' && key !== TEST_SITE_KEY && text.includes(key))) {
       fail(`tinta e ${target}, dar ${join(assetsDir, name)} contine o alta cheie Turnstile decat cea de test; reconstruieste (pnpm build).`);
     }

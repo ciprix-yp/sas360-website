@@ -93,7 +93,7 @@ export function resolveTarget(env) {
   return wanted;
 }
 
-/** Cheia publică de test Cloudflare Turnstile (trece mereu; documentată). Singurul loc în care e scrisă în cod. */
+/** Cheia publică de test Cloudflare Turnstile (trece mereu; documentată). Singurul loc din codul care rulează (src/, scripts/, server/) în care e scrisă. */
 export const TEST_SITE_KEY = '1x00000000000000000000AA';
 
 /**

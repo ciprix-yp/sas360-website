@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { TARGET_VARS, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
-import { escapeRegExp } from './regex-helpers.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/check-deploy.mjs', import.meta.url));
 const TEST_KEY = '1x00000000000000000000AA';
@@ -326,10 +325,10 @@ for (const [label, env, target] of TARGET_CASES) {
       return;
     }
     assert.equal(withNoindex.code, 0, withNoindex.out);
-    assert.match(withNoindex.out, new RegExp(`ok \\(tinta ${escapeRegExp(target)}: noindex prezent, cheia Turnstile de test\\)`));
+    assert.ok(withNoindex.out.includes(`ok (tinta ${target}: noindex prezent, cheia Turnstile de test)`), withNoindex.out);
     for (const r of [withProd, without]) {
       assert.equal(r.code, 1);
-      assert.match(r.out, new RegExp(`tinta e ${escapeRegExp(target)}, dar dist/_headers nu are X-Robots-Tag: noindex`));
+      assert.ok(r.out.includes(`tinta e ${target}, dar dist/_headers nu are X-Robots-Tag: noindex`), r.out);
     }
   });
 }
@@ -344,7 +343,7 @@ test('preview: noindex doar intr-un bloc care nu e /* sau fara valoarea noindex 
 test('preview: dist cu alta cheie decat cea de test => esec (nume de fisier, fara valoarea cheii)', () => {
   const headers = { _headers: NOINDEX_HEADERS };
   // cheie reala (forma 0x4...) in dist, chiar langa cea de test
-  for (const content of [REAL_KEY, `${TEST_KEY};${REAL_KEY}`, '0x4AAAAAAAQAFAKEKEYFORSIMULATION', `${TEST_KEY};2x00000000000000000000AB`]) {
+  for (const content of [`"${REAL_KEY}"`, `"${TEST_KEY}";"${REAL_KEY}"`, '"0x4AAAAAAAQAFAKEKEYFORSIMULATION"', `"${TEST_KEY}";'2x00000000000000000000AB'`]) {
     const r = run({ 'a.js': content }, { ...WORKERS_PREVIEW, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, headers);
     assert.equal(r.code, 1, content);
     assert.match(r.out, /contine o alta cheie Turnstile/);

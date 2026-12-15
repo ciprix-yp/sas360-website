@@ -39,7 +39,8 @@ export const WORKER_NAME = 'sas360-site';
 const PREVIEW_LABEL_SUFFIX = `-${WORKER_NAME}`;
 const DNS_LABEL_MAX = 63;
 const PREVIEW_PREFIX = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
-const WORKERS_SUBDOMAIN = /^[a-z0-9-]{1,63}$/;
+// Eticheta DNS: 1-63 de caractere, fara cratima la capete.
+const WORKERS_SUBDOMAIN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 // Cheile de test Cloudflare (Turnstile): secretul are forma asta; siteverify raspunde cu acest hostname.
 const TEST_SECRET_KEY = /^[123]x0+AA$/;
 const TEST_HOSTNAME = 'example.com';

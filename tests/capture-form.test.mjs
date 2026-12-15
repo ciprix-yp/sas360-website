@@ -41,8 +41,8 @@ function buildDist(key, targetVars = {}) {
 const buildHome = (key) => buildDist(key).html;
 
 // Cheia Turnstile vine din țintă (turnstileSiteKey), nu din variabilă: pe local și preview e mereu cea de test.
-// Varianta „fără cheie” (bloc de contact direct) există doar pe producție, unde `astro build` direct nu poate rula fără
-// conținut aprobat; logica ei e acoperită în tests/site-stage.test.mjs.
+// Varianta „fără cheie” (bloc de contact direct) există doar pe producție; o acoperă mai jos testele de build pe
+// producție (pe copia cu ciornele aprobate), iar `turnstileSiteKey` e testată unitar în tests/site-stage.test.mjs.
 const FAKE_REAL_KEY = '0x4AAAAAAAfake-site-key-for-tests';
 
 test('preview cu variabila setata la o cheie reala (falsa): dist are cheia de test si nu cheia din variabila', { timeout: 300_000 }, () => {
@@ -58,13 +58,12 @@ test('local cu variabila setata la o cheie reala (falsa): tot cheia de test', { 
   assert.ok(!js.includes(FAKE_REAL_KEY));
 });
 
-test('local si preview fara variabila (sau doar spatii): formularul exista, cu cheia de test', { timeout: 300_000 }, () => {
-  for (const [key, vars] of [['', {}], ['   ', {}], ['', WORKERS_PREVIEW]]) {
-    const { html, js } = buildDist(key, vars);
-    assert.ok(html.includes('id="capture-form"'), 'formularul se randeaza');
-    assert.ok(!html.includes('id="direct-contact"'));
-    assert.ok(js.includes(TEST_KEY));
-  }
+// Un singur build: cazurile cu variabila goala sau doar spatii sunt acoperite unitar (site-stage.test.mjs).
+test('preview fara variabila: formularul exista, cu cheia de test', { timeout: 300_000 }, () => {
+  const { html, js } = buildDist('', WORKERS_PREVIEW);
+  assert.ok(html.includes('id="capture-form"'), 'formularul se randeaza');
+  assert.ok(!html.includes('id="direct-contact"'));
+  assert.ok(js.includes(TEST_KEY));
 });
 
 test('cu cheie Turnstile: formular, fara bloc de contact direct', { timeout: 300_000 }, () => {
@@ -79,12 +78,10 @@ test('Turnstile nu e in HTML (nici script src, nici preload/preconnect): se inca
   assert.ok(!mentionsHost(html, 'challenges.cloudflare.com'), 'nicio referinta challenges.cloudflare.com in HTML');
 });
 
-test('fara banner de cookies in build (cu si fara cheie)', { timeout: 300_000 }, () => {
-  for (const key of [TEST_KEY, '']) {
-    const html = buildHome(key);
-    for (const needle of ['cookie-banner', 'Preferințe cookies', 'cookie-settings-btn']) {
-      assert.ok(!html.includes(needle), `dist/index.html nu trebuie sa contina „${needle}”`);
-    }
+test('fara banner de cookies in build', { timeout: 300_000 }, () => {
+  const html = buildHome(TEST_KEY);
+  for (const needle of ['cookie-banner', 'Preferințe cookies', 'cookie-settings-btn']) {
+    assert.ok(!html.includes(needle), `dist/index.html nu trebuie sa contina „${needle}”`);
   }
 });
 

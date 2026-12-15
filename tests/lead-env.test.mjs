@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { handleLead, isSameOrigin, environmentOf, WORKER_NAME } from '../server/lead.js';
 import { MAIL_FROM, prodEnv, TEST_SECRET } from './lead-helpers.mjs';
-import { escapeRegExp } from './regex-helpers.mjs';
 
 const NOW = new Date('2026-11-25T10:00:00.000Z');
 const REAL_SECRET = 'secret-real-de-productie';
@@ -226,8 +225,9 @@ const ENV_SUB = { WORKERS_SUBDOMAIN: SUB };
 const hostUrl = (host, { protocol = 'https:', port = '' } = {}) => new URL(`${protocol}//${host}${port}/api/lead`);
 
 test('WORKER_NAME e numele din wrangler.jsonc', () => {
+  assert.equal(WORKER_NAME, 'sas360-site');
   const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
-  assert.match(config, new RegExp(`"name":\\s*"${escapeRegExp(WORKER_NAME)}"`));
+  assert.match(config, /"name":\s*"sas360-site"/);
 });
 
 test('preview Worker: hosturile cu forma exacta sunt preview', () => {
@@ -300,9 +300,15 @@ test('preview Worker: punct final, http:, port explicit, alt protocol', () => {
 
 test('preview Worker: WORKERS_SUBDOMAIN lipsa, gol sau invalid => niciun host workers.dev nu e acceptat', () => {
   const host = `x-${WORKER_NAME}.${SUB}.workers.dev`;
-  for (const env of [{}, undefined, { WORKERS_SUBDOMAIN: '' }, { WORKERS_SUBDOMAIN: undefined }, { WORKERS_SUBDOMAIN: 5 }, { WORKERS_SUBDOMAIN: 'Acme-Co' }, { WORKERS_SUBDOMAIN: 'a.b' }, { WORKERS_SUBDOMAIN: 'a'.repeat(64) }]) {
+  for (const env of [{}, undefined, { WORKERS_SUBDOMAIN: '' }, { WORKERS_SUBDOMAIN: undefined }, { WORKERS_SUBDOMAIN: 5 }, { WORKERS_SUBDOMAIN: 'Acme-Co' }, { WORKERS_SUBDOMAIN: 'a.b' }, { WORKERS_SUBDOMAIN: '-acme' }, { WORKERS_SUBDOMAIN: 'acme-' }, { WORKERS_SUBDOMAIN: '-' }, { WORKERS_SUBDOMAIN: 'a'.repeat(64) }]) {
     assert.equal(environmentOf(hostUrl(host), env), null, JSON.stringify(env));
   }
+  // subdomeniu cu cratima la capat: refuzat chiar daca hostul il contine identic (eticheta DNS invalida)
+  for (const sub of ['-acme', 'acme-', '-']) {
+    assert.equal(environmentOf(hostUrl(`x-${WORKER_NAME}.${sub}.workers.dev`), { WORKERS_SUBDOMAIN: sub }), null, sub);
+  }
+  assert.equal(environmentOf(hostUrl(`x-${WORKER_NAME}.a-b.workers.dev`), { WORKERS_SUBDOMAIN: 'a-b' }), 'preview');
+  assert.equal(environmentOf(hostUrl(`x-${WORKER_NAME}.a.workers.dev`), { WORKERS_SUBDOMAIN: 'a' }), 'preview');
   // cazul "gol" nu deschide nici forma cu eticheta de subdomeniu goala
   assert.equal(environmentOf(new URL(`https://x-${WORKER_NAME}..workers.dev/`), { WORKERS_SUBDOMAIN: '' }), null);
 });

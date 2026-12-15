@@ -18,13 +18,19 @@
     "run_worker_first": ["/api/*"],
     "not_found_handling": "404-page"
   },
-  "observability": { "enabled": true },
+  // Logurile console.* (fara date personale) raman; invocation logs (IP si antete la fiecare cerere /api/*) sunt oprite:
+  // politica de confidentialitate nu le mentioneaza (docs/DB_MAP.md).
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  // Valorile din `vars` sunt autoritare la fiecare `wrangler deploy`: o variabila text pusa in dashboard se pierde.
+  // WORKERS_SUBDOMAIN si TURNSTILE_SECRET_KEY NU se pun aici (doar in `previews.vars`); secretele productiei se pun in Cloudflare.
   "vars": {
+    // Provizoriu, pana la domeniul verificat in Resend (ADR-0003).
     "LEAD_FROM": "SAS 360 <contact@sas360.ro>",
+    // Adresa la care ajung cererile din formular: decizia clientului din 14.12.
     "LEAD_NOTIFY_TO": "contact@sas360.ro"
   },
   "previews": {
-    "observability": { "enabled": true },
+    "observability": { "enabled": true, "logs": { "invocation_logs": false } },
     "vars": {
       "LEAD_FROM": "SAS 360 <contact@sas360.ro>",
       "LEAD_NOTIFY_TO": "contact@sas360.ro",

@@ -377,9 +377,14 @@ branch prin Workers Builds, fără secrete în GitHub Actions. Dacă spike-ul pi
 - Un singur Worker, `sas360-site`, cu **Worker Previews**: `main` publică în producție, iar branch-urile non-producție rulează
   `wrangler preview`. Previews NU moștenesc setările producției: variabilele lor stau în blocul `previews` din `wrangler.jsonc`.
 - `workers_dev: false` și `preview_urls: true`.
-- Din cauza `preview_urls` există și URL-urile de versiune (`<id>-sas360-site.<sub>.workers.dev`). Nu le marcăm noindex în
-  `_headers`: paginile au canonical spre sas360.ro, adresele nu se ghicesc, iar formularul le refuză (host necunoscut → 403).
-  Se revede dacă apar în indexare.
+- Din cauza `preview_urls` există URL-uri `*.workers.dev` care nu sunt domeniul producției. Nu le marcăm noindex în
+  `_headers`: paginile au canonical spre sas360.ro și adresele nu se ghicesc. Se revede dacă apar în indexare. Cum le tratează formularul:
+  - Version URL-urile producției primesc 403 `origin`, pentru că `WORKERS_SUBDOMAIN` există doar în `previews.vars`, nu în `vars`
+    (producția nu știe subdomeniul și nu acceptă niciun host `workers.dev`).
+  - Deployment URL-urile din Previews au forma `<id>-sas360-site.<sub>.workers.dev`, aceeași cu a unui preview, și sunt tratate ca
+    preview: email simulat, doar secretul de test.
+  - Documentația Cloudflare spune că URL-ul `workers.dev` al unui Preview „includes an `X-Robots-Tag: noindex` response header”:
+    https://developers.cloudflare.com/workers/previews/ (nu am verificat același lucru pentru Version URL-urile producției).
 - Formularul acceptă doar hosturile cunoscute (producție, preview-ul Worker-ului, local), vezi `docs/ARCHITECTURE.md`.
 - Documentație Cloudflare:
   - https://developers.cloudflare.com/workers/previews/configuration/
@@ -389,6 +394,9 @@ branch prin Workers Builds, fără secrete în GitHub Actions. Dacă spike-ul pi
 ### Consecințe
 **Câștig:** proiectul-sursă poate folosi proba pentru propria mutare. **Revenim dacă:** previzualizarea pe Worker Previews nu merge
 la primul preview real (atunci varianta A, Pages + Functions).
+**Risc acceptat temporar:** `/api/lead` pe hosturile `workers.dev` nu are WAF și rate limiting de zonă (acestea se aplică pe zona
+sas360.ro), iar un flood ar consuma limita zilnică de cereri a contului. Mitigarea vine înainte de go-live: binding `ratelimits`
+în Worker sau Cloudflare Access pe previews.
 
 ---
 
