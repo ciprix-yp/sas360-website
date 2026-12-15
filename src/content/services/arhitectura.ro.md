@@ -3,7 +3,8 @@ title: "Releveu și arhitectură în Satu Mare, cu scanare 3D | SAS 360"
 description: "Releveu pentru casa sau clădirea ta, prin scanare 3D, în Satu Mare: planuri, secțiuni și fațade pentru renovare, extindere sau proiectare."
 slug: "arhitectura"
 sursa: derivat
-stare: de-validat
+stare: aprobat
+aprobatLa: 2026-12-15
 grupa: arhitectura
 ordine: 1
 problema: "Ai nevoie de geometria reală a unei clădiri existente înainte să o proiectezi, să o renovezi sau să o administrezi, iar planurile vechi lipsesc sau nu mai corespund realității."

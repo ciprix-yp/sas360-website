@@ -3,7 +3,8 @@ title: "Topografie în Satu Mare: ridicări și georadar | SAS 360"
 description: "Cauți un topograf în Satu Mare? Realizăm ridicări topografice, măsurători GNSS RTK și investigații cu georadarul, pentru proiectare și construcții."
 slug: "topografie"
 sursa: derivat
-stare: de-validat
+stare: aprobat
+aprobatLa: 2026-12-15
 grupa: topografie
 ordine: 2
 problema: "Ai nevoie de poziții și cote măsurate în teren, de informații despre ce se află sub suprafață sau de geometria unui teren ori a unei construcții, înainte de proiectare sau de execuție."

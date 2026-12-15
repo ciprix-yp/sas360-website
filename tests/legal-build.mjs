@@ -36,8 +36,12 @@ function approveDrafts(copy, keepDraft = []) {
   for (const collection of ['pages', 'services']) {
     const dirPath = join(copy, 'src', 'content', collection);
     for (const name of readdirSync(dirPath)) {
-      if (keepDraft.includes(`${collection}/${name}`)) continue;
       const file = join(dirPath, name);
+      if (keepDraft.includes(`${collection}/${name}`)) {
+        // Fișierul poate fi deja aprobat în repo: copia lui rămâne ciornă (fără `aprobatLa`, interzisă la `de-validat`).
+        writeFileSync(file, readFileSync(file, 'utf8').replace(/^stare: aprobat\naprobatLa: .*$/m, 'stare: de-validat'));
+        continue;
+      }
       writeFileSync(file, readFileSync(file, 'utf8').replace(/^stare: de-validat$/m, 'stare: aprobat\naprobatLa: 2026-12-14'));
     }
   }
