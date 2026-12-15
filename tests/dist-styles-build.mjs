@@ -438,6 +438,33 @@ test('dist producție: serviciul rămas de-validat nu apare nicăieri, cel aprob
   }
 });
 
+// Linkurile din introducere și din corp spre un serviciu negenerat (ciornă în producție) devin text, cu textul păstrat;
+// și varianta cu ancoră (`#…`) se prinde, nu doar calea exactă.
+test('dist producție: linkurile din introducere și din corp spre o ciornă (și cu ancoră) devin text', { timeout: 300_000 }, () => {
+  const file = (copy) => join(copy, 'src', 'content', 'services', 'arhitectura.ro.md');
+  const r = build({
+    production: true,
+    filled: true,
+    keepDraft: ['services/topografie.ro.md'],
+    mutate: (copy) => {
+      const md = readFileSync(file(copy), 'utf8');
+      const intro = md.replace('Un releveu al casei', 'Un [releveu intro](/servicii/topografie/) al casei');
+      const body = intro.replace('nu pe estimări.', 'nu pe [estimări corp](/servicii/topografie/#ceva).');
+      assert.notEqual(intro, md, 'mutația din introducere se aplică');
+      assert.notEqual(body, intro, 'mutația din corp se aplică');
+      writeFileSync(file(copy), body);
+    },
+  });
+  try {
+    const arhitectura = readFileSync(join(r.dir, 'servicii/arhitectura/index.html'), 'utf8');
+    assert.ok(!arhitectura.includes('/servicii/topografie/'), 'niciun link spre ciorna topografie');
+    assert.ok(arhitectura.includes('Un releveu intro al casei'), 'introducerea: textul linkului rămâne');
+    assert.ok(arhitectura.includes('nu pe estimări corp.'), 'corpul: textul linkului rămâne');
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
 test('dist: poziția și înălțimea corpurilor machetei din HTML sunt cele din BOXES, cu zecimalele lor (fără rotunjire)', () => {
   const html = readFileSync(join(openBuild(), 'index.html'), 'utf8');
   const pct = (f) => `${Number((f * 100).toFixed(2))}%`;
