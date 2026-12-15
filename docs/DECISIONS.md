@@ -237,7 +237,7 @@ operatorului, comun cu alte zone; emailul firmei e pe Zoho. Domeniul e cumpărat
 ### Decizie
 A. Cont Cloudflare nou al firmei, cu Deep Logic administrator; zona se mută acolo înainte de publicare, după
 runbook: export DNS, MX/SPF/DKIM notate înainte și verificate după, fereastră anunțată, nameserverele
-schimbate la registrar. Worker, Turnstile și Workers Builds se creează direct pe contul firmei; Resend la fel
+schimbate la registrar. Worker, Turnstile și Workers Builds se creează direct pe contul firmei (excepție: previzualizarea, temporar pe contul operatorului; vezi Consecințe); Resend la fel
 (ADR-0003). GitHub: repo pe `ciprix-yp`; transferul către firmă îl decide operatorul. Google (GA4, Search Console,
 Business): proprietar contul firmei, Deep Logic administrator. Fiecare cont creat și mutarea zonei cer OK-ul
 operatorului (`CLAUDE.md` §8). Lipsește adresa @sas360.ro care deține conturile (`MATERIALE.md`).
@@ -383,8 +383,9 @@ branch prin Workers Builds, fără secrete în GitHub Actions. Dacă spike-ul pi
   `_headers`: paginile au canonical spre sas360.ro și adresele nu se ghicesc. Se revede dacă apar în indexare. Cum le tratează formularul:
   - Previewul se recunoaște după flagul `SITE_ENV: "preview"`, pus doar în `previews.vars`, plus forma hostului
     `<prefix>-sas360-site.<eticheta>.workers.dev` (https, fără port, patru etichete). Subdomeniul contului nu se verifică și nu
-    apare în repo (e public): pe Cloudflare o cerere ajunge la Worker-ul nostru doar pe hosturile lui (un `Host` fals duce la alt
-    deployment), deci verificarea n-ar adăuga protecție. Un flag de preview pe `sas360.ro` e refuzat.
+    apare în repo (e public): din afara contului, o cerere ajunge la Worker-ul nostru doar pe hosturile lui (un `Host` fals duce la
+    alt deployment). Un apelant din același cont (Service Bindings, Workers for Platforms) poate trimite orice URL; în producție, fără
+    `SITE_ENV`, orice host workers.dev primește 403, iar secretul real rămâne obligatoriu. Deci verificarea n-ar adăuga protecție. Un flag de preview pe `sas360.ro` e refuzat.
   - Version URL-urile producției primesc 403 `origin`, pentru că `vars` (producția) nu are `SITE_ENV` și nu acceptă niciun host `workers.dev`.
   - Deployment URL-urile din Previews au forma `<id>-sas360-site.<cont>.workers.dev`, aceeași cu a unui preview, și sunt tratate ca
     preview: email simulat, doar secretul de test. Previews acceptă formularul (simulat) imediat, fără setare de cont, iar mutarea

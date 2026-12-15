@@ -158,8 +158,9 @@ invocarea Worker-ului. În Worker:
 | local | `localhost`, `127.0.0.1`, `[::1]` (indiferent de `SITE_ENV`) | ca preview |
 | refuz | orice alt host; `<WORKER>.<cont>.workers.dev` fără prefix; host `workers.dev` fără `SITE_ENV=preview` (de ex. Version URL-urile producției); `SITE_ENV=preview` pe `sas360.ro` | 403 `origin`, înainte de citirea corpului |
 
-Pe Cloudflare o cerere ajunge la acest Worker doar pe hosturile lui (un `Host` fals duce la alt deployment), deci verificarea
-subdomeniului contului n-ar adăuga protecție; separarea producție/preview se sprijină pe faptul că `SITE_ENV` există doar în
+Din afara contului, o cerere ajunge la acest Worker doar pe hosturile lui (un `Host` fals duce la alt deployment). Un apelant
+din același cont (Service Bindings, Workers for Platforms) poate trimite orice URL; în producție, fără `SITE_ENV`, orice host
+workers.dev primește 403, iar secretul real rămâne obligatoriu. Deci verificarea subdomeniului contului n-ar adăuga protecție; separarea producție/preview se sprijină pe faptul că `SITE_ENV` există doar în
 `previews.vars`. Previewul merge pe orice cont, deci mutarea pe contul firmei nu cere cod.
 
 **De verificat de operator în dashboard (nu stau în repo):**

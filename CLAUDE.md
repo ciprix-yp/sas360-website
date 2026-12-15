@@ -191,6 +191,7 @@ Merge în `main` → Workers Builds publică.
 - [ ] Zona e în contul firmei (ADR-0007); MX, SPF și DKIM notate înainte de mutare și verificate după.
 - [ ] Domeniul verificat în Resend; widgetul Turnstile are hostname-urile sas360.ro și www.sas360.ro.
 - [ ] Secretele și variabilele citite de cod există în producție (verificat pe listă).
+- [ ] În producție nu există `SITE_ENV` (nici variabilă, nici secret în dashboard).
 - [ ] `sas360.ro` și `www` atașate ca Custom Domains din dashboard (`workers_dev: false`, fără rute în config).
 - [ ] Workers Builds verificat: build command `pnpm build && pnpm check:deploy` (fără `guard-build` separat; un `astro build` direct ar sări
       peste `guard-build`: cheia, marcajele din `server/`, consimțământul, finanțarea), preview command `npx wrangler preview` (Worker Previews, NU `versions upload`), Base config al previews fără

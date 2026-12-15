@@ -29,7 +29,6 @@ const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/sit
 const RESEND_URL = 'https://api.resend.com/emails';
 const PRODUCTION_HOSTS = ['sas360.ro', 'www.sas360.ro'];
 // Mediul se decide pe hostul cererii, parsat cu `new URL` (ADR-0002/ADR-0003):
-// - productie: https, fara port, exact sas360.ro sau www.sas360.ro;
 // - preview: `env.SITE_ENV === 'preview'` (setat doar in `previews.vars` din wrangler.jsonc) SI hostul
 //   `<prefix>-sas360-site.<eticheta>.workers.dev`: https, fara port, patru etichete exact; subdomeniul contului nu se verifica
 //   (pe Cloudflare o cerere ajunge la acest Worker doar pe hosturile lui);
