@@ -1,0 +1,38 @@
+// Worker-ul site-ului (ADR-0002): un singur Worker, `sas360-site`, cu fisierele statice din dist/ si API-ul /api/lead.
+// Productia = branch-ul `main`; celelalte branch-uri ruleaza `wrangler preview` (Worker Previews).
+// Previews NU mostenesc setarile productiei: variabilele lor stau in blocul `previews` de mai jos.
+// Fara secrete reale, fara account_id, fara rute sau domenii: secretele productiei (RESEND_API_KEY, TURNSTILE_SECRET_KEY)
+// se pun in Cloudflare de catre operator, nu aici.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sas360-site",
+  "main": "worker/index.js",
+  // Nu mai noua decat suporta workerd din wrangler-ul fixat in package.json (1.20261203.x).
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Worker-ul ruleaza doar pe /api/*; restul se serveste direct din fisiere (gratuit, fara invocare).
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page"
+  },
+  "observability": { "enabled": true },
+  "vars": {
+    "LEAD_FROM": "SAS 360 <contact@sas360.ro>",
+    "LEAD_NOTIFY_TO": "contact@sas360.ro"
+  },
+  "previews": {
+    "observability": { "enabled": true },
+    "vars": {
+      "LEAD_FROM": "SAS 360 <contact@sas360.ro>",
+      "LEAD_NOTIFY_TO": "contact@sas360.ro",
+      // Secretul PUBLIC de test Cloudflare Turnstile (trece mereu), din documentatia „Testing”: nu e un secret real.
+      // Productia il refuza (secretMatchesEnvironment), previewul accepta doar chei de test.
+      "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",      // Subdomeniul workers.dev al contului (`<prefix>-sas360-site.<WORKERS_SUBDOMAIN>.workers.dev`): se completeaza
+      // cand operatorul alege contul. Gol = previewul refuza formularul (403 origin).
+      "WORKERS_SUBDOMAIN": ""
+    }
+  }
+}
