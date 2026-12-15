@@ -21,7 +21,7 @@ test('rutele services și service sunt live în RO și planned în EN', () => {
 });
 
 test('poarta, harta reală: în producție ciornele de servicii opresc build-ul; aprobate trec; preview nu blochează', () => {
-  const pages = [e('pages', 'home', 'aprobat'), e('pages', 'privacy', 'aprobat'), e('pages', 'cookies', 'aprobat'), e('pages', '404', 'aprobat'), e('pages', 'services', 'aprobat')];
+  const pages = [e('pages', 'home', 'aprobat'), e('pages', 'privacy', 'aprobat'), e('pages', 'cookies', 'aprobat'), e('pages', '404', 'aprobat'), e('pages', 'services', 'aprobat'), e('pages', 'contact', 'aprobat')];
   const draft = [...pages, e('services', 'arhitectura', 'de-validat'), e('services', 'topografie', 'de-validat')];
   assert.match(gateProblems(draft, 'production', ROUTES).join('\n'), /colecția „services”/);
   assert.deepEqual(gateProblems(draft, 'preview', ROUTES), []);

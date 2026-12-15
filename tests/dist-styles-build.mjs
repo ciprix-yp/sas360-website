@@ -158,7 +158,7 @@ test('dist: fiecare CTA „Solicită o ofertă” are serviciul potrivit paginii
   const dir = openBuild();
   const anchors = (page) => [...readFileSync(join(dir, page), 'utf8').matchAll(/<a\s([^>]*data-cta-id[^>]*)>([^<]*)<\/a>/g)]
     .map((m) => ({ href: decodeEntities(/href="([^"]*)"/.exec(m[1])?.[1] ?? ''), text: m[2].trim() }));
-  const href = (service) => `/?interes=oferta&serviciu=${service}#contact`;
+  const href = (service) => `/contact/?interes=oferta&serviciu=${service}`;
   for (const [page, service] of [['servicii/arhitectura/index.html', 'arhitectura'], ['servicii/topografie/index.html', 'topografie']]) {
     const found = anchors(page);
     assert.ok(found.length >= 2, `${page}: CTA în hero și la final`);
@@ -306,7 +306,7 @@ test('dist: niciun element <style> în nicio pagină HTML (CSP style-src \'self\
   assert.deepEqual(bad, [], `<style> în: ${bad.join(', ')}`);
 });
 
-test('dist: aceleași patru pagini, fiecare cu foaia de stil ca fișier din /_astro/', () => {
+test('dist: paginile principale (Acasă, legale, 404, Contact), fiecare cu foaia de stil ca fișier din /_astro/', () => {
   const dir = openBuild();
   for (const page of PAGES) {
     assert.ok(existsSync(join(dir, page)), page);
@@ -425,6 +425,64 @@ test('dist: exact șase fișiere de font (4 subseturi + Plex latin și latin-ext
     assert.ok(html.includes('href="/fonts/inter-400.v1.woff2"') && html.includes('href="/fonts/space-grotesk-700.v1.woff2"'), `${page}: preload`);
     assert.equal((html.match(/rel="preload"/g) ?? []).length, 2, `${page}: exact două preload-uri`);
   }
+});
+
+// M1: pagina /contact/ și CTA-urile spre ea.
+test('dist: /contact/ are un h1, meta din contact.ro.md, canonical fără query, datele de contact exacte și un singur formular', () => {
+  const dir = openBuild();
+  const html = readFileSync(join(dir, 'contact/index.html'), 'utf8');
+  const md = readFileSync(new URL('../src/content/pages/contact.ro.md', import.meta.url), 'utf8');
+  const field = (name) => md.split('\n').find((l) => l.startsWith(`${name}: `))?.slice(name.length + 2).trim().replace(/^"|"$/g, '');
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.equal((html.match(/<h1[\s>]/g) ?? []).length, 1);
+  assert.equal(decodeEntities(head.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''), field('title'));
+  assert.equal(decodeEntities(head.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? ''), field('description'));
+  assert.equal(head.match(/<link rel="canonical" href="([^"]*)"/)?.[1], 'https://sas360.ro/contact/');
+  assert.equal((html.match(/<form[\s>]/g) ?? []).length, 1, 'un singur formular');
+  assert.equal((html.match(/id="capture-form"/g) ?? []).length, 1);
+  assert.ok(html.includes('data-nav-count') || html.includes('id="navbar"'), 'antet');
+  const text = decodeEntities(stripHtmlComments(html).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+  assert.ok(text.includes('Spune-ne ce informații îți trebuie și pentru ce proiect. Îți răspundem în cel mult două zile lucrătoare.'));
+  assert.ok(text.includes('Email: contact@sas360.ro'));
+  assert.ok(text.includes('Telefon: 0744 523 220 , luni–vineri, 09:00–17:00') || text.includes('Telefon: 0744 523 220, luni–vineri, 09:00–17:00'));
+  assert.ok(text.includes('Sediu: str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare'));
+  assert.ok(html.includes('href="mailto:contact@sas360.ro"') && html.includes('href="tel:+40744523220"'));
+  assert.ok(!/\[[^\]]*\](?!\()/.test(text.replace(/\[ ?\]/g, '')), 'nicio etichetă [...] a aprobatorului în pagină');
+  // Formularul: etichetele din ciornă, butonul, textele de ajutor legate prin aria-describedby, fără handler sau stil inline.
+  for (const label of ['Ce te interesează?', 'Nume și prenume', 'Solicită o ofertă', 'Activități educaționale', 'Colaborare', 'Altceva', 'Trimite mesajul', 'Ca să-ți putem răspunde repede, scrie:', 'Mesajul a fost trimis.']) {
+    assert.ok(text.includes(label), label);
+  }
+  for (const value of ['oferta', 'educatie', 'colaborare', 'altceva']) {
+    assert.ok(html.includes(`aria-describedby="interest-help-${value}"`) && html.includes(`id="interest-help-${value}"`), value);
+  }
+  for (const value of ['arhitectura', 'topografie', 'nu-stiu']) {
+    assert.ok(html.includes(`aria-describedby="service-help-${value}"`) && html.includes(`id="service-help-${value}"`), value);
+  }
+  assert.ok(!/\sstyle="|\son[a-z]+="/i.test(html), 'fără stil sau handler inline');
+});
+
+test('dist: toate CTA-urile și butonul Contact duc la /contact/ cu parametrii corecți (nicio ancoră #contact rămasă în linkuri)', () => {
+  const dir = openBuild();
+  const hrefsOf = (page) => [...readFileSync(join(dir, page), 'utf8').matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((m) => decodeEntities(m[1]));
+  for (const page of ['index.html', 'servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'contact/index.html', 'legal/cookies/index.html', '404.html']) {
+    const hrefs = hrefsOf(page);
+    assert.ok(hrefs.includes('/contact/'), `${page}: butonul Contact`);
+    assert.ok(!hrefs.some((h) => h.includes('#contact')), `${page}: ancora #contact nu mai e țintă de link`);
+    for (const h of hrefs.filter((x) => x.startsWith('/contact/'))) {
+      const url = new URL(h, 'https://sas360.ro');
+      assert.equal(url.pathname, '/contact/');
+      assert.ok([...url.searchParams.keys()].every((k) => ['interes', 'serviciu'].includes(k)), `${page}: ${h}`);
+    }
+  }
+  const home = readFileSync(join(dir, 'index.html'), 'utf8');
+  assert.deepEqual(ctaElements(home).map((c) => c.loc), ['hero', 'impact']);
+  const homeHrefs = hrefsOf('index.html');
+  assert.ok(homeHrefs.includes('/contact/?interes=oferta') && homeHrefs.includes('/contact/?interes=educatie'));
+  // Formularul rămâne pe Acasă (secțiunea #contact), cu id-uri proprii: un singur formular pe pagină.
+  assert.equal((home.match(/id="capture-form"/g) ?? []).length, 1);
+  assert.ok(home.includes('<section id="contact"'));
+  // Linkul spre /contact/ e în sitemap; canonical-ul Acasă nu are query.
+  assert.ok(readFileSync(join(dir, 'sitemap-0.xml'), 'utf8').includes('https://sas360.ro/contact/'));
 });
 
 test('ajutor: hasStyleElement vede <style>, <STYLE media>, <style/>, ignoră comentarii și cuvântul „style” din text', () => {

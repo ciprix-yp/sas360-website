@@ -151,6 +151,16 @@ const legalLinks = [
   .cell-contact {
     overflow-wrap: anywhere;
   }
+  /* Emailul rămâne pe un rând și la 320–375 px (celula e pe jumătate de lățime): padding lateral mai mic și fără ruptură */
+  .cell-contact .cell-link {
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  @media (max-width: 59.99rem) {
+    .cell-contact {
+      padding-inline: 1rem;
+    }
+  }
   .cell-link {
     min-width: 44px;
     color: var(--color-fg-inverse);

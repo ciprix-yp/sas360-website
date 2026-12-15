@@ -1,0 +1,53 @@
+---
+import '../styles/servicii.css';
+import '../styles/contact.css';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NavBar from '../components/NavBar.astro';
+import Footer from '../components/Footer.astro';
+import CaptureForm from '../components/CaptureForm.astro';
+import MdBlocks from '../components/MdBlocks.astro';
+import { t } from '../lib/i18n';
+import { getContent, pageMeta } from '../lib/content';
+import { parsePage } from '../lib/md-lite.js';
+import { CONTACT_ADDRESS, CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
+
+// Pagina de contact (M1). Textul din corp (h1 și introducerea): src/content/pages/contact.ro.md (aprobarea paginii,
+// garda D9). Datele de contact vin din src/lib/contact.ts; formularul e cel din Acasă (CaptureForm), același `/api/lead`.
+// Adresa canonică e /contact/ (fără query): `?interes=…&serviciu=…` doar preselectează formularul (CaptureFormScript).
+const lang = 'ro';
+const meta = await pageMeta('contact', lang);
+const entry = (await getContent('pages', lang)).find((p) => p.key === 'contact');
+if (!entry) throw new Error('src/content/pages/contact.ro.md lipsește');
+const page = parsePage(entry.entry.body ?? '', entry.entry.filePath);
+---
+
+<BaseLayout lang={lang} {...meta}>
+  <NavBar lang={lang} />
+  <main id="main-content">
+    <section class="svc-hero" aria-labelledby="ct-title">
+      <div class="section-container">
+        <div class="svc-hero-copy">
+          <h1 id="ct-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
+          <MdBlocks blocks={page.intro} />
+          <ul class="ct-rows" aria-label={t(lang, 'contactPage.listAria')}>
+            <li>
+              <span class="ct-label">{t(lang, 'contactPage.emailLabel')}</span>
+              <span class="ct-value"><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></span>
+            </li>
+            <li>
+              <span class="ct-label">{t(lang, 'contactPage.phoneLabel')}</span>
+              <span class="ct-value"><a href={`tel:${CONTACT_TELEPHONE_INTL}`}>{CONTACT_TELEPHONE}</a>, {t(lang, 'contactPage.phoneHours')}</span>
+            </li>
+            <li>
+              <span class="ct-label">{t(lang, 'contactPage.addressLabel')}</span>
+              <span class="ct-value">{CONTACT_ADDRESS}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <CaptureForm lang={lang} compact />
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>

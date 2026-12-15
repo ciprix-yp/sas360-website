@@ -329,7 +329,7 @@ sub altul. Fundalul e `surface` (nu mai e `bg-charcoal`).
 | `name` | `input type=text`, `autocomplete=name` | da | eticheta „Nume și prenume” (azi „Prenume și Nume”: sentence case, ordinea obișnuită) |
 | `email` | `input type=email`, `autocomplete=email` | da | |
 | `phone` | `input type=tel`, `inputmode=tel`, `autocomplete=tel` | nu | indiciul de azi („ex. 0722 123 456 sau +44 20 7946 0958”) sub câmp, legat cu `aria-describedby` |
-| `interest` | `fieldset` + `legend` „Mă interesează”, 4 radio | da | Ofertă, Educație, Colaborare, Altceva (`oferta` \| `educatie` \| `colaborare` \| `altceva`); grup de câmpuri lipite de 48 px, 2 × 2 sub 480 px, 4 pe un rând de la 480 px; opțiunea aleasă: fundal grafit, text deschis, pătrat cyan de 8 px |
+| `interest` | `fieldset` + `legend` „Ce te interesează?”, 4 radio, fiecare cu text de ajutor legat prin `aria-describedby` (se vede doar pentru opțiunea aleasă) | da | Solicită o ofertă, Activități educaționale, Colaborare, Altceva (`oferta` \| `educatie` \| `colaborare` \| `altceva`); grup de câmpuri lipite de 48 px, 2 × 2 sub 480 px, 4 pe un rând de la 480 px; opțiunea aleasă: fundal grafit, text deschis, pătrat cyan de 8 px |
 | `service` | `fieldset` + `legend` „Serviciul (opțional)”, 3 radio | nu | Arhitectură, Topografie, Nu știu încă (`arhitectura` \| `topografie` \| `nu-stiu`), același grup de câmpuri, pe 3 coloane. **Doar la `interest=oferta`**: la celelalte interese grupul e ascuns (`hidden`) și dezactivat (`disabled`), deci valoarea nu pleacă |
 | `message` | `textarea`, 5 rânduri, `maxlength=2000` | da | indiciu: „Pentru o ofertă: clădirea sau terenul, localitatea și ce decizie pregătești. Nu scrie date despre copii. Cel mult 2000 de caractere.” |
 | `company` | `input type=text`, `autocomplete=organization` | nu | câmpul de azi, același stil |
@@ -354,7 +354,7 @@ Stil:
 - Eroarea generală (`#form-error`): panou cu linie stângă de 3 px `danger`, text `fg`. Succesul (`#form-success`):
   panou `surface-alt` cu linie stângă `accent`, titlu Space Grotesk 600. Culorile inline de azi (`#ff5050`,
   `#ff8080`) dispar.
-- Butonul: „Trimite cererea” (`.btn-primary`); în timpul cererii „Se trimite…” și `aria-disabled`.
+- Butonul: „Trimite mesajul” (`.btn-primary`); în timpul cererii „Se trimite…” și `aria-disabled`.
 
 Contractul (ADR-0013, implementat în M1 odată cu formularul; aici doar ce atinge șablonul):
 

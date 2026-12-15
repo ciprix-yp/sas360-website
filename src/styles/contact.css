@@ -1,0 +1,42 @@
+/* Pagina /contact/: datele de contact ca rânduri între rigle (același sistem B ca paginile de servicii, servicii.css).
+   Doar tokeni din global.css; fișier de sine stătător (CSP: style-src 'self'). */
+
+.ct-rows {
+  display: grid;
+  max-width: 40rem;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-rule);
+}
+.ct-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px 16px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-fg);
+}
+@media (min-width: 30rem) {
+  .ct-rows li {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+}
+.ct-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--text-mono--line-height);
+  letter-spacing: var(--text-mono--letter-spacing);
+  color: var(--color-accent);
+}
+.ct-value {
+  min-width: 0;
+}
+/* Emailul și telefonul nu se rup la mijloc: eticheta stă deasupra sub 480 px, deci adresa încape pe un rând */
+.ct-value a {
+  color: var(--color-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}

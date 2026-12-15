@@ -8,9 +8,11 @@ import { INTERESTS, SERVICES, MESSAGE_MAX_CHARS, NAME_MAX_CHARS, COMPANY_MAX_CHA
 
 interface Props {
   lang?: Lang;
+  /** Pe pagina de contact introducerea vine din pagină: secțiunea nu mai repetă eticheta și paragraful de deasupra formularului. */
+  compact?: boolean;
 }
 
-const { lang = 'ro' } = Astro.props;
+const { lang = 'ro', compact = false } = Astro.props;
 
 // Textul fiecărei opțiuni; listele de valori vin din src/lib/lead-contract.js (aceeași sursă ca serverul).
 const INTEREST_LABELS: Record<string, string> = {
@@ -19,10 +21,22 @@ const INTEREST_LABELS: Record<string, string> = {
   colaborare: t(lang, 'form.interestColaborare'),
   altceva: t(lang, 'form.interestAltceva'),
 };
+// Textul de ajutor al fiecărei opțiuni: legat de radio prin aria-describedby și afișat doar pentru opțiunea aleasă (CSS, fără script).
+const INTEREST_HELP: Record<string, string> = {
+  oferta: t(lang, 'form.interestOfertaHelp'),
+  educatie: t(lang, 'form.interestEducatieHelp'),
+  colaborare: t(lang, 'form.interestColaborareHelp'),
+  altceva: t(lang, 'form.interestAltcevaHelp'),
+};
 const SERVICE_LABELS: Record<string, string> = {
   arhitectura: t(lang, 'form.serviceArhitectura'),
   topografie: t(lang, 'form.serviceTopografie'),
   'nu-stiu': t(lang, 'form.serviceNuStiu'),
+};
+const SERVICE_HELP: Record<string, string> = {
+  arhitectura: t(lang, 'form.serviceArhitecturaHelp'),
+  topografie: t(lang, 'form.serviceTopografieHelp'),
+  'nu-stiu': t(lang, 'form.serviceNuStiuHelp'),
 };
 
 // Fără cheie Turnstile la build, formularul ar eșua mereu: în loc de el afișăm contactul direct.
@@ -40,13 +54,15 @@ const contactLinkClass =
   <div class="section-container contact-grid">
     <!-- Textul: coloanele 1–5 de la 960 px; pe mobil, deasupra formularului -->
     <div class="contact-copy">
-      <p class="eyebrow">{t(lang, 'form.eyebrow')}</p>
+      {!compact && <p class="eyebrow">{t(lang, 'form.eyebrow')}</p>}
       <h2 id="form-title" class="font-display text-h2 text-fg">
         <RichText lang={lang} k="form.title" brClass="hidden md:block" />
       </h2>
-      <p class="font-sans text-body text-fg-muted">
-        {hasTurnstileKey ? t(lang, 'form.intro') : t(lang, 'form.introDirect')}
-      </p>
+      {!compact && (
+        <p class="font-sans text-body text-fg-muted">
+          {hasTurnstileKey ? t(lang, 'form.intro') : t(lang, 'form.introDirect')}
+        </p>
+      )}
     </div>
 
     <!-- Formularul: coloanele 7–12 de la 960 px -->
@@ -130,11 +146,14 @@ const contactLinkClass =
           <div class="choices choices-4" role="radiogroup" aria-labelledby="interest-legend">
             {INTERESTS.map((value) => (
               <label class="choice">
-                <input type="radio" name="interest" value={value} required />
+                <input type="radio" name="interest" value={value} required aria-describedby={`interest-help-${value}`} />
                 <span>{INTEREST_LABELS[value]}</span>
               </label>
             ))}
           </div>
+          {INTERESTS.map((value) => (
+            <p id={`interest-help-${value}`} class="form-hint choice-help" data-help-for={value}>{INTEREST_HELP[value]}</p>
+          ))}
           <p id="error-interest" class="field-error" hidden></p>
         </fieldset>
 
@@ -147,16 +166,22 @@ const contactLinkClass =
           <div class="choices choices-3" role="radiogroup" aria-labelledby="service-legend">
             {SERVICES.map((value) => (
               <label class="choice">
-                <input type="radio" name="service" value={value} />
+                <input type="radio" name="service" value={value} aria-describedby={`service-help-${value}`} />
                 <span>{SERVICE_LABELS[value]}</span>
               </label>
             ))}
           </div>
+          {SERVICES.map((value) => (
+            <p id={`service-help-${value}`} class="form-hint choice-help" data-help-for={value}>{SERVICE_HELP[value]}</p>
+          ))}
         </fieldset>
 
         <!-- Mesaj (obligatoriu) -->
         <div class="form-field">
-          <label for="field-message" class="form-label">{t(lang, 'form.messageLabel')}</label>
+          <label for="field-message" class="form-label">
+            {t(lang, 'form.messageLabel')}
+            <span class="form-optional">{t(lang, 'form.messageLimit')}</span>
+          </label>
           <textarea
             id="field-message"
             name="message"
@@ -168,7 +193,15 @@ const contactLinkClass =
             aria-describedby="message-help"
             data-help-id="message-help"
           ></textarea>
-          <p id="message-help" class="form-hint">{t(lang, 'form.messageHelp')}</p>
+          <div id="message-help" class="form-hint message-help">
+            <p>{t(lang, 'form.messageHelpLead')}</p>
+            <ul>
+              <li>{t(lang, 'form.messageHelp1')}</li>
+              <li>{t(lang, 'form.messageHelp2')}</li>
+              <li>{t(lang, 'form.messageHelp3')}</li>
+            </ul>
+            <p><RichText lang={lang} k="form.messageHelpEducation" strongClass="text-fg" /></p>
+          </div>
           <p id="error-message" class="field-error" hidden></p>
         </div>
 
@@ -255,7 +288,7 @@ const contactLinkClass =
         <p class="success-mark text-accent font-display" aria-hidden="true">✓</p>
         <h3 class="font-display text-h3 text-fg">{t(lang, 'form.successTitle')}</h3>
         <p class="font-sans text-fg-muted text-ui">
-          <RichText lang={lang} k="form.successBody" params={{ mail: EMAIL }} strongClass="text-fg" />
+          {t(lang, 'form.successBody')}
         </p>
       </div>
       <CaptureFormScript lang={lang} />
@@ -521,6 +554,28 @@ const contactLinkClass =
 
   .choice input:checked:focus-visible + span {
     outline-color: var(--color-accent-inverse);
+  }
+
+  /* Ajutorul unei opțiuni se vede doar cât opțiunea e aleasă (rămâne în arborele de accesibilitate pentru aria-describedby) */
+  .choice-help {
+    display: none;
+  }
+
+  .form-field:has(input[value='oferta']:checked) .choice-help[data-help-for='oferta'],
+  .form-field:has(input[value='educatie']:checked) .choice-help[data-help-for='educatie'],
+  .form-field:has(input[value='colaborare']:checked) .choice-help[data-help-for='colaborare'],
+  .form-field:has(input[value='altceva']:checked) .choice-help[data-help-for='altceva'],
+  .form-field:has(input[value='arhitectura']:checked) .choice-help[data-help-for='arhitectura'],
+  .form-field:has(input[value='topografie']:checked) .choice-help[data-help-for='topografie'],
+  .form-field:has(input[value='nu-stiu']:checked) .choice-help[data-help-for='nu-stiu'] {
+    display: block;
+  }
+
+  /* Lista din ajutorul mesajului: marcatori simpli, fără carduri */
+  .message-help ul {
+    margin: 4px 0;
+    padding-left: 1.25rem;
+    list-style: disc;
   }
 
   textarea.form-input {

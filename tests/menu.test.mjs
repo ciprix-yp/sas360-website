@@ -51,7 +51,7 @@ test('o cheie din meniu care lipsește din hartă e ignorată', () => {
 });
 
 test('butonul Contact: ținta de rezervă cât timp ruta e planned, /contact/ când devine live', () => {
-  assert.equal(contactHref('/#contact'), '/#contact');
+  assert.equal(contactHref('/#contact'), '/contact/', 'harta reală: contact e live');
   assert.equal(contactHref('/#contact', synthetic({}), 'ro'), '/#contact');
   assert.equal(contactHref('/#contact', synthetic({ contact: 'live' }), 'ro'), '/contact/');
   assert.equal(contactHref('/en/#contact', synthetic({ contact: 'live' }), 'en'), '/en/#contact', 'EN rămâne planned');

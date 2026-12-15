@@ -50,11 +50,12 @@ test('markup: message = textarea cu 5 rânduri, maxlength 2000, obligatoriu, ind
   assert.match(area, /maxlength=\{MESSAGE_MAX_CHARS\}/);
   assert.match(area, /\brequired\b/);
   assert.match(area, /aria-describedby="message-help"/);
-  assert.match(MARKUP, /<p id="message-help" class="form-hint">/);
-  assert.equal(
-    RO['form.messageHelp'],
-    'Pentru o ofertă: clădirea sau terenul, localitatea și ce decizie pregătești. Nu scrie date despre copii. Cel mult 2000 de caractere.',
-  );
+  assert.match(MARKUP, /<div id="message-help" class="form-hint message-help">/);
+  // Textul de ajutor e cel din ciorna clientului (lead + trei puncte + paragraful pentru activitățile educaționale).
+  assert.equal(RO['form.messageHelpLead'], 'Ca să-ți putem răspunde repede, scrie:');
+  assert.equal(RO['form.messageHelp3'], 'ce vrei să faci cu datele și până când îți trebuie.');
+  assert.match(RO['form.messageHelpEducation'], /\{strong\}Nu trece nume sau alte date despre copii\.\{\/strong\}$/);
+  assert.equal(RO['form.messageLimit'], '(cel mult 2000 de caractere)');
   assert.match(MARKUP, /<p id="error-message" class="field-error" hidden><\/p>/);
   assert.match(SCRIPT, /helpId \? `\$\{helpId\} \$\{slot\.id\}` : slot\.id/);
 });

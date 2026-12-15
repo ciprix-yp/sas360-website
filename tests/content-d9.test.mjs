@@ -190,10 +190,10 @@ test('garda, producție: projects live fără intrări aprobate oprește build-u
 
 test('garda pe harta reală: paginile live (acasă, legale, 404, hub-ul servicii) cer fișierul lor din pages, iar serviciile cer o intrare aprobată', () => {
   const problems = gateProblems([], 'production');
-  assert.equal(problems.length, 6);
-  for (const file of ['home', 'privacy', 'cookies', '404', 'services']) assert.ok(problems.some((p) => p.startsWith(`pages/${file}.ro.md lipsește`)), file);
+  assert.equal(problems.length, 7);
+  for (const file of ['home', 'privacy', 'cookies', '404', 'services', 'contact']) assert.ok(problems.some((p) => p.startsWith(`pages/${file}.ro.md lipsește`)), file);
   assert.ok(problems.some((p) => p.startsWith('colecția „services”')));
-  const all = [...['home', 'privacy', 'cookies', '404', 'services'].map((key) => e('pages', key, 'aprobat')), e('services', 'arhitectura', 'aprobat')];
+  const all = [...['home', 'privacy', 'cookies', '404', 'services', 'contact'].map((key) => e('pages', key, 'aprobat')), e('services', 'arhitectura', 'aprobat')];
   assert.deepEqual(gateProblems(all, 'production'), []);
 });
 
@@ -288,12 +288,13 @@ const SCRIPT = fileURLToPath(new URL('../scripts/check-content.mjs', import.meta
 /** Mediu curat: ținta o decid doar variabilele date aici. */
 const run = (dir, env) => spawnSync(process.execPath, [SCRIPT, dir], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env } });
 
-/** Celelalte pagini live ale hărții reale (acasă, cookies, 404), aprobate: fiecare rută live cere fișierul ei în pages. */
+/** Celelalte pagini live ale hărții reale (acasă, cookies, 404, servicii, contact), aprobate: fiecare rută live cere fișierul ei în pages. */
 const OTHER_LIVE = {
   'pages/home.ro.md': '---\nslug: acasa\nstare: aprobat\n---\n',
   'pages/cookies.ro.md': '---\nslug: cookies\nstare: aprobat\n---\n',
   'pages/404.ro.md': '---\nslug: "404"\nstare: aprobat\n---\n',
   'pages/services.ro.md': '---\nslug: servicii\nstare: aprobat\n---\n',
+  'pages/contact.ro.md': '---\nslug: contact\nstare: aprobat\n---\n',
   'services/arhitectura.ro.md': '---\nslug: arhitectura\nstare: aprobat\n---\n',
 };
 
