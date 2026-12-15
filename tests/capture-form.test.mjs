@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mentionsHost } from './html-helpers.mjs';
-import { targetEnv } from './target-env.mjs';
+import { targetEnv, WORKERS_PREVIEW } from './target-env.mjs';
 
 // Rulează `astro build` direct (nu `pnpm build`, ca să nu intre garda). Valoarea din mediul procesului
 // (chiar și goală) are prioritate față de orice .env local, deci testul e determinist.
@@ -14,33 +14,56 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ASTRO = join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs');
 const TEST_KEY = '1x00000000000000000000AA';
 
-function buildHome(key) {
+/** Build-ul în folder temporar: { html: index.html, js: textul tuturor fișierelor .js din _astro }. */
+function buildDist(key, targetVars = {}) {
   const out = mkdtempSync(join(tmpdir(), 'site-build-'));
   try {
-    // Ținta `local`, oricare ar fi mediul procesului (în GitHub Actions ar fi `preview`).
-    const env = targetEnv(process.env, { PUBLIC_TURNSTILE_SITE_KEY: key });
+    // Ținta `local` implicit, oricare ar fi mediul procesului (în GitHub Actions ar fi `preview`).
+    const env = targetEnv(process.env, { PUBLIC_TURNSTILE_SITE_KEY: key, ...targetVars });
     const r = spawnSync(process.execPath, [ASTRO, 'build', '--outDir', out], {
       cwd: ROOT,
       env,
       encoding: 'utf8',
     });
     assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
-    return readFileSync(join(out, 'index.html'), 'utf8');
+    const assets = join(out, '_astro');
+    const js = readdirSync(assets)
+      .filter((name) => name.endsWith('.js'))
+      .map((name) => readFileSync(join(assets, name), 'utf8'))
+      .join('\n');
+    return { html: readFileSync(join(out, 'index.html'), 'utf8'), js };
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
 }
 
-test('fara cheie Turnstile: bloc de contact direct, fara formular', { timeout: 300_000 }, () => {
-  const html = buildHome('');
-  assert.ok(!html.includes('id="capture-form"'), 'formularul nu trebuie randat');
-  assert.ok(html.includes('id="contact"'), 'sectiunea #contact ramane');
-  assert.ok(html.includes('id="direct-contact"'));
-  assert.ok(html.includes('mailto:contact@sas360.ro'));
-  assert.ok(html.includes('href="tel:+40744523220"'));
-  assert.ok(!mentionsHost(html, 'wa.me'), 'fara WhatsApp');
-  // Scriptul formularului nu se livreaza deloc fara cheie (altfel ar rula pe un DOM fara #form-error).
-  assert.ok(!html.includes('CaptureFormScript'), 'scriptul formularului nu trebuie referit in HTML fara cheie');
+const buildHome = (key) => buildDist(key).html;
+
+// Cheia Turnstile vine din țintă (turnstileSiteKey), nu din variabilă: pe local și preview e mereu cea de test.
+// Varianta „fără cheie” (bloc de contact direct) există doar pe producție, unde `astro build` direct nu poate rula fără
+// conținut aprobat; logica ei e acoperită în tests/site-stage.test.mjs.
+const FAKE_REAL_KEY = '0x4AAAAAAAfake-site-key-for-tests';
+
+test('preview cu variabila setata la o cheie reala (falsa): dist are cheia de test si nu cheia din variabila', { timeout: 300_000 }, () => {
+  const { html, js } = buildDist(FAKE_REAL_KEY, WORKERS_PREVIEW);
+  assert.ok(js.includes(TEST_KEY), 'cheia de test in dist/_astro');
+  assert.ok(!js.includes(FAKE_REAL_KEY) && !html.includes(FAKE_REAL_KEY), 'cheia din variabila nu ajunge in dist');
+  assert.ok(html.includes('id="capture-form"'));
+});
+
+test('local cu variabila setata la o cheie reala (falsa): tot cheia de test', { timeout: 300_000 }, () => {
+  const { js } = buildDist(FAKE_REAL_KEY);
+  assert.ok(js.includes(TEST_KEY));
+  assert.ok(!js.includes(FAKE_REAL_KEY));
+});
+
+test('local si preview fara variabila (sau doar spatii): formularul exista, cu cheia de test', { timeout: 300_000 }, () => {
+  for (const [key, vars] of [['', {}], ['   ', {}], ['', WORKERS_PREVIEW]]) {
+    const { html, js } = buildDist(key, vars);
+    assert.ok(html.includes('id="capture-form"'), 'formularul se randeaza');
+    assert.ok(!html.includes('id="direct-contact"'));
+    assert.ok(js.includes(TEST_KEY));
+  }
 });
 
 test('cu cheie Turnstile: formular, fara bloc de contact direct', { timeout: 300_000 }, () => {
@@ -62,22 +85,6 @@ test('fara banner de cookies in build (cu si fara cheie)', { timeout: 300_000 },
       assert.ok(!html.includes(needle), `dist/index.html nu trebuie sa contina „${needle}”`);
     }
   }
-});
-
-test('cheie doar din spatii: tratata ca lipsa (fara formular, cu bloc de contact), la fel ca in garda', { timeout: 300_000 }, () => {
-  const html = buildHome('   ');
-  assert.ok(!html.includes('id="capture-form"'));
-  assert.ok(html.includes('id="direct-contact"'));
-});
-
-test('varianta fara cheie: linkurile de contact au forma corecta, fara href="#" si fara scriptul Turnstile in markup', { timeout: 300_000 }, () => {
-  const html = buildHome('');
-  const block = html.slice(html.indexOf('id="direct-contact"'), html.indexOf('</section>', html.indexOf('id="direct-contact"')));
-  const hrefs = [...block.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-  assert.deepEqual(hrefs, ['mailto:contact@sas360.ro', 'tel:+40744523220']);
-  assert.ok(!/href="#"/.test(html));
-  assert.ok(!mentionsHost(html, 'challenges.cloudflare.com'), 'nicio referinta Turnstile in HTML fara cheie');
-  assert.ok(!html.includes('id="turnstile-box"'));
 });
 
 // Build-urile pentru datele firmei și textele legale: importate aici ca să ruleze în serie cu cele de mai sus.

@@ -9,14 +9,14 @@
 //   CONSENT_VERSION (consentProblems);
 // - FUNDING (src/lib/funding.js) e null sau incomplet (fundingProblems): vizibilitatea finanțării e obligatorie.
 // Marcajele din dist/ le prinde integrarea site-target la finalul lui `astro build` (src/lib/build-guards.js).
-// Local, în GitHub Actions și pe preview garda nu cere nimic în plus. Nu afișează valori de chei.
+// Local, în GitHub Actions și pe preview garda nu cere nimic în plus: acolo cheia Turnstile e mereu cea de test
+// (turnstileSiteKey, src/lib/site-stage.js; astro.config.mjs o pune în build), oricare ar fi variabila. Nu afișează valori de chei.
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { consentProblems, scanPlaceholders } from '../src/lib/build-guards.js';
-import { resolveTarget } from '../src/lib/site-stage.js';
+import { resolveTarget, TEST_SITE_KEY } from '../src/lib/site-stage.js';
 
-const TEST_SITE_KEY = '1x00000000000000000000AA';
 const SERVER_DIR = fileURLToPath(new URL('../server/', import.meta.url));
 
 /** Fișier obișnuit (nu director); lipsa => false. @param {string} path */

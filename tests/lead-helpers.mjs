@@ -9,7 +9,7 @@ export const NOTIFY_TO = 'inbox@example.org';
 /** Expeditorul emailurilor din teste (LEAD_FROM). */
 export const MAIL_FROM = 'Site <noreply@example.org>';
 /** Secretul de test Turnstile, construit la rulare (forma `[123]x0+AA`): nicio cheie literală în repo. */
-export const TEST_SECRET = `1x${'0'.repeat(30)}AA`;
+export const TEST_SECRET = `1x${'0'.repeat(31)}AA`;
 
 /** Mediul minim valid de producție; `overrides` poate schimba sau (cu `undefined`) scoate variabile. */
 export function prodEnv(overrides = {}) {

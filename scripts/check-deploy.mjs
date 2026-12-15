@@ -6,7 +6,7 @@
 // in aceeasi comanda, pe toate branch-urile: `pnpm build && pnpm check:deploy`. Un build local nu se certifica.
 // Tinta vine din resolveTarget (src/lib/site-stage.js), aceeasi ca la build:
 // - local: esec (nu exista drum de deploy local);
-// - preview: ok doar daca dist/_headers are noindex pe /*;
+// - preview: ok doar daca dist/_headers are noindex pe /* si dist/_astro are cheia Turnstile de test si nicio alta cheie;
 // - production: opreste: artefactul cu campuri {{...}} necompletate (datele firmei,
 // contactul, textele legale), mediul cu override-uri de test (FIRM_*), versiunea de consimtamant necompletata
 // (CONSENT_VERSION, DATA_PUBLICARII) si o linie de antet `X-Robots-Tag` in `_headers` (comentariile nu conteaza).
@@ -16,9 +16,10 @@ import { join } from 'node:path';
 import { CONSENT_VERSION } from '../server/lead.js';
 import { consentProblems, DIST_SCANNED, hasNoindexEverywhere, hasRobotsTag, scanPlaceholders } from '../src/lib/build-guards.js';
 import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
-import { resolveTarget } from '../src/lib/site-stage.js';
+import { resolveTarget, TEST_SITE_KEY } from '../src/lib/site-stage.js';
 
-const TEST_SITE_KEY = '1x00000000000000000000AA';
+// Forma unei chei publice Turnstile (reale `0x4…`, de test `[123]x0…`): orice alta in afara celei de test e interzisa pe preview.
+const SITE_KEY_SHAPE = /\b[0-3]x[0-9A-Za-z_-]{20,}/g;
 const key = (process.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
 const distDir = process.env.DIST_DIR || 'dist';
 const assetsDir = join(distDir, '_astro');
@@ -66,7 +67,20 @@ if (target !== 'production') {
   if (headersText === null || !hasNoindexEverywhere(headersText)) {
     fail(`tinta e ${target}, dar dist/_headers nu are X-Robots-Tag: noindex pe /*; un preview fara noindex ar intra in index. Reconstruieste (pnpm build).`);
   }
-  console.log(`check:deploy: ok (tinta ${target}: noindex prezent)`);
+  // Previewul foloseste mereu cheia de test (turnstileSiteKey): dist/_astro o contine si nu contine nicio alta cheie.
+  const previewFiles = listIfExists(assetsDir)?.filter((name) => name.endsWith('.js'));
+  if (previewFiles === undefined) fail(`nu exista ${assetsDir}; ruleaza intai pnpm build.`);
+  let previewHasTestKey = false;
+  for (const name of previewFiles) {
+    const text = readFileSync(join(assetsDir, name), 'utf8');
+    if (text.includes(TEST_SITE_KEY)) previewHasTestKey = true;
+    const others = (text.match(SITE_KEY_SHAPE) ?? []).filter((found) => found !== TEST_SITE_KEY);
+    if (others.length > 0 || (key !== '' && key !== TEST_SITE_KEY && text.includes(key))) {
+      fail(`tinta e ${target}, dar ${join(assetsDir, name)} contine o alta cheie Turnstile decat cea de test; reconstruieste (pnpm build).`);
+    }
+  }
+  if (!previewHasTestKey) fail(`tinta e ${target}, dar ${assetsDir} nu contine cheia de test Turnstile; reconstruieste (pnpm build).`);
+  console.log(`check:deploy: ok (tinta ${target}: noindex prezent, cheia Turnstile de test)`);
   process.exit(0);
 }
 // In productie, o linie de antet `X-Robots-Tag` in dist/_headers (nu un comentariu) ar scoate sas360.ro din index.

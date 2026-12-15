@@ -30,7 +30,8 @@
       "LEAD_NOTIFY_TO": "contact@sas360.ro",
       // Secretul PUBLIC de test Cloudflare Turnstile (trece mereu), din documentatia „Testing”: nu e un secret real.
       // Productia il refuza (secretMatchesEnvironment), previewul accepta doar chei de test.
-      "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",      // Subdomeniul workers.dev al contului (`<prefix>-sas360-site.<WORKERS_SUBDOMAIN>.workers.dev`): se completeaza
+      "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",
+      // Subdomeniul workers.dev al contului (`<prefix>-sas360-site.<WORKERS_SUBDOMAIN>.workers.dev`): se completeaza
       // cand operatorul alege contul. Gol = previewul refuza formularul (403 origin).
       "WORKERS_SUBDOMAIN": ""
     }

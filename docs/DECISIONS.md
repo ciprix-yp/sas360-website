@@ -356,7 +356,7 @@ trimitere; MX-ul Zoho rămâne neatins. Pe preview și local, trimiterea e simul
 
 ## ADR-0002 — Găzduirea: Cloudflare Workers cu static assets, nu Pages
 
-**Data:** 2026-12-14 · **Stare:** propus (se confirmă în spike-ul din M0) · **A decis:** echipa
+**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa
 
 ### Context
 Pentru proiecte noi, Cloudflare recomandă Workers cu static assets; Pages merge în continuare, dar
@@ -373,8 +373,22 @@ funcțiile noi apar pe Workers. Proiectul-sursă e pe Pages + Functions.
 B, cu spike în M0: `_headers` și `_redirects` aplicate (`curl -I`), endpoint-ul formularului prin Worker (azi `/api/lead`, ADR-0013), preview pe
 branch prin Workers Builds, fără secrete în GitHub Actions. Dacă spike-ul pică, A (costul întoarcerii e mic).
 
+### Rezultat (acceptat)
+- Un singur Worker, `sas360-site`, cu **Worker Previews**: `main` publică în producție, iar branch-urile non-producție rulează
+  `wrangler preview`. Previews NU moștenesc setările producției: variabilele lor stau în blocul `previews` din `wrangler.jsonc`.
+- `workers_dev: false` și `preview_urls: true`.
+- Din cauza `preview_urls` există și URL-urile de versiune (`<id>-sas360-site.<sub>.workers.dev`). Nu le marcăm noindex în
+  `_headers`: paginile au canonical spre sas360.ro, adresele nu se ghicesc, iar formularul le refuză (host necunoscut → 403).
+  Se revede dacă apar în indexare.
+- Formularul acceptă doar hosturile cunoscute (producție, preview-ul Worker-ului, local), vezi `docs/ARCHITECTURE.md`.
+- Documentație Cloudflare:
+  - https://developers.cloudflare.com/workers/previews/configuration/
+  - https://developers.cloudflare.com/workers/previews/custom-domains/
+  - https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/
+
 ### Consecințe
-**Câștig:** proiectul-sursă poate folosi proba pentru propria mutare. **Revenim dacă:** spike-ul pică.
+**Câștig:** proiectul-sursă poate folosi proba pentru propria mutare. **Revenim dacă:** previzualizarea pe Worker Previews nu merge
+la primul preview real (atunci varianta A, Pages + Functions).
 
 ---
 

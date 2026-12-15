@@ -295,9 +295,11 @@ const TARGET_CASES = [
 
 for (const [label, env, target] of TARGET_CASES) {
   test(`tinta: ${label} (${target}) => ${{ production: 'noindex interzis', preview: 'noindex obligatoriu', 'local-refused': 'refuzata', throws: 'refuzata' }[target]}`, () => {
-    const withProd = run({ 'a.js': REAL_KEY }, { ...env, ...KEY }, { _headers: PROD_HEADERS });
-    const withNoindex = run({ 'a.js': REAL_KEY }, { ...env, ...KEY }, { _headers: NOINDEX_HEADERS });
-    const without = run({ 'a.js': REAL_KEY }, { ...env, ...KEY });
+    // Pe preview, dist-ul are cheia de test (turnstileSiteKey); pe productie, cea reala.
+    const files = { 'a.js': target === 'preview' ? TEST_KEY : REAL_KEY };
+    const withProd = run(files, { ...env, ...KEY }, { _headers: PROD_HEADERS });
+    const withNoindex = run(files, { ...env, ...KEY }, { _headers: NOINDEX_HEADERS });
+    const without = run(files, { ...env, ...KEY });
     for (const r of [withProd, withNoindex, without]) {
       assert.ok(!r.out.includes('weird') && !r.out.includes(REAL_KEY), 'nu afiseaza valori');
     }
@@ -324,7 +326,7 @@ for (const [label, env, target] of TARGET_CASES) {
       return;
     }
     assert.equal(withNoindex.code, 0, withNoindex.out);
-    assert.match(withNoindex.out, new RegExp(`ok \\(tinta ${escapeRegExp(target)}: noindex prezent\\)`));
+    assert.match(withNoindex.out, new RegExp(`ok \\(tinta ${escapeRegExp(target)}: noindex prezent, cheia Turnstile de test\\)`));
     for (const r of [withProd, without]) {
       assert.equal(r.code, 1);
       assert.match(r.out, new RegExp(`tinta e ${escapeRegExp(target)}, dar dist/_headers nu are X-Robots-Tag: noindex`));
@@ -334,15 +336,44 @@ for (const [label, env, target] of TARGET_CASES) {
 
 test('preview: noindex doar intr-un bloc care nu e /* sau fara valoarea noindex => esec', () => {
   for (const headers of ['/en/*\n  X-Robots-Tag: noindex\n', '/*\n  X-Robots-Tag: nofollow\n', '# /*\n#  X-Robots-Tag: noindex\n']) {
-    assert.equal(run({ 'a.js': 'x' }, WORKERS_PREVIEW, { _headers: headers }).code, 1, JSON.stringify(headers));
+    assert.equal(run({ 'a.js': TEST_KEY }, WORKERS_PREVIEW, { _headers: headers }).code, 1, JSON.stringify(headers));
   }
-  assert.equal(run({ 'a.js': 'x' }, WORKERS_PREVIEW, { _headers: '/*\r\n  x-robots-tag: NOINDEX\r\n' }).code, 0, 'CRLF si litere mari');
+  assert.equal(run({ 'a.js': TEST_KEY }, WORKERS_PREVIEW, { _headers: '/*\r\n  x-robots-tag: NOINDEX\r\n' }).code, 0, 'CRLF si litere mari');
+});
+
+test('preview: dist cu alta cheie decat cea de test => esec (nume de fisier, fara valoarea cheii)', () => {
+  const headers = { _headers: NOINDEX_HEADERS };
+  // cheie reala (forma 0x4...) in dist, chiar langa cea de test
+  for (const content of [REAL_KEY, `${TEST_KEY};${REAL_KEY}`, '0x4AAAAAAAQAFAKEKEYFORSIMULATION', `${TEST_KEY};2x00000000000000000000AB`]) {
+    const r = run({ 'a.js': content }, { ...WORKERS_PREVIEW, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, headers);
+    assert.equal(r.code, 1, content);
+    assert.match(r.out, /contine o alta cheie Turnstile/);
+    assert.ok(!r.out.includes(REAL_KEY), 'nu afiseaza valori');
+  }
+  // cheia din variabila, chiar fara forma cunoscuta, nu are voie in dist
+  const odd = 'cheie-ciudata-din-variabila';
+  assert.equal(run({ 'a.js': `${TEST_KEY};${odd}` }, { ...WORKERS_PREVIEW, PUBLIC_TURNSTILE_SITE_KEY: odd }, headers).code, 1);
+});
+
+test('preview: dist fara cheia de test, sau fara _astro/*.js => esec; cu cheia de test si variabila oricare => ok', () => {
+  const headers = { _headers: NOINDEX_HEADERS };
+  const none = run({ 'a.js': 'x' }, WORKERS_PREVIEW, headers);
+  assert.equal(none.code, 1);
+  assert.match(none.out, /nu contine cheia de test Turnstile/);
+  const missing = run(null, WORKERS_PREVIEW, headers);
+  assert.equal(missing.code, 1);
+  assert.match(missing.out, /ruleaza intai pnpm build/);
+  for (const key of [undefined, '', REAL_KEY, TEST_KEY]) {
+    const env = key === undefined ? WORKERS_PREVIEW : { ...WORKERS_PREVIEW, PUBLIC_TURNSTILE_SITE_KEY: key };
+    const r = run({ 'a.js': `const k="${TEST_KEY}";` }, env, headers);
+    assert.equal(r.code, 0, r.out);
+  }
 });
 
 test('mutatie: fara verificarea noindex in afara productiei, un preview fara noindex trece', () => {
   const mutant = SCRIPT_SRC.replace('headersText === null || !hasNoindexEverywhere(headersText)', 'false');
   assert.notEqual(mutant, SCRIPT_SRC);
-  assert.equal(run({ 'a.js': 'x' }, WORKERS_PREVIEW, {}, { script: mutant }).code, 0);
+  assert.equal(run({ 'a.js': TEST_KEY }, WORKERS_PREVIEW, {}, { script: mutant }).code, 0);
 });
 
 // Build-ul preview (noindex) nu are voie in productie: conteaza doar o LINIE de antet X-Robots-Tag din _headers.
@@ -407,7 +438,7 @@ test('CONSENT_VERSION si DATA_PUBLICARII nu sunt in pas => esec', () => {
 });
 
 test('consimtamantul nu se verifica in afara productiei (preview cu noindex trece)', () => {
-  const r = run({ 'a.js': 'x' }, WORKERS_PREVIEW, { _headers: NOINDEX_HEADERS }, withConsent({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}' }));
+  const r = run({ 'a.js': TEST_KEY }, WORKERS_PREVIEW, { _headers: NOINDEX_HEADERS }, withConsent({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}' }));
   assert.equal(r.code, 0, r.out);
 });
 

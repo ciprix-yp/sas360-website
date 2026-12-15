@@ -5,6 +5,17 @@ import tailwindcss from '@tailwindcss/vite';
 import { ROUTE_KEYS, isDynamicRoute, isLive, pathFor } from './src/i18n/routes.ts';
 import { siteTargetIntegration } from './src/lib/build-guards.js';
 import { distGuardIntegration } from './src/lib/dist-guard.js';
+import { resolveTarget, TEST_SITE_KEY, turnstileSiteKey } from './src/lib/site-stage.js';
+
+// Cheia Turnstile din build se decide după țintă (src/lib/site-stage.js, turnstileSiteKey): preview și local au mereu
+// cheia de test. O țintă imposibilă de decis (CI necunoscut) cade pe cheia de test; garda de build oprește oricum build-ul.
+function siteKeyForBuild() {
+  try {
+    return turnstileSiteKey(resolveTarget(process.env), process.env);
+  } catch {
+    return TEST_SITE_KEY;
+  }
+}
 
 // Perechile RO ↔ EN (unele pagini au slug-uri diferite, deci integrarea sitemap, care potrivește după cale fără
 // prefixul de limbă, nu le leagă singură). Se deduc din harta `src/i18n/routes.ts`: chei statice `live` în ambele
@@ -57,6 +68,8 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
+    // CaptureForm.astro și CaptureFormScript.astro citesc import.meta.env.PUBLIC_TURNSTILE_SITE_KEY: o singură sursă aici.
+    define: { 'import.meta.env.PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(siteKeyForBuild()) },
     // Never inline scripts into HTML: keeps own code in files (scanned by semgrep-dist, CSP-friendly).
     build: { assetsInlineLimit: 0 },
   },
