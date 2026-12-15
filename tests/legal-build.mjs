@@ -26,7 +26,7 @@ export const FILLED = {
 };
 // Marcajele care rămân în pagini până la M1/M2 (nu sunt câmpuri din firm.js): textele, contactul și datele juridice.
 export const OTHER_PLACEHOLDERS = [
-  'DATA_PUBLICARII', 'DESCRIERE_AFACERE', 'DESCRIERE_IMAGINE_SOCIAL', 'DESCRIERE_SITE', 'DESCRIERE_SOCIAL',
+  'DATA_PUBLICARII', 'DESCRIERE_IMAGINE_SOCIAL', 'DESCRIERE_SITE', 'DESCRIERE_SOCIAL',
   'TEXT_JURIDIC', 'TEXT_PAGINA',
   'TITLU_PAGINA', 'TITLU_SITE', 'TITLU_SOCIAL',
 ];

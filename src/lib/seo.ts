@@ -59,7 +59,7 @@ export function localBusiness(lang: Lang, { enEnabled = EN_ENABLED }: LocalBusin
     '@type': 'LocalBusiness',
     ...(enEnabled ? { '@id': BUSINESS_ID } : {}),
     name: t(lang, 'meta.schemaName'),
-    description: t(lang, 'meta.schemaDescription'),
+    description: t(lang, 'home.intro'),
     url: homeUrl(lang),
     // Limbile firmei, nu ale paginii: ambele când EN e deschis, doar româna când e închis.
     knowsLanguage: enEnabled ? ['ro', 'en'] : 'ro',

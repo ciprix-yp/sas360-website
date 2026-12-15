@@ -148,6 +148,8 @@ test('garda, producție: ciornele services/projects nu se publică, cele aprobat
   assert.equal(isPublishable(e('services', 'a', 'aprobat'), 'production'), true);
   assert.equal(isPublishable(e('pages', 'about', 'de-validat'), 'production'), true);
   assert.deepEqual(Object.keys(DRAFT_COLLECTIONS), ['services', 'projects']);
+  assert.deepEqual(DRAFT_COLLECTIONS.services, { list: 'services', detail: 'service' });
+  assert.deepEqual(DRAFT_COLLECTIONS.projects, { list: 'projects', detail: 'project' });
 });
 
 test('selectContent (selecția din getContent): filtrează după colecție, limbă și țintă; garda aruncă în producție', () => {
@@ -256,7 +258,7 @@ test('garda: preview și local nu cer fișierele pages (regula nouă e doar pent
 test('mutație: fără regula fișierului lipsă, ruta live fără intrare trece (testele de mai sus o detectează)', async () => {
   const gateSrc = readFileSync(new URL('../src/lib/content-gate.ts', import.meta.url), 'utf8');
   const guard = "if (entry[lang].status !== 'live' || detailRouteKeys.has(key)) continue;";
-  const detailKeys = '.map(([, detail]) => detail)';
+  const detailKeys = '.map(({ detail }) => detail)';
   assert.ok(gateSrc.includes(guard) && gateSrc.includes(detailKeys), 'regula nouă trebuie să existe în sursă');
   const root = mkdtempSync(join(tmpdir(), 'gate-mutant-'));
   const load = async (name, source) => {
@@ -271,7 +273,7 @@ test('mutație: fără regula fișierului lipsă, ruta live fără intrare trece
     assert.deepEqual(mutant.gateProblems([], 'production', liveRoutes(['home'])), [], 'mutantul lasă ruta fără fișier să treacă');
     assert.equal(gateProblems([], 'production', liveRoutes(['home'])).length, 1, 'codul real o oprește');
     // mutantul care scutește și hub-urile (toate cheile colecțiilor, nu doar cele de detaliu)
-    const hubMutant = await load('b', gateSrc.replace(detailKeys, '.flat()'));
+    const hubMutant = await load('b', gateSrc.replace(detailKeys, '.flatMap(({ list, detail }) => [list, detail])'));
     const hubs = [e('services', 'a', 'aprobat'), e('projects', 'b', 'aprobat')];
     assert.deepEqual(hubMutant.gateProblems(hubs, 'production', routesWith(['services', 'projects'])), [], 'mutantul lasă hub-urile fără fișier');
     assert.equal(gateProblems(hubs, 'production', routesWith(['services', 'projects'])).length, 2, 'codul real cere fișierul hub-urilor');

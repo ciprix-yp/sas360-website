@@ -78,9 +78,9 @@ test('BaseLayout: un singur script de mișcare, fără JS inline nou, MotionTogg
   assert.match(LAYOUT, /import \{ initMotion \} from '\.\.\/lib\/motion-system'/);
   // MotionToggle e pe toate paginile (fără prop-ul `motion`); nu există alt buton fix sub el
   assert.doesNotMatch(LAYOUT, /\bmotion\??: boolean|motion = (true|false),/);
-  // Runda 2: butonul se randează doar pe paginile care declară `animated` (Acasă); implicit fals.
-  assert.match(LAYOUT, /\{animated && <MotionToggle lang=\{lang\} \/>\}/);
-  assert.match(LAYOUT, /animated = false,/);
+  // T14b: layout-ul nu mai randează butonul; îl include pagina cu animație (Acasă), lângă scenă.
+  assert.doesNotMatch(LAYOUT, /MotionToggle/);
+  assert.match(read('src/pages/index.astro'), /<MotionToggle lang=\{lang\} \/>/);
   assert.equal(LAYOUT.match(/^ *<script>$/gm).length, 2, 'Lenis și mișcare: pachetate, fără is:inline');
   assert.doesNotMatch(LAYOUT, /is:inline/);
 });

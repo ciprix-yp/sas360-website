@@ -43,8 +43,9 @@ test('Acasă: notele interne ale machetei (text de lucru, loc rezervat, slot fot
   const ro = readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8');
   assert.doesNotMatch(ro, /text de lucru|de completat|Loc rezervat|Fotografie:/i);
   assert.doesNotMatch(INDEX, /photo-slot|reserved/);
-  // fără fotografie: nu rămâne cod mort (revine cu fotografia și acordul persoanelor din imagine)
-  assert.doesNotMatch(INDEX, /academyPhoto|academy-photo|<img/);
+  // fără locul rezervat pentru fotografia Academy: nu rămâne cod mort (revine cu fotografia și acordul persoanelor);
+  // `<img>` în general nu e interzis (ex. o imagine nouă cu alt text, la nevoie)
+  assert.doesNotMatch(INDEX, /academyPhoto|academy-photo/);
   assert.doesNotMatch(readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf8'), /academy-photo/);
 });
 
