@@ -5,7 +5,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mentionsHost } from './html-helpers.mjs';
+import { attrValues, mentionsHost, stripElements } from './html-helpers.mjs';
+import { build, read } from './legal-build.mjs';
 import { targetEnv, WORKERS_PREVIEW } from './target-env.mjs';
 
 // Rulează `astro build` direct (nu `pnpm build`, ca să nu intre garda). Valoarea din mediul procesului
@@ -84,6 +85,50 @@ test('fara banner de cookies in build (cu si fara cheie)', { timeout: 300_000 },
     for (const needle of ['cookie-banner', 'Preferințe cookies', 'cookie-settings-btn']) {
       assert.ok(!html.includes(needle), `dist/index.html nu trebuie sa contina „${needle}”`);
     }
+  }
+});
+
+// Ramura „fără cheie” (bloc de contact direct) există doar pe producție. `astro build` direct pe producție rulează pe
+// o copie cu ciornele aprobate (`build` din legal-build.mjs, `production: true`); build-ul pică la integrarea
+// site-target cât timp rămân marcajele cunoscute, dar dist/ e deja scris, deci pagina se verifică oricum.
+test('producție fără cheie (sau doar spații): bloc de contact direct, fără formular, linkuri corecte', { timeout: 600_000 }, () => {
+  for (const key of ['', '   ']) {
+    const r = build({ production: true, filled: true, extraEnv: { PUBLIC_TURNSTILE_SITE_KEY: key } });
+    try {
+      const html = read(r.dir, 'index.html');
+      assert.ok(!html.includes('id="capture-form"'), 'formularul nu se randeaza');
+      assert.ok(!html.includes('CaptureFormScript'), 'scriptul formularului nu e referit in HTML fara cheie');
+      assert.ok(!html.includes('id="turnstile-box"'));
+      const start = html.indexOf('id="direct-contact"');
+      assert.notEqual(start, -1, 'blocul de contact direct exista');
+      const block = html.slice(start, html.indexOf('</section>', start));
+      const hrefs = attrValues(block, 'href');
+      assert.deepEqual(hrefs, ['mailto:contact@sas360.ro', 'tel:+40744523220']);
+      assert.ok(!attrValues(html, 'href').includes('#'), 'niciun href="#"');
+      assert.ok(!mentionsHost(stripElements(html, ['script', 'style']), 'challenges.cloudflare.com'), 'nicio referinta Turnstile in HTML');
+      assert.ok(!mentionsHost(html, 'wa.me'), 'fara WhatsApp');
+      assert.ok(!html.includes(TEST_KEY), 'fara cheia de test pe productie');
+    } finally {
+      rmSync(r.dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test('producție cu cheie reală (falsă) în variabilă: formular cu cheia din variabilă, nu cheia de test', { timeout: 600_000 }, () => {
+  const r = build({ production: true, filled: true, extraEnv: { PUBLIC_TURNSTILE_SITE_KEY: `  ${FAKE_REAL_KEY}  ` } });
+  try {
+    const html = read(r.dir, 'index.html');
+    assert.ok(html.includes('id="capture-form"'));
+    assert.ok(!html.includes('id="direct-contact"'));
+    const assets = join(r.dir, '_astro');
+    const js = readdirSync(assets)
+      .filter((name) => name.endsWith('.js'))
+      .map((name) => readFileSync(join(assets, name), 'utf8'))
+      .join('\n');
+    assert.ok(js.includes(FAKE_REAL_KEY), 'cheia din variabila (fara spatii) in dist/_astro');
+    assert.ok(!js.includes(TEST_KEY), 'cheia de test nu ajunge pe productie');
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
   }
 });
 

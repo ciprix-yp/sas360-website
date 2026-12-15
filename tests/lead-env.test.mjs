@@ -279,6 +279,16 @@ test('preview Worker: hosturile gresite sunt refuzate (null)', () => {
   }
 });
 
+test('preview Worker: numele Worker-ului trebuie precedat de cratima (nu doar sa fie sufix de sir)', () => {
+  const refused = [`x${WORKER_NAME}`, `evil${WORKER_NAME}`, `0${WORKER_NAME}`, WORKER_NAME.slice(1)];
+  for (const first of refused) {
+    assert.equal(environmentOf(hostUrl(`${first}.${SUB}.workers.dev`), ENV_SUB), null, first);
+  }
+  // si prin handleLead (cu Origin == originea cererii): 403 origin, fara apel extern
+  const url = hostUrl(`evil${WORKER_NAME}.${SUB}.workers.dev`);
+  assert.equal(isSameOrigin(new Request(url, { method: 'POST', headers: { Origin: url.origin } }), ENV_SUB), false);
+});
+
 test('preview Worker: punct final, http:, port explicit, alt protocol', () => {
   const host = `x-${WORKER_NAME}.${SUB}.workers.dev`;
   assert.equal(environmentOf(hostUrl(`${host}.`), ENV_SUB), null, 'punct final');
