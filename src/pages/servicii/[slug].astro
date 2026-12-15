@@ -32,20 +32,35 @@ const where = { contactPath: contactHref('', undefined, lang), homePath: homePat
 const offerHref = interestHref('oferta', where, grupa);
 const ctaAria = serviceLabels(lang)[grupa].ctaAria;
 
-// „Ce primești” se așază înaintea lui „Cum lucrăm” (`## Cum lucrăm {#cum-lucram}`, cheie explicită în fișier); fără
-// secțiunea asta build-ul pică, ca poziția „Ce primești” să nu depindă de un titlu schimbat din greșeală.
+// „Ce primești” stă înaintea `{#de-ce-depinde-costul}` dacă există, altfel înaintea `{#cum-lucram}`. `cum-lucram` e
+// obligatoriu (cheie explicită în fișier, ca poziția să nu depindă de un titlu schimbat din greșeală), iar secțiunea de
+// cost trebuie să stea înaintea lui „Cum lucrăm”: altfel build-ul pică.
 const deliverables = { id: 'ce-primesti', title: t(lang, 'servicesPage.deliverablesTitle'), items: livrabile };
 const sections: { id: string; title: string; blocks: (typeof page.sections)[number]['blocks']; items: string[] }[] = page.sections.map((s) => ({ ...s, items: [] }));
-if (!sections.some((s) => s.id === 'cum-lucram')) throw new Error(`${entry.filePath}: lipsește secțiunea „## Cum lucrăm {#cum-lucram}”`);
-// Predarea copywriterului (lotul 1) pune „Ce primești” înaintea secțiunii de cost: dacă fișierul are
-// `## … {#de-ce-depinde-costul}`, lista stă imediat înaintea ei; altfel rămâne înaintea lui „Cum lucrăm”.
+const cumAt = sections.findIndex((s) => s.id === 'cum-lucram');
+if (cumAt < 0) throw new Error(`${entry.filePath}: lipsește secțiunea „## Cum lucrăm {#cum-lucram}”`);
 const costAt = sections.findIndex((s) => s.id === 'de-ce-depinde-costul');
-const at = costAt >= 0 ? costAt : sections.findIndex((s) => s.id === 'cum-lucram');
-sections.splice(at, 0, { ...deliverables, blocks: [] });
+if (costAt > cumAt) throw new Error(`${entry.filePath}: „{#de-ce-depinde-costul}” trebuie să stea înaintea lui „{#cum-lucram}”`);
+sections.splice(costAt >= 0 ? costAt : cumAt, 0, { ...deliverables, blocks: [] });
 
 const otherGrupa = grupa === 'arhitectura' ? 'topografie' : 'arhitectura';
 const other = (await getContent('services', lang)).find((s) => s.entry.data.grupa === otherGrupa);
 const otherHref = other ? pathFor('service', lang, { slug: other.entry.data.slug }) : null;
+
+// Un link din corp spre celălalt serviciu (slug-ul = grupa) rămâne doar dacă acela e publicabil; altfel devine text,
+// ca pagina să nu trimită spre o rută negenerată (aceeași regulă ca trimiterea de la sfârșitul paginii).
+if (otherHref === null) {
+  const deadHref = pathFor('service', lang, { slug: otherGrupa });
+  type Seg = { type: string; href?: string; text: string };
+  const unlink = <T,>(inline: T[]): T[] => (inline as unknown as Seg[]).map((i) => (i.type === 'link' && i.href === deadHref ? { type: 'text', text: i.text } : i)) as unknown as T[];
+  for (const s of sections) {
+    s.blocks = s.blocks.map((b) => {
+      if ('inline' in b) return { ...b, inline: unlink(b.inline) };
+      if ('items' in b) return { ...b, items: b.items.map((it) => unlink(it)) } as typeof b;
+      return b;
+    });
+  }
+}
 ---
 
 <BaseLayout lang={lang} title={title} description={description}>

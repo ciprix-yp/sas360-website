@@ -8,7 +8,7 @@ grupa: topografie
 ordine: 2
 problema: "Ai nevoie de poziții și cote măsurate în teren, de informații despre ce se află sub suprafață sau de geometria unui teren ori a unei construcții, înainte de proiectare sau de execuție."
 livrabile:
-  - "Ridicare topografică: coordonate și cote ale punctelor măsurate."
+  - "Ridicare topografică: coordonate și cote ale punctelor măsurate și, dacă e stabilit, planul topografic."
   - "Profile georadar și interpretarea acestora, cu limitele investigației."
   - "Nor de puncte al terenului sau al construcției scanate."
   - "Lucrări de cadastru, în colaborare cu un specialist autorizat ANCPI, dacă au fost contractate."
@@ -22,9 +22,9 @@ limite:
 
 # Servicii de topografie în Satu Mare
 
-Cauți un topograf în Satu Mare pentru un proiect de construcție sau ai nevoie de informații despre un teren înainte să intervii? Te ajutăm să obții măsurătorile și datele necesare pentru a pregăti lucrările.
+Cauți un topograf în Satu Mare pentru un proiect de construcție sau ai nevoie de informații despre un teren înainte să intervii? Te ajutăm să obții măsurătorile topografice și datele necesare pentru a pregăti lucrările.
 
-Realizăm ridicări topografice, scanări 3D și investigații cu georadarul, folosind echipamente proprii. Îți oferim date spațiale și interpretări care te ajută să înțelegi terenul și, acolo unde este relevant, să investighezi subsolul.
+La SAS 360 realizăm ridicări topografice, scanări 3D și investigații cu georadarul, folosind echipamente proprii. Îți oferim date spațiale și interpretări care te ajută să înțelegi terenul și, unde e cazul, ce se află sub suprafață.
 
 ## Cunoaște terenul înainte de a interveni
 
@@ -34,7 +34,7 @@ Stabilim împreună ce informații sunt necesare și alegem metoda potrivită. S
 
 ## Ridicări topografice și poziționare cu GNSS RTK
 
-O ridicare topografică determină poziția și cota punctelor măsurate pe teren. Un plan topografic este reprezentarea grafică a terenului, întocmită pe baza acestor măsurători, care arată elementele relevante pentru scopul lucrării.
+O ridicare topografică înseamnă măsurarea pe teren a poziției și a cotei punctelor care descriu terenul și elementele de pe el. Un plan topografic este reprezentarea grafică a terenului, întocmită pe baza acestor măsurători, care arată elementele relevante pentru scopul lucrării.
 
 Ridicările topografice sunt semnate de un specialist din echipa SAS 360, care deține certificatele necesare.
 
@@ -46,8 +46,10 @@ Rezultatul este un set de date măsurate pentru proiectare, lucrări în teren s
 
 ## Când ai nevoie de o ridicare topografică?
 
+Ai nevoie de o ridicare topografică atunci când proiectul sau lucrarea depinde de date măsurate despre teren. Cele mai frecvente situații:
+
 - **Pentru proiectare:** când proiectantul are nevoie de date despre configurația terenului și elementele existente.
-- **Pentru autorizația de construire:** când este necesară o documentație topografică pentru proiectul tău. Specialistul clarifică ce trebuie pregătit în situația concretă.
+- **Pentru autorizația de construire:** când este necesară o documentație topografică pentru proiectul tău. Îți spunem ce trebuie pregătit în situația ta.
 - **Pentru lucrări pe teren:** când ai nevoie de poziții, cote sau informații măsurate pentru a pregăti o intervenție.
 
 ## Investigarea subsolului cu georadarul
@@ -74,7 +76,7 @@ Pentru lucrările de cadastru colaborăm cu un specialist autorizat ANCPI. Descr
 
 ## De ce depinde costul unei ridicări topografice? {#de-ce-depinde-costul}
 
-Prețul unei ridicări topografice depinde de suprafața terenului, vegetație, accesibilitate, distanța de deplasare și scopul lucrării. Contează ce trebuie măsurat și ce rezultate sunt necesare pentru proiectare sau pentru intervenția pe teren.
+Prețul unei ridicări topografice depinde de suprafața terenului, de vegetație și de accesul în zonă, de distanța de deplasare și de scopul lucrării. Contează ce trebuie măsurat și ce rezultate sunt necesare pentru proiectare sau pentru intervenția pe teren.
 
 Pentru a stabili costul, ne ajută localitatea, suprafața aproximativă și o descriere a proiectului. Discutăm ce informații îți sunt necesare, clarificăm metoda de lucru și documentația, apoi pregătim propunerea comercială în funcție de cerințele stabilite.
 
@@ -88,7 +90,7 @@ Pentru a stabili costul, ne ajută localitatea, suprafața aproximativă și o d
 
 ## Limitele metodelor de măsurare și investigare
 
-În cazul măsurătorilor GNSS RTK, precizia depinde de disponibilitatea și poziția sateliților, obstacole precum clădirile și copacii, reflexiile semnalului și distanța față de stația de referință. În cazul georadarului, proprietățile solului influențează calitatea și adâncimea datelor. Scanarea laser documentează suprafețele vizibile, nu și zonele ascunse.
+La măsurătorile GNSS RTK, precizia depinde de disponibilitatea și poziția sateliților, de obstacole precum clădirile și copacii, de reflexiile semnalului și de distanța față de stația de referință. În cazul georadarului, proprietățile solului influențează calitatea și adâncimea datelor. Scanarea laser documentează suprafețele vizibile, nu și zonele ascunse.
 
 Îți explicăm de la început ce poate determina fiecare metodă în condițiile proiectului tău și unde pot fi necesare investigații complementare.
 

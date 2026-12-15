@@ -122,8 +122,8 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
   for (const slug of ['arhitectura', 'topografie']) {
     const locs = ctaElements(readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8')).map((c) => c.loc);
     assert.deepEqual(locs, ['hero', 'final'], `${slug}: cta_loc în ordinea din pagină`);
-    // QA T14 ciclul 3: „Ce primești” stă imediat înaintea lui „Cum lucrăm”, iar butonul final vine înaintea trimiterii spre
-    // celălalt serviciu (ca în ciornă); mutațiile care schimbau poziția supraviețuiau.
+    // QA T14 ciclul 3: ordinea secțiunilor e Ce primești → cost → Cum lucrăm, iar butonul final vine înaintea trimiterii
+    // spre celălalt serviciu (ca în ciornă); mutațiile care schimbau poziția supraviețuiau.
     const page = readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8');
     const h2s = [...page.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => decodeEntities(m[1]));
     // Lotul 1 (predarea copywriterului): „Ce primești” stă imediat înaintea secțiunii de cost, care precede „Cum lucrăm”.
@@ -132,7 +132,8 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
     assert.equal(h2s.indexOf(cost) + 1, h2s.indexOf('Cum lucrăm'), `${slug}: costul înaintea lui Cum lucrăm`);
     assert.ok(h2s.indexOf('Ce primești') > 0, `${slug}: Ce primești există`);
     const other = slug === 'arhitectura' ? 'topografie' : 'arhitectura';
-    const cross = page.indexOf(`href="/servicii/${other}/"`);
+    // ultima apariție: trimiterea de la sfârșit (pe Arhitectură, corpul are și un link spre Topografie, în secțiunea Releveu)
+    const cross = page.lastIndexOf(`href="/servicii/${other}/"`);
     assert.ok(cross > page.indexOf('data-cta-loc="final"') && page.indexOf('data-cta-loc="final"') > 0, `${slug}: butonul final înaintea trimiterii spre ${other}`);
   }
   assert.deepEqual(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).map((c) => c.loc), ['final'], 'hub: doar CTA-ul final (cardurile păstrează numai „Vezi serviciile de …”)');
@@ -205,7 +206,7 @@ test('dist producție: hub fără secțiunea cu id = grupa pentru un serviciu pu
   }
 });
 
-// Runda 3: „Ce primești” se leagă de secțiunea `{#cum-lucram}`; fără ea build-ul pică (nu mai caută după titlu).
+// `{#cum-lucram}` e obligatoriu; fără el build-ul pică.
 test('dist producție: pagina de serviciu fără secțiunea „Cum lucrăm {#cum-lucram}” pică cu mesaj clar', { timeout: 300_000 }, () => {
   const file = (copy) => join(copy, 'src', 'content', 'services', 'arhitectura.ro.md');
   const r = build({
@@ -216,6 +217,29 @@ test('dist producție: pagina de serviciu fără secțiunea „Cum lucrăm {#cum
   try {
     assert.notEqual(r.status, 0);
     assert.match(r.output, /lipsește secțiunea „## Cum lucrăm \{#cum-lucram\}”/);
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+// Garda de ordine: secțiunea de cost trebuie să stea înaintea lui „Cum lucrăm”; mutată după el, build-ul pică cu mesaj clar.
+test('dist producție: secțiunea de cost după „Cum lucrăm” pică cu mesaj clar', { timeout: 300_000 }, () => {
+  const file = (copy) => join(copy, 'src', 'content', 'services', 'arhitectura.ro.md');
+  // fără regex: secțiunile `## …` se despart după liniile care încep cu „## ”; cea de cost trece la sfârșit
+  const costLa = (md) => {
+    const [head, ...sections] = md.split('\n## ');
+    const cost = sections.filter((s) => s.startsWith('De ce depinde costul'));
+    assert.equal(cost.length, 1, 'o singură secțiune de cost');
+    return [head, ...sections.filter((s) => !s.startsWith('De ce depinde costul')), ...cost].join('\n## ');
+  };
+  const r = build({
+    production: true,
+    filled: true,
+    mutate: (copy) => writeFileSync(file(copy), costLa(readFileSync(file(copy), 'utf8'))),
+  });
+  try {
+    assert.notEqual(r.status, 0);
+    assert.match(r.output, /„\{#de-ce-depinde-costul\}” trebuie să stea înaintea lui „\{#cum-lucram\}”/);
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
   }
@@ -256,8 +280,8 @@ test('dist producție: fără secțiunea de cost, „Ce primești” rămâne im
 });
 
 // QA T21: testul de conținut verifică doar titlurile și primul paragraf; un cuvânt schimbat în corpul secțiunilor noi
-// (costul pe ambele pagini, „Când ai nevoie…” pe Topografie) supraviețuia. Textul de mai jos e cel din predarea
-// copywriterului (lotul 1, v1.0), iar în `dist/` se citește textul vizibil al fiecărei secțiuni, rând cu rând.
+// (costul pe ambele pagini, „Când ai nevoie…” pe Topografie) supraviețuia. Textul de mai jos e cel aprobat
+// (predarea copywriterului, lotul 1, cu modificările aprobate pe 15.12), iar în `dist/` se citește textul vizibil al fiecărei secțiuni, rând cu rând.
 const SECTIUNI_NOI = [
   {
     page: 'servicii/arhitectura/index.html',
@@ -265,7 +289,7 @@ const SECTIUNI_NOI = [
     lines: [
       'De ce depinde costul unui releveu?',
       'Prețul unui releveu depinde de suprafața clădirii, numărul de niveluri, accesul în spații și nivelul de detaliu necesar. Contează și ce ai nevoie să primești la final: planuri, secțiuni, fațade sau alte date pentru proiectare.',
-      'Spune-ne ce vrei să realizezi și, dacă le cunoști, suprafața aproximativă și documentele necesare. Clarificăm împreună ce trebuie măsurat și ce rezultate îți sunt utile, apoi îți putem pregăti o propunere comercială adaptată proiectului.',
+      'Spune-ne ce vrei să realizezi și, dacă le cunoști, suprafața aproximativă și documentele de care ai nevoie. Clarificăm împreună ce trebuie măsurat și ce rezultate îți sunt utile, apoi îți putem pregăti o propunere comercială adaptată proiectului.',
     ],
   },
   {
@@ -273,7 +297,7 @@ const SECTIUNI_NOI = [
     id: 'de-ce-depinde-costul',
     lines: [
       'De ce depinde costul unei ridicări topografice?',
-      'Prețul unei ridicări topografice depinde de suprafața terenului, vegetație, accesibilitate, distanța de deplasare și scopul lucrării. Contează ce trebuie măsurat și ce rezultate sunt necesare pentru proiectare sau pentru intervenția pe teren.',
+      'Prețul unei ridicări topografice depinde de suprafața terenului, de vegetație și de accesul în zonă, de distanța de deplasare și de scopul lucrării. Contează ce trebuie măsurat și ce rezultate sunt necesare pentru proiectare sau pentru intervenția pe teren.',
       'Pentru a stabili costul, ne ajută localitatea, suprafața aproximativă și o descriere a proiectului. Discutăm ce informații îți sunt necesare, clarificăm metoda de lucru și documentația, apoi pregătim propunerea comercială în funcție de cerințele stabilite.',
     ],
   },
@@ -282,8 +306,9 @@ const SECTIUNI_NOI = [
     id: 'cand-ai-nevoie-de-o-ridicare-topografica',
     lines: [
       'Când ai nevoie de o ridicare topografică?',
+      'Ai nevoie de o ridicare topografică atunci când proiectul sau lucrarea depinde de date măsurate despre teren. Cele mai frecvente situații:',
       'Pentru proiectare: când proiectantul are nevoie de date despre configurația terenului și elementele existente.',
-      'Pentru autorizația de construire: când este necesară o documentație topografică pentru proiectul tău. Specialistul clarifică ce trebuie pregătit în situația concretă.',
+      'Pentru autorizația de construire: când este necesară o documentație topografică pentru proiectul tău. Îți spunem ce trebuie pregătit în situația ta.',
       'Pentru lucrări pe teren: când ai nevoie de poziții, cote sau informații măsurate pentru a pregăti o intervenție.',
     ],
   },

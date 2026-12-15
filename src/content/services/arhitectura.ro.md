@@ -1,6 +1,6 @@
 ---
 title: "Releveu și arhitectură în Satu Mare, cu scanare 3D | SAS 360"
-description: "Releveu pentru casa sau clădirea ta, prin scanare 3D în Satu Mare. Pregătim planuri și date pentru renovare, extindere sau proiectare."
+description: "Releveu pentru casa sau clădirea ta, prin scanare 3D, în Satu Mare: planuri, secțiuni și fațade pentru renovare, extindere sau proiectare."
 slug: "arhitectura"
 sursa: derivat
 stare: de-validat
@@ -22,7 +22,7 @@ limite:
 
 # Servicii de arhitectură în Satu Mare
 
-Vrei să renovezi o casă, să extinzi o clădire sau să pregătești un proiect de arhitectură? Un releveu al spațiului existent îți oferă o bază măsurată pentru deciziile pe care urmează să le iei.
+Vrei să renovezi o casă, să extinzi o clădire sau să pregătești un proiect de arhitectură? Un releveu al casei sau al clădirii existente îți oferă o bază măsurată pentru deciziile pe care urmează să le iei.
 
 La SAS 360, în Satu Mare, documentăm clădirile prin scanare 3D și pregătim relevee și date pentru proiectare, cu echipamente proprii. Pentru proiectarea de arhitectură colaborăm cu un arhitect cu drept de semnătură.
 
@@ -45,7 +45,7 @@ Un releveu prin scanare 3D îți poate fi util atunci când:
 - ai nevoie de dimensiuni și suprafețe măsurate pentru o clădire existentă;
 - documentezi o clădire de patrimoniu înaintea unei intervenții.
 
-Dacă renovezi un apartament, realizăm releveul necesar proiectării. Dacă ai nevoie de documentație pentru cadastru sau intabulare, colaborăm cu un specialist autorizat ANCPI.
+Dacă renovezi un apartament, realizăm releveul necesar proiectării. Documentația pentru cadastru și intabulare este o lucrare diferită: pentru ea colaborăm cu un specialist autorizat ANCPI, ca parte din [serviciile de topografie](/servicii/topografie/).
 
 Utilizăm un scaner laser portabil cu tehnologie SLAM. Aceasta îi permite să își determine poziția în timp ce construiește harta spațiului, astfel încât putem capta date în timp ce parcurgem clădirea, fără mutarea repetată a unui trepied.
 
@@ -53,7 +53,7 @@ Utilizăm un scaner laser portabil cu tehnologie SLAM. Aceasta îi permite să �
 
 Pregătim informațiile obținute prin scanare în forma stabilită împreună cu proiectantul, astfel încât acesta să lucreze pe geometria măsurată, nu pe estimări.
 
-Dacă proiectul necesită modelare BIM (modelarea informațională a construcției), aceasta poate fi inclusă dacă o stabilim și o contractăm separat ca parte a lucrării.
+Dacă proiectul necesită modelare BIM (modelarea informațională a construcției), aceasta poate fi inclusă în lucrare, dacă o stabilim împreună și o prevedem în contract.
 
 ## Proiectare de arhitectură
 
@@ -63,7 +63,7 @@ Completăm serviciile de documentare a clădirilor cu proiectare de arhitectură
 
 Prețul unui releveu depinde de suprafața clădirii, numărul de niveluri, accesul în spații și nivelul de detaliu necesar. Contează și ce ai nevoie să primești la final: planuri, secțiuni, fațade sau alte date pentru proiectare.
 
-Spune-ne ce vrei să realizezi și, dacă le cunoști, suprafața aproximativă și documentele necesare. Clarificăm împreună ce trebuie măsurat și ce rezultate îți sunt utile, apoi îți putem pregăti o propunere comercială adaptată proiectului.
+Spune-ne ce vrei să realizezi și, dacă le cunoști, suprafața aproximativă și documentele de care ai nevoie. Clarificăm împreună ce trebuie măsurat și ce rezultate îți sunt utile, apoi îți putem pregăti o propunere comercială adaptată proiectului.
 
 ## Cum lucrăm {#cum-lucram}
 
