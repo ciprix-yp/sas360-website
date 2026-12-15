@@ -564,7 +564,10 @@ test('dist: emailul (subsol și lista de pe /contact/) se rupe doar după „@�
   const cssDir = join(dir, '_astro');
   const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n').replace(/\s+/g, '');
   assert.ok(css.includes('.ct-valuea[href^=tel\\:]{white-space:nowrap}') || css.includes('.ct-valuea[href^=tel:]{white-space:nowrap}'), 'nowrap pe telefon');
-  assert.ok(!css.includes('.ct-valuea{color:var(--color-fg);text-decoration:underline;text-underline-offset:3px;white-space:nowrap'), 'fără nowrap pe toate linkurile');
+  // QA T15: regula generală `.ct-value a` nu are voie să aibă nowrap (minificatorul reordonează proprietățile, deci se caută în corpul regulii, nu un șir fix).
+  const rules = [...css.matchAll(/\.ct-valuea\{([^}]*)\}/g)].map((m) => m[1]);
+  assert.ok(rules.length >= 1 && rules.some((body) => body.includes('text-decoration:underline')), 'regula `.ct-value a` există în CSS-ul construit');
+  for (const body of rules) assert.ok(!body.includes('white-space'), `.ct-value a fără white-space: ${body}`);
 });
 
 test('ajutor: hasStyleElement vede <style>, <STYLE media>, <style/>, ignoră comentarii și cuvântul „style” din text', () => {
