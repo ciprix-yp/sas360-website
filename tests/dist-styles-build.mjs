@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, w
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, openBuild, PAGES, textFiles, read } from './legal-build.mjs';
-import { decodeEntities, stripHtmlComments } from './html-helpers.mjs';
+import { decodeEntities, stripElements, stripHtmlComments } from './html-helpers.mjs';
 import { CTA_IDS, CTA_LOCS } from '../src/lib/cta-track.js';
 import { BOXES } from '../src/lib/macheta-geometry.js';
 import { inlineFromWidth } from '../src/lib/nav-layout.js';
@@ -442,7 +442,7 @@ test('dist: /contact/ are un h1, meta din contact.ro.md, canonical fără query,
   assert.equal((html.match(/<form[\s>]/g) ?? []).length, 1, 'un singur formular');
   assert.equal((html.match(/id="capture-form"/g) ?? []).length, 1);
   assert.ok(html.includes('data-nav-count') || html.includes('id="navbar"'), 'antet');
-  const text = decodeEntities(stripHtmlComments(html).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<wbr[^>]*>/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+  const text = decodeEntities(stripElements(stripHtmlComments(html), ['script', 'style']).replace(/<wbr[^>]*>/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
   assert.ok(text.includes('Spune-ne ce informații îți trebuie și pentru ce proiect. Îți răspundem în cel mult două zile lucrătoare.'));
   assert.ok(text.includes('Email: contact@sas360.ro'));
   assert.ok(text.includes('Telefon: 0744 523 220 , luni–vineri, 09:00–17:00') || text.includes('Telefon: 0744 523 220, luni–vineri, 09:00–17:00'));
@@ -483,7 +483,8 @@ test('dist: toate CTA-urile și butonul Contact duc la /contact/ cu parametrii c
   assert.equal((home.match(/id="capture-form"/g) ?? []).length, 1);
   assert.ok(home.includes('<section id="contact"'));
   // Linkul spre /contact/ e în sitemap; canonical-ul Acasă nu are query.
-  assert.ok(readFileSync(join(dir, 'sitemap-0.xml'), 'utf8').includes('https://sas360.ro/contact/'));
+  const locs = [...readFileSync(join(dir, 'sitemap-0.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(locs.includes('https://sas360.ro/contact/'), 'sitemap: /contact/ în lista <loc>');
 });
 
 // QA T15: mutații care au supraviețuit testelor executantului (compact, CSS-ul textului de ajutor, adresa din pagină).
