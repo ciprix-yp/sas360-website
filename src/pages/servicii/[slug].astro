@@ -36,8 +36,11 @@ const ctaAria = serviceLabels(lang)[grupa].ctaAria;
 // secțiunea asta build-ul pică, ca poziția „Ce primești” să nu depindă de un titlu schimbat din greșeală.
 const deliverables = { id: 'ce-primesti', title: t(lang, 'servicesPage.deliverablesTitle'), items: livrabile };
 const sections: { id: string; title: string; blocks: (typeof page.sections)[number]['blocks']; items: string[] }[] = page.sections.map((s) => ({ ...s, items: [] }));
-const at = sections.findIndex((s) => s.id === 'cum-lucram');
-if (at < 0) throw new Error(`${entry.filePath}: lipsește secțiunea „## Cum lucrăm {#cum-lucram}”`);
+if (!sections.some((s) => s.id === 'cum-lucram')) throw new Error(`${entry.filePath}: lipsește secțiunea „## Cum lucrăm {#cum-lucram}”`);
+// Predarea copywriterului (lotul 1) pune „Ce primești” înaintea secțiunii de cost: dacă fișierul are
+// `## … {#de-ce-depinde-costul}`, lista stă imediat înaintea ei; altfel rămâne înaintea lui „Cum lucrăm”.
+const costAt = sections.findIndex((s) => s.id === 'de-ce-depinde-costul');
+const at = costAt >= 0 ? costAt : sections.findIndex((s) => s.id === 'cum-lucram');
 sections.splice(at, 0, { ...deliverables, blocks: [] });
 
 const otherGrupa = grupa === 'arhitectura' ? 'topografie' : 'arhitectura';

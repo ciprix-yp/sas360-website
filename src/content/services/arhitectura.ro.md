@@ -1,6 +1,6 @@
 ---
-title: "Arhitectură și relevee prin scanare 3D în Satu Mare | SAS 360"
-description: "Documentăm clădiri existente prin scanare 3D și realizăm relevee, planuri și date pentru proiectare. Servicii de arhitectură în Satu Mare."
+title: "Releveu și arhitectură în Satu Mare, cu scanare 3D | SAS 360"
+description: "Releveu pentru casa sau clădirea ta, prin scanare 3D în Satu Mare. Pregătim planuri și date pentru renovare, extindere sau proiectare."
 slug: "arhitectura"
 sursa: derivat
 stare: de-validat
@@ -22,35 +22,48 @@ limite:
 
 # Servicii de arhitectură în Satu Mare
 
-Un proiect bun începe cu înțelegerea spațiului existent. Fie că pregătești o renovare, o extindere sau o intervenție asupra unei clădiri de patrimoniu, ai nevoie de informații care reflectă situația din teren.
+Vrei să renovezi o casă, să extinzi o clădire sau să pregătești un proiect de arhitectură? Un releveu al spațiului existent îți oferă o bază măsurată pentru deciziile pe care urmează să le iei.
 
-La SAS 360 documentăm clădirile prin scanare 3D și pregătim relevee și date pentru proiectare, cu echipamente proprii. Pentru proiectarea de arhitectură colaborăm cu un arhitect cu drept de semnătură.
+La SAS 360, în Satu Mare, documentăm clădirile prin scanare 3D și pregătim relevee și date pentru proiectare, cu echipamente proprii. Pentru proiectarea de arhitectură colaborăm cu un arhitect cu drept de semnătură.
 
 ## De la clădirea existentă la date pentru proiectare
 
-Planurile lipsesc, sunt incomplete sau nu mai reflectă modificările făcute în timp? Înainte de a proiecta, este important să cunoști dimensiunile și configurația spațiului pe care vei interveni.
+Planurile lipsesc, sunt incomplete sau nu mai reflectă modificările făcute în timp? Înainte să proiectezi, este important să cunoști dimensiunile și configurația spațiului asupra căruia vei interveni.
 
-Prin documentarea geometriei existente, oferim arhitecților, inginerilor și administratorilor o bază măsurată pentru proiectele lor. Autoritățile publice pot utiliza aceste date și pentru documentarea clădirilor și a patrimoniului, planificare și pregătirea proiectelor.
+Oferim arhitecților, inginerilor și administratorilor o bază măsurată pentru proiectele lor. Autoritățile publice pot utiliza aceste date și pentru documentarea clădirilor și a patrimoniului, planificare și pregătirea proiectelor.
 
 ## Releveu și documentarea clădirilor prin scanare 3D
 
-Scanăm spațiile și suprafețele vizibile ale clădirii pentru a crea o reprezentare digitală numită nor de puncte. Din aceste date realizăm releveul: planuri, secțiuni și fațade care descriu geometria măsurată.
+Releveul este reprezentarea grafică a unei clădiri existente, realizată pe baza măsurătorilor: în funcție de scop, poate include planuri, secțiuni și fațade.
 
-Utilizăm un scaner laser portabil cu tehnologie SLAM. Aceasta îi permite să își determine poziția în timp ce construiește harta spațiului, astfel încât putem capta date în timp ce parcurgem clădirea, fără mutarea repetată a unui trepied.
+Scanăm spațiile și suprafețele vizibile ale clădirii și obținem un nor de puncte, adică o reprezentare digitală formată din puncte măsurate în spațiu. Din aceste date realizăm releveul, în forma și la nivelul de detaliu stabilite împreună.
 
 Un releveu prin scanare 3D îți poate fi util atunci când:
 
+- nu mai ai planurile casei sau ale clădirii, ori acestea nu mai corespund realității;
 - pregătești o renovare, o extindere sau o schimbare de destinație;
-- ai nevoie de dimensiuni și suprafețe verificate pentru o clădire existentă;
+- ai nevoie de dimensiuni și suprafețe măsurate pentru o clădire existentă;
 - documentezi o clădire de patrimoniu înaintea unei intervenții.
+
+Dacă renovezi un apartament, realizăm releveul necesar proiectării. Dacă ai nevoie de documentație pentru cadastru sau intabulare, colaborăm cu un specialist autorizat ANCPI.
+
+Utilizăm un scaner laser portabil cu tehnologie SLAM. Aceasta îi permite să își determine poziția în timp ce construiește harta spațiului, astfel încât putem capta date în timp ce parcurgem clădirea, fără mutarea repetată a unui trepied.
 
 ## Date pentru proiectare
 
-Pregătim informațiile obținute prin scanare în forma stabilită împreună cu proiectantul, astfel încât acesta să lucreze pe geometria măsurată, nu pe estimări. Dacă proiectul necesită modelare BIM (modelarea informațională a construcției), aceasta poate fi inclusă în lucrare, dacă o stabilim și o contractăm separat ca parte a proiectului.
+Pregătim informațiile obținute prin scanare în forma stabilită împreună cu proiectantul, astfel încât acesta să lucreze pe geometria măsurată, nu pe estimări.
+
+Dacă proiectul necesită modelare BIM (modelarea informațională a construcției), aceasta poate fi inclusă dacă o stabilim și o contractăm separat ca parte a lucrării.
 
 ## Proiectare de arhitectură
 
 Completăm serviciile de documentare a clădirilor cu proiectare de arhitectură, în colaborare cu un arhitect cu drept de semnătură. Echipa SAS 360 realizează scanarea, releveul și pregătirea datelor, folosind echipamentele proprii.
+
+## De ce depinde costul unui releveu? {#de-ce-depinde-costul}
+
+Prețul unui releveu depinde de suprafața clădirii, numărul de niveluri, accesul în spații și nivelul de detaliu necesar. Contează și ce ai nevoie să primești la final: planuri, secțiuni, fațade sau alte date pentru proiectare.
+
+Spune-ne ce vrei să realizezi și, dacă le cunoști, suprafața aproximativă și documentele necesare. Clarificăm împreună ce trebuie măsurat și ce rezultate îți sunt utile, apoi îți putem pregăti o propunere comercială adaptată proiectului.
 
 ## Cum lucrăm {#cum-lucram}
 
@@ -62,9 +75,9 @@ Completăm serviciile de documentare a clădirilor cu proiectare de arhitectură
 
 ## Ce poate arăta scanarea 3D și care sunt limitele ei
 
-Scanarea laser documentează suprafețele vizibile și accesibile. Zonele ascunse de mobilier, finisaje sau plafoane false nu pot fi măsurate direct dacă nu sunt expuse. Anumite spații pot necesita trasee sau poziții suplimentare de scanare, iar suprafețele foarte închise la culoare ori lucioase pot produce date incomplete.
+Scanarea laser documentează suprafețele vizibile și accesibile. Zonele ascunse de mobilier, finisaje sau plafoane false nu pot fi măsurate direct dacă nu sunt expuse.
 
-Îți explicăm aceste aspecte înainte de lucrare și le documentăm în nota tehnică. Separăm întotdeauna ceea ce a fost măsurat de ceea ce poate fi doar estimat sau interpretat.
+Anumite spații pot necesita trasee sau poziții suplimentare de scanare, iar suprafețele foarte închise la culoare ori lucioase pot produce date incomplete. Îți explicăm aceste aspecte înainte de lucrare și le documentăm în nota tehnică. Separăm ceea ce a fost măsurat de ceea ce poate fi doar estimat sau interpretat.
 
 ## Pentru cine lucrăm
 

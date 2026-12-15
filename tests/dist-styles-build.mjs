@@ -126,7 +126,10 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
     // celălalt serviciu (ca în ciornă); mutațiile care schimbau poziția supraviețuiau.
     const page = readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8');
     const h2s = [...page.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => decodeEntities(m[1]));
-    assert.equal(h2s.indexOf('Ce primești') + 1, h2s.indexOf('Cum lucrăm'), `${slug}: Ce primești înaintea lui Cum lucrăm`);
+    // Lotul 1 (predarea copywriterului): „Ce primești” stă imediat înaintea secțiunii de cost, care precede „Cum lucrăm”.
+    const cost = slug === 'arhitectura' ? 'De ce depinde costul unui releveu?' : 'De ce depinde costul unei ridicări topografice?';
+    assert.equal(h2s.indexOf('Ce primești') + 1, h2s.indexOf(cost), `${slug}: Ce primești înaintea secțiunii de cost`);
+    assert.equal(h2s.indexOf(cost) + 1, h2s.indexOf('Cum lucrăm'), `${slug}: costul înaintea lui Cum lucrăm`);
     assert.ok(h2s.indexOf('Ce primești') > 0, `${slug}: Ce primești există`);
     const other = slug === 'arhitectura' ? 'topografie' : 'arhitectura';
     const cross = page.indexOf(`href="/servicii/${other}/"`);
@@ -501,7 +504,7 @@ test('dist: textele vechi (ofertă, „Scrie-ne.”, „Ce facem”, Academy, pa
     'index.html': ['Arhitectură și topografie', 'Dincolo de vizibil.', 'Ce vrei să realizezi?', 'Înțelegem proiectul', 'Definim soluția și propunerea comercială', 'Măsurăm și prelucrăm datele', 'Verificăm rezultatul', 'Livrăm și explicăm', 'Tehnologie pentru oameni', 'Educație și acces la tehnologie', 'Să discutăm despre proiectul tău.', 'Discută cu noi', 'Descoperă serviciile'],
     'servicii/index.html': ['Servicii de arhitectură și topografie în Satu Mare', 'Înțelegem proiectul', 'Livrăm și explicăm', 'Nu știi încă de ce serviciu ai nevoie?', 'Discută cu noi'],
     'servicii/arhitectura/index.html': ['Servicii de arhitectură în Satu Mare', 'De la clădirea existentă la date pentru proiectare', 'Ce poate arăta scanarea 3D și care sunt limitele ei', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de topografie'],
-    'servicii/topografie/index.html': ['Ridicări topografice și măsurători în Satu Mare', 'Cunoaște terenul înainte de a interveni', 'Ce putem măsura și care sunt limitele metodelor', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de arhitectură'],
+    'servicii/topografie/index.html': ['Servicii de topografie în Satu Mare', 'Cunoaște terenul înainte de a interveni', 'Când ai nevoie de o ridicare topografică?', 'Limitele metodelor de măsurare și investigare', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de arhitectură'],
     'contact/index.html': ['Contact', 'Despre ce vrei să discutăm?', 'Altă întrebare', 'Domeniul proiectului', 'Verificare de securitate…'],
     '404.html': ['Pagina nu a fost găsită.', 'Înapoi la pagina principală'],
   };
