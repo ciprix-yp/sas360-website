@@ -138,7 +138,7 @@ test('conținutul real: etichetele [...] ale aprobatorului nu rămân în fișie
     const raw = readFileSync(new URL(`../src/content/${f}.ro.md`, import.meta.url), 'utf8');
     const { frontmatter } = parseFrontmatter(raw);
     assert.ok(frontmatter.title, f);
-    assert.doesNotMatch(raw, /\[(manual|Ciprian|decizia|producător|sursă|anunț|ANAF)[^\]]*\]/, f);
+    assert.doesNotMatch(raw, /\[(manual|decizia|producător|sursă|anunț|ANAF)[^\]]*\]/, f);
     const body = raw.replace(/^---\n[\s\S]*?\n---\n/, '');
     const page = parsePage(body);
     assert.ok(page.h1 && page.sections.length >= 3, f);

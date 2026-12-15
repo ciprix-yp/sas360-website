@@ -145,9 +145,11 @@ test('page-enter: estompare + alunecare, fără întârziere, aceeași mișcare 
   assert.match(CSS, /prefers-reduced-motion: reduce\), print \{\s*\.page-enter \{\s*animation: none;\s*opacity: 1;/);
 });
 
-test('MotionToggle: butonul stă la 1.5rem de jos, vizibil (WCAG 2.2.2), ascuns doar fără mișcare', () => {
+test('MotionToggle: vizibil (WCAG 2.2.2), ascuns doar la prefers-reduced-motion', () => {
   const toggle = read('src/components/MotionToggle.astro');
-  assert.match(toggle, /\.motion-toggle \{\s*bottom: 1\.5rem;/);
+  const css = /<style>([\s\S]*?)<\/style>/.exec(toggle)?.[1] ?? '';
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*display:\s*none/);
+  assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion: reduce\)[\s\S]*$/, ''), /display:\s*none/);
   assert.doesNotMatch(toggle, /whatsapp|data-lowered/i);
 });
 
