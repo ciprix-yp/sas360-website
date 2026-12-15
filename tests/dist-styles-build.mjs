@@ -221,6 +221,88 @@ test('dist producție: pagina de serviciu fără secțiunea „Cum lucrăm {#cum
   }
 });
 
+// QA T21: calea de rezervă din `[slug].astro`. Ambele pagini au acum secțiunea `{#de-ce-depinde-costul}`, deci ramura
+// fără cost nu mai rulează în build-ul obișnuit. Pe o copie fără secțiunea de cost, „Ce primești” trebuie să stea
+// imediat înaintea lui „Cum lucrăm”, o singură dată (o mutație care ar scoate fallback-ul supraviețuia altfel).
+test('dist producție: fără secțiunea de cost, „Ce primești” rămâne imediat înaintea lui „Cum lucrăm”', { timeout: 300_000 }, () => {
+  for (const slug of ['arhitectura', 'topografie']) {
+    const file = (copy) => join(copy, 'src', 'content', 'services', `${slug}.ro.md`);
+    // fără regex: secțiunile `## …` se despart după liniile care încep cu „## ”, apoi cea de cost se scoate
+    const withoutCost = (md) => {
+      const [head, ...sections] = md.split('\n## ');
+      const kept = sections.filter((s) => !s.startsWith('De ce depinde costul'));
+      assert.equal(kept.length, sections.length - 1, `${slug}: o singură secțiune de cost scoasă din copie`);
+      return [head, ...kept].join('\n## ');
+    };
+    const r = build({
+      production: true,
+      filled: true,
+      mutate: (copy) => writeFileSync(file(copy), withoutCost(readFileSync(file(copy), 'utf8'))),
+    });
+    try {
+      // Build-ul de producție se oprește oricum la marcajele din paginile legale (hook-ul site-target, după generarea
+      // paginilor): contează că pagina de serviciu s-a generat și că nicio eroare nu vine din ea.
+      assert.doesNotMatch(r.output, /lipsește secțiunea|Cannot read|is not defined/, `${slug}: eroare din pagina de serviciu`);
+      assert.ok(existsSync(join(r.dir, `servicii/${slug}/index.html`)), `${slug}: pagina se generează fără secțiunea de cost`);
+      const page = readFileSync(join(r.dir, `servicii/${slug}/index.html`), 'utf8');
+      const h2s = [...page.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => decodeEntities(m[1]));
+      assert.equal(h2s.filter((t) => t === 'Ce primești').length, 1, `${slug}: „Ce primești” apare o singură dată`);
+      assert.ok(!h2s.some((t) => t.startsWith('De ce depinde costul')), `${slug}: secțiunea de cost lipsește din copie`);
+      assert.equal(h2s.indexOf('Ce primești') + 1, h2s.indexOf('Cum lucrăm'), `${slug}: Ce primești imediat înaintea lui Cum lucrăm`);
+    } finally {
+      rmSync(r.dir, { recursive: true, force: true });
+    }
+  }
+});
+
+// QA T21: testul de conținut verifică doar titlurile și primul paragraf; un cuvânt schimbat în corpul secțiunilor noi
+// (costul pe ambele pagini, „Când ai nevoie…” pe Topografie) supraviețuia. Textul de mai jos e cel din predarea
+// copywriterului (lotul 1, v1.0), iar în `dist/` se citește textul vizibil al fiecărei secțiuni, rând cu rând.
+const SECTIUNI_NOI = [
+  {
+    page: 'servicii/arhitectura/index.html',
+    id: 'de-ce-depinde-costul',
+    lines: [
+      'De ce depinde costul unui releveu?',
+      'Prețul unui releveu depinde de suprafața clădirii, numărul de niveluri, accesul în spații și nivelul de detaliu necesar. Contează și ce ai nevoie să primești la final: planuri, secțiuni, fațade sau alte date pentru proiectare.',
+      'Spune-ne ce vrei să realizezi și, dacă le cunoști, suprafața aproximativă și documentele necesare. Clarificăm împreună ce trebuie măsurat și ce rezultate îți sunt utile, apoi îți putem pregăti o propunere comercială adaptată proiectului.',
+    ],
+  },
+  {
+    page: 'servicii/topografie/index.html',
+    id: 'de-ce-depinde-costul',
+    lines: [
+      'De ce depinde costul unei ridicări topografice?',
+      'Prețul unei ridicări topografice depinde de suprafața terenului, vegetație, accesibilitate, distanța de deplasare și scopul lucrării. Contează ce trebuie măsurat și ce rezultate sunt necesare pentru proiectare sau pentru intervenția pe teren.',
+      'Pentru a stabili costul, ne ajută localitatea, suprafața aproximativă și o descriere a proiectului. Discutăm ce informații îți sunt necesare, clarificăm metoda de lucru și documentația, apoi pregătim propunerea comercială în funcție de cerințele stabilite.',
+    ],
+  },
+  {
+    page: 'servicii/topografie/index.html',
+    id: 'cand-ai-nevoie-de-o-ridicare-topografica',
+    lines: [
+      'Când ai nevoie de o ridicare topografică?',
+      'Pentru proiectare: când proiectantul are nevoie de date despre configurația terenului și elementele existente.',
+      'Pentru autorizația de construire: când este necesară o documentație topografică pentru proiectul tău. Specialistul clarifică ce trebuie pregătit în situația concretă.',
+      'Pentru lucrări pe teren: când ai nevoie de poziții, cote sau informații măsurate pentru a pregăti o intervenție.',
+    ],
+  },
+];
+
+test('dist: textul secțiunilor noi din lotul 1 (cost, „Când ai nevoie…”) e exact cel din predarea copywriterului', () => {
+  const dir = openBuild();
+  for (const { page, id, lines } of SECTIUNI_NOI) {
+    const html = readFileSync(join(dir, page), 'utf8');
+    const start = html.indexOf(`<section id="${id}"`);
+    assert.ok(start >= 0, `${page}: secțiunea ${id} există`);
+    const section = html.slice(start, html.indexOf('</section>', start));
+    // <strong> nu rupe rândul: se scoate înainte, ca textul fiecărui <p> / <li> să rămână într-o singură linie
+    const flat = section.split('<strong>').join('').split('</strong>').join('');
+    const got = htmlText(flat, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
+    assert.deepEqual(got, lines, `${page}: ${id}`);
+  }
+});
+
 // Runda 3 (securitate, MINOR A): niciun HTML generat nu are două elemente cu același id.
 test('dist: fiecare HTML generat are id-uri unice', () => {
   const dir = openBuild();
