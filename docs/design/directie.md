@@ -29,7 +29,7 @@ Alte decizii folosite în această rundă:
 - **Meniul se generează din rutele live** (`src/i18n/menu.ts`). Minimul de pe 22.12: Acasă, Servicii, Contact,
   plus Finanțare dacă ghidul finanțatorului o cere (decizia după ghid, până pe 16.12; până atunci, celula din
   subsol și `/finantare/`). Slug-urile și paginile live le stabilește arhitectul.
-- **Acasă păstrează secțiunile** Despre, Tehnologii, Impact social și Academy, chiar dacă paginile lor nu sunt live
+- **Acasă păstrează secțiunile** Despre, Tehnologii, Tehnologie pentru oameni (Educație și acces la tehnologie), chiar dacă paginile lor nu sunt live
   la lansare; meniul nu trimite spre pagini care nu există.
 - **Formularul** are câmpurile din ADR-0013.
 
@@ -43,7 +43,7 @@ proiectul a stabilit (14.12.2026):
 
 - **Serviciile sunt Arhitectură și Topografie**, aliniate cu echipamentele firmei. În hero și în secțiunea
   Servicii, cele două servicii înlocuiesc cele patru direcții de activitate din manual (p. 5, p. 23). Robotica
-  stă la Tehnologii; educația și impactul social au secțiunile lor (Academy, Impact social).
+  stă la Tehnologii; educația și comunitatea au secțiunea „Tehnologie pentru oameni” (Educație și acces la tehnologie; Oameni și comunitate).
 - **Sloganul „Dincolo de vizibil.” e confirmat** (p. 11).
 - **Sigla e în lucru.** Orbital (p. 14–17) nu se folosește; apare doar cuvântul „SAS 360” în Space Grotesk 700,
   fără simbol, nici provizoriu.
@@ -77,7 +77,7 @@ Impactul social apare doar ca secțiune generică, cu loc rezervat. PDF-ul manua
 | Logo: Orbital e concept; wordmark-ul „SAS 360” | p. 14–17 | doar cuvântul „SAS 360” |
 | Vocea: concretă, consultativă, „tu” | p. 12 | titlul de contact e exemplul consultativ din manual; formularul folosește „tu” |
 | Slogan și apeluri la acțiune: „Dincolo de vizibil.”; „Discută cu noi. Descoperă serviciile. Descoperă proiectele (când sunt publicate). Participă la activitățile educaționale.” (v2.2, înlocuiește „Solicită o ofertă”) | p. 11 | H1, „Discută cu noi”; pe site, CTA-ul educațional e „Discută cu noi despre activitățile educaționale” (decizia editorială v2, nu manualul); „Descoperă proiectele” revine când există studii de caz |
-| Mesajul de site, descrierea, mesajul de educație | p. 13 | hero, „Despre noi”, Academy |
+| Mesajul de site, descrierea, mesajul de educație | p. 13 | hero, „Despre noi”, „Educație și acces la tehnologie” |
 | Website, prima impresie: navigația cu 7 secțiuni, buton cyan, rază mică, „servicii și rezultate înaintea tehnologiilor” | p. 23 | meniul din rutele live; butonul principal grafit (cyanul nu stă pe alb), rază 4 px; serviciile imediat sub hero |
 | Arhitectura site-ului: grupuri de pagini | p. 24 | rutele din `src/i18n/routes.ts`; în Acasă, secțiunile cu ancorele lor |
 | Procesul: definirea nevoii, captare, procesare, control, livrare și interpretare | p. 6 | rigla gradată din „Despre noi” |
@@ -199,7 +199,7 @@ utile din A, dacă e nevoie: norul de puncte și traseul ca ilustrație pentru p
 
 `storyboard-B.json` descrie pagina Acasă în direcția B, în același format ca `storyboard.json`: scena „macheta”
 (fiecare element, cu timpii, starea de start și starea finală, pe desktop și pe mobil) și reveal-urile din restul
-paginii (Servicii, Despre și Tehnologii, Impact și Academy, Contact și formularul), după standardul REVEAL din
+paginii (Servicii, Despre și Tehnologii, Tehnologie pentru oameni, Contact și formularul), după standardul REVEAL din
 `src/lib/motion-system.ts`. `reducedMotion` e `instant` peste tot: starea finală, statică. Granițele scenelor sunt
 măsurate pe macheta B; `meta.url` e adresa implementării. Bugetele din `budgets` sunt cele din
 `implementare-B.md` §5. `storyboard.json` (direcția A) rămâne ca referință.
@@ -252,7 +252,7 @@ pre-commit pentru fișiere mari):
 - [ ] Descrierile celor două servicii și asocierea echipament–serviciu (text de lucru).
 - [x] Câmpurile formularului: decise în ADR-0013 (`interest`, `service` doar la ofertă, `message`, `page`);
       implementarea în M1 (formularul).
-- [x] Secțiunile Despre, Tehnologii, Impact social și Academy rămân pe Acasă și la lansare.
+- [x] Secțiunile Despre, Tehnologii, Tehnologie pentru oameni (Educație și acces la tehnologie) rămân pe Acasă și la lansare.
 - [ ] Finanțare: decizia după ghidul finanțatorului (așteptat până pe 16.12). Până atunci: celula din subsol și
       pagina `/finantare/`, fără link în meniu.
 - [ ] Culoarea de eroare `#B42318` și durata REVEAL de 650 ms, la review-ul final al manualului.
