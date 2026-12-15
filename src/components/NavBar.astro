@@ -105,6 +105,17 @@ const labels = menuLabels(lang);
   .nav-home {
     margin-inline-end: auto;
     min-width: 0;
+    white-space: nowrap;
+  }
+  /* Sub 360 px, „Discută cu noi” (mai lung decât fostul „Contact”) are padding și spațiu mai mici, ca sigla, „Servicii”
+     și butonul să stea pe un rând la 320 px. */
+  @media (max-width: 22.5rem) {
+    .nav-row {
+      column-gap: 0.5rem;
+    }
+    .nav-cta {
+      padding-inline: 0.75rem;
+    }
   }
   .nav-cta,
   .menu-button {

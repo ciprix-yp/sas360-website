@@ -76,7 +76,7 @@ Impactul social apare doar ca secțiune generică, cu loc rezervat. PDF-ul manua
 | Mișcare: „Trasează, scanează, reconstruiește. Tranziții de 180–300 ms, demonstrații 1–3 s; respectă preferința pentru mișcare redusă.” | p. 22 | tranziții 180–240 ms; demonstrația de 1,8 s; reduced-motion: starea finală |
 | Logo: Orbital e concept; wordmark-ul „SAS 360” | p. 14–17 | doar cuvântul „SAS 360” |
 | Vocea: concretă, consultativă, „tu” | p. 12 | titlul de contact e exemplul consultativ din manual; formularul folosește „tu” |
-| Slogan și apeluri la acțiune: „Dincolo de vizibil.”; „Discută cu noi. Descoperă proiectele. Discută cu noi despre activitățile educaționale.” (v2.2, înlocuiește „Solicită o ofertă”) | p. 11 | H1, „Discută cu noi”, „Discută cu noi despre activitățile educaționale”; „Descoperă proiectele” revine când există studii de caz |
+| Slogan și apeluri la acțiune: „Dincolo de vizibil.”; „Discută cu noi. Descoperă serviciile. Descoperă proiectele (când sunt publicate). Participă la activitățile educaționale.” (v2.2, înlocuiește „Solicită o ofertă”) | p. 11 | H1, „Discută cu noi”; pe site, CTA-ul educațional e „Discută cu noi despre activitățile educaționale” (decizia editorială v2, nu manualul); „Descoperă proiectele” revine când există studii de caz |
 | Mesajul de site, descrierea, mesajul de educație | p. 13 | hero, „Despre noi”, Academy |
 | Website, prima impresie: navigația cu 7 secțiuni, buton cyan, rază mică, „servicii și rezultate înaintea tehnologiilor” | p. 23 | meniul din rutele live; butonul principal grafit (cyanul nu stă pe alb), rază 4 px; serviciile imediat sub hero |
 | Arhitectura site-ului: grupuri de pagini | p. 24 | rutele din `src/i18n/routes.ts`; în Acasă, secțiunile cu ancorele lor |
@@ -102,12 +102,12 @@ Cyanul electric: doar în subsolul grafit. Tabelul complet, cu reguli: `implemen
    descriere, echipament și „Rezultat”.
 3. **Despre noi** (banda `#E5E9EE`): textul, procesul ca riglă gradată cu cinci diviziuni (p. 6), apoi
    Tehnologii: cele patru echipamente din dotarea proprie.
-4. **Impact social și Academy**: Academy (loc pentru fotografie, mesajul de educație, workshopurile gratuite) și
-   Impact social (loc rezervat până la validare).
+4. **Tehnologie pentru oameni**: educație și acces la tehnologie (mesajul de educație, workshopul gratuit,
+   „Discută cu noi despre activitățile educaționale”) și oameni și comunitate (intenții, fără cifre).
 5. **Contact**: textul consultativ în stânga, formularul în dreapta.
 6. **Subsolul-cartuș** grafit.
 
-**Antetul cu meniu de lungime variabilă.** Sigla (Acasă) în stânga; în dreapta, meniul și butonul Contact, mereu
+**Antetul cu meniu de lungime variabilă.** Sigla (Acasă) în stânga; în dreapta, meniul și butonul „Discută cu noi”, mereu
 vizibil. Un element de meniu stă în rând la orice lățime, două de la 480 px, trei până la șapte de la 1120 px;
 sub prag intră în panoul „Meniu”. La lansare, antetul are „Servicii” și „Contact”; cu Finanțare, două elemente;
 cu toate rutele (fără Proiecte), șase. Comutatorul din nota de machetă arată cele trei stări; în implementare nu

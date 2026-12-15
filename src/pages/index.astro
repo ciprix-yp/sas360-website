@@ -127,7 +127,7 @@ const equipment = [
           <p class="mono-label tech-label">{t(lang, 'about.equipmentLabel')}</p>
           <ul class="equipment" data-reveal-stagger>
             {equipment.map(({ name, desc }) => (
-              <li data-reveal-item><span class="equipment-name">{name}</span> <span class="equipment-desc">{desc}</span></li>
+              <li data-reveal-item><span class="equipment-name">{name}</span><span class="sr-only"> — </span><span class="equipment-desc">{desc}</span></li>
             ))}
           </ul>
         </div>

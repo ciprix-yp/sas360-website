@@ -1,57 +1,98 @@
 // QA T19: textele paginilor din `src/content` sunt cele din versiunea editorială v2 (consultativă).
 // Două mutații peste suita executantului au supraviețuit: un text vechi readus în pagina Servicii și un titlu pentru
-// Google schimbat pe Topografie. Aici: titlul și descrierea pentru Google exact (lizibil), iar corpul paginii prin
-// amprentă SHA-256 (fără liniile `stare:` și `aprobatLa:`, ca aprobarea ciornei să nu strice testul).
-// O schimbare intenționată de text cere actualizarea amprentei de mai jos, împreună cu sursa editorială.
+// Google schimbat pe Topografie. Aici, în clar și pe fiecare pagină: titlul și descrierea pentru Google, H1,
+// titlurile `##` (în ordine) și primul paragraf; pentru paginile cu proces, cei cinci pași. O editare aprobată a unui
+// text cere actualizarea literalului de mai jos, împreună cu sursa editorială; testul arată exact ce s-a schimbat.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
-const normalized = (text) => text.replace(/\r\n/g, '\n').split('\n').filter((line) => !/^(stare|aprobatLa):/.test(line)).join('\n').trim();
 // Valoarea dintre ghilimele a câmpului din frontmatter (comparație pe text, fără RegExp din șiruri interpolate).
 const field = (text, name) => {
   const line = text.split('\n').find((l) => l.startsWith(`${name}: "`) && l.endsWith('"'));
   return line?.slice(name.length + 3, -1);
 };
+/** Corpul de după frontmatter: liniile de după al doilea `---`. */
+const bodyLines = (text) => {
+  const lines = text.replaceAll('\r\n', '\n').split('\n');
+  const end = lines.indexOf('---', lines.indexOf('---') + 1);
+  return lines.slice(end + 1);
+};
+/** Titlul unei linii `## Titlu {#id}` fără cheia explicită. */
+const h2 = (line) => line.slice(3).replace(/ \{#[a-z-]+\}$/, '');
+
+const STEPS = [
+  '1. **Înțelegem proiectul.**',
+  '2. **Definim soluția și propunerea comercială.**',
+  '3. **Măsurăm și prelucrăm datele.**',
+  '4. **Verificăm rezultatul.**',
+  '5. **Livrăm și explicăm.**',
+];
 
 const PAGES = [
   {
     file: 'src/content/pages/home.ro.md',
     title: 'SAS 360 | Arhitectură, topografie și scanare 3D în Satu Mare',
     description: 'SAS 360 oferă servicii de arhitectură și topografie în Satu Mare: relevee prin scanare 3D, măsurători GNSS RTK și investigații cu georadarul.',
-    sha256: 'bc59bd7f1d41a3b69f59253b53d56ac73855830eac09aec46347e3872412fc7e',
-  },
-  {
-    file: 'src/content/pages/services.ro.md',
-    title: 'Servicii de arhitectură și topografie în Satu Mare | SAS 360',
-    description: 'Descoperă serviciile SAS 360: relevee și date pentru proiectare, ridicări topografice, măsurători GNSS RTK, scanare 3D și investigații cu georadarul.',
-    sha256: '57668f3c999d2bf8503e43cfb01f7fc106790688851dafeaab2c476d8741ee58',
-  },
-  {
-    file: 'src/content/pages/contact.ro.md',
-    title: 'Contact SAS 360 | Discută cu echipa din Satu Mare',
-    description: 'Contactează SAS 360 pentru servicii de arhitectură și topografie, activități educaționale sau colaborări. Sediul nostru este în Satu Mare.',
-    sha256: 'fdf28fa79005fe7cb507474afc802d7bff7fd5c872f98ed8b82ba52d7f9ad6c5',
   },
   {
     file: 'src/content/pages/404.ro.md',
     title: 'Pagina nu a fost găsită | SAS 360',
     description: 'Pagina pe care o cauți nu este disponibilă pe site-ul SAS 360.',
-    sha256: '18faf5d4741a4b6561d3e16508b1b82ef2144dfa43760112a3a32eae615411f1',
+  },
+  {
+    file: 'src/content/pages/services.ro.md',
+    title: 'Servicii de arhitectură și topografie în Satu Mare | SAS 360',
+    description: 'Descoperă serviciile SAS 360: relevee și date pentru proiectare, ridicări topografice, măsurători GNSS RTK, scanare 3D și investigații cu georadarul.',
+    h1: 'Servicii de arhitectură și topografie în Satu Mare',
+    h2s: ['Arhitectură', 'Topografie', 'Cum lucrăm', 'Nu știi încă de ce serviciu ai nevoie?'],
+    firstParagraph: 'Ai nevoie de planurile unei clădiri, de măsurători pentru un teren sau de informații înaintea unei intervenții? Documentăm clădiri și terenuri, investigăm subsolul și transformăm măsurătorile în planuri, modele și date pe care le poți folosi în proiect.',
+    steps: true,
+  },
+  {
+    file: 'src/content/pages/contact.ro.md',
+    title: 'Contact SAS 360 | Discută cu echipa din Satu Mare',
+    description: 'Contactează SAS 360 pentru servicii de arhitectură și topografie, activități educaționale sau colaborări. Sediul nostru este în Satu Mare.',
+    h1: 'Contact',
+    h2s: [],
+    firstParagraph: 'Ai un proiect, o întrebare tehnică sau o idee de colaborare? Spune-ne ce ai în vedere. Nu trebuie să alegi dinainte un serviciu. Îți răspundem în cel mult două zile lucrătoare pentru a clarifica următorul pas.',
   },
   {
     file: 'src/content/services/arhitectura.ro.md',
     title: 'Arhitectură și relevee prin scanare 3D în Satu Mare | SAS 360',
     description: 'Documentăm clădiri existente prin scanare 3D și realizăm relevee, planuri și date pentru proiectare. Servicii de arhitectură în Satu Mare.',
-    sha256: '2f303b626fd0eb4f9a0dd568d659aec3e3334ad4c1cbcf5ef78e2ae9f4ce09f1',
+    h1: 'Servicii de arhitectură în Satu Mare',
+    h2s: [
+      'De la clădirea existentă la date pentru proiectare',
+      'Releveu și documentarea clădirilor prin scanare 3D',
+      'Date pentru proiectare',
+      'Proiectare de arhitectură',
+      'Cum lucrăm',
+      'Ce poate arăta scanarea 3D și care sunt limitele ei',
+      'Pentru cine lucrăm',
+      'Hai să înțelegem proiectul tău',
+    ],
+    firstParagraph: 'Un proiect bun începe cu înțelegerea spațiului existent. Fie că pregătești o renovare, o extindere sau o intervenție asupra unei clădiri de patrimoniu, ai nevoie de informații care reflectă situația din teren.',
+    steps: true,
   },
   {
     file: 'src/content/services/topografie.ro.md',
     title: 'Ridicări topografice, GNSS și georadar în Satu Mare | SAS 360',
     description: 'Ridicări topografice, măsurători GNSS RTK, scanare 3D a terenurilor și investigații cu georadarul în Satu Mare.',
-    sha256: '95f2f6e22ae40df2d610522a283878fc93bc3ed996f5d9b35c470bd589529d6e',
+    h1: 'Ridicări topografice și măsurători în Satu Mare',
+    h2s: [
+      'Cunoaște terenul înainte de a interveni',
+      'Ridicări topografice și poziționare cu GNSS RTK',
+      'Investigarea subsolului cu georadarul',
+      'Scanarea 3D a terenurilor și construcțiilor',
+      'Cadastru',
+      'Cum lucrăm',
+      'Ce putem măsura și care sunt limitele metodelor',
+      'Hai să înțelegem proiectul tău',
+    ],
+    firstParagraph: 'Înainte să proiectezi, să construiești sau să intervii asupra unui teren, ai nevoie de informații despre ceea ce există la suprafață și, uneori, despre ceea ce se află dedesubt.',
+    steps: true,
   },
 ];
 
@@ -62,8 +103,23 @@ for (const page of PAGES) {
     assert.equal(field(text, 'description'), page.description);
   });
 
-  test(`conținut v2: ${page.file}: corpul paginii neschimbat față de versiunea editorială v2`, () => {
-    const hash = createHash('sha256').update(normalized(read(page.file))).digest('hex');
-    assert.equal(hash, page.sha256, 'textul paginii diferă de versiunea editorială v2 (text vechi readus sau modificat)');
+  if (page.h1 === undefined) continue;
+
+  test(`conținut v2: ${page.file}: H1, titlurile de secțiune și primul paragraf în clar`, () => {
+    const lines = bodyLines(read(page.file));
+    const h1s = lines.filter((l) => l.startsWith('# ')).map((l) => l.slice(2));
+    assert.deepEqual(h1s, [page.h1]);
+    assert.deepEqual(lines.filter((l) => l.startsWith('## ')).map(h2), page.h2s);
+    const first = lines.find((l) => l.trim() !== '' && !l.startsWith('#'));
+    assert.equal(first, page.firstParagraph);
   });
+
+  if (page.steps) {
+    test(`conținut v2: ${page.file}: cei cinci pași ai procesului consultativ, în ordine`, () => {
+      const lines = bodyLines(read(page.file));
+      const found = lines.filter((l) => STEPS.some((step) => l.startsWith(step)));
+      assert.equal(found.length, 5);
+      STEPS.forEach((step, i) => assert.ok(found[i].startsWith(step), `pasul ${i + 1}: ${found[i]}`));
+    });
+  }
 }

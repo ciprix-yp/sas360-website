@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, w
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, openBuild, PAGES, textFiles, read } from './legal-build.mjs';
-import { decodeEntities, stripElements, stripHtmlComments } from './html-helpers.mjs';
+import { decodeEntities, htmlText, stripElements, stripHtmlComments } from './html-helpers.mjs';
 import { CTA_IDS, CTA_LOCS } from '../src/lib/cta-track.js';
 import { BOXES } from '../src/lib/macheta-geometry.js';
 import { inlineFromWidth } from '../src/lib/nav-layout.js';
@@ -495,7 +495,7 @@ test('dist: textele vechi (ofertă, „Scrie-ne.”, „Ce facem”, Academy, pa
   const pageText = (page) => {
     const html = readFileSync(join(dir, page), 'utf8');
     // Textul vizibil + textele din JSON-ul formularului (#form-texts), unde stau erorile și stările.
-    return decodeEntities(stripElements(stripHtmlComments(html), ['style']).split('<').map((part, i) => (i === 0 ? part : part.slice(part.indexOf('>') + 1))).join(' ')).replace(/\s+/g, ' ');
+    return htmlText(stripHtmlComments(html), ' ', ['style']).replace(/\s+/g, ' ');
   };
   const PAGES_V2 = {
     'index.html': ['Arhitectură și topografie', 'Dincolo de vizibil.', 'Ce vrei să realizezi?', 'Înțelegem proiectul', 'Definim soluția și propunerea comercială', 'Măsurăm și prelucrăm datele', 'Verificăm rezultatul', 'Livrăm și explicăm', 'Tehnologie pentru oameni', 'Educație și acces la tehnologie', 'Să discutăm despre proiectul tău.', 'Discută cu noi', 'Descoperă serviciile'],
@@ -515,7 +515,14 @@ test('dist: textele vechi (ofertă, „Scrie-ne.”, „Ce facem”, Academy, pa
   for (const page of ['index.html', 'servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'contact/index.html']) {
     const html = readFileSync(join(dir, page), 'utf8');
     assert.ok(/<a href="\/contact\/" class="nav-cta btn btn-primary btn-small"[^>]*>Discută cu noi<\/a>/.test(html), `${page}: butonul din antet`);
+    const tag = html.match(/<a [^>]*class="nav-cta[^>]*>/)?.[0] ?? '';
+    assert.ok(tag !== '' && !tag.includes('aria-label'), `${page}: butonul din antet nu are aria-label (numele accesibil e textul vizibil)`);
   }
+  // Numele accesibile ale secțiunilor finale cu buton (anexa 11), exact.
+  const finalLabel = (page) => readFileSync(join(dir, page), 'utf8').match(/<section class="svc-nu-stiu" aria-label="([^"]*)"/)?.[1];
+  assert.equal(finalLabel('servicii/index.html'), 'Discută cu noi');
+  assert.equal(finalLabel('servicii/arhitectura/index.html'), 'Discută cu noi despre proiectul de arhitectură');
+  assert.equal(finalLabel('servicii/topografie/index.html'), 'Discută cu noi despre proiectul de topografie');
 });
 
 // QA T15: mutații care au supraviețuit testelor executantului (compact, CSS-ul textului de ajutor, adresa din pagină).

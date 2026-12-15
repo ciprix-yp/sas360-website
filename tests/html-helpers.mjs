@@ -8,6 +8,18 @@ const ENTITIES = { amp: '&', quot: '"', '#39': "'", lt: '<', gt: '>' };
 export const decodeEntities = (s) => s.replace(/&(amp|quot|#39|lt|gt);/g, (_m, name) => ENTITIES[name]);
 
 /**
+ * Textul dintr-un HTML: scoate elementele din `skip` (cu tot conținutul), apoi etichetele (fiecare etichetă devine
+ * `sep`), apoi decodează entitățile. Fără regex pe etichete (tipar acceptat de CodeQL în teste).
+ * @param {string} html
+ * @param {string} [sep] separatorul pus în locul fiecărei etichete
+ * @param {string[]} [skip] elementele scoase cu tot cu conținut
+ */
+export function htmlText(html, sep = '\n', skip = ['title', 'style']) {
+  const parts = stripElements(html, skip).split('<').map((part, i) => (i === 0 ? part : part.slice(part.indexOf('>') + 1)));
+  return decodeEntities(parts.join(sep));
+}
+
+/**
  * Scoate comentariile HTML (`<!-- … -->`) repetat, până nu mai rămâne niciunul: o singură trecere ar lăsa `<!--`
  * în `<!<!-- x -->--`. Un comentariu nesfârșit se taie până la capăt, ca în browser.
  */
