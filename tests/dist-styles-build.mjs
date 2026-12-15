@@ -117,6 +117,13 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
       assert.ok(!planned.includes(path), `${page}: link spre ruta planned ${href}`);
     }
   }
+  // QA T14a ciclul 2: `cta_loc` exact (hero la începutul paginii, final la capăt), nu doar „una dintre valorile permise”.
+  for (const slug of ['arhitectura', 'topografie']) {
+    const locs = ctaElements(readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8')).map((c) => c.loc);
+    assert.deepEqual(locs, ['hero', 'final'], `${slug}: cta_loc în ordinea din pagină`);
+  }
+  assert.ok(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).every((c) => c.loc === 'final'), 'hub: toate CTA-urile sunt la final');
+  assert.match(readFileSync(join(dir, '404.html'), 'utf8'), /<meta name="robots" content="noindex"/, '404: noindex');
   const hub = readFileSync(join(dir, 'servicii/index.html'), 'utf8');
   for (const slug of ['arhitectura', 'topografie']) {
     assert.ok(hub.includes(`href="/servicii/${slug}/"`), `hub: link spre ${slug}`);

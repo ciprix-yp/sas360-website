@@ -46,3 +46,17 @@ test('md-lite: textul de după ultimul token se păstrează, iar două îngroșa
   ]);
   assert.deepEqual(parseInline('doar text'), [{ type: 'text', text: 'doar text' }]);
 });
+
+// QA T14a ciclul 2: mutațiile pe sintaxa nesuportată și pe normalizarea href-ului care supraviețuiau rundelor 1-2.
+test('md-lite: href-ul se întoarce normalizat (`..` rezolvat), nu așa cum e scris', () => {
+  assert.deepEqual(parseInline('[x](/servicii/../x/)'), [{ type: 'link', text: 'x', href: '/x/' }]);
+});
+
+test('md-lite: rândul de antet al unui tabel, backslash-ul și marcajul din titluri opresc build-ul (nu rămân text)', () => {
+  assert.throws(() => parseBlocks('| a | b |'), /tabel/);
+  assert.throws(() => parseBlocks('a \\* b'), /marcaj Markdown/);
+  assert.throws(() => parseBlocks('a \\q b'), /marcaj Markdown/);
+  assert.throws(() => parseBlocks('## Titlu *x*'), /marcaj Markdown/);
+  assert.throws(() => parseBlocks('# Titlu _x_'), /marcaj Markdown/);
+  assert.deepEqual(parseBlocks('## Titlu {#id-ul}'), [{ type: 'h2', text: 'Titlu', id: 'id-ul' }]);
+});
