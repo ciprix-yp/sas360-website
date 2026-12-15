@@ -138,7 +138,9 @@ test('conținutul real: etichetele [...] ale aprobatorului nu rămân în fișie
     const raw = readFileSync(new URL(`../src/content/${f}.ro.md`, import.meta.url), 'utf8');
     const { frontmatter } = parseFrontmatter(raw);
     assert.ok(frontmatter.title, f);
-    assert.doesNotMatch(raw, /\[(manual|decizia|producător|sursă|anunț|ANAF)[^\]]*\]/, f);
+    // Orice paranteză pătrată care nu e link Markdown (`[text](/cale)`) e o etichetă de aprobator, oricare ar fi numele din
+    // ea; fără nume de persoană în repo. Pe fișierul brut: `livrabile` din frontmatter se randează direct, fără md-lite.
+    assert.doesNotMatch(raw, /\[[^\]\n]*\](?!\()/, `${f}: etichetă [...] rămasă`);
     const body = raw.replace(/^---\n[\s\S]*?\n---\n/, '');
     const page = parsePage(body);
     assert.ok(page.h1 && page.sections.length >= 3, f);
