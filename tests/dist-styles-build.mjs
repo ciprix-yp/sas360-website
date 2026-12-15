@@ -121,6 +121,15 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
   for (const slug of ['arhitectura', 'topografie']) {
     const locs = ctaElements(readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8')).map((c) => c.loc);
     assert.deepEqual(locs, ['hero', 'final'], `${slug}: cta_loc în ordinea din pagină`);
+    // QA T14 ciclul 3: „Ce primești” stă imediat înaintea lui „Cum lucrăm”, iar butonul final vine înaintea trimiterii spre
+    // celălalt serviciu (ca în ciornă); mutațiile care schimbau poziția supraviețuiau.
+    const page = readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8');
+    const h2s = [...page.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => decodeEntities(m[1]));
+    assert.equal(h2s.indexOf('Ce primești') + 1, h2s.indexOf('Cum lucrăm'), `${slug}: Ce primești înaintea lui Cum lucrăm`);
+    assert.ok(h2s.indexOf('Ce primești') > 0, `${slug}: Ce primești există`);
+    const other = slug === 'arhitectura' ? 'topografie' : 'arhitectura';
+    const cross = page.indexOf(`href="/servicii/${other}/"`);
+    assert.ok(cross > page.indexOf('data-cta-loc="final"') && page.indexOf('data-cta-loc="final"') > 0, `${slug}: butonul final înaintea trimiterii spre ${other}`);
   }
   assert.deepEqual(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).map((c) => c.loc), ['grupa', 'grupa', 'final'], 'hub: butoanele din grupări au `grupa`, cel general `final`');
   // Ordinea din ciornă: butonul final „Solicită o ofertă…” vine înaintea trimiterii „Ai nevoie și de…”.
