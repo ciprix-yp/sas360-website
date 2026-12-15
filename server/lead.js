@@ -30,9 +30,12 @@ const RESEND_URL = 'https://api.resend.com/emails';
 const PRODUCTION_HOSTS = ['sas360.ro', 'www.sas360.ro'];
 // Mediul se decide pe hostul cererii, parsat cu `new URL` (ADR-0002/ADR-0003):
 // - productie: https, fara port, exact sas360.ro sau www.sas360.ro;
-// - preview: https, fara port, `<prefix>-sas360-site.<WORKERS_SUBDOMAIN>.workers.dev` (Worker Previews), patru etichete exact;
-// - local: localhost, 127.0.0.1, [::1] (tratat ca preview);
-// - orice alt host: refuzat (403 `origin`).
+// - preview: `env.SITE_ENV === 'preview'` (setat doar in `previews.vars` din wrangler.jsonc) SI hostul
+//   `<prefix>-sas360-site.<eticheta>.workers.dev`: https, fara port, patru etichete exact; subdomeniul contului nu se verifica
+//   (pe Cloudflare o cerere ajunge la acest Worker doar pe hosturile lui);
+// - productie: https, fara port, exact sas360.ro sau www.sas360.ro, si SITE_ENV diferit de `preview`;
+// - local: localhost, 127.0.0.1, [::1] (tratat ca preview, indiferent de SITE_ENV);
+// - orice alt host sau combinatie (de ex. flag de preview pe host de productie): refuzat (403 `origin`).
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 /** Numele Worker-ului (wrangler.jsonc `name`): eticheta de preview se termina cu `-<WORKER_NAME>`. */
 export const WORKER_NAME = 'sas360-site';
@@ -40,7 +43,9 @@ const PREVIEW_LABEL_SUFFIX = `-${WORKER_NAME}`;
 const DNS_LABEL_MAX = 63;
 const PREVIEW_PREFIX = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 // Eticheta DNS: 1-63 de caractere, fara cratima la capete.
-const WORKERS_SUBDOMAIN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const DNS_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+/** Valoarea lui `env.SITE_ENV` in blocul `previews` din wrangler.jsonc. */
+const SITE_ENV_PREVIEW = 'preview';
 // Cheile de test Cloudflare (Turnstile): secretul are forma asta; siteverify raspunde cu acest hostname.
 const TEST_SECRET_KEY = /^[123]x0+AA$/;
 const TEST_HOSTNAME = 'example.com';
@@ -95,8 +100,8 @@ export const oneLine = (value) => String(value ?? '').replace(/[\u0000-\u001f\u0
 /**
  * Mediul cererii, dupa URL-ul ei parsat (nu dupa prefixe/sufixe de sir).
  * @param {URL | string} urlOrString  URL-ul cererii
- * @param {{ WORKERS_SUBDOMAIN?: string }} [env]  WORKERS_SUBDOMAIN = subdomeniul workers.dev al contului (gol = niciun preview acceptat)
- * @returns {'production' | 'preview' | null}  null = host necunoscut, cererea se refuza
+ * @param {{ SITE_ENV?: string }} [env]  SITE_ENV = `preview` doar in previews.vars; lipsa lui inseamna productie
+ * @returns {'production' | 'preview' | null}  null = host necunoscut sau combinatie interzisa, cererea se refuza
  */
 export function environmentOf(urlOrString, env = {}) {
   let url;
@@ -107,11 +112,11 @@ export function environmentOf(urlOrString, env = {}) {
   }
   if (LOCAL_HOSTS.includes(url.hostname)) return url.protocol === 'http:' || url.protocol === 'https:' ? 'preview' : null;
   if (url.protocol !== 'https:' || url.port !== '') return null;
-  if (PRODUCTION_HOSTS.includes(url.hostname)) return 'production';
-  const subdomain = env?.WORKERS_SUBDOMAIN;
-  if (typeof subdomain !== 'string' || !WORKERS_SUBDOMAIN.test(subdomain)) return null;
+  const previewFlag = env?.SITE_ENV === SITE_ENV_PREVIEW;
+  if (PRODUCTION_HOSTS.includes(url.hostname)) return previewFlag ? null : 'production';
+  if (!previewFlag) return null;
   const labels = url.hostname.split('.');
-  if (labels.length !== 4 || labels[1] !== subdomain || labels[2] !== 'workers' || labels[3] !== 'dev') return null;
+  if (labels.length !== 4 || !DNS_LABEL.test(labels[1]) || labels[2] !== 'workers' || labels[3] !== 'dev') return null;
   const first = labels[0];
   if (first.length > DNS_LABEL_MAX || !first.endsWith(PREVIEW_LABEL_SUFFIX)) return null;
   const prefix = first.slice(0, -PREVIEW_LABEL_SUFFIX.length);
@@ -152,9 +157,9 @@ async function readBodyLimited(request, maxBytes) {
 /**
  * Browserul trimite Origin la orice POST facut cu fetch; un script fara Origin sau de pe alt site e refuzat.
  * Mereu cu Origin == originea cererii, iar hostul trebuie sa fie cunoscut (environmentOf): productia (sas360.ro,
- * www.sas360.ro), previewul Worker-ului (`<prefix>-sas360-site.<WORKERS_SUBDOMAIN>.workers.dev`) sau localhost.
+ * www.sas360.ro), previewul Worker-ului (`<prefix>-sas360-site.<eticheta>.workers.dev`, cu SITE_ENV=preview) sau localhost.
  * @param {Request} request
- * @param {{ WORKERS_SUBDOMAIN?: string }} [env]
+ * @param {{ SITE_ENV?: string }} [env]
  */
 export function isSameOrigin(request, env = {}) {
   const origin = request.headers.get('Origin');
@@ -506,7 +511,7 @@ export function normalizeEmail(email) {
 /**
  * Procesarea unei cereri POST /api/lead.
  * @param {Request} request
- * @param {Record<string, any>} env  TURNSTILE_SECRET_KEY, LEAD_NOTIFY_TO, LEAD_FROM (obligatorii), RESEND_API_KEY (obligatoriu in productie), LEAD_CONFIRM (optional), WORKERS_SUBDOMAIN (doar in preview: subdomeniul workers.dev al contului)
+ * @param {Record<string, any>} env  TURNSTILE_SECRET_KEY, LEAD_NOTIFY_TO, LEAD_FROM (obligatorii), RESEND_API_KEY (obligatoriu in productie), LEAD_CONFIRM (optional), SITE_ENV (`preview` doar in previews.vars; in productie lipseste)
  * @param {{ waitUntil?: (p: Promise<unknown>) => void, fetchFn?: typeof fetch, now?: () => Date, randomId?: () => string, sleep?: (ms: number) => Promise<void> }} [deps]
  * @returns {Promise<Response>}
  */

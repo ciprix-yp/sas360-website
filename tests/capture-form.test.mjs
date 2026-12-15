@@ -92,6 +92,8 @@ test('producție fără cheie (sau doar spații): bloc de contact direct, fără
   for (const key of ['', '   ']) {
     const r = build({ production: true, filled: true, extraEnv: { PUBLIC_TURNSTILE_SITE_KEY: key } });
     try {
+      // Singurul eșec acceptat e cel al integrării site-target (marcajele cunoscute); orice altă eroare de build pică testul.
+      assert.ok(r.status === 0 || r.output.includes('site-target: build de producție oprit'), r.output);
       const html = read(r.dir, 'index.html');
       assert.ok(!html.includes('id="capture-form"'), 'formularul nu se randeaza');
       assert.ok(!html.includes('CaptureFormScript'), 'scriptul formularului nu e referit in HTML fara cheie');
@@ -114,6 +116,7 @@ test('producție fără cheie (sau doar spații): bloc de contact direct, fără
 test('producție cu cheie reală (falsă) în variabilă: formular cu cheia din variabilă, nu cheia de test', { timeout: 600_000 }, () => {
   const r = build({ production: true, filled: true, extraEnv: { PUBLIC_TURNSTILE_SITE_KEY: `  ${FAKE_REAL_KEY}  ` } });
   try {
+    assert.ok(r.status === 0 || r.output.includes('site-target: build de producție oprit'), r.output);
     const html = read(r.dir, 'index.html');
     assert.ok(html.includes('id="capture-form"'));
     assert.ok(!html.includes('id="direct-contact"'));

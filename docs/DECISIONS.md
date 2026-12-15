@@ -243,6 +243,8 @@ Business): proprietar contul firmei, Deep Logic administrator. Fiecare cont crea
 operatorului (`CLAUDE.md` §8). Lipsește adresa @sas360.ro care deține conturile (`MATERIALE.md`).
 
 ### Consecințe
+Previzualizarea (M2) rulează temporar pe contul operatorului; mutarea pe contul firmei se face la lansare, odată cu zona
+(decizia operatorului, 15.12). Operatorul păstrează pe contul firmei rolul cu toate drepturile, cu 2FA.
 **Costuri:** o fereastră de lucru pe DNS înainte de 22.12; spike-ul din M0 se reface pe contul firmei.
 **Câștig:** nimic de mutat după lansare. **Revenim dacă:** zona nu e mutată până pe 18.12 → B, ca publicarea
 să nu alunece.
@@ -379,10 +381,14 @@ branch prin Workers Builds, fără secrete în GitHub Actions. Dacă spike-ul pi
 - `workers_dev: false` și `preview_urls: true`.
 - Din cauza `preview_urls` există URL-uri `*.workers.dev` care nu sunt domeniul producției. Nu le marcăm noindex în
   `_headers`: paginile au canonical spre sas360.ro și adresele nu se ghicesc. Se revede dacă apar în indexare. Cum le tratează formularul:
-  - Version URL-urile producției primesc 403 `origin`, pentru că `WORKERS_SUBDOMAIN` există doar în `previews.vars`, nu în `vars`
-    (producția nu știe subdomeniul și nu acceptă niciun host `workers.dev`).
-  - Deployment URL-urile din Previews au forma `<id>-sas360-site.<sub>.workers.dev`, aceeași cu a unui preview, și sunt tratate ca
-    preview: email simulat, doar secretul de test.
+  - Previewul se recunoaște după flagul `SITE_ENV: "preview"`, pus doar în `previews.vars`, plus forma hostului
+    `<prefix>-sas360-site.<eticheta>.workers.dev` (https, fără port, patru etichete). Subdomeniul contului nu se verifică și nu
+    apare în repo (e public): pe Cloudflare o cerere ajunge la Worker-ul nostru doar pe hosturile lui (un `Host` fals duce la alt
+    deployment), deci verificarea n-ar adăuga protecție. Un flag de preview pe `sas360.ro` e refuzat.
+  - Version URL-urile producției primesc 403 `origin`, pentru că `vars` (producția) nu are `SITE_ENV` și nu acceptă niciun host `workers.dev`.
+  - Deployment URL-urile din Previews au forma `<id>-sas360-site.<cont>.workers.dev`, aceeași cu a unui preview, și sunt tratate ca
+    preview: email simulat, doar secretul de test. Previews acceptă formularul (simulat) imediat, fără setare de cont, iar mutarea
+    pe contul firmei nu cere cod.
   - Documentația Cloudflare spune că URL-ul `workers.dev` al unui Preview „includes an `X-Robots-Tag: noindex` response header”:
     https://developers.cloudflare.com/workers/previews/ (nu am verificat același lucru pentru Version URL-urile producției).
 - Formularul acceptă doar hosturile cunoscute (producție, preview-ul Worker-ului, local), vezi `docs/ARCHITECTURE.md`.

@@ -20,9 +20,9 @@
   },
   // Logurile console.* (fara date personale) raman; invocation logs (IP si antete la fiecare cerere /api/*) sunt oprite:
   // politica de confidentialitate nu le mentioneaza (docs/DB_MAP.md).
-  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   // Valorile din `vars` sunt autoritare la fiecare `wrangler deploy`: o variabila text pusa in dashboard se pierde.
-  // WORKERS_SUBDOMAIN si TURNSTILE_SECRET_KEY NU se pun aici (doar in `previews.vars`); secretele productiei se pun in Cloudflare.
+  // SITE_ENV si TURNSTILE_SECRET_KEY NU se pun aici (doar in `previews.vars`); secretele productiei se pun in Cloudflare.
   "vars": {
     // Provizoriu, pana la domeniul verificat in Resend (ADR-0003).
     "LEAD_FROM": "SAS 360 <contact@sas360.ro>",
@@ -30,16 +30,17 @@
     "LEAD_NOTIFY_TO": "contact@sas360.ro"
   },
   "previews": {
-    "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+    "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
     "vars": {
       "LEAD_FROM": "SAS 360 <contact@sas360.ro>",
       "LEAD_NOTIFY_TO": "contact@sas360.ro",
       // Secretul PUBLIC de test Cloudflare Turnstile (trece mereu), din documentatia „Testing”: nu e un secret real.
       // Productia il refuza (secretMatchesEnvironment), previewul accepta doar chei de test.
       "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",
-      // Subdomeniul workers.dev al contului (`<prefix>-sas360-site.<WORKERS_SUBDOMAIN>.workers.dev`): se completeaza
-      // cand operatorul alege contul. Gol = previewul refuza formularul (403 origin).
-      "WORKERS_SUBDOMAIN": ""
+      // Flagul de preview (server/lead.js, environmentOf): fara el, un host `<prefix>-sas360-site.<cont>.workers.dev` e refuzat
+      // (403 origin), iar cu el sas360.ro e refuzat. Subdomeniul workers.dev al contului nu se scrie aici si nu se verifica:
+      // previewul functioneaza pe orice cont, deci si dupa mutarea pe contul firmei.
+      "SITE_ENV": "preview"
     }
   }
 }
