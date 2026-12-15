@@ -5,11 +5,12 @@ import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
 import CaptureForm from '../components/CaptureForm.astro';
 import MachetaScene from '../components/MachetaScene.astro';
+import MotionToggle from '../components/MotionToggle.astro';
 import { t, homePath } from '../lib/i18n';
 import { contactHref } from '../i18n/menu';
 import { isLive, pathFor } from '../i18n/routes';
 import { interestHref, servicesLink } from '../lib/home-links.js';
-import { pageMeta } from '../lib/content';
+import { getContent, pageMeta } from '../lib/content';
 
 // Acasă (docs/design/implementare-B.md §3.7): hero cu scena „Macheta”, Servicii, Despre, Impact social și Academy,
 // Contact (formularul). Secțiunea Proiecte nu există la lansare. Textele vin din ro.json (ciorna din sas360-intern,
@@ -24,6 +25,14 @@ const offerHref = interestHref('oferta', where);
 const educationHref = interestHref('educatie', where);
 // „Vezi serviciile”: pagina de servicii dacă ruta e live, altfel secțiunea din pagina principală.
 const servicesHref = servicesLink(isLive('services', lang) ? pathFor('services', lang) : null);
+
+// Linkurile spre paginile de serviciu, doar pentru serviciile publicabile (prin poarta de aprobare) și cu ruta `live`.
+const serviceHrefs = new Map<string, string>();
+if (isLive('service', lang)) {
+  for (const { entry } of await getContent('services', lang)) serviceHrefs.set(entry.data.grupa, pathFor('service', lang, { slug: entry.data.slug }));
+}
+const architectureHref = serviceHrefs.get('arhitectura');
+const topographyHref = serviceHrefs.get('topografie');
 
 // Cheile se scriu literal, ca testul i18n să le găsească.
 const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.step3'), t(lang, 'about.step4'), t(lang, 'about.step5')];
@@ -59,6 +68,8 @@ const equipment = [t(lang, 'about.eq1'), t(lang, 'about.eq2'), t(lang, 'about.eq
           </div>
           <div class="col-span-4 min-w-0 lg:col-span-6">
             <MachetaScene lang={lang} />
+            {/* „Pauză animații” (WCAG 2.2.2) stă lângă animația pe care o oprește: în flux, sub scenă, la toate lățimile (fix jos-stânga acoperea conținut până la 1440 px). Doar paginile cu animație îl includ. */}
+            <MotionToggle lang={lang} />
           </div>
         </div>
       </div>
@@ -78,6 +89,7 @@ const equipment = [t(lang, 'about.eq1'), t(lang, 'about.eq2'), t(lang, 'about.eq
             </div>
             <h3 class="font-display text-h3 text-fg">{t(lang, 'services.architecture.name')}</h3>
             <p>{t(lang, 'services.architecture.body')}</p>
+            {architectureHref && <a class="link" href={architectureHref}>{t(lang, 'services.seeArchitecture')}</a>}
           </li>
           <li class="service-row" data-reveal-item>
             <div class="service-top">
@@ -86,6 +98,7 @@ const equipment = [t(lang, 'about.eq1'), t(lang, 'about.eq2'), t(lang, 'about.eq
             </div>
             <h3 class="font-display text-h3 text-fg">{t(lang, 'services.topography.name')}</h3>
             <p>{t(lang, 'services.topography.body')}</p>
+            {topographyHref && <a class="link" href={topographyHref}>{t(lang, 'services.seeTopography')}</a>}
           </li>
         </ul>
       </div>

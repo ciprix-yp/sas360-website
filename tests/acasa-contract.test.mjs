@@ -29,11 +29,12 @@ test('paginile legale transmit `noindex` din pages/<cheie>.ro.md către layout (
     assert.ok(page.includes('noindex: meta.noindex,'), `${file}.astro: noindex din pageMeta`);
   }
   assert.ok(read('../src/components/LegalDoc.astro').includes('noindex={doc.noindex}'));
-  assert.ok(read('../src/components/NotFoundPage.astro').includes('noindex={meta.noindex}'));
+  // 404: fără câmpul `noindex` în fișier (ex. un viitor 404.en.md) pagina rămâne noindex (implicit true)
+  assert.ok(read('../src/components/NotFoundPage.astro').includes('noindex={meta.noindex ?? true}'));
 });
 
 test('Acasă: parametrul din link e cel citit de formular (interes), nu alt nume', () => {
-  assert.match(HOME_LINKS, /`\?interes=\$\{encodeURIComponent\(interest\)\}`/);
+  assert.match(HOME_LINKS, /`\?interes=\$\{encodeURIComponent\(interest\)\}/);
   const form = read('../src/components/CaptureForm.astro');
   assert.match(form, /interes/);
 });

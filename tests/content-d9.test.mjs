@@ -148,6 +148,8 @@ test('garda, producție: ciornele services/projects nu se publică, cele aprobat
   assert.equal(isPublishable(e('services', 'a', 'aprobat'), 'production'), true);
   assert.equal(isPublishable(e('pages', 'about', 'de-validat'), 'production'), true);
   assert.deepEqual(Object.keys(DRAFT_COLLECTIONS), ['services', 'projects']);
+  assert.deepEqual(DRAFT_COLLECTIONS.services, { list: 'services', detail: 'service' });
+  assert.deepEqual(DRAFT_COLLECTIONS.projects, { list: 'projects', detail: 'project' });
 });
 
 test('selectContent (selecția din getContent): filtrează după colecție, limbă și țintă; garda aruncă în producție', () => {
@@ -186,11 +188,12 @@ test('garda, producție: projects live fără intrări aprobate oprește build-u
   assert.deepEqual(gateProblems([], 'production', routesWith([])), []);
 });
 
-test('garda pe harta reală: nicio rută D9 nu e live, dar paginile live (acasă, legale, 404) cer fișierul lor din pages', () => {
+test('garda pe harta reală: paginile live (acasă, legale, 404, hub-ul servicii) cer fișierul lor din pages, iar serviciile cer o intrare aprobată', () => {
   const problems = gateProblems([], 'production');
-  assert.equal(problems.length, 4);
-  for (const file of ['home', 'privacy', 'cookies', '404']) assert.ok(problems.some((p) => p.startsWith(`pages/${file}.ro.md lipsește`)), file);
-  const all = ['home', 'privacy', 'cookies', '404'].map((key) => e('pages', key, 'aprobat'));
+  assert.equal(problems.length, 6);
+  for (const file of ['home', 'privacy', 'cookies', '404', 'services']) assert.ok(problems.some((p) => p.startsWith(`pages/${file}.ro.md lipsește`)), file);
+  assert.ok(problems.some((p) => p.startsWith('colecția „services”')));
+  const all = [...['home', 'privacy', 'cookies', '404', 'services'].map((key) => e('pages', key, 'aprobat')), e('services', 'arhitectura', 'aprobat')];
   assert.deepEqual(gateProblems(all, 'production'), []);
 });
 
@@ -255,7 +258,7 @@ test('garda: preview și local nu cer fișierele pages (regula nouă e doar pent
 test('mutație: fără regula fișierului lipsă, ruta live fără intrare trece (testele de mai sus o detectează)', async () => {
   const gateSrc = readFileSync(new URL('../src/lib/content-gate.ts', import.meta.url), 'utf8');
   const guard = "if (entry[lang].status !== 'live' || detailRouteKeys.has(key)) continue;";
-  const detailKeys = '.map(([, detail]) => detail)';
+  const detailKeys = '.map(({ detail }) => detail)';
   assert.ok(gateSrc.includes(guard) && gateSrc.includes(detailKeys), 'regula nouă trebuie să existe în sursă');
   const root = mkdtempSync(join(tmpdir(), 'gate-mutant-'));
   const load = async (name, source) => {
@@ -270,7 +273,7 @@ test('mutație: fără regula fișierului lipsă, ruta live fără intrare trece
     assert.deepEqual(mutant.gateProblems([], 'production', liveRoutes(['home'])), [], 'mutantul lasă ruta fără fișier să treacă');
     assert.equal(gateProblems([], 'production', liveRoutes(['home'])).length, 1, 'codul real o oprește');
     // mutantul care scutește și hub-urile (toate cheile colecțiilor, nu doar cele de detaliu)
-    const hubMutant = await load('b', gateSrc.replace(detailKeys, '.flat()'));
+    const hubMutant = await load('b', gateSrc.replace(detailKeys, '.flatMap(({ list, detail }) => [list, detail])'));
     const hubs = [e('services', 'a', 'aprobat'), e('projects', 'b', 'aprobat')];
     assert.deepEqual(hubMutant.gateProblems(hubs, 'production', routesWith(['services', 'projects'])), [], 'mutantul lasă hub-urile fără fișier');
     assert.equal(gateProblems(hubs, 'production', routesWith(['services', 'projects'])).length, 2, 'codul real cere fișierul hub-urilor');
@@ -290,12 +293,15 @@ const OTHER_LIVE = {
   'pages/home.ro.md': '---\nslug: acasa\nstare: aprobat\n---\n',
   'pages/cookies.ro.md': '---\nslug: cookies\nstare: aprobat\n---\n',
   'pages/404.ro.md': '---\nslug: "404"\nstare: aprobat\n---\n',
+  'pages/services.ro.md': '---\nslug: servicii\nstare: aprobat\n---\n',
+  'services/arhitectura.ro.md': '---\nslug: arhitectura\nstare: aprobat\n---\n',
 };
 
 test('check-content: harta reală, fără conținut, trece pe production, preview și local', () => {
   const root = mkdtempSync(join(tmpdir(), 'check-content-d9-'));
   try {
     mkdirSync(join(root, 'pages'));
+    mkdirSync(join(root, 'services'));
     for (const [path, text] of Object.entries(OTHER_LIVE)) writeFileSync(join(root, path), text);
     writeFileSync(join(root, 'pages', 'privacy.ro.md'), '---\nslug: confidentialitate\nstare: aprobat\n---\n');
     assert.equal(run(root, { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' }).status, 0, 'aprobat pe production');

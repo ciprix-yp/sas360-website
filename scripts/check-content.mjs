@@ -60,7 +60,7 @@ for (const collection of COLLECTIONS) {
         const key = keyFromFilePath(name);
         const lang = langFromFilePath(name);
         const stare = typeof frontmatter.stare === 'string' ? frontmatter.stare : undefined;
-        entries.push({ collection, key, lang, slug: String(slug) });
+        entries.push({ collection, key, lang, slug: String(slug), grupa: frontmatter.grupa, ordine: frontmatter.ordine });
         gateEntries.push({ collection, key, lang, stare });
       }
     } catch (e) {

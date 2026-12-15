@@ -1,0 +1,95 @@
+---
+import '../../styles/servicii.css';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NavBar from '../../components/NavBar.astro';
+import Footer from '../../components/Footer.astro';
+import MdBlocks from '../../components/MdBlocks.astro';
+import RichText from '../../components/RichText.astro';
+import { t, homePath } from '../../lib/i18n';
+import { contactHref } from '../../i18n/menu';
+import { pathFor } from '../../i18n/routes';
+import { interestHref } from '../../lib/home-links.js';
+import { getContent } from '../../lib/content';
+import { serviceLabels } from '../../lib/service-labels';
+import { parsePage } from '../../lib/md-lite.js';
+
+// Pagina unui serviciu (D10): o intrare din colecția `services`. `getContent` trece prin poarta de aprobare (D9): în
+// producție doar intrările `aprobat` produc rută. Corpul fișierului e textul paginii (h1, secțiunile ciornei); din
+// frontmatter se randează doar `livrabile` („Ce primești”). Trimiterea spre celălalt serviciu apare doar dacă acela e
+// publicabil (altfel ar fi un link spre o pagină negenerată).
+const lang = 'ro';
+
+export async function getStaticPaths() {
+  const entries = await getContent('services', 'ro');
+  return entries.map((e) => ({ params: { slug: e.entry.data.slug }, props: { entry: e.entry } }));
+}
+
+const { entry } = Astro.props;
+const { title, description, grupa, livrabile } = entry.data;
+const page = parsePage(entry.body ?? '', entry.filePath);
+
+const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
+const offerHref = interestHref('oferta', where, grupa);
+const offerLabel = serviceLabels(lang)[grupa].offer;
+
+// „Ce primești” se așază înaintea lui „Cum lucrăm” (`## Cum lucrăm {#cum-lucram}`, cheie explicită în fișier); fără
+// secțiunea asta build-ul pică, ca poziția „Ce primești” să nu depindă de un titlu schimbat din greșeală.
+const deliverables = { id: 'ce-primesti', title: t(lang, 'servicesPage.deliverablesTitle'), items: livrabile };
+const sections: { id: string; title: string; blocks: (typeof page.sections)[number]['blocks']; items: string[] }[] = page.sections.map((s) => ({ ...s, items: [] }));
+const at = sections.findIndex((s) => s.id === 'cum-lucram');
+if (at < 0) throw new Error(`${entry.filePath}: lipsește secțiunea „## Cum lucrăm {#cum-lucram}”`);
+sections.splice(at, 0, { ...deliverables, blocks: [] });
+
+const otherGrupa = grupa === 'arhitectura' ? 'topografie' : 'arhitectura';
+const other = (await getContent('services', lang)).find((s) => s.entry.data.grupa === otherGrupa);
+const otherHref = other ? pathFor('service', lang, { slug: other.entry.data.slug }) : null;
+---
+
+<BaseLayout lang={lang} title={title} description={description}>
+  <NavBar lang={lang} />
+  <main id="main-content">
+    <section class="svc-hero" aria-labelledby="svc-title">
+      <div class="section-container">
+        <div class="svc-hero-copy">
+          <a class="svc-crumb eyebrow" href={pathFor('services', lang)}>{t(lang, 'services.eyebrow')}</a>
+          <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
+          <MdBlocks blocks={page.intro} />
+          <div class="svc-actions">
+            <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{offerLabel}</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {sections.map((s) => (
+      <section id={s.id} class="svc-section" aria-labelledby={`${s.id}-title`}>
+        <div class="section-container">
+          <h2 id={`${s.id}-title`}>{s.title}</h2>
+          <div class="svc-body">
+            {s.items.length > 0 && (
+              <ul class="svc-rows svc-rows-plain">
+                {s.items.map((item) => <li><span>{item}</span></li>)}
+              </ul>
+            )}
+            <MdBlocks blocks={s.blocks} />
+          </div>
+        </div>
+      </section>
+    ))}
+
+    <section class="svc-nu-stiu" aria-label={offerLabel}>
+      <div class="section-container">
+        <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="final">{offerLabel}</a>
+        {otherHref && grupa === 'arhitectura' && <p><RichText lang={lang} k="servicesPage.crossTopography" links={[otherHref]} linkClass="text-accent underline" /></p>}
+        {otherHref && grupa === 'topografie' && <p><RichText lang={lang} k="servicesPage.crossArchitecture" links={[otherHref]} linkClass="text-accent underline" /></p>}
+      </div>
+    </section>
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>
+
+<script>
+  import { ctaClickHandler } from '../../lib/cta-track.js';
+
+  document.addEventListener('click', ctaClickHandler(window as unknown as { dataLayer?: unknown[] }));
+</script>

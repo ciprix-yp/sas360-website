@@ -1,0 +1,16 @@
+---
+// Segmentele unui text din src/lib/md-lite.js: text, îngroșat, link. Fără `set:html`.
+import type { Inline } from '../lib/md-lite.js';
+
+interface Props {
+  segments: readonly Inline[];
+}
+
+const { segments } = Astro.props;
+---
+{segments.map((s) => {
+  if (s.type === 'strong') return <strong>{s.text}</strong>;
+  // md-lite întoarce doar căi interne (linkurile externe sunt respinse la build), deci un singur fel de <a>.
+  if (s.type === 'link') return <a href={s.href}>{s.text}</a>;
+  return s.text;
+})}

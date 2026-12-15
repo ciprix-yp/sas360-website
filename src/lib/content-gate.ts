@@ -27,11 +27,11 @@ export interface GateEntry {
 
 type RouteMap = Readonly<Record<string, RouteEntry>>;
 
-/** Colecțiile cu ciorne: cheile de rută (listă, detaliu) pe care le deservesc. */
+/** Colecțiile cu ciorne: cheile de rută pe care le deservesc (`list` = hub-ul colecției, `detail` = pagina unei intrări). */
 export const DRAFT_COLLECTIONS = {
-  services: ['services', 'service'],
-  projects: ['projects', 'project'],
-} as const satisfies Partial<Record<CollectionName, readonly string[]>>;
+  services: { list: 'services', detail: 'service' },
+  projects: { list: 'projects', detail: 'project' },
+} as const satisfies Partial<Record<CollectionName, { readonly list: string; readonly detail: string }>>;
 
 const isApproved = (e: GateEntry): boolean => e.stare === 'aprobat';
 const file = (e: GateEntry): string => `${e.collection}/${e.key}.${e.lang}.md`;
@@ -79,7 +79,7 @@ export function gateProblems(entries: readonly GateEntry[], target: SiteTarget, 
   // 1b. Fiecare rută `live` are fișierul ei în `pages`: fără el textul paginii n-ar trece prin nicio aprobare (o rută
   // nouă `live` fără fișier ar ajunge în producție neaprobată). Fac excepție doar rutele de detaliu (`service`,
   // `project`): pagina lor vine dintr-o intrare a colecției. Listele (hub-urile) cer fișierul lor, ca orice pagină.
-  const detailRouteKeys = new Set<string>(Object.values(DRAFT_COLLECTIONS).map(([, detail]) => detail));
+  const detailRouteKeys = new Set<string>(Object.values(DRAFT_COLLECTIONS).map(({ detail }) => detail));
   for (const [key, entry] of Object.entries(routes)) {
     for (const lang of ['ro', 'en'] as const) {
       if (entry[lang].status !== 'live' || detailRouteKeys.has(key)) continue;
@@ -92,9 +92,9 @@ export function gateProblems(entries: readonly GateEntry[], target: SiteTarget, 
     }
   }
 
-  for (const [collection, routeKeys] of Object.entries(DRAFT_COLLECTIONS)) {
+  for (const [collection, { list, detail }] of Object.entries(DRAFT_COLLECTIONS)) {
     for (const lang of ['ro', 'en'] as const) {
-      const live = routeKeys.filter((key) => isLiveIn(routes, key, lang));
+      const live = [list, detail].filter((key) => isLiveIn(routes, key, lang));
       if (live.length === 0) continue;
       const approved = entries.some((e) => e.collection === collection && e.lang === lang && isApproved(e));
       if (!approved) {

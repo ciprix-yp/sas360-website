@@ -14,7 +14,7 @@ const { lang = 'ro' } = Astro.props;
 <button
   type="button"
   id="motion-toggle"
-  class="motion-toggle fixed right-[30px] sm:right-auto sm:left-6 z-40 inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] px-3 font-sans font-medium text-ui"
+  class="motion-toggle static mt-4 inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] px-3 font-sans font-medium text-ui"
   aria-pressed="false"
 >
   <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -30,7 +30,6 @@ const { lang = 'ro' } = Astro.props;
      `accent` (5,66:1 pe White); între buton și inel un inel White de 2 px, ca inelul să se distingă și când butonul
      stă peste subsolul grafit (cyanul închis are acolo 2,94:1 față de Graphite, dar inelul White desparte cele două). */
   .motion-toggle {
-    bottom: 1.5rem;
     background: var(--color-surface-inverse);
     color: var(--color-fg-inverse);
     border: 1px solid var(--color-line);

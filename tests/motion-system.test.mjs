@@ -78,7 +78,9 @@ test('BaseLayout: un singur script de mișcare, fără JS inline nou, MotionTogg
   assert.match(LAYOUT, /import \{ initMotion \} from '\.\.\/lib\/motion-system'/);
   // MotionToggle e pe toate paginile (fără prop-ul `motion`); nu există alt buton fix sub el
   assert.doesNotMatch(LAYOUT, /\bmotion\??: boolean|motion = (true|false),/);
-  assert.match(LAYOUT, /<MotionToggle lang=\{lang\} \/>/);
+  // T14b: layout-ul nu mai randează butonul; îl include pagina cu animație (Acasă), lângă scenă.
+  assert.doesNotMatch(LAYOUT, /MotionToggle/);
+  assert.match(read('src/pages/index.astro'), /<MotionToggle lang=\{lang\} \/>/);
   assert.equal(LAYOUT.match(/^ *<script>$/gm).length, 2, 'Lenis și mișcare: pachetate, fără is:inline');
   assert.doesNotMatch(LAYOUT, /is:inline/);
 });
@@ -143,10 +145,21 @@ test('page-enter: estompare + alunecare, fără întârziere, aceeași mișcare 
   assert.match(CSS, /prefers-reduced-motion: reduce\), print \{\s*\.page-enter \{\s*animation: none;\s*opacity: 1;/);
 });
 
-test('MotionToggle: butonul stă la 1.5rem de jos, vizibil (WCAG 2.2.2), ascuns doar fără mișcare', () => {
+test('MotionToggle: vizibil (WCAG 2.2.2), ascuns doar la prefers-reduced-motion', () => {
   const toggle = read('src/components/MotionToggle.astro');
-  assert.match(toggle, /\.motion-toggle \{\s*bottom: 1\.5rem;/);
+  const css = /<style>([\s\S]*?)<\/style>/.exec(toggle)?.[1] ?? '';
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*display:\s*none/);
+  assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion: reduce\)[\s\S]*$/, ''), /display:\s*none/);
   assert.doesNotMatch(toggle, /whatsapp|data-lowered/i);
+});
+
+// Runda 3 (QA): fix jos-stânga, butonul acoperea conținut (38 de poziții la 768 px; 19-22 la 960-1440 px, 0 abia la
+// 1920 px). Nu există un breakpoint rezonabil de la care să nu acopere nimic, deci stă în flux, lângă scenă, la toate
+// lățimile (toggle-overlap la 320, 375, 768 și 1280: 0 intersecții).
+test('MotionToggle: în flux lângă scenă la toate lățimile, fără poziționare fixă', () => {
+  const cls = /class="(motion-toggle[^"]*)"/.exec(read('src/components/MotionToggle.astro'))?.[1].split(/\s+/) ?? [];
+  assert.ok(cls.includes('static'), 'static');
+  assert.ok(!cls.some((c) => /(^|:)(fixed|sticky|absolute)$/.test(c)), 'fără fixed/sticky/absolute');
 });
 
 test('fără linia infinită moștenită: nici în sistemul de mișcare, nici în antet, nici în CSS', () => {

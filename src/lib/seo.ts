@@ -59,7 +59,8 @@ export function localBusiness(lang: Lang, { enEnabled = EN_ENABLED }: LocalBusin
     '@type': 'LocalBusiness',
     ...(enEnabled ? { '@id': BUSINESS_ID } : {}),
     name: t(lang, 'meta.schemaName'),
-    description: t(lang, 'meta.schemaDescription'),
+    // Textul `home.intro` se folosește și în JSON-LD, deci rămâne text simplu: fără marcaje `{…}` (substituții, {{…}}).
+    description: t(lang, 'home.intro'),
     url: homeUrl(lang),
     // Limbile firmei, nu ale paginii: ambele când EN e deschis, doar româna când e închis.
     knowsLanguage: enEnabled ? ['ro', 'en'] : 'ro',

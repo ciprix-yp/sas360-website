@@ -14,8 +14,8 @@ const SNAPSHOT = [
   ['404', '/404', '/en/404', 'live', 'planned'],
   // D9 (ADR-0012): rutele noi sunt `planned` până apar paginile.
   ['about', '/despre/', '/en/about/', 'planned', 'planned'],
-  ['services', '/servicii/', '/en/services/', 'planned', 'planned'],
-  ['service', '/servicii/{slug}/', '/en/services/{slug}/', 'planned', 'planned'],
+  ['services', '/servicii/', '/en/services/', 'live', 'planned'],
+  ['service', '/servicii/{slug}/', '/en/services/{slug}/', 'live', 'planned'],
   ['technologies', '/tehnologii/', '/en/technologies/', 'planned', 'planned'],
   ['projects', '/proiecte/', '/en/projects/', 'planned', 'planned'],
   ['project', '/proiecte/{slug}/', '/en/projects/{slug}/', 'planned', 'planned'],
@@ -74,7 +74,7 @@ test('perechi RO/EN: EN începe cu /en/, RO nu; același număr de segmente dina
 
 test('stări: doar RO e live; nicio rută EN live (ADR-0010)', () => {
   const live = liveRoutes().map((r) => `${r.key}:${r.lang}`).sort();
-  assert.deepEqual(live, ['404:ro', 'cookies:ro', 'home:ro', 'privacy:ro']);
+  assert.deepEqual(live, ['404:ro', 'cookies:ro', 'home:ro', 'privacy:ro', 'service:ro', 'services:ro']);
   assert.equal(isLive('privacy', 'ro'), true);
   assert.equal(isLive('privacy', 'en'), false);
 });

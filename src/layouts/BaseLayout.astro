@@ -1,6 +1,5 @@
 ---
 import '../styles/global.css';
-import MotionToggle from '../components/MotionToggle.astro';
 import { t, alternateUrl, type Lang } from '../lib/i18n';
 import { localBusiness, serializeJsonLd, type JsonLdNode } from '../lib/seo';
 
@@ -106,7 +105,6 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
   <body>
     <a href="#main-content" class="skip-link">{t(lang, 'nav.skipLink')}</a>
     <slot />
-    <MotionToggle lang={lang} />
 
     <!-- Lenis smooth scroll — inițializat global -->
     <script>

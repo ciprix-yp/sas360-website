@@ -54,24 +54,14 @@ test('subscribe primește starea; dezabonarea oprește apelurile', () => {
   assert.deepEqual(seen, [true]);
 });
 
-// Pe telefon, butonul fix de pauză (bottom + înălțime) nu trebuie să acopere ultimul rând din footer la derulare maximă.
-// Contractul pe sursă; măsurătoarea în browser (320-412 px, Chromium + WebKit) rulează în QA.
-test('footer: spațiul de jos pe telefon depășește butonul de pauză, fără a ascunde butonul', async () => {
+// Butonul de pauză stă în flux (lângă scenă): subsolul nu mai rezervă loc pentru un buton fix, iar butonul rămâne vizibil.
+test('footer: fără spațiu rezervat pentru butonul de pauză; butonul rămâne vizibil', async () => {
   const { readFileSync } = await import('node:fs');
   const footer = readFileSync(new URL('../src/components/Footer.astro', import.meta.url), 'utf8');
   const toggle = readFileSync(new URL('../src/components/MotionToggle.astro', import.meta.url), 'utf8');
-  // Butonul stă la aceeași distanță de jos (1.5rem) pe toate lățimile; nu mai e un alt buton fix sub el.
-  const bottom = Number(toggle.match(/\.motion-toggle \{\s*bottom: ([\d.]+)rem;/)[1]) * 16;
-  const height = Number(toggle.match(/min-h-\[(\d+)px\]/)[1]);
   const tag = footer.match(/<footer class="([^"]*)"/)[1].split(/\s+/);
-  const base = tag.find((c) => /^pb-\d+$/.test(c));
-  const padPx = Number(base.slice(3)) * 4; // Tailwind: 1 unitate = 4 px
-  assert.ok(padPx >= bottom + height, `pb ${padPx}px >= ${bottom + height}px (pauză)`);
-  assert.ok(tag.includes('sm:pb-28'), 'de la 640 px pauza e jos-stânga: revine la 112 px, fără gol exagerat');
-  // De la 640 px pauza e jos-stânga: bottom 1.5rem (24 px) + înălțime; spațiul md trebuie să o acopere.
-  const mdPad = Number(tag.find((c) => /^md:pb-\d+$/.test(c)).slice(6)) * 4;
-  const smBottom = bottom;
-  assert.ok(mdPad >= smBottom + height, `md pb ${mdPad}px >= ${smBottom + height}px (pauză jos-stânga)`);
+  assert.ok(!tag.includes('pb-36') && !tag.includes('sm:pb-28'), 'fără padding de jos pentru un buton fix');
+  assert.ok(!/bottom:/.test(toggle), 'butonul nu mai are poziție de jos');
   const css = toggle.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/@media \(prefers-reduced-motion: reduce\)[\s\S]*$/, '');
   assert.ok(!/display:\s*none/.test(css), 'butonul rămâne vizibil (WCAG 2.2.2); se ascunde doar fără mișcare');
 });

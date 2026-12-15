@@ -1,0 +1,93 @@
+---
+import '../../styles/servicii.css';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NavBar from '../../components/NavBar.astro';
+import Footer from '../../components/Footer.astro';
+import MdBlocks from '../../components/MdBlocks.astro';
+import { t, homePath } from '../../lib/i18n';
+import { contactHref } from '../../i18n/menu';
+import { pathFor } from '../../i18n/routes';
+import { interestHref } from '../../lib/home-links.js';
+import { getContent, pageMeta } from '../../lib/content';
+import { GRUPE_SERVICII } from '../../lib/content-schemas';
+import { byOrder, serviceLabels } from '../../lib/service-labels';
+import { parsePage } from '../../lib/md-lite.js';
+
+// Hub-ul serviciilor (D10). Textul: src/content/pages/services.ro.md (aprobarea paginii, garda D9). Grupările
+// Arhitectură / Topografie vin din colecția `services`, prin poartă (în producție doar intrările aprobate), în ordinea
+// `ordine`. Textul unei grupări e secțiunea hub-ului cu `id === grupa` (`## Titlu {#arhitectura}`); lipsa ei pentru un
+// serviciu publicabil oprește build-ul, ca o redenumire din ciornă să nu facă grupa să dispară în tăcere.
+const lang = 'ro';
+const meta = await pageMeta('services', lang);
+const hub = (await getContent('pages', lang)).find((p) => p.key === 'services');
+if (!hub) throw new Error('src/content/pages/services.ro.md lipsește');
+const page = parsePage(hub.entry.body ?? '', hub.entry.filePath);
+
+const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
+const services = (await getContent('services', lang)).sort((a, b) => byOrder(a.entry.data, b.entry.data));
+const labels = serviceLabels(lang);
+
+const groups = services.map(({ key, entry }) => {
+  const { grupa, slug } = entry.data;
+  const section = page.sections.find((s) => s.id === grupa);
+  if (!section) throw new Error(`services.ro.md: serviciul „${key}” e publicabil, dar hub-ul nu are secțiunea „## … {#${grupa}}”`);
+  return { id: grupa, section, labels: labels[grupa], href: pathFor('service', lang, { slug }), offer: interestHref('oferta', where, grupa) };
+});
+// Secțiunile care nu sunt grupări (inclusiv o grupare nepublicabilă: ciorna nu apare nicăieri).
+const rest = page.sections.filter((s) => !(GRUPE_SERVICII as readonly string[]).includes(s.id));
+const unknownHref = interestHref('oferta', where, 'nu-stiu');
+---
+
+<BaseLayout lang={lang} {...meta}>
+  <NavBar lang={lang} />
+  <main id="main-content">
+    <section class="svc-hero" aria-labelledby="svc-title">
+      <div class="section-container">
+        <div class="svc-hero-copy">
+          <p class="eyebrow">{t(lang, 'services.eyebrow')}</p>
+          <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
+          <MdBlocks blocks={page.intro} />
+        </div>
+      </div>
+    </section>
+
+    {groups.map((g) => (
+      <section id={g.id} class="svc-section" aria-labelledby={`${g.id}-title`}>
+        <div class="section-container">
+          <h2 id={`${g.id}-title`}>{g.section.title}</h2>
+          <div class="svc-body">
+            <MdBlocks blocks={g.section.blocks} />
+            <div class="svc-group-links">
+              <a class="link" href={g.href}>{g.labels.see}</a>
+              <a class="link" href={g.offer} data-cta-id="solicita_oferta" data-cta-loc="grupa">{g.labels.offer}</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    ))}
+
+    {rest.map((s) => (
+      <section id={s.id} class="svc-section" aria-labelledby={`${s.id}-title`}>
+        <div class="section-container">
+          <h2 id={`${s.id}-title`}>{s.title}</h2>
+          <div class="svc-body">
+            <MdBlocks blocks={s.blocks} />
+          </div>
+        </div>
+      </section>
+    ))}
+
+    <section class="svc-nu-stiu" aria-label={t(lang, 'servicesPage.offerGeneral')}>
+      <div class="section-container">
+        <a class="btn btn-primary" href={unknownHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'servicesPage.offerGeneral')}</a>
+      </div>
+    </section>
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>
+
+<script>
+  import { ctaClickHandler } from '../../lib/cta-track.js';
+
+  document.addEventListener('click', ctaClickHandler(window as unknown as { dataLayer?: unknown[] }));
+</script>
