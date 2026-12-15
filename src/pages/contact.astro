@@ -5,6 +5,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
 import CaptureForm from '../components/CaptureForm.astro';
+import EmailText from '../components/EmailText.astro';
 import MdBlocks from '../components/MdBlocks.astro';
 import { t } from '../lib/i18n';
 import { getContent, pageMeta } from '../lib/content';
@@ -32,7 +33,7 @@ const page = parsePage(entry.entry.body ?? '', entry.entry.filePath);
           <ul class="ct-rows" aria-label={t(lang, 'contactPage.listAria')}>
             <li>
               <span class="ct-label">{t(lang, 'contactPage.emailLabel')}</span>
-              <span class="ct-value"><a href={`mailto:${CONTACT_EMAIL}`} class="tap-link">{CONTACT_EMAIL}</a></span>
+              <span class="ct-value"><a href={`mailto:${CONTACT_EMAIL}`} class="tap-link"><EmailText email={CONTACT_EMAIL} /></a></span>
             </li>
             <li>
               <span class="ct-label">{t(lang, 'contactPage.phoneLabel')}</span>

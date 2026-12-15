@@ -442,7 +442,7 @@ test('dist: /contact/ are un h1, meta din contact.ro.md, canonical fără query,
   assert.equal((html.match(/<form[\s>]/g) ?? []).length, 1, 'un singur formular');
   assert.equal((html.match(/id="capture-form"/g) ?? []).length, 1);
   assert.ok(html.includes('data-nav-count') || html.includes('id="navbar"'), 'antet');
-  const text = decodeEntities(stripHtmlComments(html).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+  const text = decodeEntities(stripHtmlComments(html).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<wbr[^>]*>/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
   assert.ok(text.includes('Spune-ne ce informații îți trebuie și pentru ce proiect. Îți răspundem în cel mult două zile lucrătoare.'));
   assert.ok(text.includes('Email: contact@sas360.ro'));
   assert.ok(text.includes('Telefon: 0744 523 220 , luni–vineri, 09:00–17:00') || text.includes('Telefon: 0744 523 220, luni–vineri, 09:00–17:00'));
@@ -552,12 +552,19 @@ test('dist: linkurile mailto/tel din lista de contact au ținte de 44 px (.tap-l
   for (const page of ['index.html', 'servicii/index.html', '404.html']) assert.ok(!cta(readFileSync(join(dir, page), 'utf8')).includes('aria-current'), `${page}: fără aria-current`);
 });
 
-test('dist: emailul din subsol se rupe doar după „@” (<wbr>), fără nowrap forțat', () => {
+test('dist: emailul (subsol și lista de pe /contact/) se rupe doar după „@” (<wbr>); nowrap doar pe telefon', () => {
   const dir = openBuild();
-  for (const page of ['index.html', 'contact/index.html']) {
-    const footer = readFileSync(join(dir, page), 'utf8').replace(/ data-astro-cid-[a-z0-9]+/g, '');
-    assert.ok(footer.includes('contact@<wbr>sas360.ro'), `${page}: contact@<wbr>sas360.ro`);
-  }
+  const wbr = 'contact@<wbr>sas360.ro';
+  const clean = (page) => readFileSync(join(dir, page), 'utf8').replace(/ data-astro-cid-[a-z0-9]+/g, '');
+  assert.equal(clean('index.html').split(wbr).length - 1, 1, 'Acasă: emailul cu wbr apare o singură dată (subsol)');
+  const contact = clean('contact/index.html');
+  const list = contact.slice(contact.indexOf('class="ct-rows"'), contact.indexOf('</ul>', contact.indexOf('class="ct-rows"')));
+  assert.ok(list.includes(`href="mailto:contact@sas360.ro" class="tap-link"><span>${wbr}</span>`), 'lista de contact: email cu wbr');
+  assert.ok(contact.slice(contact.indexOf('<footer')).includes(wbr), 'subsol: email cu wbr');
+  const cssDir = join(dir, '_astro');
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n').replace(/\s+/g, '');
+  assert.ok(css.includes('.ct-valuea[href^=tel\\:]{white-space:nowrap}') || css.includes('.ct-valuea[href^=tel:]{white-space:nowrap}'), 'nowrap pe telefon');
+  assert.ok(!css.includes('.ct-valuea{color:var(--color-fg);text-decoration:underline;text-underline-offset:3px;white-space:nowrap'), 'fără nowrap pe toate linkurile');
 });
 
 test('ajutor: hasStyleElement vede <style>, <STYLE media>, <style/>, ignoră comentarii și cuvântul „style” din text', () => {

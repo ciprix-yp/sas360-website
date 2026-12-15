@@ -1,4 +1,5 @@
 ---
+import EmailText from './EmailText.astro';
 import { firm } from '../lib/firm.js';
 import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
 import { fundingForFooter, type Funding } from '../lib/funding.js';
@@ -24,8 +25,6 @@ const pages = [
   { href: contactHref(`${homePath(lang)}#contact`, undefined, lang), label: t(lang, 'nav.cta') },
 ];
 
-// Emailul se poate rupe doar după „@” (<wbr />), nu în mijlocul numelui: celula de contact e pe jumătate de lățime pe telefon.
-const [emailLocal, emailDomain] = CONTACT_EMAIL.split('@');
 
 const legalLinks = [
   { label: t(lang, 'footer.legalPrivacy'), ...legalLink(lang, 'privacy') },
@@ -57,7 +56,7 @@ const legalLinks = [
         <ul>
           <li>
             <span class="cell-label">{t(lang, 'footer.contactEmail')}</span>
-            <a href={`mailto:${CONTACT_EMAIL}`} class="cell-link tap-link"><span>{emailLocal}@<wbr />{emailDomain}</span></a>
+            <a href={`mailto:${CONTACT_EMAIL}`} class="cell-link tap-link"><EmailText email={CONTACT_EMAIL} /></a>
           </li>
           <li>
             <span class="cell-label">{t(lang, 'footer.contactPhone')}</span>

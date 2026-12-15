@@ -1,0 +1,10 @@
+---
+// Adresa de email ca text, cu un singur punct de ruptură permis: după „@” (<wbr />). Un `span`, fiindcă părintele
+// poate fi flex (`.tap-link`), unde textul și <wbr> ar deveni elemente separate.
+interface Props {
+  email: string;
+}
+
+const [local, domain] = Astro.props.email.split('@');
+---
+<span>{local}@<wbr />{domain}</span>
