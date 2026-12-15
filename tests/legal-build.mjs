@@ -32,10 +32,11 @@ export const OTHER_PLACEHOLDERS = [
 ];
 
 /** Marchează `aprobat` ciornele din `pages` și `services` ale unei copii a proiectului (poarta D9 le cere în producție). */
-function approveDrafts(copy) {
+function approveDrafts(copy, keepDraft = []) {
   for (const collection of ['pages', 'services']) {
     const dirPath = join(copy, 'src', 'content', collection);
     for (const name of readdirSync(dirPath)) {
+      if (keepDraft.includes(`${collection}/${name}`)) continue;
       const file = join(dirPath, name);
       writeFileSync(file, readFileSync(file, 'utf8').replace(/^stare: de-validat$/m, 'stare: aprobat\naprobatLa: 2026-12-14'));
     }
@@ -43,7 +44,7 @@ function approveDrafts(copy) {
 }
 
 /** Rulează `astro build` într-un director temporar. Întoarce { status, output, dir }; apelantul șterge dir. */
-export function build({ production = false, filled = false, real = false, extraEnv = {}, root = ROOT } = {}) {
+export function build({ production = false, filled = false, real = false, extraEnv = {}, root = ROOT, keepDraft = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'site-legal-'));
   // Ținta nu se moștenește din procesul părinte: vine doar din `production` (Workers Builds pe main) sau din extraEnv.
   const env = targetEnv(process.env, { PUBLIC_TURNSTILE_SITE_KEY: TEST_KEY });
@@ -69,7 +70,7 @@ export function build({ production = false, filled = false, real = false, extraE
       copy = mkdtempSync(join(root, '.test-build-'));
       for (const name of ['src', 'public', 'server']) cpSync(join(root, name), join(copy, name), { recursive: true });
       for (const name of ['astro.config.mjs', 'package.json', 'tsconfig.json']) copyFileSync(join(root, name), join(copy, name));
-      approveDrafts(copy);
+      approveDrafts(copy, keepDraft);
       cwd = copy;
     }
     const r = spawnSync(process.execPath, [ASTRO, 'build', '--outDir', dir], { cwd, env, encoding: 'utf8' });

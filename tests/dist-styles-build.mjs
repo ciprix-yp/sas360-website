@@ -129,6 +129,47 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
   assert.ok(readFileSync(join(dir, 'servicii/index.html'), 'utf8').includes('>Servicii</a>'), 'meniul conține Servicii');
 });
 
+// QA T14a: serviciul din href-ul CTA trebuie să fie cel al paginii (o mutație care punea `nu-stiu` pe paginile de
+// serviciu, sau arhitectura în locul lui nu-stiu pe hub, supraviețuia: testul de mai sus cere doar `serviciu=`).
+test('dist: fiecare CTA „Solicită o ofertă” are serviciul potrivit paginii și textului său', () => {
+  const dir = openBuild();
+  const anchors = (page) => [...readFileSync(join(dir, page), 'utf8').matchAll(/<a\s([^>]*data-cta-id[^>]*)>([^<]*)<\/a>/g)]
+    .map((m) => ({ href: decodeEntities(/href="([^"]*)"/.exec(m[1])?.[1] ?? ''), text: m[2].trim() }));
+  const href = (service) => `/?interes=oferta&serviciu=${service}#contact`;
+  for (const [page, service] of [['servicii/arhitectura/index.html', 'arhitectura'], ['servicii/topografie/index.html', 'topografie']]) {
+    const found = anchors(page);
+    assert.ok(found.length >= 2, `${page}: CTA în hero și la final`);
+    for (const a of found) assert.equal(a.href, href(service), `${page}: ${a.text}`);
+  }
+  assert.deepEqual(anchors('servicii/index.html').map((a) => [a.text, a.href]), [
+    ['Solicită o ofertă pentru arhitectură', href('arhitectura')],
+    ['Solicită o ofertă pentru topografie', href('topografie')],
+    ['Solicită o ofertă', href('nu-stiu')],
+  ]);
+});
+
+// QA T14a: poarta de aprobare pe șabloane. În producție, o grupare `de-validat` nu are voie să apară nicăieri (nici
+// pagină, nici ancoră/linkuri în hub, nici link pe Acasă, nici în sitemap) cât timp cealaltă e aprobată. Mutațiile care
+// făceau șabloanele să ocolească `getContent` supraviețuiau: build-urile de test aprobau ambele servicii sau niciunul.
+test('dist producție: serviciul rămas de-validat nu apare nicăieri, cel aprobat apare', { timeout: 300_000 }, () => {
+  const r = build({ production: true, filled: true, keepDraft: ['services/topografie.ro.md'] });
+  try {
+    // Pică la integrarea site-target (marcajele rămase), nu la poartă: nicio plângere despre conținut.
+    assert.doesNotMatch(r.output, /de-validat|nu există nicio intrare aprobată|colecția „services”/);
+    assert.ok(existsSync(join(r.dir, 'servicii/arhitectura/index.html')), 'pagina aprobată se generează');
+    assert.ok(!existsSync(join(r.dir, 'servicii/topografie/index.html')), 'ciorna nu se generează');
+    const hub = readFileSync(join(r.dir, 'servicii/index.html'), 'utf8');
+    assert.ok(hub.includes('id="arhitectura"') && hub.includes('href="/servicii/arhitectura/"'), 'hub: grupa aprobată');
+    assert.ok(!/id="topografie"|\/servicii\/topografie\/|serviciu=topografie/.test(hub), 'hub: nicio urmă din grupa nepublicabilă');
+    const home = readFileSync(join(r.dir, 'index.html'), 'utf8');
+    assert.ok(home.includes('href="/servicii/arhitectura/"'), 'Acasă: linkul spre serviciul aprobat');
+    assert.ok(!home.includes('/servicii/topografie/'), 'Acasă: niciun link spre ciornă');
+    assert.ok(!readFileSync(join(r.dir, 'sitemap-0.xml'), 'utf8').includes('/servicii/topografie/'), 'sitemap: fără ciornă');
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
 test('dist: poziția și înălțimea corpurilor machetei din HTML sunt cele din BOXES, cu zecimalele lor (fără rotunjire)', () => {
   const html = readFileSync(join(openBuild(), 'index.html'), 'utf8');
   const pct = (f) => `${Number((f * 100).toFixed(2))}%`;

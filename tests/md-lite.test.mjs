@@ -1,0 +1,47 @@
+// md-lite (T14a): cazurile-limită pe care testele din servicii.test.mjs nu le acopereau. Fiecare test a fost scris
+// împotriva unei mutații care supraviețuia (QA T14a, mutații pe o copie a repo-ului): schema de href, titlurile `###`,
+// lista lipită de paragraf, listele alăturate de tipuri diferite, un singur h1, introducerea față de secțiuni, textul de
+// după ultimul token și `**` nedorit-lacom.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseBlocks, parseInline, parsePage } from '../src/lib/md-lite.js';
+
+test('md-lite: linkurile permise sunt doar căile interne și https://; http:// și caracterele ciudate aruncă', () => {
+  assert.throws(() => parseInline('[x](http://a.ro/)'), /href nepermis/);
+  assert.throws(() => parseInline('[x](ftp://a.ro/)'), /href nepermis/);
+  assert.throws(() => parseInline('[x](/a(b)'), /href nepermis/);
+  assert.throws(() => parseInline('[x](mailto:a@b.ro)'), /href nepermis/);
+  assert.deepEqual(parseInline('[x](/servicii/)'), [{ type: 'link', text: 'x', href: '/servicii/' }]);
+});
+
+test('md-lite: `###` nu e titlu (rămâne paragraf), iar rândurile unui paragraf se unesc cu un spațiu', () => {
+  assert.deepEqual(parseBlocks('### Nu e titlu'), [{ type: 'p', inline: [{ type: 'text', text: '### Nu e titlu' }] }]);
+  assert.deepEqual(parseBlocks('a\nb\n\nc'), [
+    { type: 'p', inline: [{ type: 'text', text: 'a b' }] },
+    { type: 'p', inline: [{ type: 'text', text: 'c' }] },
+  ]);
+});
+
+test('md-lite: lista lipită de paragraf îl încheie pe acesta; liste de tipuri diferite alăturate sunt blocuri separate', () => {
+  assert.deepEqual(parseBlocks('intro\n- a\n- b').map((b) => b.type), ['p', 'ul']);
+  assert.deepEqual(parseBlocks('- a\n1. b\n2. c\n- d').map((b) => b.type), ['ul', 'ol', 'ul']);
+  const [ul] = parseBlocks('- a\n- b');
+  assert.equal(ul.type === 'ul' && ul.items.length, 2);
+});
+
+test('md-lite: parsePage cere exact un h1; introducerea e separată de secțiuni; titlul secțiunii dă ancora', () => {
+  assert.throws(() => parsePage('# A\n\n# B'), /exact un/);
+  const page = parsePage('# T\n\nintro\n\n## Prima secțiune\n\ncorp\n\n## A doua\n\n- x');
+  assert.equal(page.h1, 'T');
+  assert.equal(page.intro.length, 1);
+  assert.deepEqual(page.sections.map((s) => [s.id, s.title, s.blocks.length]), [['prima-sectiune', 'Prima secțiune', 1], ['a-doua', 'A doua', 1]]);
+});
+
+test('md-lite: textul de după ultimul token se păstrează, iar două îngroșate pe un rând rămân separate', () => {
+  const out = parseInline('**a** coadă');
+  assert.deepEqual(out, [{ type: 'strong', text: 'a' }, { type: 'text', text: ' coadă' }]);
+  assert.deepEqual(parseInline('**a** și **b**'), [
+    { type: 'strong', text: 'a' }, { type: 'text', text: ' și ' }, { type: 'strong', text: 'b' },
+  ]);
+  assert.deepEqual(parseInline('doar text'), [{ type: 'text', text: 'doar text' }]);
+});
