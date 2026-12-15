@@ -22,8 +22,8 @@ test('fiecare cheie de meniu are etichetă în ro.json, cu textele cerute', () =
   assert.deepEqual(labels, ['Despre noi', 'Servicii', 'Tehnologii', 'Proiecte', 'Impact social', 'Academy']);
 });
 
-test('meniul din harta reală e gol azi (nicio rută de meniu nu e live)', () => {
-  assert.deepEqual(menuItems(), []);
+test('meniul din harta reală are doar Servicii (singura rută de meniu live), doar în RO', () => {
+  assert.deepEqual(menuItems(), [{ key: 'services', path: '/servicii/' }]);
   assert.deepEqual(menuItems(ROUTES, 'en'), []);
 });
 

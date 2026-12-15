@@ -15,6 +15,7 @@ import { CTA_IDS, CTA_LOCS } from '../src/lib/cta-track.js';
 import { BOXES } from '../src/lib/macheta-geometry.js';
 import { inlineFromWidth } from '../src/lib/nav-layout.js';
 import { menuItems } from '../src/i18n/menu.ts';
+import { ROUTES } from '../src/i18n/routes.ts';
 
 /** Există un element <style> (început de tag, nu text) într-un HTML, fără comentarii? */
 export function hasStyleElement(html) {
@@ -88,6 +89,44 @@ test('dist: titlul și descrierea din <head> ale paginii Acasă sunt cele din sr
   assert.equal(decodeEntities(head.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''), field('title'));
   assert.equal(decodeEntities(head.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? ''), field('description'));
   assert.equal(decodeEntities(head.match(/property="og:title" content="([^"]*)"/)?.[1] ?? ''), field('title'));
+});
+
+const SERVICE_PAGES = [
+  ['servicii/index.html', 'pages/services.ro.md', 'servicii_hub'],
+  ['servicii/arhitectura/index.html', 'services/arhitectura.ro.md', 'serviciu_pagina'],
+  ['servicii/topografie/index.html', 'services/topografie.ro.md', 'serviciu_pagina'],
+];
+
+test('dist: paginile de servicii au un singur h1, meta din fișierele de conținut, CTA cu serviciu și niciun link spre rute planned', () => {
+  const dir = openBuild();
+  const planned = Object.values(ROUTES).filter((r) => r.ro.status === 'planned').map((r) => r.ro.path);
+  for (const [page, source, loc] of SERVICE_PAGES) {
+    const html = readFileSync(join(dir, page), 'utf8');
+    assert.equal((html.match(/<h1[\s>]/g) ?? []).length, 1, `${page}: un singur h1`);
+    const md = readFileSync(new URL(`../src/content/${source}`, import.meta.url), 'utf8');
+    const field = (name) => md.split('\n').find((l) => l.startsWith(`${name}: `))?.slice(name.length + 2).trim().replace(/^"|"$/g, '');
+    const head = html.slice(0, html.indexOf('</head>'));
+    assert.equal(decodeEntities(head.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''), field('title'), `${page}: title`);
+    assert.equal(decodeEntities(head.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? ''), field('description'), `${page}: description`);
+    const ctas = ctaElements(html);
+    assert.ok(ctas.length >= 1 && ctas.every((c) => c.id === 'solicita_oferta' && c.loc === loc), `${page}: cta`);
+    const hrefs = [...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((m) => decodeEntities(m[1]));
+    assert.ok(hrefs.some((h) => h.includes('serviciu=')), `${page}: href-ul CTA conține serviciu`);
+    for (const href of hrefs) {
+      const path = href.split(/[?#]/)[0];
+      assert.ok(!planned.includes(path), `${page}: link spre ruta planned ${href}`);
+    }
+  }
+  const hub = readFileSync(join(dir, 'servicii/index.html'), 'utf8');
+  for (const slug of ['arhitectura', 'topografie']) {
+    assert.ok(hub.includes(`href="/servicii/${slug}/"`), `hub: link spre ${slug}`);
+    assert.ok(hub.includes(`id="${slug}"`), `hub: ancora #${slug}`);
+  }
+  assert.ok(hub.indexOf('id="arhitectura"') < hub.indexOf('id="topografie"'), 'hub: ordinea după `ordine`');
+  const home = readFileSync(join(dir, 'index.html'), 'utf8');
+  assert.ok(home.includes('href="/servicii/arhitectura/"') && home.includes('href="/servicii/topografie/"'), 'Acasă: linkurile spre servicii');
+  assert.ok(home.includes('href="/servicii/"'), 'Acasă/meniu: link spre hub');
+  assert.ok(readFileSync(join(dir, 'servicii/index.html'), 'utf8').includes('>Servicii</a>'), 'meniul conține Servicii');
 });
 
 test('dist: poziția și înălțimea corpurilor machetei din HTML sunt cele din BOXES, cu zecimalele lor (fără rotunjire)', () => {

@@ -33,7 +33,7 @@ test('paginile legale transmit `noindex` din pages/<cheie>.ro.md către layout (
 });
 
 test('Acasă: parametrul din link e cel citit de formular (interes), nu alt nume', () => {
-  assert.match(HOME_LINKS, /`\?interes=\$\{encodeURIComponent\(interest\)\}`/);
+  assert.match(HOME_LINKS, /`\?interes=\$\{encodeURIComponent\(interest\)\}/);
   const form = read('../src/components/CaptureForm.astro');
   assert.match(form, /interes/);
 });

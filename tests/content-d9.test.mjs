@@ -186,11 +186,12 @@ test('garda, producție: projects live fără intrări aprobate oprește build-u
   assert.deepEqual(gateProblems([], 'production', routesWith([])), []);
 });
 
-test('garda pe harta reală: nicio rută D9 nu e live, dar paginile live (acasă, legale, 404) cer fișierul lor din pages', () => {
+test('garda pe harta reală: paginile live (acasă, legale, 404, hub-ul servicii) cer fișierul lor din pages, iar serviciile cer o intrare aprobată', () => {
   const problems = gateProblems([], 'production');
-  assert.equal(problems.length, 4);
-  for (const file of ['home', 'privacy', 'cookies', '404']) assert.ok(problems.some((p) => p.startsWith(`pages/${file}.ro.md lipsește`)), file);
-  const all = ['home', 'privacy', 'cookies', '404'].map((key) => e('pages', key, 'aprobat'));
+  assert.equal(problems.length, 6);
+  for (const file of ['home', 'privacy', 'cookies', '404', 'services']) assert.ok(problems.some((p) => p.startsWith(`pages/${file}.ro.md lipsește`)), file);
+  assert.ok(problems.some((p) => p.startsWith('colecția „services”')));
+  const all = [...['home', 'privacy', 'cookies', '404', 'services'].map((key) => e('pages', key, 'aprobat')), e('services', 'arhitectura', 'aprobat')];
   assert.deepEqual(gateProblems(all, 'production'), []);
 });
 
@@ -290,12 +291,15 @@ const OTHER_LIVE = {
   'pages/home.ro.md': '---\nslug: acasa\nstare: aprobat\n---\n',
   'pages/cookies.ro.md': '---\nslug: cookies\nstare: aprobat\n---\n',
   'pages/404.ro.md': '---\nslug: "404"\nstare: aprobat\n---\n',
+  'pages/services.ro.md': '---\nslug: servicii\nstare: aprobat\n---\n',
+  'services/arhitectura.ro.md': '---\nslug: arhitectura\nstare: aprobat\n---\n',
 };
 
 test('check-content: harta reală, fără conținut, trece pe production, preview și local', () => {
   const root = mkdtempSync(join(tmpdir(), 'check-content-d9-'));
   try {
     mkdirSync(join(root, 'pages'));
+    mkdirSync(join(root, 'services'));
     for (const [path, text] of Object.entries(OTHER_LIVE)) writeFileSync(join(root, path), text);
     writeFileSync(join(root, 'pages', 'privacy.ro.md'), '---\nslug: confidentialitate\nstare: aprobat\n---\n');
     assert.equal(run(root, { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' }).status, 0, 'aprobat pe production');

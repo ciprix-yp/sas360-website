@@ -1,0 +1,17 @@
+---
+// Blocurile unei secțiuni (paragrafe, liste) din src/lib/md-lite.js, în stilul tabelelor cu rigle (servicii.css).
+import MdInline from './MdInline.astro';
+import type { Block } from '../lib/md-lite.js';
+
+interface Props {
+  blocks: readonly Block[];
+}
+
+const { blocks } = Astro.props;
+---
+{blocks.map((b) => {
+  if (b.type === 'p') return <p><MdInline segments={b.inline} /></p>;
+  if (b.type === 'ol') return <ol class="svc-rows">{b.items.map((item) => <li><span><MdInline segments={item} /></span></li>)}</ol>;
+  if (b.type === 'ul') return <ul class="svc-rows svc-rows-plain">{b.items.map((item) => <li><span><MdInline segments={item} /></span></li>)}</ul>;
+  return null;
+})}

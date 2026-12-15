@@ -1,0 +1,134 @@
+/* Hub-ul /servicii/ și paginile de serviciu: același sistem B ca Acasă (tabele tehnice cu rigle, etichete mono).
+   Doar tokeni din global.css; fișier de sine stătător (CSP: style-src 'self'). */
+
+.svc-hero {
+  margin-top: var(--nav-h);
+  padding-block: 40px var(--section);
+}
+@media (min-width: 60rem) {
+  .svc-hero {
+    padding-block: 72px var(--section-lg);
+  }
+}
+.svc-hero-copy {
+  display: grid;
+  gap: 20px;
+  max-width: 46rem;
+}
+.svc-hero-copy p {
+  max-width: 36em;
+  color: var(--color-fg-muted);
+}
+.svc-hero-copy .lead {
+  font-size: var(--text-lead);
+}
+.svc-crumb {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+.svc-crumb:hover {
+  text-decoration: underline;
+}
+.svc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  margin-top: 16px;
+}
+
+/* Secțiune: titlul în stânga, tabelul cu rigle în dreapta (o coloană pe telefon) */
+.svc-section {
+  padding-block: var(--section);
+  border-top: 1px solid var(--color-line);
+}
+.svc-section > .section-container {
+  display: grid;
+  gap: 28px;
+}
+@media (min-width: 60rem) {
+  .svc-section {
+    padding-block: var(--section-lg);
+  }
+  .svc-section > .section-container {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: 24px;
+  }
+}
+.svc-section h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  line-height: var(--text-h3--line-height);
+  font-weight: 600;
+  color: var(--color-fg);
+  overflow-wrap: break-word;
+}
+.svc-body {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.svc-body p {
+  max-width: 40em;
+  color: var(--color-fg-muted);
+}
+.svc-body a:not(.btn):not(.link) {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+/* Liste = rânduri între rigle (nu carduri); `ol` poartă numărul în etichetă mono */
+.svc-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-rule);
+  counter-reset: svc-row;
+}
+.svc-rows li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  align-items: baseline;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-fg-muted);
+  counter-increment: svc-row;
+}
+.svc-rows li::before {
+  content: counter(svc-row, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--text-mono--line-height);
+  letter-spacing: var(--text-mono--letter-spacing);
+  color: var(--color-accent);
+}
+.svc-rows strong {
+  color: var(--color-fg);
+  font-weight: 600;
+}
+.svc-rows-plain li {
+  grid-template-columns: minmax(0, 1fr);
+}
+.svc-rows-plain li::before {
+  content: none;
+}
+.svc-rows-plain {
+  max-width: 40em;
+}
+
+/* Hub: grupările Arhitectură / Topografie */
+.svc-group-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 28px;
+}
+.svc-nu-stiu {
+  padding-block: var(--section);
+  border-top: 1px solid var(--color-line);
+}
