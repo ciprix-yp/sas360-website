@@ -10,7 +10,7 @@ import { pathFor } from '../../i18n/routes';
 import { interestHref } from '../../lib/home-links.js';
 import { getContent, pageMeta } from '../../lib/content';
 import { GRUPE_SERVICII } from '../../lib/content-schemas';
-import { serviceLabels } from '../../lib/service-labels';
+import { byOrder, serviceLabels } from '../../lib/service-labels';
 import { parsePage } from '../../lib/md-lite.js';
 
 // Hub-ul serviciilor (D10). Textul: src/content/pages/services.ro.md (aprobarea paginii, garda D9). Grupările
@@ -21,10 +21,10 @@ const lang = 'ro';
 const meta = await pageMeta('services', lang);
 const hub = (await getContent('pages', lang)).find((p) => p.key === 'services');
 if (!hub) throw new Error('src/content/pages/services.ro.md lipsește');
-const page = parsePage(hub.entry.body ?? '');
+const page = parsePage(hub.entry.body ?? '', hub.entry.filePath);
 
 const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
-const services = (await getContent('services', lang)).sort((a, b) => a.entry.data.ordine - b.entry.data.ordine);
+const services = (await getContent('services', lang)).sort((a, b) => byOrder(a.entry.data, b.entry.data));
 const labels = serviceLabels(lang);
 
 const groups = services.map(({ key, entry }) => {

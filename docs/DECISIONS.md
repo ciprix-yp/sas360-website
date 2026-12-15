@@ -103,6 +103,8 @@ Scheme de conținut (implementate în T8):
 - Câmpuri comune: `sursa` (`client` = furnizat sau aprobat de client | `derivat` = redactat de echipă din sursele clientului), `stare` (`de-validat` | `aprobat`), `aprobatLa` (dată ISO, obligatorie la `aprobat`).
 - Colecții: `pages`; `services` (`grupa`: arhitectura | topografie, `ordine`, `problema`, `livrabile`, `limite`); `projects` (`context`, `nevoie`, `metoda`, `livrabile`, `limite`, `rezultate`, `permisiune`, obligatoriu `true` la `aprobat`, `beneficiar` opțional și doar cu permisiune, `image`).
 
+Corpul paginilor de servicii: `src/lib/md-lite.js` randează un subset Markdown intenționat restrâns (titlu `#`, secțiuni `##` cu `{#id}` opțional, paragrafe, liste `-` și `1.`, `**îngroșat**`, linkuri interne) și oprește build-ul, cu fișierul și rândul, pe orice altă sintaxă (italic, `###`, cod, HTML, tabele, linkuri externe etc.), ca textul aprobat să nu se degradeze în tăcere. Înainte de CMS (M4) se decide între md-lite și un parser CommonMark; indiferent de alegere, aprobarea (`stare`, `aprobatLa`) nu trebuie să fie editabilă din CMS.
+
 ### Consecințe
 **Costuri:** un registru de adrese de ținut la zi; trei gărzi de întreținut. **Câștig:** nicio pagină
 neaprobată în producție, niciun link rupt spre rute nepublicate. **Revenim dacă:** clientul schimbă

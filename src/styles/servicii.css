@@ -3,7 +3,8 @@
 
 .svc-hero {
   margin-top: var(--nav-h);
-  padding-block: 40px var(--section);
+  /* Sub 960 px: 40 px sus, 48 px jos (multipli ai unității --spacing); de la 960 px, ca înainte */
+  padding-block: calc(var(--spacing) * 10) calc(var(--spacing) * 12);
 }
 @media (min-width: 60rem) {
   .svc-hero {
@@ -18,9 +19,6 @@
 .svc-hero-copy p {
   max-width: 36em;
   color: var(--color-fg-muted);
-}
-.svc-hero-copy .lead {
-  font-size: var(--text-lead);
 }
 .svc-crumb {
   display: inline-flex;
@@ -42,7 +40,7 @@
 
 /* Secțiune: titlul în stânga, tabelul cu rigle în dreapta (o coloană pe telefon) */
 .svc-section {
-  padding-block: var(--section);
+  padding-block: calc(var(--spacing) * 12); /* 48 px sus și jos pe ecrane înguste */
   border-top: 1px solid var(--color-line);
 }
 .svc-section > .section-container {
@@ -129,8 +127,13 @@
   gap: 4px 28px;
 }
 .svc-nu-stiu {
-  padding-block: var(--section);
+  padding-block: calc(var(--spacing) * 12);
   border-top: 1px solid var(--color-line);
+}
+@media (min-width: 60rem) {
+  .svc-nu-stiu {
+    padding-block: var(--section);
+  }
 }
 .svc-nu-stiu > .section-container {
   display: grid;

@@ -35,39 +35,91 @@ function internalHref(href) {
   return url.pathname + url.search + url.hash;
 }
 
-/** @param {string} source @returns {Inline[]} */
-export function parseInline(source) {
+/** Eroare de sintaxă nesuportată, cu fișierul și rândul (`where` = „fișier:rând”, gol în testele pe șiruri). */
+const unsupported = (where, what) => new Error(`md-lite: ${where === '' ? '' : `${where}: `}${what} (nesuportat; subsetul: # titlu, ## secțiune {#id}, paragrafe, liste „- ” și „1. ”, **îngroșat**, [text](/cale))`);
+
+/** Marcajele pe care subsetul nu le interpretează rămân în text doar dacă nu sunt marcaj: aici le oprim pe toate. */
+function checkText(text, where) {
+  if (/[*_`~\\]/.test(text)) throw unsupported(where, `marcaj Markdown în text („${text}”): italic, escape, cod sau tăiat`);
+  if (/[[\]]/.test(text)) throw unsupported(where, `link sau referință nerecunoscută („${text}”)`);
+  if (/<[A-Za-z/!]/.test(text)) throw unsupported(where, `HTML brut („${text}”)`);
+}
+
+/** @param {string} source @param {string} [where] @returns {Inline[]} */
+export function parseInline(source, where = '') {
   /** @type {Inline[]} */
   const out = [];
   let last = 0;
+  const text = (value) => {
+    checkText(value, where);
+    out.push({ type: 'text', text: value });
+  };
   for (const m of source.matchAll(TOKEN)) {
     const index = m.index ?? 0;
-    if (index > last) out.push({ type: 'text', text: source.slice(last, index) });
-    if (m[1] !== undefined) out.push({ type: 'strong', text: m[1] });
-    else out.push({ type: 'link', text: m[2] ?? '', href: internalHref(m[3] ?? '') });
+    if (index > last) text(source.slice(last, index));
+    if (m[1] !== undefined) {
+      if (/[[\]()<_`\\]/.test(m[1])) throw unsupported(where, `conținut imbricat în text îngroșat („${m[1]}”)`);
+      out.push({ type: 'strong', text: m[1] });
+    } else {
+      if (/[*_`\\<]/.test(m[2] ?? '')) throw unsupported(where, `marcaj în textul unui link („${m[2]}”)`);
+      out.push({ type: 'link', text: m[2] ?? '', href: internalHref(m[3] ?? '') });
+    }
     last = index + m[0].length;
   }
-  if (last < source.length) out.push({ type: 'text', text: source.slice(last) });
+  if (last < source.length) text(source.slice(last));
   return out;
+}
+
+/** Începutul de rând care ar fi altă construcție Markdown (listă, citat, cod, tabel, imagine, linie, titlu adânc). */
+function unsupportedLine(raw, line) {
+  if (raw !== raw.trimStart()) return 'rând indentat (cod, listă imbricată sau continuare de item)';
+  if (/^#{3,}(\s|$)/.test(line) || /^#(?![# ])/.test(line)) return 'titlu de nivel 3+ sau „#” fără spațiu';
+  if (/^[*+] /.test(line) || /^\d+\) /.test(line)) return 'bullet „*”/„+” sau listă „1)”';
+  if (line.startsWith('>')) return 'citat';
+  if (line.startsWith('```') || line.startsWith('~~~')) return 'bloc de cod';
+  if (line.startsWith('|') || /^[-:| ]+$/.test(line) && line.includes('|')) return 'tabel';
+  if (/^(-{3,}|\*{3,}|_{3,}|=+)$/.test(line)) return 'linie orizontală sau titlu „setext”';
+  if (line.startsWith('![') || line.includes('![')) return 'imagine';
+  if (/<[A-Za-z/!]/.test(line)) return 'HTML brut';
+  return null;
 }
 
 const H2_ID = /^(.*\S)\s+\{#([^}]*)\}$/;
 
-/** @param {string} markdown @returns {Block[]} */
-export function parseBlocks(markdown) {
+/** Titlul (cu `{#id}` opțional la `##`) -> bloc; textul titlului trece prin aceleași verificări ca orice text. */
+function headingBlock(level, text, where) {
+  checkText(level === 2 ? (H2_ID.exec(text)?.[1] ?? text) : text, where);
+  if (level === 1) return { type: 'h1', text };
+  const withId = H2_ID.exec(text);
+  return withId ? { type: 'h2', text: withId[1] ?? '', id: withId[2] ?? '' } : { type: 'h2', text };
+}
+
+/**
+ * @param {string} markdown
+ * @param {string} [file] numele fișierului, pentru mesajele de eroare („fișier:rând”)
+ * @returns {Block[]}
+ */
+export function parseBlocks(markdown, file = '') {
   /** @type {Block[]} */
   const blocks = [];
   /** @type {string[]} */
   let para = [];
+  let paraStart = '';
   /** @type {{ type: 'ul' | 'ol', items: Inline[][] } | null} */
   let list = null;
+  let afterItem = false;
   const flush = () => {
-    if (para.length > 0) blocks.push({ type: 'p', inline: parseInline(para.join(' ')) });
+    if (para.length > 0) blocks.push({ type: 'p', inline: parseInline(para.join(' '), paraStart) });
     para = [];
     list = null;
+    afterItem = false;
   };
-  for (const raw of markdown.split('\n')) {
+  const rows = markdown.split('\n');
+  for (const [i, raw] of rows.entries()) {
     const line = raw.trim();
+    const where = `${file === '' ? 'corp' : file}:${i + 1}`;
+    const bad = line === '' ? null : unsupportedLine(raw, line);
+    if (bad) throw unsupported(where, bad);
     const heading = /^(#{1,2}) (.+)$/.exec(line);
     const bullet = /^- (.+)$/.exec(line);
     const numbered = /^\d+\. (.+)$/.exec(line);
@@ -75,11 +127,7 @@ export function parseBlocks(markdown) {
       flush();
     } else if (heading) {
       flush();
-      const text = heading[2] ?? '';
-      const withId = heading[1] === '##' ? H2_ID.exec(text) : null;
-      if (heading[1] === '#') blocks.push({ type: 'h1', text });
-      else if (withId) blocks.push({ type: 'h2', text: withId[1] ?? '', id: withId[2] ?? '' });
-      else blocks.push({ type: 'h2', text });
+      blocks.push(headingBlock(heading[1] === '#' ? 1 : 2, heading[2] ?? '', where));
     } else if (bullet || numbered) {
       const type = bullet ? 'ul' : 'ol';
       if (para.length > 0) flush();
@@ -87,9 +135,11 @@ export function parseBlocks(markdown) {
         list = { type, items: [] };
         blocks.push(list);
       }
-      list.items.push(parseInline((bullet ?? numbered)?.[1] ?? ''));
+      list.items.push(parseInline((bullet ?? numbered)?.[1] ?? '', where));
+      afterItem = true;
     } else {
-      list = null;
+      if (afterItem) throw unsupported(where, 'rând de continuare după un item de listă');
+      if (para.length === 0) paraStart = where;
       para.push(line);
     }
   }
@@ -121,10 +171,11 @@ function sectionId(block, seen) {
 /**
  * Corpul unei pagini: h1, introducerea (blocurile dinaintea primului `##`) și secțiunile `##`.
  * @param {string} markdown
+ * @param {string} [file] numele fișierului, pentru mesajele de eroare
  * @returns {{ h1: string, intro: Block[], sections: Section[] }}
  */
-export function parsePage(markdown) {
-  const blocks = parseBlocks(markdown);
+export function parsePage(markdown, file = '') {
+  const blocks = parseBlocks(markdown, file);
   const h1s = blocks.filter((b) => b.type === 'h1');
   if (h1s.length !== 1) throw new Error(`md-lite: corpul trebuie să aibă exact un „# titlu” (are ${h1s.length})`);
   /** @type {Block[]} */

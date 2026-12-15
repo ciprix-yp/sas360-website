@@ -30,7 +30,7 @@ export async function getContent<C extends CollectionName>(name: C, lang: Conten
     for (const entry of await getCollection(c)) {
       const filePath = entry.filePath;
       if (filePath === undefined) throw new Error(`Intrarea „${entry.id}” din colecția „${c}” nu are filePath (loader fără fișiere?)`);
-      all.push({ collection: c, key: keyFromFilePath(filePath), lang: langFromFilePath(filePath), slug: entry.data.slug, stare: entry.data.stare, entry });
+      all.push({ collection: c, key: keyFromFilePath(filePath), lang: langFromFilePath(filePath), slug: entry.data.slug, stare: entry.data.stare, grupa: 'grupa' in entry.data ? entry.data.grupa : undefined, ordine: 'ordine' in entry.data ? entry.data.ordine : undefined, entry });
     }
   }
   assertValidContent(all);

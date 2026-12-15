@@ -15,11 +15,17 @@ interface Props {
   noindex?: boolean;
   /** Noduri JSON-LD în plus față de LocalBusiness (ex. BreadcrumbList), fiecare într-un <script> propriu. */
   jsonLd?: readonly JsonLdNode[];
+  /**
+   * Pagina are animații automate (scena „Macheta”, apariții la scroll): doar atunci se randează butonul „Pauză
+   * animații” (WCAG 2.2.2). Declarat explicit de pagină; implicit fals (servicii, legale, 404 nu au ce opri).
+   */
+  animated?: boolean;
 }
 
 const {
   lang = 'ro',
   noindex = false,
+  animated = false,
   jsonLd: extraJsonLd = [],
   title = t(lang, 'meta.title'),
   description = t(lang, 'meta.description'),
@@ -106,7 +112,7 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
   <body>
     <a href="#main-content" class="skip-link">{t(lang, 'nav.skipLink')}</a>
     <slot />
-    <MotionToggle lang={lang} />
+    {animated && <MotionToggle lang={lang} />}
 
     <!-- Lenis smooth scroll — inițializat global -->
     <script>

@@ -151,6 +151,15 @@ test('dist: fiecare CTA „Solicită o ofertă” are serviciul potrivit paginii
 // QA T14a: poarta de aprobare pe șabloane. În producție, o grupare `de-validat` nu are voie să apară nicăieri (nici
 // pagină, nici ancoră/linkuri în hub, nici link pe Acasă, nici în sitemap) cât timp cealaltă e aprobată. Mutațiile care
 // făceau șabloanele să ocolească `getContent` supraviețuiau: build-urile de test aprobau ambele servicii sau niciunul.
+// Runda 2, punctul 5: „Pauză animații” doar pe paginile care declară animație (Acasă).
+test('dist: butonul „Pauză animații” apare doar pe Acasă; serviciile, legalele și 404 nu îl au', () => {
+  const dir = openBuild();
+  assert.ok(readFileSync(join(dir, 'index.html'), 'utf8').includes('id="motion-toggle"'), 'Acasă');
+  for (const page of ['servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'legal/confidentialitate/index.html', 'legal/cookies/index.html', '404.html']) {
+    assert.ok(!readFileSync(join(dir, page), 'utf8').includes('id="motion-toggle"'), page);
+  }
+});
+
 // Runda 1, punctul 4: o secțiune de hub lipsă sau redenumită (fără `{#grupa}`) pentru un serviciu publicabil oprește build-ul.
 test('dist producție: hub fără secțiunea cu id = grupa pentru un serviciu publicabil pică cu mesaj clar', { timeout: 300_000 }, () => {
   const hubFile = (copy) => join(copy, 'src', 'content', 'pages', 'services.ro.md');

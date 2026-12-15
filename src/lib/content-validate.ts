@@ -30,6 +30,9 @@ export interface ContentEntryInfo {
   readonly key: string;
   readonly lang: ContentLang;
   readonly slug: string;
+  /** Doar `services`: grupa și ordinea trebuie să fie unice pe limbă (hub-ul le leagă de secțiuni și le sortează). */
+  readonly grupa?: string | undefined;
+  readonly ordine?: number | undefined;
   /**
    * Câmpuri care trebuie să fie identice în RO și EN pentru aceeași cheie (ex. tipul, data, fișierele foto).
    * Se compară doar când ambele variante o au; altfel colecția nu are astfel de câmpuri.
@@ -73,6 +76,7 @@ export function validateContent(
   const errors: string[] = [];
   const seen = new Map<string, ContentEntryInfo>();
   const slugs = new Map<string, ContentEntryInfo>();
+  const unique = new Map<string, ContentEntryInfo>();
 
   for (const e of entries) {
     // (b) duplicate cheie+limbă
@@ -86,6 +90,17 @@ export function validateContent(
     if (other && other.key !== e.key) {
       errors.push(`${file(e)}: slug „${e.slug}” duplicat, folosit și de ${file(other)}.`);
     } else if (!other) slugs.set(sid, e);
+
+    // (b) `grupa` și `ordine` unice per limbă în `services`
+    if (e.collection === 'services') {
+      for (const [field, value] of [['grupa', e.grupa], ['ordine', e.ordine]] as const) {
+        if (value === undefined) continue;
+        const uid = `${e.lang}\0${field}\0${String(value)}`;
+        const used = unique.get(uid);
+        if (used) errors.push(`${file(e)}: ${field} „${String(value)}” duplicat, folosit și de ${file(used)}.`);
+        else unique.set(uid, e);
+      }
+    }
 
     if (!SLUG_PATTERN.test(e.slug)) {
       errors.push(`${file(e)}: slug „${e.slug}” invalid (kebab-case, litere mici, fără diacritice).`);

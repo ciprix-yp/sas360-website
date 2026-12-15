@@ -7,8 +7,9 @@ import { gateProblems, selectContent } from '../src/lib/content-gate.ts';
 import { ROUTES, isLive, pathFor } from '../src/i18n/routes.ts';
 import { parseBlocks, parseInline, parsePage, slugify } from '../src/lib/md-lite.js';
 import { interestHref } from '../src/lib/home-links.js';
+import { validateContent } from '../src/lib/content-validate.ts';
 import { GRUPE_SERVICII } from '../src/lib/content-schemas.ts';
-import { serviceLabels } from '../src/lib/service-labels.ts';
+import { byOrder, serviceLabels } from '../src/lib/service-labels.ts';
 
 const e = (collection, key, stare) => ({ collection, key, lang: 'ro', stare });
 const where = { contactPath: '', homePath: '/' };
@@ -41,7 +42,7 @@ test('CTA cu serviciu: valori permise, URL-ul rămâne bine format; valoare nepe
 });
 
 test('md-lite: blocuri, liste, îngroșat și linkuri interne; `<` rămâne text', () => {
-  const blocks = parseBlocks('# T\n\nUn **bold** și [link](/servicii/x/) <b>.\n\n- a\n- b\n\n1. unu\n2. doi\n\n## S\ntext\nîn două rânduri');
+  const blocks = parseBlocks('# T\n\nUn **bold** și [link](/servicii/x/) a < b.\n\n- a\n- b\n\n1. unu\n2. doi\n\n## S\ntext\nîn două rânduri');
   assert.deepEqual(blocks.map((b) => b.type), ['h1', 'p', 'ul', 'ol', 'h2', 'p']);
   assert.deepEqual(parseInline('x **b** [l](/servicii/?a=1#z)'), [
     { type: 'text', text: 'x ' }, { type: 'strong', text: 'b' }, { type: 'text', text: ' ' }, { type: 'link', text: 'l', href: '/servicii/?a=1#z' },
@@ -56,6 +57,59 @@ test('md-lite, securitate: căile care ies din origine (backslash, //, userinfo,
     assert.throws(() => parseInline(`[x](${href})`), /href nepermis/, JSON.stringify(href));
   }
   assert.deepEqual(parseInline('[x](/servicii/arhitectura/)'), [{ type: 'link', text: 'x', href: '/servicii/arhitectura/' }]);
+});
+
+test('validateContent: grupa și ordinea sunt unice pe limbă în services', () => {
+  const s = (key, grupa, ordine, lang = 'ro') => ({ collection: 'services', key, lang, slug: key, grupa, ordine });
+  const run = (entries) => validateContent(entries, ['ro']);
+  assert.deepEqual(run([s('a', 'arhitectura', 1), s('t', 'topografie', 2)]), []);
+  assert.match(run([s('a', 'arhitectura', 1), s('b', 'arhitectura', 2)]).join('\n'), /grupa „arhitectura” duplicat/);
+  assert.match(run([s('a', 'arhitectura', 1), s('t', 'topografie', 1)]).join('\n'), /ordine „1” duplicat/);
+  // limbi diferite: aceeași grupă și ordine sunt în regulă
+  assert.deepEqual(validateContent([s('a', 'arhitectura', 1), s('a', 'arhitectura', 1, 'en')], ['ro', 'en']), []);
+});
+
+test('byOrder: după ordine, apoi după slug', () => {
+  const list = [{ ordine: 2, slug: 'b' }, { ordine: 1, slug: 'z' }, { ordine: 1, slug: 'a' }];
+  assert.deepEqual(list.sort(byOrder).map((s) => `${s.ordine}${s.slug}`), ['1a', '1z', '2b']);
+});
+
+test('md-lite oprește build-ul pe orice sintaxă din afara subsetului, cu fișierul și rândul', () => {
+  const cases = {
+    'bullet *': '# T\n\n* a',
+    'bullet +': '# T\n\n+ a',
+    'listă 1)': '# T\n\n1) a',
+    'italic *x*': '# T\n\nun *italic* aici',
+    'italic _x_': '# T\n\nun _italic_ aici',
+    'escape': '# T\n\nun \\* escape',
+    'titlu ###': '# T\n\n### adânc',
+    'titlu ####': '# T\n\n#### și mai adânc',
+    '# fără spațiu': '# T\n\n#fara',
+    'continuare de item': '# T\n\n- a\ncontinuare',
+    'item indentat': '# T\n\n- a\n  - b',
+    'cod indentat': '# T\n\n    cod',
+    'link în bold': '# T\n\n**[x](/a/)**',
+    'bold în link': '# T\n\n[**x**](/a/)',
+    'HTML brut': '# T\n\n<b>x</b>',
+    'HTML în rând': '# T\n\ntext <span>x</span>',
+    'imagine': '# T\n\n![alt](/a.png)',
+    'cod': '# T\n\n```\ncod\n```',
+    'cod inline': '# T\n\nun `cod` aici',
+    'citat': '# T\n\n> citat',
+    'tabel': '# T\n\n| a | b |\n|---|---|',
+    'linie orizontală': '# T\n\n---',
+    'setext': '# T\n\nTitlu\n=====',
+    'link de referință': '# T\n\n[x][ref]',
+    'link cu spațiu în href': '# T\n\n[x](/a b)',
+    'tăiat': '# T\n\nun ~~x~~',
+  };
+  for (const [name, body] of Object.entries(cases)) {
+    assert.throws(() => parsePage(body, 'src/content/x.ro.md'), /md-lite: src\/content\/x\.ro\.md:\d+: .*nesuportat/, name);
+  }
+  assert.throws(() => parsePage('# T\n\n- a\ncontinuare', 'f.md'), /f\.md:4: rând de continuare/, 'rândul corect');
+  // subsetul permis trece
+  const ok = parsePage('# T\n\nintro **b** [l](/x/)\n\n## S {#s}\n\n- a\n- b\n\n1. unu\n2. doi');
+  assert.equal(ok.sections[0].blocks.length, 2);
 });
 
 test('md-lite, id-uri de secțiune: `{#id}` explicit; id gol, duplicat, rezervat sau invalid aruncă', () => {

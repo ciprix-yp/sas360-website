@@ -12,6 +12,10 @@ export interface ServiceLabels {
   readonly offer: string;
 }
 
+/** Ordinea serviciilor: după `ordine`, apoi după `slug` (stabilă chiar dacă validarea ar lăsa un duplicat). */
+export const byOrder = (a: { ordine: number; slug: string }, b: { ordine: number; slug: string }): number =>
+  a.ordine - b.ordine || a.slug.localeCompare(b.slug);
+
 export function serviceLabels(lang: Lang): Record<Grupa, ServiceLabels> {
   return {
     arhitectura: { see: t(lang, 'services.seeArchitecture'), offer: t(lang, 'services.offerArchitecture') },

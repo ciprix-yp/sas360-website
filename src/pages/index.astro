@@ -38,7 +38,7 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
 const equipment = [t(lang, 'about.eq1'), t(lang, 'about.eq2'), t(lang, 'about.eq3'), t(lang, 'about.eq4')];
 ---
 
-<BaseLayout lang={lang} {...meta}>
+<BaseLayout lang={lang} {...meta} animated>
   <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- script de pe același domeniu (/js, script-src 'self'); SRI nu se aplică -->
   <script is:inline slot="head" src="/js/macheta.v1.js"></script>
   <NavBar lang={lang} />

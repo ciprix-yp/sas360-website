@@ -14,8 +14,9 @@ test('md-lite: linkurile permise sunt doar căile interne și https://; http:// 
   assert.deepEqual(parseInline('[x](/servicii/)'), [{ type: 'link', text: 'x', href: '/servicii/' }]);
 });
 
-test('md-lite: `###` nu e titlu (rămâne paragraf), iar rândurile unui paragraf se unesc cu un spațiu', () => {
-  assert.deepEqual(parseBlocks('### Nu e titlu'), [{ type: 'p', inline: [{ type: 'text', text: '### Nu e titlu' }] }]);
+// Schimbat intenționat în runda 2: `###` nu mai rămâne paragraf în tăcere, oprește build-ul (vezi servicii.test.mjs).
+test('md-lite: `###` e respins, iar rândurile unui paragraf se unesc cu un spațiu', () => {
+  assert.throws(() => parseBlocks('### Nu e titlu'), /nesuportat/);
   assert.deepEqual(parseBlocks('a\nb\n\nc'), [
     { type: 'p', inline: [{ type: 'text', text: 'a b' }] },
     { type: 'p', inline: [{ type: 'text', text: 'c' }] },
