@@ -21,7 +21,7 @@ const SNAPSHOT = [
   ['project', '/proiecte/{slug}/', '/en/projects/{slug}/', 'planned', 'planned'],
   ['socialImpact', '/impact-social/', '/en/social-impact/', 'planned', 'planned'],
   ['education', '/educatie/', '/en/education/', 'planned', 'planned'],
-  ['contact', '/contact/', '/en/contact/', 'planned', 'planned'],
+  ['contact', '/contact/', '/en/contact/', 'live', 'planned'],
   ['funding', '/finantare/', '/en/funding/', 'planned', 'planned'],
 ];
 
@@ -74,7 +74,7 @@ test('perechi RO/EN: EN începe cu /en/, RO nu; același număr de segmente dina
 
 test('stări: doar RO e live; nicio rută EN live (ADR-0010)', () => {
   const live = liveRoutes().map((r) => `${r.key}:${r.lang}`).sort();
-  assert.deepEqual(live, ['404:ro', 'cookies:ro', 'home:ro', 'privacy:ro', 'service:ro', 'services:ro']);
+  assert.deepEqual(live, ['404:ro', 'contact:ro', 'cookies:ro', 'home:ro', 'privacy:ro', 'service:ro', 'services:ro']);
   assert.equal(isLive('privacy', 'ro'), true);
   assert.equal(isLive('privacy', 'en'), false);
 });

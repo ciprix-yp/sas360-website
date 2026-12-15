@@ -294,7 +294,8 @@ test('continut: linkurile = site, politica; fara telefon si WhatsApp (nu exista 
     const { text, html } = buildConfirmEmail(lang, NOTIFY_TO);
     assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(([, h]) => decodeEntities(h)), [site, policy]);
     assert.ok(!/wa\.me|tel:|WhatsApp/i.test(`${text}${html}`));
-    assert.ok(text.includes('48'));
+    assert.ok(text.includes(lang === 'ro' ? 'două zile lucrătoare' : 'two working days'));
+    assert.ok(!text.includes('48'));
   }
 });
 
@@ -321,7 +322,7 @@ test('continut: texte cerute (RO/EN), fara marketing; limba necunoscuta => RO; a
   const ro = buildConfirmEmail('ro', NOTIFY_TO);
   assert.ok(ro.text.includes(`Dacă nu tu ai completat formularul, ignoră acest mesaj sau scrie-ne la ${NOTIFY_TO} și îți ștergem adresa din evidențele noastre.`));
   assert.ok(ro.text.includes('Echipa SAS 360'));
-  assert.ok(ro.text.includes(`Îți răspundem în cel mult 48 de ore, de la ${NOTIFY_TO}.`));
+  assert.ok(ro.text.includes(`Îți răspundem în cel mult două zile lucrătoare, de la ${NOTIFY_TO}.`));
   const en = buildConfirmEmail('en', NOTIFY_TO);
   assert.ok(en.text.includes(`If you did not fill in the form, please ignore this message or write to us at ${NOTIFY_TO} and we will delete your address from our records.`));
   for (const { html } of [ro, en]) {
@@ -330,7 +331,7 @@ test('continut: texte cerute (RO/EN), fara marketing; limba necunoscuta => RO; a
     assert.equal(html.split('display:inline-block;padding:4px 0;').length - 1, 1, 'un link in lista cu tinta mai mare');
   }
   assert.ok(en.text.includes('The SAS 360 team'));
-  const enReply = `We will reply within 48 hours from ${NOTIFY_TO}.`;
+  const enReply = `We will reply within two working days from ${NOTIFY_TO}.`;
   assert.ok(en.text.includes(enReply) && en.html.includes(enReply), 'EN: acelasi text in text si html');
   assert.deepEqual(buildConfirmEmail('xx', NOTIFY_TO), ro);
   assert.deepEqual(confirmEmail(undefined, NOTIFY_TO), ro);

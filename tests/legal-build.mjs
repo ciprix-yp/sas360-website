@@ -99,7 +99,7 @@ export function textFiles(dir) {
   return walk(dir).filter((p) => TEXT_EXT.test(p));
 }
 
-export const PAGES = ['index.html', 'legal/confidentialitate/index.html', 'legal/cookies/index.html', '404.html'];
+export const PAGES = ['index.html', 'legal/confidentialitate/index.html', 'legal/cookies/index.html', '404.html', 'contact/index.html'];
 export const LEGAL_PAGES = PAGES.filter((p) => p.startsWith('legal/'));
 
 // Un singur build non-producție (câmpuri goale), refolosit de toate testele care citesc dist.

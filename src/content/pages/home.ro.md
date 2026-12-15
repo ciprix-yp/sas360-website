@@ -6,4 +6,4 @@ sursa: derivat
 stare: de-validat
 ---
 
-Textul paginii Acasă stă în `src/i18n/ro.json` (`home.*`, `scene.*`, `services.*`, `about.*`, `impact.*`); acest fișier poartă titlul, descrierea și starea de aprobare.
+Textul paginii Acasă stă în `src/i18n/ro.json` (`home.*`, `scene.*`, `services.*`, `about.*`, `impact.*`) și în cheile `form.eyebrow`, `form.title`, `form.intro`, `form.introDirect`, `form.directTitle` (reatribuite aici, vezi `docs/DECISIONS.md`, poarta de aprobare); acest fișier poartă titlul, descrierea și starea de aprobare.

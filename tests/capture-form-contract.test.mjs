@@ -76,7 +76,7 @@ test('butonul de trimitere: fara aria-label, etichetele de stare cu caracterul �
   const button = SOURCE.match(/<button\s[^>]*id="submit-btn"[^>]*>/);
   assert.ok(button, 'butonul #submit-btn lipseste');
   assert.ok(!/aria-label/.test(button[0]), 'aria-label ar putea diferi de textul vizibil');
-  assert.equal(RO['form.submit'], 'Trimite cererea');
+  assert.equal(RO['form.submit'], 'Trimite mesajul');
   assert.equal(RO['form.submitting'], 'Se trimite…');
   assert.ok(!/Se trimite\.\.\./.test(JSON.stringify(RO)), 'trei puncte in loc de …');
   assert.match(button[0], /class="btn btn-primary/);
@@ -136,7 +136,7 @@ test('fetch spre /api/lead are redirect: "error" si semnal de timeout (un 301/30
   assert.match(call[0], /signal: controller\.signal/);
 });
 
-test('starea de succes anunta confirmarea pe email (o singura data) si nu promite mai mult', () => {
+test('starea de succes: textul din ciorna clientului, fara promisiuni in plus (adresa expeditorului, confirmare, spam)', () => {
   const block = SOURCE.match(/<div id="form-success"[\s\S]*?<\/div>\s*<CaptureFormScript lang=\{lang\} \/>/);
   assert.ok(block, 'starea de succes lipseste');
   // Textele stau in ro.json: starea de succes le ia din cheile form.success*.
@@ -147,12 +147,10 @@ test('starea de succes anunta confirmarea pe email (o singura data) si nu promit
     .join(' ')
     .replace(/\{\/?(?:strong|link)\}/g, '')
     .replace(/\s+/g, ' ');
-  assert.match(text, /Am primit datele tale și te contactăm în curând, de la \{mail\}\./);
-  assert.equal(text.match(/Vei primi și o confirmare pe email\./g)?.length, 1, text);
+  assert.equal(text, 'Mesajul a fost trimis. Îți răspundem în cel mult două zile lucrătoare, pe adresa de email pe care ne-ai dat-o.');
   assert.ok(!/(ți-am trimis|am trimis|primești) (un )?(email|mesaj|confirmare)/i.test(text), text);
-  // Adresa expeditorului vine din parametrul {mail} (contact.ts), nu e scrisa in text; un singur marcaj <strong>.
-  assert.equal((RO['form.successBody'].match(/\{strong\}/g) ?? []).length, 1);
-  assert.match(block[0], /params=\{\{ mail: EMAIL \}\}/);
+  // Fara marcaje si fara adresa in text: nu se mai afiseaza adresa expeditorului.
+  assert.ok(!/\{[a-z/]+\}/.test(`${RO['form.successTitle']}${RO['form.successBody']}`), 'fara marcaje in textul de succes');
 });
 
 test('eroarea tehnica are mailto (valoarea vine din frontmatter, prin data-mail); fara telefon si WhatsApp', () => {

@@ -1,4 +1,5 @@
 ---
+import EmailText from './EmailText.astro';
 import { firm } from '../lib/firm.js';
 import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
 import { fundingForFooter, type Funding } from '../lib/funding.js';
@@ -23,6 +24,7 @@ const pages = [
   ...items.map((item) => ({ href: item.path, label: labels[item.key] })),
   { href: contactHref(`${homePath(lang)}#contact`, undefined, lang), label: t(lang, 'nav.cta') },
 ];
+
 
 const legalLinks = [
   { label: t(lang, 'footer.legalPrivacy'), ...legalLink(lang, 'privacy') },
@@ -54,7 +56,7 @@ const legalLinks = [
         <ul>
           <li>
             <span class="cell-label">{t(lang, 'footer.contactEmail')}</span>
-            <a href={`mailto:${CONTACT_EMAIL}`} class="cell-link tap-link">{CONTACT_EMAIL}</a>
+            <a href={`mailto:${CONTACT_EMAIL}`} class="cell-link tap-link"><EmailText email={CONTACT_EMAIL} /></a>
           </li>
           <li>
             <span class="cell-label">{t(lang, 'footer.contactPhone')}</span>

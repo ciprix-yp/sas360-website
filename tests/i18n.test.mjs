@@ -52,6 +52,7 @@ const SENTINELS = {
   'src/components/CaptureForm.astro': [
     'Lasă-ne datele', 'Scrie-ne', 'Formular de contact', 'Prenume și Nume', 'Ion Popescu', 'ion@exemplu.ro', 'Mă interesează',
     'Companie / Firmă', '>(opțional)<', 'Numele firmei', 'Sunt de acord', 'Cum folosim', 'Politica de confidențialitate', 'Mulțumim', 'Am primit datele',
+    'Ca să-ți putem răspunde', 'Mesajul a fost trimis', 'Trimite mesajul', 'Activități educaționale',
   ],
   'src/components/CaptureFormScript.astro': [
     "'Trimite", "'Trimitere…'", "'Verificare anti-spam", 'Verificarea anti-spam nu a reușit', 'A apărut o eroare', 'Am primit deja', 'TEST: nimic', 'Te rugăm să', "'Este necesar acordul",
@@ -163,7 +164,7 @@ test('i18n: regulile de text românesc (ghilimele „ ”, diacritice cu virgul�
 });
 
 test('i18n: t() și helperii de marcaje', () => {
-  assert.equal(t('ro', 'form.submit'), 'Trimite cererea');
+  assert.equal(t('ro', 'form.submit'), 'Trimite mesajul');
   assert.throws(() => t('ro', 'nu.exista'), /lipsește din ro\.json/);
   assert.deepEqual(segments('a {link}b{/link} c {strong}d{/strong} {n}\ne', { n: 3 }), [
     { type: 'text', text: 'a ' },
@@ -174,7 +175,7 @@ test('i18n: t() și helperii de marcaje', () => {
     { type: 'br', text: '' },
     { type: 'text', text: 'e' },
   ]);
-  assert.deepEqual(tSegments('ro', 'form.successBody', { mail: 'a@b.ro' }).map((s) => s.type), ['text', 'strong', 'text']);
+  assert.deepEqual(tSegments('ro', 'form.messageHelpEducation').map((s) => s.type), ['text', 'strong']);
   assert.throws(() => segments('x {n}'), /parametrul/);
   assert.throws(() => segments('x {link}y'), /dezechilibrat/);
   // {{CÂMP}} într-o cheie randată prin segmente aruncă: de aceea câmpurile stau doar în chei simple.

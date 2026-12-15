@@ -47,7 +47,7 @@ export const ROUTES = {
   project: { ro: planned('/proiecte/{slug}/'), en: planned('/en/projects/{slug}/') },
   socialImpact: { ro: planned('/impact-social/'), en: planned('/en/social-impact/') },
   education: { ro: planned('/educatie/'), en: planned('/en/education/') },
-  contact: { ro: planned('/contact/'), en: planned('/en/contact/') },
+  contact: { ro: live('/contact/'), en: planned('/en/contact/') },
   funding: { ro: planned('/finantare/'), en: planned('/en/funding/') },
 } as const satisfies Record<string, RouteEntry>;
 
