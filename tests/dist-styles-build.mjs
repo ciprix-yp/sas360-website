@@ -484,7 +484,7 @@ test('dist: toate CTA-urile și butonul Contact duc la /contact/ cu parametrii c
   assert.ok(home.includes('<section id="contact"'));
   // Linkul spre /contact/ e în sitemap; canonical-ul Acasă nu are query.
   const locs = [...readFileSync(join(dir, 'sitemap-0.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  assert.ok(locs.includes('https://sas360.ro/contact/'), 'sitemap: /contact/ în lista <loc>');
+  assert.ok(new Set(locs).has('https://sas360.ro/contact/'), 'sitemap: /contact/ în lista <loc>');
 });
 
 // QA T15: mutații care au supraviețuit testelor executantului (compact, CSS-ul textului de ajutor, adresa din pagină).
