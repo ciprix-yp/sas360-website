@@ -3,8 +3,8 @@
 Specificația din care executorul de cod construiește M1: tokenii, șabloanele, componentele și scena-semnătură,
 în Astro 7 + Tailwind 4, pe codul existent. Referința vizuală e macheta
 [`directii/B.html`](directii/B.html); mișcarea e descrisă în [`storyboard-B.json`](storyboard-B.json);
-deciziile și starea validărilor sunt în [`directie.md`](directie.md). Sursa de brand: Manual de brand SAS 360 v2.0
-(concept pentru validare).
+deciziile și starea validărilor sunt în [`directie.md`](directie.md). Sursa de brand: Manual de brand SAS 360 v2.2
+(concept pentru validare); CTA principal „Discută cu noi”, cu procesul consultativ din textele v2.
 
 Unde macheta și specificația se contrazic, are dreptate specificația: macheta e un singur fișier static, cu ancore în
 loc de rute și cu o notă de machetă deasupra antetului (nota și comutatorul de meniu nu se implementează).
@@ -257,7 +257,7 @@ Structura (macheta: `header.site-header`):
     <a class="wordmark" href={homeHref}>SAS 360</a>              <!-- numele accesibil conține textul vizibil -->
     {items.length >= 2 && <button class="menu-button" aria-expanded="false" aria-controls="nav-principal">Meniu</button>}
     {items.length > 0 && <nav id="nav-principal" aria-label={t(lang, 'nav.mainAria')}><ul>…</ul></nav>}
-    <a class="btn btn-primary btn-small" href={contactHref(...)}>{t(lang, 'nav.cta')}</a>
+    <a class="btn btn-primary btn-small" href={contactHref(...)}>{t(lang, 'cta.discuss')}</a>
   </div>
 </header>
 ```
@@ -281,7 +281,8 @@ Structura (macheta: `header.site-header`):
   `surface` plin cu linia `line`, fără `backdrop-filter` (costă pe mobil și nu adaugă nimic pe fundal deschis).
 - **Etichete accesibile:** azi sigla are `aria-label="Acasă"`, care nu conține textul vizibil „SAS 360” (WCAG 2.5.3,
   Label in Name), iar butonul are „Mergi la formularul de contact”, cu textul vizibil la final. În M1 numele
-  accesibil începe cu textul vizibil („SAS 360, Acasă”, „Contact: mergi la formular”) sau nu există `aria-label`.
+  accesibil începe cu textul vizibil („SAS 360, Acasă”) sau nu există `aria-label`. Butonul „Discută cu noi” (`cta.discuss`) nu are `aria-label`: numele
+  accesibil e textul vizibil.
 - **Finanțare:** nu e în `MENU_KEYS`. Dacă ghidul cere link în meniu, arhitectul adaugă `funding` la final; antetul
   nu se schimbă. Altfel, celula de finanțare din subsol (§3.2) e locul ei.
 
@@ -328,10 +329,10 @@ sub altul. Fundalul e `surface` (nu mai e `bg-charcoal`).
 |---|---|---|---|
 | `name` | `input type=text`, `autocomplete=name` | da | eticheta „Nume și prenume” (azi „Prenume și Nume”: sentence case, ordinea obișnuită) |
 | `email` | `input type=email`, `autocomplete=email` | da | |
-| `phone` | `input type=tel`, `inputmode=tel`, `autocomplete=tel` | nu | indiciul de azi („ex. 0722 123 456 sau +44 20 7946 0958”) sub câmp, legat cu `aria-describedby` |
-| `interest` | `fieldset` + `legend` „Ce te interesează?”, 4 radio, fiecare cu text de ajutor legat prin `aria-describedby` (se vede doar pentru opțiunea aleasă) | da | Solicită o ofertă, Activități educaționale, Colaborare, Altceva (`oferta` \| `educatie` \| `colaborare` \| `altceva`); grup de câmpuri lipite de 48 px, 2 × 2 sub 480 px, 4 pe un rând de la 480 px; opțiunea aleasă: fundal grafit, text deschis, pătrat cyan de 8 px |
-| `service` | `fieldset` + `legend` „Serviciul (opțional)”, 3 radio | nu | Arhitectură, Topografie, Nu știu încă (`arhitectura` \| `topografie` \| `nu-stiu`), același grup de câmpuri, pe 3 coloane. **Doar la `interest=oferta`**: la celelalte interese grupul e ascuns (`hidden`) și dezactivat (`disabled`), deci valoarea nu pleacă |
-| `message` | `textarea`, 5 rânduri, `maxlength=2000` | da | limita în etichetă („Mesaj (cel mult 2000 de caractere)”); ajutor structurat, legat prin `aria-describedby`: „Ca să-ți putem răspunde repede, scrie:”, lista cu 3 puncte (localitatea și ce e; ce ai deja; ce vrei să faci cu datele și până când) și paragraful pentru activitățile educaționale, cu „Nu trece nume sau alte date despre copii.” îngroșat |
+| `phone` | `input type=tel`, `inputmode=tel`, `autocomplete=tel` | nu | indiciul `form.phoneHelp` („De exemplu, 0722 123 456 sau +40 722 123 456. Acceptăm și numere internaționale.”) sub câmp, legat cu `aria-describedby` |
+| `interest` | `fieldset` + `legend` „Ce te interesează?”, 4 radio, fiecare cu text de ajutor legat prin `aria-describedby` (se vede doar pentru opțiunea aleasă) | da | Un proiect sau o nevoie tehnică, Activități educaționale, Colaborare, Altă întrebare (`oferta` \| `educatie` \| `colaborare` \| `altceva`); grup de câmpuri lipite de 48 px, 2 × 2 sub 480 px, 4 pe un rând de la 480 px; opțiunea aleasă: fundal grafit, text deschis, pătrat cyan de 8 px |
+| `service` | `fieldset` + `legend` „Domeniul proiectului (opțional)”, 3 radio | nu | Arhitectură, Topografie, Nu știu încă sau am nevoie de mai multe servicii (`arhitectura` \| `topografie` \| `nu-stiu`), același grup de câmpuri, pe 3 coloane. **Doar la `interest=oferta`**: la celelalte interese grupul e ascuns (`hidden`) și dezactivat (`disabled`), deci valoarea nu pleacă |
+| `message` | `textarea`, 5 rânduri, `maxlength=2000` | da | limita în etichetă („Mesaj (maximum 2.000 de caractere)”); ajutor în două paragrafe, ambele mereu vizibile, legate prin `aria-describedby`: `form.messageHelpProject` („Spune-ne pe scurt ce vrei să realizezi sau ce problemă întâmpini. Dacă le cunoști deja, menționează localitatea, documentele existente și termenul dorit. Dacă ai cerințe tehnice definite, le poți descrie aici. Nu este necesar să ai toate detaliile.”) și `form.messageHelpEducation` („Pentru activitățile educaționale sunt suficiente numărul aproximativ de participanți și intervalul de vârstă. **Nu include nume sau alte date personale ale copiilor.**”) |
 | `company` | `input type=text`, `autocomplete=organization` | nu | câmpul de azi, același stil |
 | `page` | `input type=hidden` | — | pagina sursă (ADR-0013) |
 | `gdpr` | `checkbox`, nebifat | da | textul de azi (`form.gdprConsent`) cu linkul spre politică; căsuță de 24 px, eticheta întreagă e ținta (≥ 44 px) |
@@ -366,8 +367,8 @@ Contractul (ADR-0013, implementat în M1 odată cu formularul; aici doar ce atin
 - Serverul primește `service` doar la `interest=oferta` și doar cu una din cele trei valori; altfel îl ignoră.
 - **Preselecția din URL** (`?interes=…&serviciu=…`, canonical `/contact/`) e intrare din afară: scriptul bifează
   radio-ul care are exact acea valoare, dacă există, și nu scrie niciodată parametrul în DOM sau în text. Fără
-  parametru, nimic nu e preselectat (macheta arată starea „Ofertă”, în care ajungi din „Solicită o ofertă”).
-- Apelurile la acțiune duc la formular cu interesul lor: „Solicită o ofertă” → `?interes=oferta`, „Participă la
+  parametru, nimic nu e preselectat (macheta arată starea „Ofertă”, în care ajungi din „Discută cu noi”).
+- Apelurile la acțiune duc la formular cu interesul lor: „Discută cu noi” → `?interes=oferta`, „Discută cu noi despre
   activitățile educaționale” → `?interes=educatie`; măsurarea (`cta_click`, `generate_lead`) e cea din ADR-0013.
   `generate_lead` (cu `interes`, `serviciu`, `pagina_sursa`) se pune în `dataLayer` la succes (T12b), fără date personale și
   fără să încarce vreun script; `cta_click` vine odată cu butoanele (T13).
@@ -410,20 +411,20 @@ linkul „Detalii” spre pagina serviciului.
 | Problema | eticheta mono „Problema” + `problema` | coloanele 1–8, `text-body`, `fg` |
 | Livrabile | eticheta mono „Ce primești” + `livrabile` (cel puțin unul) | listă-riglă: linie `rule` între rânduri, număr mono `accent` 01, 02…, text `fg` |
 | Limite | eticheta mono „Limitele metodei” + `limite` | panou `surface-alt`, listă cu pătrate `accent`, text `fg-muted`; dacă lista e goală, zona lipsește |
-| Rezumatul (coloanele 10–12, lipicios) | grupa, numărul de livrabile, butonul „Solicită o ofertă” | butonul duce la formular cu `?interes=oferta&serviciu=<grupa>` (`arhitectura` sau `topografie`; pe `/contact/` dacă e live, altfel pe formularul din Acasă) |
+| Rezumatul (coloanele 10–12, lipicios) | grupa, numărul de livrabile, butonul „Discută cu noi” | butonul duce la formular cu `?interes=oferta&serviciu=<grupa>` (`arhitectura` sau `topografie`; pe `/contact/` dacă e live, altfel pe formularul din Acasă) |
 
 Pe mobil, rezumatul devine un bloc după capul paginii, cu butonul pe toată lățimea.
 
 ### 3.7 Acasă: `src/pages/index.astro`
 
-În ordinea din machetă: hero (titlul „Dincolo de vizibil.”, lead, „Solicită o ofertă” și linkul „Vezi serviciile”,
+În ordinea din machetă: hero (titlul „Dincolo de vizibil.”, lead, „Discută cu noi” și linkul „Descoperă serviciile”,
 scena în coloanele 7–12 de la 960 px), Servicii (tabelul cu rigle, două rânduri), Despre (banda `surface-alt`,
-rigla procesului, echipamentele din dotarea proprie), Impact social și Academy, Contact (§3.4). Secțiunea Proiecte
+rigla procesului, echipamentele din dotarea proprie), Tehnologie pentru oameni (educație și comunitate), Contact (§3.4). Secțiunea Proiecte
 nu există la lansare.
 
 - Hero-ul de la 960 px: `min-height: calc(100dvh - var(--nav-h))`, conținutul centrat vertical.
-- Linkurile din Acasă respectă rutele live: „Vezi serviciile” duce la `/servicii/` dacă ruta e live, altfel la
-  `#servicii`; „Solicită o ofertă” și „Participă la activitățile educaționale” duc la formular cu interesul lor
+- Linkurile din Acasă respectă rutele live: „Descoperă serviciile” duce la `/servicii/` dacă ruta e live, altfel la
+  `#servicii`; „Discută cu noi” și „Discută cu noi despre activitățile educaționale” duc la formular cu interesul lor
   (§3.4).
 - Reveal-urile (`data-reveal`, `data-reveal-stagger`, `data-reveal-item`) urmează `storyboard-B.json`.
 

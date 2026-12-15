@@ -25,7 +25,7 @@ test('markup: interest cu 4 radio (ADR-0013) în fieldset/legend; 2 × 2 sub 480
   assert.match(MARKUP, /\.choice input:checked:focus-visible \+ span\s*\{[^}]*var\(--color-accent-inverse\)/);
 });
 
-test('markup: grupul „Serviciul (opțional)” cu 3 radio, 3 coloane, ascuns și dezactivat din start', () => {
+test('markup: grupul „Domeniul proiectului (opțional)” cu 3 radio, 3 coloane, ascuns și dezactivat din start', () => {
   assert.match(MARKUP, /<fieldset class="form-field" id="service-group" hidden disabled>/);
   assert.match(MARKUP, /\{SERVICES\.map\(\(value\) => \(/);
   assert.equal(SERVICES.length, 3);
@@ -33,8 +33,8 @@ test('markup: grupul „Serviciul (opțional)” cu 3 radio, 3 coloane, ascuns �
   assert.match(MARKUP, /class="choices choices-3" role="radiogroup" aria-labelledby="service-legend"/);
   assert.match(MARKUP, /\.choices-3\s*\{\s*grid-template-columns: repeat\(3,/);
   assert.match(MARKUP, /\.form-field\[hidden\]\s*\{\s*display: none/);
-  assert.equal(RO['form.serviceLabel'], 'Serviciul');
-  assert.equal(RO['form.serviceNuStiu'], 'Nu știu încă');
+  assert.equal(RO['form.serviceLabel'], 'Domeniul proiectului');
+  assert.equal(RO['form.serviceNuStiu'], 'Nu știu încă sau am nevoie de mai multe servicii');
   // Fără animație de înălțime: apariția e instantanee.
   assert.ok(!/transition:[^;]*height/.test(MARKUP));
   // Logica e în funcția pură syncServiceGroup (testată mai jos); scriptul doar o apelează. Debifarea la clic a dispărut.
@@ -51,11 +51,11 @@ test('markup: message = textarea cu 5 rânduri, maxlength 2000, obligatoriu, ind
   assert.match(area, /\brequired\b/);
   assert.match(area, /aria-describedby="message-help"/);
   assert.match(MARKUP, /<div id="message-help" class="form-hint message-help">/);
-  // Textul de ajutor e cel din ciorna clientului (lead + trei puncte + paragraful pentru activitățile educaționale).
-  assert.equal(RO['form.messageHelpLead'], 'Ca să-ți putem răspunde repede, scrie:');
-  assert.equal(RO['form.messageHelp3'], 'ce vrei să faci cu datele și până când îți trebuie.');
-  assert.match(RO['form.messageHelpEducation'], /\{strong\}Nu trece nume sau alte date despre copii\.\{\/strong\}$/);
-  assert.equal(RO['form.messageLimit'], '(cel mult 2000 de caractere)');
+  // Textul de ajutor: două paragrafe, ambele vizibile mereu (pentru proiecte și pentru activitățile educaționale).
+  assert.match(RO['form.messageHelpProject'], /^Spune-ne pe scurt ce vrei să realizezi sau ce problemă întâmpini\..*Nu este necesar să ai toate detaliile\.$/);
+  assert.match(RO['form.messageHelpEducation'], /\{strong\}Nu include nume sau alte date personale ale copiilor\.\{\/strong\}$/);
+  assert.ok(MARKUP.includes("t(lang, 'form.messageHelpProject')") && MARKUP.includes('k="form.messageHelpEducation"'));
+  assert.equal(RO['form.messageLimit'], '(maximum 2.000 de caractere)');
   assert.match(MARKUP, /<p id="error-message" class="field-error" hidden><\/p>/);
   assert.match(SCRIPT, /helpId \? `\$\{helpId\} \$\{slot\.id\}` : slot\.id/);
 });
@@ -132,7 +132,7 @@ test('limita de 2000 de caractere la client (funcția pură folosită de script)
   assert.equal(parseMessage(dev).text, dev);
   for (const cp of [0x202e, 0xe0041]) assert.deepEqual(parseMessage(`a${String.fromCodePoint(cp)}`), { ok: false, error: 'message_chars' }, cp.toString(16));
   assert.deepEqual(parseMessage('a\ud800'), { ok: false, error: 'message_chars' });
-  assert.match(RO['form.errorMessageChars'], /^Mesajul conține caractere speciale invizibile pe care nu le putem primi\. Rescrie textul fără ele\.$/);
+  assert.match(RO['form.errorMessageChars'], /^Mesajul conține caractere invizibile neacceptate\. Încearcă să rescrii textul direct în formular\.$/);
   // Verificarea rulează în script, înainte de Turnstile (validarea locală precede submitLead).
   assert.ok(SCRIPT.indexOf('validateLeadForm(') > 0 && SCRIPT.indexOf('validateLeadForm(') < SCRIPT.indexOf('await submitLead('));
 });

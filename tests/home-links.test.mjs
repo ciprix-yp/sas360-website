@@ -58,9 +58,37 @@ test('Acasă: titlurile h3 din Impact au clasele tipografice din markup, ca la S
 test('Acasă: textele vin din ciornă (cu limitele ei) și nu leagă rute planned (servicii/…, tehnologii, impact-social)', () => {
   const ro = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
   assert.equal(ro['home.title'], 'Dincolo de vizibil.');
-  assert.match(ro['services.architecture.body'], /în colaborare cu un arhitect cu drept de semnătură/);
-  assert.match(ro['services.topography.body'], /în colaborare cu un specialist autorizat ANCPI/);
-  assert.equal(ro['about.eq1'], 'Scanner laser SLAM');
+  assert.match(ro['services.architecture.body'], /colaborăm cu un arhitect cu drept de semnătură/);
+  assert.match(ro['services.topography.body'], /colaborăm cu un specialist autorizat ANCPI/);
+  assert.equal(ro['about.eq1'], 'Scaner laser SLAM');
   for (const link of ['/servicii/', '/tehnologii/', '/impact-social/', '/proiecte']) assert.ok(!INDEX.includes(`href="${link}`), link);
   assert.doesNotMatch(JSON.stringify(ro), /\[(?:manual|Ciprian|ANAF|anunț)[^\]]*\]/);
+});
+
+// Maparea CTA „Discută cu noi” → destinație: valorile interne (interes, serviciu) nu se schimbă odată cu eticheta.
+test('CTA „Discută cu noi”: o singură etichetă, destinațiile păstrate (oferta, oferta+serviciu, educatie)', () => {
+  const ro = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
+  const where = { contactPath: '/contact/', homePath: '/' };
+  assert.equal(ro['cta.discuss'], 'Discută cu noi');
+  const destinations = new Map([
+    ['Acasă', interestHref('oferta', where)],
+    ['Servicii (nu știu)', interestHref('oferta', where, 'nu-stiu')],
+    ['Arhitectură', interestHref('oferta', where, 'arhitectura')],
+    ['Topografie', interestHref('oferta', where, 'topografie')],
+    ['Activități educaționale', interestHref('educatie', where)],
+  ]);
+  assert.deepEqual([...destinations.values()], [
+    '/contact/?interes=oferta',
+    '/contact/?interes=oferta&serviciu=nu-stiu',
+    '/contact/?interes=oferta&serviciu=arhitectura',
+    '/contact/?interes=oferta&serviciu=topografie',
+    '/contact/?interes=educatie',
+  ]);
+  assert.equal(ro['impact.educationCta'], 'Discută cu noi despre activitățile educaționale');
+  // Numele accesibile ale secțiunilor finale (anexa 11).
+  assert.equal(ro['servicesPage.ctaAria'], 'Discută cu noi');
+  assert.equal(ro['servicesPage.ctaAriaArchitecture'], 'Discută cu noi despre proiectul de arhitectură');
+  assert.equal(ro['servicesPage.ctaAriaTopography'], 'Discută cu noi despre proiectul de topografie');
+  // Textele vechi ale CTA nu mai există nicăieri în dicționar.
+  assert.ok(!Object.values(ro).some((value) => value.includes('Solicită o ofertă')));
 });

@@ -31,7 +31,7 @@ const groups = services.map(({ key, entry }) => {
   const { grupa, slug } = entry.data;
   const section = page.sections.find((s) => s.id === grupa);
   if (!section) throw new Error(`services.ro.md: serviciul „${key}” e publicabil, dar hub-ul nu are secțiunea „## … {#${grupa}}”`);
-  return { id: grupa, section, labels: labels[grupa], href: pathFor('service', lang, { slug }), offer: interestHref('oferta', where, grupa) };
+  return { id: grupa, section, labels: labels[grupa], href: pathFor('service', lang, { slug }) };
 });
 // Secțiunile care nu sunt grupări (inclusiv o grupare nepublicabilă: ciorna nu apare nicăieri).
 const rest = page.sections.filter((s) => !(GRUPE_SERVICII as readonly string[]).includes(s.id));
@@ -59,7 +59,6 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
             <MdBlocks blocks={g.section.blocks} />
             <div class="svc-group-links">
               <a class="link" href={g.href}>{g.labels.see}</a>
-              <a class="link" href={g.offer} data-cta-id="solicita_oferta" data-cta-loc="grupa">{g.labels.offer}</a>
             </div>
           </div>
         </div>
@@ -77,9 +76,9 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
       </section>
     ))}
 
-    <section class="svc-nu-stiu" aria-label={t(lang, 'servicesPage.offerGeneral')}>
+    <section class="svc-nu-stiu" aria-label={t(lang, 'servicesPage.ctaAria')}>
       <div class="section-container">
-        <a class="btn btn-primary" href={unknownHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'servicesPage.offerGeneral')}</a>
+        <a class="btn btn-primary" href={unknownHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'cta.discuss')}</a>
       </div>
     </section>
   </main>

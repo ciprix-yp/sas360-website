@@ -219,8 +219,13 @@ test('i18n: cheile telefonului există în RO, cu exemple românesc și interna�
   for (const key of ['form.phoneLabel', 'form.phoneHelp', 'form.errorPhone']) {
     assert.ok(typeof ro[key] === 'string' && ro[key].trim() !== '', `ro ${key}`);
   }
-  assert.match(ro['form.phoneHelp'], /0722 123 456/);
-  assert.match(ro['form.phoneHelp'], /\+44 20 7946 0958/);
+  // Exemplele din textul de ajutor sunt acceptate de validator, în forma exactă din text.
+  assert.equal(ro['form.phoneHelp'], 'De exemplu, 0722 123 456 sau +40 722 123 456. Acceptăm și numere internaționale.');
+  for (const example of ['0722 123 456', '+40 722 123 456']) {
+    assert.ok(ro['form.phoneHelp'].includes(example), example);
+    assert.deepEqual(parsePhone(example), { ok: true, value: '+40722123456' }, example);
+  }
+  assert.deepEqual(parsePhone('+44 20 7946 0958'), { ok: true, value: '+442079460958' }, 'exemplul internațional din mesajul de eroare (+44)');
   assert.match(ro['form.errorPhone'], /6–15 cifre/);
 });
 

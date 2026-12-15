@@ -129,7 +129,9 @@ test('md-lite, id-uri de secțiune: `{#id}` explicit; id gol, duplicat, rezervat
 test('etichetele pe grupă: o singură hartă, cu toate grupele din schemă', () => {
   const labels = serviceLabels('ro');
   assert.deepEqual(Object.keys(labels), [...GRUPE_SERVICII]);
-  assert.equal(labels.arhitectura.offer, 'Solicită o ofertă pentru arhitectură');
+  assert.equal(labels.arhitectura.ctaAria, 'Discută cu noi despre proiectul de arhitectură');
+  assert.equal(labels.topografie.ctaAria, 'Discută cu noi despre proiectul de topografie');
+  assert.equal(labels.arhitectura.see, 'Vezi serviciile de arhitectură');
   assert.equal(labels.topografie.see, 'Vezi serviciile de topografie');
 });
 

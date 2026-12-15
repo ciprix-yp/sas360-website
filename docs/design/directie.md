@@ -29,13 +29,13 @@ Alte decizii folosite în această rundă:
 - **Meniul se generează din rutele live** (`src/i18n/menu.ts`). Minimul de pe 22.12: Acasă, Servicii, Contact,
   plus Finanțare dacă ghidul finanțatorului o cere (decizia după ghid, până pe 16.12; până atunci, celula din
   subsol și `/finantare/`). Slug-urile și paginile live le stabilește arhitectul.
-- **Acasă păstrează secțiunile** Despre, Tehnologii, Impact social și Academy, chiar dacă paginile lor nu sunt live
+- **Acasă păstrează secțiunile** Despre, Tehnologii, Tehnologie pentru oameni (Educație și acces la tehnologie), chiar dacă paginile lor nu sunt live
   la lansare; meniul nu trimite spre pagini care nu există.
 - **Formularul** are câmpurile din ADR-0013.
 
 ## Sursa
 
-Linia de design este **Manualul de brand SAS 360 v2.0 (concept pentru validare)**, decembrie 2026. Fiecare
+Linia de design este **Manualul de brand SAS 360 v2.2 (concept pentru validare)**, decembrie 2026; apelul la acțiune principal e „Discută cu noi” (parcurs consultativ, textele v2). Fiecare
 regulă de mai jos are pagina din manual între paranteze, de forma (p. 19).
 
 **Starea manualului.** Clientul a aprobat manualul: structura, serviciile și textul de prezentare. După aprobare,
@@ -43,7 +43,7 @@ proiectul a stabilit (14.12.2026):
 
 - **Serviciile sunt Arhitectură și Topografie**, aliniate cu echipamentele firmei. În hero și în secțiunea
   Servicii, cele două servicii înlocuiesc cele patru direcții de activitate din manual (p. 5, p. 23). Robotica
-  stă la Tehnologii; educația și impactul social au secțiunile lor (Academy, Impact social).
+  stă la Tehnologii; educația și comunitatea au secțiunea „Tehnologie pentru oameni” (Educație și acces la tehnologie; Oameni și comunitate).
 - **Sloganul „Dincolo de vizibil.” e confirmat** (p. 11).
 - **Sigla e în lucru.** Orbital (p. 14–17) nu se folosește; apare doar cuvântul „SAS 360” în Space Grotesk 700,
   fără simbol, nici provizoriu.
@@ -76,8 +76,8 @@ Impactul social apare doar ca secțiune generică, cu loc rezervat. PDF-ul manua
 | Mișcare: „Trasează, scanează, reconstruiește. Tranziții de 180–300 ms, demonstrații 1–3 s; respectă preferința pentru mișcare redusă.” | p. 22 | tranziții 180–240 ms; demonstrația de 1,8 s; reduced-motion: starea finală |
 | Logo: Orbital e concept; wordmark-ul „SAS 360” | p. 14–17 | doar cuvântul „SAS 360” |
 | Vocea: concretă, consultativă, „tu” | p. 12 | titlul de contact e exemplul consultativ din manual; formularul folosește „tu” |
-| Slogan și apeluri la acțiune: „Dincolo de vizibil.”; „Solicită o ofertă. Descoperă proiectele. Participă la activitățile educaționale.” | p. 11 | H1, „Solicită o ofertă”, „Participă la activitățile educaționale”; „Descoperă proiectele” revine când există studii de caz |
-| Mesajul de site, descrierea, mesajul de educație | p. 13 | hero, „Despre noi”, Academy |
+| Slogan și apeluri la acțiune: „Dincolo de vizibil.”; „Discută cu noi. Descoperă serviciile. Descoperă proiectele (când sunt publicate). Participă la activitățile educaționale.” (v2.2, înlocuiește „Solicită o ofertă”) | p. 11 | H1, „Discută cu noi”; pe site, CTA-ul educațional e „Discută cu noi despre activitățile educaționale” (decizia editorială v2, nu manualul); „Descoperă proiectele” revine când există studii de caz |
+| Mesajul de site, descrierea, mesajul de educație | p. 13 | hero, „Despre noi”, „Educație și acces la tehnologie” |
 | Website, prima impresie: navigația cu 7 secțiuni, buton cyan, rază mică, „servicii și rezultate înaintea tehnologiilor” | p. 23 | meniul din rutele live; butonul principal grafit (cyanul nu stă pe alb), rază 4 px; serviciile imediat sub hero |
 | Arhitectura site-ului: grupuri de pagini | p. 24 | rutele din `src/i18n/routes.ts`; în Acasă, secțiunile cu ancorele lor |
 | Procesul: definirea nevoii, captare, procesare, control, livrare și interpretare | p. 6 | rigla gradată din „Despre noi” |
@@ -96,18 +96,18 @@ Cyanul electric: doar în subsolul grafit. Tabelul complet, cu reguli: `implemen
 
 **Compoziția paginii Acasă**, în ordine:
 
-1. **Hero** asimetric: eticheta „Arhitectură / Topografie”, sloganul, mesajul de site (p. 13), „Solicită o ofertă”
-   și „Vezi serviciile”; macheta pe coloanele 7–12 (pe mobil, sub text).
+1. **Hero** asimetric: eticheta „Arhitectură și topografie”, sloganul, mesajul de site (p. 13), „Discută cu noi”
+   și „Descoperă serviciile”; macheta pe coloanele 7–12 (pe mobil, sub text).
 2. **Servicii**: un tabel tehnic cu rigle, două coloane (Arhitectură, Topografie), fiecare cu număr mono, icon,
    descriere, echipament și „Rezultat”.
 3. **Despre noi** (banda `#E5E9EE`): textul, procesul ca riglă gradată cu cinci diviziuni (p. 6), apoi
    Tehnologii: cele patru echipamente din dotarea proprie.
-4. **Impact social și Academy**: Academy (loc pentru fotografie, mesajul de educație, workshopurile gratuite) și
-   Impact social (loc rezervat până la validare).
+4. **Tehnologie pentru oameni**: educație și acces la tehnologie (mesajul de educație, workshopul gratuit,
+   „Discută cu noi despre activitățile educaționale”) și oameni și comunitate (intenții, fără cifre).
 5. **Contact**: textul consultativ în stânga, formularul în dreapta.
 6. **Subsolul-cartuș** grafit.
 
-**Antetul cu meniu de lungime variabilă.** Sigla (Acasă) în stânga; în dreapta, meniul și butonul Contact, mereu
+**Antetul cu meniu de lungime variabilă.** Sigla (Acasă) în stânga; în dreapta, meniul și butonul „Discută cu noi”, mereu
 vizibil. Un element de meniu stă în rând la orice lățime, două de la 480 px, trei până la șapte de la 1120 px;
 sub prag intră în panoul „Meniu”. La lansare, antetul are „Servicii” și „Contact”; cu Finanțare, două elemente;
 cu toate rutele (fără Proiecte), șase. Comutatorul din nota de machetă arată cele trei stări; în implementare nu
@@ -199,7 +199,7 @@ utile din A, dacă e nevoie: norul de puncte și traseul ca ilustrație pentru p
 
 `storyboard-B.json` descrie pagina Acasă în direcția B, în același format ca `storyboard.json`: scena „macheta”
 (fiecare element, cu timpii, starea de start și starea finală, pe desktop și pe mobil) și reveal-urile din restul
-paginii (Servicii, Despre și Tehnologii, Impact și Academy, Contact și formularul), după standardul REVEAL din
+paginii (Servicii, Despre și Tehnologii, Tehnologie pentru oameni, Contact și formularul), după standardul REVEAL din
 `src/lib/motion-system.ts`. `reducedMotion` e `instant` peste tot: starea finală, statică. Granițele scenelor sunt
 măsurate pe macheta B; `meta.url` e adresa implementării. Bugetele din `budgets` sunt cele din
 `implementare-B.md` §5. `storyboard.json` (direcția A) rămâne ca referință.
@@ -252,7 +252,7 @@ pre-commit pentru fișiere mari):
 - [ ] Descrierile celor două servicii și asocierea echipament–serviciu (text de lucru).
 - [x] Câmpurile formularului: decise în ADR-0013 (`interest`, `service` doar la ofertă, `message`, `page`);
       implementarea în M1 (formularul).
-- [x] Secțiunile Despre, Tehnologii, Impact social și Academy rămân pe Acasă și la lansare.
+- [x] Secțiunile Despre, Tehnologii, Tehnologie pentru oameni (Educație și acces la tehnologie) rămân pe Acasă și la lansare.
 - [ ] Finanțare: decizia după ghidul finanțatorului (așteptat până pe 16.12). Până atunci: celula din subsol și
       pagina `/finantare/`, fără link în meniu.
 - [ ] Culoarea de eroare `#B42318` și durata REVEAL de 650 ms, la review-ul final al manualului.

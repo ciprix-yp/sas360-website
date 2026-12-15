@@ -56,7 +56,7 @@ const contactLinkClass =
     <div class="contact-copy">
       {!compact && <p class="eyebrow">{t(lang, 'form.eyebrow')}</p>}
       <h2 id="form-title" class="font-display text-h2 text-fg">
-        <RichText lang={lang} k="form.title" brClass="hidden md:block" />
+        {compact ? t(lang, 'form.titleContact') : <RichText lang={lang} k="form.title" brClass="hidden md:block" />}
       </h2>
       {!compact && (
         <p class="font-sans text-body text-fg-muted">
@@ -194,12 +194,7 @@ const contactLinkClass =
             data-help-id="message-help"
           ></textarea>
           <div id="message-help" class="form-hint message-help">
-            <p>{t(lang, 'form.messageHelpLead')}</p>
-            <ul>
-              <li>{t(lang, 'form.messageHelp1')}</li>
-              <li>{t(lang, 'form.messageHelp2')}</li>
-              <li>{t(lang, 'form.messageHelp3')}</li>
-            </ul>
+            <p>{t(lang, 'form.messageHelpProject')}</p>
             <p><RichText lang={lang} k="form.messageHelpEducation" strongClass="text-fg" /></p>
           </div>
           <p id="error-message" class="field-error" hidden></p>
@@ -579,11 +574,9 @@ const contactLinkClass =
     display: block;
   }
 
-  /* Lista din ajutorul mesajului: marcatori simpli, fără carduri */
-  .message-help ul {
-    margin: 4px 0;
-    padding-left: 1.25rem;
-    list-style: disc;
+  /* Ajutorul mesajului: cele două texte (proiecte, activități educaționale) sunt paragrafe separate */
+  .message-help p + p {
+    margin-top: 8px;
   }
 
   textarea.form-input {

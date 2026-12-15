@@ -1,6 +1,6 @@
 ---
-title: "SAS 360 — arhitectură, topografie și scanare 3D în Satu Mare"
-description: "Servicii de arhitectură și topografie în Satu Mare: releveu prin scanare 3D, ridicări topografice, georadar și măsurători GNSS. Solicită o ofertă."
+title: "SAS 360 | Arhitectură, topografie și scanare 3D în Satu Mare"
+description: "SAS 360 oferă servicii de arhitectură și topografie în Satu Mare: relevee prin scanare 3D, măsurători GNSS RTK și investigații cu georadarul."
 slug: "acasa"
 sursa: derivat
 stare: de-validat

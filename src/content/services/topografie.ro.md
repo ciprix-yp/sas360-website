@@ -1,6 +1,6 @@
 ---
-title: "Ridicări topografice în Satu Mare: GNSS, georadar, scanare 3D | SAS 360"
-description: "Ridicări topografice și măsurători GNSS RTK, investigarea subsolului cu georadarul și scanare 3D a terenului în Satu Mare. Solicită o ofertă."
+title: "Ridicări topografice, GNSS și georadar în Satu Mare | SAS 360"
+description: "Ridicări topografice, măsurători GNSS RTK, scanare 3D a terenurilor și investigații cu georadarul în Satu Mare."
 slug: "topografie"
 sursa: derivat
 stare: de-validat
@@ -8,68 +8,81 @@ grupa: topografie
 ordine: 2
 problema: "Ai nevoie de poziții și cote măsurate în teren, de informații despre ce se află sub suprafață sau de geometria unui teren ori a unei construcții, înainte de proiectare sau de execuție."
 livrabile:
-  - "Ridicare topografică: puncte măsurate cu coordonate și cote."
-  - "Profile georadar și interpretarea lor, în limitele metodei."
-  - "Nor de puncte al terenului sau al construcției."
-  - "Lucrări de cadastru, în colaborare cu un specialist autorizat ANCPI."
-  - "Notă tehnică cu metoda, condițiile și limitele măsurătorii."
+  - "Ridicare topografică: coordonate și cote ale punctelor măsurate."
+  - "Profile georadar și interpretarea acestora, cu limitele investigației."
+  - "Nor de puncte al terenului sau al construcției scanate."
+  - "Lucrări de cadastru, în colaborare cu un specialist autorizat ANCPI, dacă au fost contractate."
+  - "Notă tehnică despre metoda, condițiile și limitele măsurătorilor."
 limite:
-  - "Precizia GNSS RTK depinde de numărul și poziția sateliților, de obstacole (clădiri, copaci), de reflexiile semnalului, de activitatea atmosferică și de distanța față de stația de referință."
-  - "Adâncimea până la care vede georadarul depinde de proprietățile solului; în solurile argiloase e mai mică."
-  - "Georadarul înregistrează reflexii de la limitele dintre materiale diferite; nu identifică direct obiectul, iar rezultatul se interpretează."
-  - "Scanerul înregistrează doar suprafețele pe care le vede."
+  - "La GNSS RTK, precizia depinde de disponibilitatea și poziția sateliților, de obstacole precum clădirile și copacii, de reflexiile semnalului și de distanța față de stația de referință."
+  - "La georadar, proprietățile solului influențează calitatea și adâncimea datelor; solurile argiloase pot limita pătrunderea semnalului."
+  - "Georadarul înregistrează reflexii, nu identifică direct obiectele care le produc; interpretarea poate necesita verificări suplimentare."
+  - "Scanarea laser documentează suprafețele vizibile, nu și zonele ascunse."
 ---
 
 # Ridicări topografice și măsurători în Satu Mare
 
-Înainte să proiectezi, să construiești sau să sapi, ai nevoie să știi unde e fiecare punct și ce se află sub suprafață. SAS 360 are sediul în Satu Mare și oferă servicii de topografie aliniate cu echipamentele proprii: măsurători GNSS, georadar și scanare 3D. Rezultatul îl primești ca date spațiale și interpretări, în limitele metodei.
+Înainte să proiectezi, să construiești sau să intervii asupra unui teren, ai nevoie de informații despre ceea ce există la suprafață și, uneori, despre ceea ce se află dedesubt.
 
-## Ce problemă rezolvăm
+Realizăm măsurători topografice, scanări 3D și investigații cu georadarul, folosind echipamente proprii. Îți oferim date spațiale și interpretări care te ajută să înțelegi terenul și să pregătești intervențiile.
 
-Ai nevoie de poziții și cote măsurate pentru un proiect, de o imagine a rețelelor și a golurilor din subsol înainte de săpătură sau de geometria unui teren ori a unei construcții. Firmele de construcții și infrastructură au nevoie de măsurători și de context pentru intervenții. Autoritățile publice au nevoie de date pentru planificare și proiecte.
+## Cunoaște terenul înainte de a interveni
+
+Poate ai nevoie de coordonate și cote pentru proiectare, de indicii privind rețelele îngropate înaintea unor săpături sau de reprezentarea digitală a unui teren ori a unei construcții.
+
+Stabilim împreună ce informații sunt necesare și alegem metoda potrivită. Sprijinim firmele de construcții și infrastructură, proiectanții și autoritățile publice cu date pentru planificarea lucrărilor și administrarea terenurilor și a construcțiilor.
 
 ## Ridicări topografice și poziționare cu GNSS RTK
 
-Măsurăm poziția punctelor din teren cu receptorul nostru GNSS RTK. GNSS înseamnă sateliții de poziționare (GPS și celelalte sisteme), iar RTK înseamnă că receptorul folosește și corecțiile de la o stație de referință ca să calculeze poziția mai precis.
+Măsurăm coordonatele și cotele punctelor din teren folosind un receptor GNSS RTK. GNSS utilizează semnalele sistemelor de navigație prin satelit, inclusiv GPS, iar tehnologia RTK folosește corecții în timp real pentru a îmbunătăți precizia poziționării.
 
-Receptorul are și senzor de înclinare (IMU), camere și distomat laser. Cu senzorul de înclinare, punctul se poate măsura și cu jalonul înclinat, fără să-l aduci la verticală. La receptoarele de acest tip, camerele permit măsurarea punctelor din imagini, inclusiv a celor greu de atins, iar distomatul laser permite măsurarea fără jalon.
+Receptorul din dotare include un senzor de înclinare (IMU), camere și distomat laser. Senzorul IMU permite măsurarea cu jalonul înclinat. În funcție de configurație și condițiile de lucru, camerele și distomatul pot facilita măsurarea punctelor greu accesibile, inclusiv fără poziționarea jalonului direct pe punct.
 
-Ridicarea topografică îți dă măsurătorile de care ai nevoie pentru proiectare, pentru intervenții în teren și pentru administrarea terenurilor și a construcțiilor.
+Rezultatul este un set de date măsurate pentru proiectare, lucrări în teren sau administrarea construcțiilor și a terenurilor.
 
 ## Investigarea subsolului cu georadarul
 
-Georadarul (geoscanarea) trimite impulsuri electromagnetice în sol și înregistrează reflexiile de la limitele dintre materiale diferite, ca să arate ce se află sub suprafață fără săpătură. Lucrăm cu georadarul nostru, montat pe un cărucior cu odometru, care înregistrează distanța parcursă.
+Atunci când o intervenție presupune săpături, informațiile despre subsol pot fi importante pentru planificarea lucrărilor. Georadarul (GPR) transmite impulsuri electromagnetice în sol și înregistrează reflexiile acestora la limitele dintre materiale cu proprietăți diferite.
 
-Georadarul îți folosește când cauți:
-- conducte, cabluri și alte rețele îngropate;
-- goluri, fisuri sau incluziuni în sol;
-- informații despre fundații, subsoluri și canale.
+Folosim un georadar montat pe un cărucior cu odometru, pentru a corela semnalele înregistrate cu distanța parcursă. Prin prelucrarea și interpretarea profilelor putem obține indicii privind structurile și anomaliile aflate sub suprafață, fără săpătură.
 
-Adâncimea până la care vede georadarul depinde de proprietățile solului; în solurile argiloase e mai mică. Georadarul nu identifică direct obiectele: imaginea arată reflexii, iar ce anume le produce se interpretează.
+Investigațiile pot fi utile pentru:
 
-## Scanarea 3D a terenului și a construcțiilor
+- localizarea orientativă a unor conducte, cabluri sau alte rețele îngropate;
+- investigarea unor posibile goluri, discontinuități sau incluziuni în sol;
+- obținerea de informații despre fundații, subsoluri și canale.
 
-Cu scanerul laser portabil documentăm terenul, construcțiile și spațiile greu de măsurat punct cu punct. Rezultatul este un nor de puncte, din care extragem geometria de care ai nevoie.
+Adâncimea de investigare și calitatea datelor depind de proprietățile solului; solurile argiloase pot limita pătrunderea semnalului. Georadarul înregistrează reflexii, nu identifică direct obiectele care le produc. Interpretarea poate necesita verificări suplimentare și nu garantează detectarea tuturor rețelelor sau structurilor subterane.
+
+## Scanarea 3D a terenurilor și construcțiilor
+
+Documentăm terenuri, construcții și spații complexe prin scanare laser portabilă. Obținem un nor de puncte din care putem extrage informațiile geometrice necesare proiectului, inclusiv pentru zone care sunt dificil de măsurat punct cu punct.
 
 ## Cadastru
 
-Pentru cadastru lucrăm în colaborare cu un specialist autorizat ANCPI.
+Pentru lucrările de cadastru colaborăm cu un specialist autorizat ANCPI. Descrie-ne lucrarea și îți explicăm ce informații sunt necesare și cum poate fi abordată.
 
 ## Cum lucrăm {#cum-lucram}
 
-1. **Definim nevoia.** Ne spui ce vrei să afli, iar noi te întrebăm ce informații îți sunt necesare pentru proiect.
-2. **Captăm datele.** Alegem metoda potrivită: GNSS, georadar, scanare sau o combinație.
-3. **Procesăm.** Prelucrăm măsurătorile, profilele georadar și norul de puncte și pregătim livrabilele convenite.
-4. **Controlăm.** Verificăm datele și notăm condițiile din teren și limitele.
-5. **Livrăm și explicăm.** Primești livrabilele convenite și interpretarea lor.
+1. **Înțelegem proiectul.** Discutăm ce vrei să afli, unde se află zona și cum vei utiliza datele.
+2. **Definim soluția și propunerea comercială.** Alegem metoda sau combinația de metode, stabilim rezultatele, condițiile de lucru, termenul și costul.
+3. **Măsurăm și prelucrăm datele.** După acceptarea propunerii, efectuăm măsurătorile și pregătim profilele, norii de puncte sau datele topografice convenite.
+4. **Verificăm rezultatul.** Controlăm datele și documentăm condițiile din teren și limitele metodei.
+5. **Livrăm și explicăm.** Primești rezultatele și interpretarea necesară pentru a le utiliza corect.
 
-## Limitele metodei
+## Ce putem măsura și care sunt limitele metodelor
 
-Rezultatul depinde de condițiile de teren și de metodă. La GNSS RTK contează numărul și poziția sateliților, obstacolele (clădiri, copaci), reflexiile semnalului și distanța față de stația de referință. La georadar contează solul. La scanare, zonele ascunse după alte obiecte nu apar în date. Îți spunem dinainte ce poate și ce nu poate arăta fiecare metodă pe terenul tău.
+La măsurătorile GNSS RTK, precizia depinde de disponibilitatea și poziția sateliților, obstacole precum clădirile și copacii, reflexiile semnalului și distanța față de stația de referință. În cazul georadarului, proprietățile solului influențează calitatea și adâncimea datelor. Scanarea laser documentează suprafețele vizibile, nu și zonele ascunse.
 
-## Ce să ne scrii ca să primești o ofertă
+Îți explicăm de la început ce poate determina fiecare metodă în condițiile proiectului tău și unde pot fi necesare investigații complementare.
 
-- localitatea și suprafața aproximativă a terenului sau a zonei;
-- ce vrei să afli: poziții și cote, rețele în subsol, geometria unei construcții;
-- ce ai deja: planuri, extras de carte funciară, un proiect în lucru;
-- la ce vei folosi datele și termenul.
+## Hai să înțelegem proiectul tău
+
+Pentru prima discuție, ne ajută câteva informații, dacă le ai deja:
+
+- Localitatea și suprafața aproximativă a terenului sau zonei de investigat.
+- Ce vrei să afli: coordonate și cote, indicii despre rețelele din subsol sau geometria unei construcții.
+- Documentele existente: planuri, extras de carte funciară sau un proiect în lucru.
+- Scopul măsurătorilor și termenul în care ai nevoie de rezultat.
+
+Nu trebuie să ai toate aceste informații pregătite. Dacă știi deja ce măsurători îți trebuie, spune-ne direct. Dacă nu, pornim de la ceea ce vrei să afli și discutăm opțiunile.

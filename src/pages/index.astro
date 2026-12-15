@@ -12,7 +12,7 @@ import { isLive, pathFor } from '../i18n/routes';
 import { interestHref, servicesLink } from '../lib/home-links.js';
 import { getContent, pageMeta } from '../lib/content';
 
-// Acasă (docs/design/implementare-B.md §3.7): hero cu scena „Macheta”, Servicii, Despre, Impact social și Academy,
+// Acasă (docs/design/implementare-B.md §3.7): hero cu scena „Macheta”, Servicii, Despre, Tehnologie pentru oameni (educație, comunitate),
 // Contact (formularul). Secțiunea Proiecte nu există la lansare. Textele vin din ro.json (ciorna clientului,
 // curățată de marcaje); aprobarea paginii e `stare` din src/content/pages/home.ro.md (garda de conținut, D9).
 const lang = 'ro';
@@ -36,7 +36,12 @@ const topographyHref = serviceHrefs.get('topografie');
 
 // Cheile se scriu literal, ca testul i18n să le găsească.
 const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.step3'), t(lang, 'about.step4'), t(lang, 'about.step5')];
-const equipment = [t(lang, 'about.eq1'), t(lang, 'about.eq2'), t(lang, 'about.eq3'), t(lang, 'about.eq4')];
+const equipment = [
+  { name: t(lang, 'about.eq1'), desc: t(lang, 'about.eq1Desc') },
+  { name: t(lang, 'about.eq2'), desc: t(lang, 'about.eq2Desc') },
+  { name: t(lang, 'about.eq3'), desc: t(lang, 'about.eq3Desc') },
+  { name: t(lang, 'about.eq4'), desc: t(lang, 'about.eq4Desc') },
+];
 ---
 
 <BaseLayout lang={lang} {...meta}>
@@ -62,7 +67,7 @@ const equipment = [t(lang, 'about.eq1'), t(lang, 'about.eq2'), t(lang, 'about.eq
               {t(lang, 'home.intro')}
             </p>
             <div class="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3">
-              <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{t(lang, 'home.ctaOffer')}</a>
+              <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{t(lang, 'cta.discuss')}</a>
               <a class="link" href={servicesHref}>{t(lang, 'home.ctaServices')}</a>
             </div>
           </div>
@@ -121,8 +126,8 @@ const equipment = [t(lang, 'about.eq1'), t(lang, 'about.eq2'), t(lang, 'about.eq
           <p class="tech-body">{t(lang, 'about.techBody')}</p>
           <p class="mono-label tech-label">{t(lang, 'about.equipmentLabel')}</p>
           <ul class="equipment" data-reveal-stagger>
-            {equipment.map((name) => (
-              <li data-reveal-item><span class="equipment-name">{name}</span></li>
+            {equipment.map(({ name, desc }) => (
+              <li data-reveal-item><span class="equipment-name">{name}</span><span class="sr-only"> — </span><span class="equipment-desc">{desc}</span></li>
             ))}
           </ul>
         </div>
@@ -136,10 +141,11 @@ const equipment = [t(lang, 'about.eq1'), t(lang, 'about.eq2'), t(lang, 'about.eq
         </div>
         <div class="people-grid" data-reveal-stagger>
           <article class="academy" id="academy" aria-labelledby="academy-title" data-reveal-item>
-            <h3 id="academy-title" class="font-display text-h3 text-fg">{t(lang, 'impact.academyTitle')}</h3>
+            <h3 id="academy-title" class="font-display text-h3 text-fg">{t(lang, 'impact.educationTitle')}</h3>
             <div class="people-body">
-              <p>{t(lang, 'impact.academyBody')}</p>
-              <a class="link" href={educationHref} data-cta-id="participa_educatie" data-cta-loc="impact">{t(lang, 'impact.academyCta')}</a>
+              <p>{t(lang, 'impact.educationBody1')}</p>
+              <p>{t(lang, 'impact.educationBody2')}</p>
+              <a class="link" href={educationHref} data-cta-id="participa_educatie" data-cta-loc="impact">{t(lang, 'impact.educationCta')}</a>
             </div>
           </article>
           <article class="impact" aria-labelledby="community-title" data-reveal-item>

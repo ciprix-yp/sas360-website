@@ -6,7 +6,9 @@
 //   1        în rând la orice lățime, fără buton;
 //   2        în rând de la 480 px (xs); sub 480 px în panoul „Meniu”;
 //   3 – 7    în rând de la 1120 px (xl); sub 1120 px în panoul „Meniu”.
-// Butonul Contact nu face parte din meniu și e vizibil la orice lățime.
+// Butonul „Discută cu noi” nu face parte din meniu și e vizibil la orice lățime.
+// Nota: pragurile de 480 și 1120 px au fost măsurate cu eticheta „Contact”, mai scurtă cu 45 px decât „Discută cu noi”;
+// se re-măsoară când devine live a doua rută din meniu.
 
 /** Numărul maxim de elemente de meniu: cele 6 din `MENU_KEYS` plus Finanțare, dacă ghidul o cere în meniu. */
 export const NAV_MAX_ITEMS = 7;

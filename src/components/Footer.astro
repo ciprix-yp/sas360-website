@@ -22,7 +22,7 @@ const labels = menuLabels(lang);
 const pages = [
   { href: homePath(lang), label: t(lang, 'footer.pagesHome') },
   ...items.map((item) => ({ href: item.path, label: labels[item.key] })),
-  { href: contactHref(`${homePath(lang)}#contact`, undefined, lang), label: t(lang, 'nav.cta') },
+  { href: contactHref(`${homePath(lang)}#contact`, undefined, lang), label: t(lang, 'footer.pagesContact') },
 ];
 
 

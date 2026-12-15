@@ -88,7 +88,7 @@ Se trimit doar cu acord și nu conțin date personale.
 | Eveniment | Parametri |
 |---|---|
 | `generate_lead` | `interes`, `serviciu`, `pagina_sursa` |
-| `cta_click` | `cta_id` (`solicita_oferta` \| `descopera_proiecte` \| `participa_educatie`), `cta_loc` (`hero` \| `impact` \| `final` \| `grupa`) |
+| `cta_click` | `cta_id` (`solicita_oferta` \| `descopera_proiecte` \| `participa_educatie`), `cta_loc` (`hero` \| `impact` \| `final`) |
 | `contact_click` | `method` (`telefon` \| `email`) |
 
 „Form interactions” din măsurarea îmbunătățită e oprit, ca să nu plece nimic din conținutul formularului.

@@ -80,7 +80,7 @@ test('antetul: fără aria-label pe sigla, fără stil inline pe linie, butonul 
   assert.ok(NAVBAR.includes('#navbar.is-scrolled #nav-line'));
   assert.ok(NAVBAR.includes('aria-expanded="false"') && NAVBAR.includes('aria-controls="nav-principal"') && NAVBAR.includes('id="nav-principal"'));
   assert.ok(NAVBAR.includes('{hasMenuButton(items.length) && ('), 'cu 0 elemente butonul nu există');
-  assert.ok(NAVBAR.includes('class="nav-cta btn btn-primary btn-small"'), 'Contact e mereu în rând (nu depinde de meniu)');
+  assert.ok(NAVBAR.includes('class="nav-cta btn btn-primary btn-small"'), 'butonul „Discută cu noi” e mereu în rând (nu depinde de meniu)');
 });
 
 test('antetul: panoul are data-lenis-prevent, antetul cu focus înăuntru nu se ascunde, linia de accent doar pe meniul în rând', () => {

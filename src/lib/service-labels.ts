@@ -8,8 +8,8 @@ export type Grupa = (typeof GRUPE_SERVICII)[number];
 export interface ServiceLabels {
   /** „Vezi serviciile de …” (linkul spre pagina serviciului). */
   readonly see: string;
-  /** „Solicită o ofertă pentru …”. */
-  readonly offer: string;
+  /** Numele accesibil al secțiunii finale cu butonul „Discută cu noi” (textul vizibil al butonului e `cta.discuss`). */
+  readonly ctaAria: string;
 }
 
 /** Ordinea serviciilor: după `ordine`, apoi după `slug` (stabilă chiar dacă validarea ar lăsa un duplicat). */
@@ -18,7 +18,7 @@ export const byOrder = (a: { ordine: number; slug: string }, b: { ordine: number
 
 export function serviceLabels(lang: Lang): Record<Grupa, ServiceLabels> {
   return {
-    arhitectura: { see: t(lang, 'services.seeArchitecture'), offer: t(lang, 'servicesPage.offerArchitecture') },
-    topografie: { see: t(lang, 'services.seeTopography'), offer: t(lang, 'servicesPage.offerTopography') },
+    arhitectura: { see: t(lang, 'services.seeArchitecture'), ctaAria: t(lang, 'servicesPage.ctaAriaArchitecture') },
+    topografie: { see: t(lang, 'services.seeTopography'), ctaAria: t(lang, 'servicesPage.ctaAriaTopography') },
   };
 }

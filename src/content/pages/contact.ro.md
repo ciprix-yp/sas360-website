@@ -1,6 +1,6 @@
 ---
-title: "Contact SAS 360, Satu Mare — solicită o ofertă"
-description: "Scrie-ne pentru o ofertă de arhitectură sau topografie, pentru activitățile educaționale ori pentru o colaborare. SAS 360, Satu Mare."
+title: "Contact SAS 360 | Discută cu echipa din Satu Mare"
+description: "Contactează SAS 360 pentru servicii de arhitectură și topografie, activități educaționale sau colaborări. Sediul nostru este în Satu Mare."
 slug: "contact"
 sursa: derivat
 stare: de-validat
@@ -8,4 +8,4 @@ stare: de-validat
 
 # Contact
 
-Spune-ne ce informații îți trebuie și pentru ce proiect. Îți răspundem în cel mult două zile lucrătoare.
+Ai un proiect, o întrebare tehnică sau o idee de colaborare? Spune-ne ce ai în vedere. Nu trebuie să alegi dinainte un serviciu. Îți răspundem în cel mult două zile lucrătoare pentru a clarifica următorul pas.
