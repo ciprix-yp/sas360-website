@@ -6,7 +6,7 @@ sursa: derivat
 stare: de-validat
 grupa: arhitectura
 ordine: 1
-problema: "Dacă clădirea ta nu are planuri sau dacă planurile vechi nu mai corespund cu ce e în teren, ai nevoie de măsurători noi înainte de proiect. Arhitecții, inginerii și administratorii au nevoie de o geometrie documentată ca să proiecteze și să decidă. Autoritățile publice au nevoie de documentarea clădirilor și a patrimoniului pentru planificare, proiecte și achiziții."
+problema: "Ai nevoie de geometria reală a unei clădiri existente înainte să o proiectezi, să o renovezi sau să o administrezi, iar planurile vechi lipsesc sau nu mai corespund realității."
 livrabile:
   - "Nor de puncte al clădirii sau al spațiului scanat."
   - "Releveu: planuri, secțiuni și fațade derivate din scanare."
@@ -14,17 +14,19 @@ livrabile:
   - "Proiect de arhitectură, în colaborare cu un arhitect cu drept de semnătură."
   - "Notă tehnică cu metoda, condițiile și limitele măsurătorii."
 limite:
-  - "Rezultatul depinde de condițiile de teren și de metodă."
-  - "Scanerul înregistrează doar ce vede: ce e ascuns după mobilier, sub tencuială sau deasupra unui plafon fals nu apare în date, iar unele zone cer mai multe poziții de scanare."
+  - "Scanerul înregistrează doar suprafețele pe care le vede; ce e ascuns după alte obiecte nu apare în norul de puncte, iar unele zone cer mai multe poziții de scanare."
   - "Suprafețele foarte închise la culoare sau lucioase pot da date incomplete."
-  - "Nivelul de detaliu îl stabilim împreună înainte de captare."
+  - "Precizia rezultatului depinde de condițiile din teren și de metodă; nivelul de detaliu îl stabilim împreună înainte de captare."
   - "Modelul BIM nu e inclus implicit; se face doar când e cerut în contract."
-  - "Documentăm metodele, condițiile și limitele și nu confundăm măsurătorile cu estimările."
 ---
 
 # Servicii de arhitectură în Satu Mare
 
 Ai o clădire existentă și vrei să o renovezi, să o extinzi sau doar să știi exact cum arată? Înainte de orice proiect ai nevoie de geometria ei reală. Documentăm geometria spațiului și livrăm datele convenite. SAS 360 are sediul în Satu Mare și oferă servicii de arhitectură sprijinite de scanarea 3D, cu echipamente proprii.
+
+## Ce problemă rezolvăm
+
+Dacă clădirea ta nu are planuri sau dacă planurile vechi nu mai corespund cu ce e în teren, ai nevoie de măsurători noi înainte de proiect. Arhitecții, inginerii și administratorii au nevoie de o geometrie documentată ca să proiecteze și să decidă. Autoritățile publice au nevoie de documentarea clădirilor și a patrimoniului pentru planificare, proiecte și achiziții.
 
 ## Releveu și documentarea clădirilor existente prin scanare 3D
 
@@ -53,6 +55,10 @@ Pentru proiectarea de arhitectură lucrăm în colaborare cu un arhitect cu drep
 4. **Controlăm.** Verificăm rezultatul și notăm condițiile și limitele.
 5. **Livrăm și explicăm.** Primești livrabilele convenite și îți explicăm ce arată și ce nu arată.
 
+## Limitele metodei
+
+Rezultatul depinde de condițiile de teren și de metodă. Scanerul înregistrează doar ce vede: ce e ascuns după mobilier, sub tencuială sau deasupra unui plafon fals nu apare în date, iar unele zone cer mai multe poziții de scanare. Suprafețele foarte închise la culoare sau lucioase pot da date incomplete. Documentăm metodele, condițiile și limitele și nu confundăm măsurătorile cu estimările.
+
 ## Pentru cine lucrăm
 
 - arhitecți și ingineri care au nevoie de geometrie documentată;
@@ -69,5 +75,3 @@ Pentru proiectarea de arhitectură lucrăm în colaborare cu un arhitect cu drep
 - termenul la care ai nevoie de rezultat.
 
 Nu știi încă ce livrabil îți trebuie? Descrie proiectul și te ajutăm să alegi.
-
-Ai nevoie și de măsurători în teren sau de informații despre subsol? Vezi [serviciile de topografie](/servicii/topografie/).

@@ -7,6 +7,8 @@ import { gateProblems, selectContent } from '../src/lib/content-gate.ts';
 import { ROUTES, isLive, pathFor } from '../src/i18n/routes.ts';
 import { parseBlocks, parseInline, parsePage, slugify } from '../src/lib/md-lite.js';
 import { interestHref } from '../src/lib/home-links.js';
+import { GRUPE_SERVICII } from '../src/lib/content-schemas.ts';
+import { serviceLabels } from '../src/lib/service-labels.ts';
 
 const e = (collection, key, stare) => ({ collection, key, lang: 'ro', stare });
 const where = { contactPath: '', homePath: '/' };
@@ -38,28 +40,55 @@ test('CTA cu serviciu: valori permise, URL-ul rămâne bine format; valoare nepe
   assert.equal(interestHref('oferta', where), '/?interes=oferta#contact');
 });
 
-test('md-lite: blocuri, liste, îngroșat și linkuri; href nepermis aruncă; `<` rămâne text', () => {
+test('md-lite: blocuri, liste, îngroșat și linkuri interne; `<` rămâne text', () => {
   const blocks = parseBlocks('# T\n\nUn **bold** și [link](/servicii/x/) <b>.\n\n- a\n- b\n\n1. unu\n2. doi\n\n## S\ntext\nîn două rânduri');
   assert.deepEqual(blocks.map((b) => b.type), ['h1', 'p', 'ul', 'ol', 'h2', 'p']);
-  assert.deepEqual(parseInline('x **b** [l](https://a.ro/)'), [
-    { type: 'text', text: 'x ' }, { type: 'strong', text: 'b' }, { type: 'text', text: ' ' }, { type: 'link', text: 'l', href: 'https://a.ro/' },
+  assert.deepEqual(parseInline('x **b** [l](/servicii/?a=1#z)'), [
+    { type: 'text', text: 'x ' }, { type: 'strong', text: 'b' }, { type: 'text', text: ' ' }, { type: 'link', text: 'l', href: '/servicii/?a=1#z' },
   ]);
-  assert.throws(() => parseInline('[x](javascript:alert(1))'), /href nepermis/);
-  assert.throws(() => parseInline('[x](//evil.ro)'), /href nepermis/);
   assert.equal(slugify('Ce să ne scrii ca să primești o ofertă'), 'ce-sa-ne-scrii-ca-sa-primesti-o-oferta');
   assert.throws(() => parsePage('fără titlu'), /exact un/);
+});
+
+test('md-lite, securitate: căile care ies din origine (backslash, //, userinfo, scheme) și linkurile externe se resping', () => {
+  for (const href of ['/\\evil.example', '/\\/evil.example', '\\\\evil', '//evil.example', 'https://sas360.ro@evil.example', 'https://evil.example/',
+    'https://sas360.ro/servicii/', 'javascript:alert(1)', '/a\u0000b', '/a\u007fb']) {
+    assert.throws(() => parseInline(`[x](${href})`), /href nepermis/, JSON.stringify(href));
+  }
+  assert.deepEqual(parseInline('[x](/servicii/arhitectura/)'), [{ type: 'link', text: 'x', href: '/servicii/arhitectura/' }]);
+});
+
+test('md-lite, id-uri de secțiune: `{#id}` explicit; id gol, duplicat, rezervat sau invalid aruncă', () => {
+  const page = parsePage('# T\n\n## Arhitectură {#arhitectura}\n\ntext\n\n## Alt titlu');
+  assert.deepEqual(page.sections.map((s) => [s.id, s.title]), [['arhitectura', 'Arhitectură'], ['alt-titlu', 'Alt titlu']]);
+  assert.throws(() => parsePage('# T\n\n## Titlu {#}'), /id invalid sau gol/);
+  assert.throws(() => parsePage('# T\n\n## !!!'), /id invalid sau gol/);
+  assert.throws(() => parsePage('# T\n\n## A {#x}\n\n## B {#x}'), /id duplicat/);
+  assert.throws(() => parsePage('# T\n\n## A\n\n## a'), /id duplicat/);
+  for (const id of ['main-content', 'contact', 'ce-primesti', 'svc-title', 'ceva-title']) {
+    assert.throws(() => parsePage(`# T\n\n## A {#${id}}`), /id rezervat/, id);
+  }
+  assert.throws(() => parsePage('# T\n\n## Contact'), /id rezervat/);
+  assert.throws(() => parsePage('# T\n\n## A {#Mare}'), /id invalid/);
+});
+
+test('etichetele pe grupă: o singură hartă, cu toate grupele din schemă', () => {
+  const labels = serviceLabels('ro');
+  assert.deepEqual(Object.keys(labels), [...GRUPE_SERVICII]);
+  assert.equal(labels.arhitectura.offer, 'Solicită o ofertă pentru arhitectură');
+  assert.equal(labels.topografie.see, 'Vezi serviciile de topografie');
 });
 
 test('conținutul real: etichetele [...] ale aprobatorului nu rămân în fișiere, iar corpul se parsează cu un singur h1', () => {
   for (const f of ['pages/services', 'services/arhitectura', 'services/topografie']) {
     const raw = readFileSync(new URL(`../src/content/${f}.ro.md`, import.meta.url), 'utf8');
     const { frontmatter } = parseFrontmatter(raw);
-    assert.equal(frontmatter.stare, 'de-validat', f);
-    assert.equal(frontmatter.aprobatLa, undefined, f);
+    assert.ok(frontmatter.title, f);
     assert.doesNotMatch(raw, /\[(manual|Ciprian|decizia|producător|sursă|anunț|ANAF)[^\]]*\]/, f);
     const body = raw.replace(/^---\n[\s\S]*?\n---\n/, '');
     const page = parsePage(body);
     assert.ok(page.h1 && page.sections.length >= 3, f);
+    assert.ok(!page.sections.some((s) => s.id === 'ce-primesti'), `${f}: „Ce primești” vine din șablon, nu din corp`);
     assert.doesNotMatch(body, /\/contact\/|\/tehnologii\//, `${f}: fără linkuri spre rute planned`);
   }
 });

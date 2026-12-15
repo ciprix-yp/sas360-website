@@ -10,8 +10,7 @@ const { segments } = Astro.props;
 ---
 {segments.map((s) => {
   if (s.type === 'strong') return <strong>{s.text}</strong>;
-  if (s.type === 'link') return s.href.startsWith('https://')
-    ? <a href={s.href} target="_blank" rel="noopener noreferrer">{s.text}</a>
-    : <a href={s.href}>{s.text}</a>;
+  // md-lite întoarce doar căi interne (linkurile externe sunt respinse la build), deci un singur fel de <a>.
+  if (s.type === 'link') return <a href={s.href}>{s.text}</a>;
   return s.text;
 })}

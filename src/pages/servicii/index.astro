@@ -9,11 +9,14 @@ import { contactHref } from '../../i18n/menu';
 import { pathFor } from '../../i18n/routes';
 import { interestHref } from '../../lib/home-links.js';
 import { getContent, pageMeta } from '../../lib/content';
+import { GRUPE_SERVICII } from '../../lib/content-schemas';
+import { serviceLabels } from '../../lib/service-labels';
 import { parsePage } from '../../lib/md-lite.js';
 
 // Hub-ul serviciilor (D10). Textul: src/content/pages/services.ro.md (aprobarea paginii, garda D9). Grupările
 // Arhitectură / Topografie vin din colecția `services`, prin poartă (în producție doar intrările aprobate), în ordinea
-// `ordine`; secțiunea hub-ului cu același nume ca `grupa` e textul grupării, iar `grupa` e și ancora (#arhitectura).
+// `ordine`. Textul unei grupări e secțiunea hub-ului cu `id === grupa` (`## Titlu {#arhitectura}`); lipsa ei pentru un
+// serviciu publicabil oprește build-ul, ca o redenumire din ciornă să nu facă grupa să dispară în tăcere.
 const lang = 'ro';
 const meta = await pageMeta('services', lang);
 const hub = (await getContent('pages', lang)).find((p) => p.key === 'services');
@@ -22,21 +25,16 @@ const page = parsePage(hub.entry.body ?? '');
 
 const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
 const services = (await getContent('services', lang)).sort((a, b) => a.entry.data.ordine - b.entry.data.ordine);
+const labels = serviceLabels(lang);
 
-// Etichetele butoanelor, pe grupă (cheile se scriu literal, ca testul i18n să le găsească).
-const labels = {
-  arhitectura: { see: t(lang, 'svc.seeArchitecture'), offer: t(lang, 'svc.offerArchitecture') },
-  topografie: { see: t(lang, 'svc.seeTopography'), offer: t(lang, 'svc.offerTopography') },
-};
-const groups = services.flatMap(({ entry }) => {
+const groups = services.map(({ key, entry }) => {
   const { grupa, slug } = entry.data;
   const section = page.sections.find((s) => s.id === grupa);
-  if (!section) return [];
-  return [{ id: grupa, section, labels: labels[grupa], href: pathFor('service', lang, { slug }), offer: interestHref('oferta', where, grupa) }];
+  if (!section) throw new Error(`services.ro.md: serviciul „${key}” e publicabil, dar hub-ul nu are secțiunea „## … {#${grupa}}”`);
+  return { id: grupa, section, labels: labels[grupa], href: pathFor('service', lang, { slug }), offer: interestHref('oferta', where, grupa) };
 });
-const groupIds = new Set<string>(groups.map((g) => g.id));
-// Cât timp o grupare nu e publicabilă, secțiunea ei nu apare nicăieri (nici în „restul”).
-const rest = page.sections.filter((s) => !['arhitectura', 'topografie'].includes(s.id) && !groupIds.has(s.id));
+// Secțiunile care nu sunt grupări (inclusiv o grupare nepublicabilă: ciorna nu apare nicăieri).
+const rest = page.sections.filter((s) => !(GRUPE_SERVICII as readonly string[]).includes(s.id));
 const unknownHref = interestHref('oferta', where, 'nu-stiu');
 ---
 
@@ -61,28 +59,29 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
             <MdBlocks blocks={g.section.blocks} />
             <div class="svc-group-links">
               <a class="link" href={g.href}>{g.labels.see}</a>
-              <a class="link" href={g.offer} data-cta-id="solicita_oferta" data-cta-loc="servicii_hub">{g.labels.offer}</a>
+              <a class="link" href={g.offer} data-cta-id="solicita_oferta" data-cta-loc="final">{g.labels.offer}</a>
             </div>
           </div>
         </div>
       </section>
     ))}
 
-    {rest.map((s, i) => (
+    {rest.map((s) => (
       <section id={s.id} class="svc-section" aria-labelledby={`${s.id}-title`}>
         <div class="section-container">
           <h2 id={`${s.id}-title`}>{s.title}</h2>
           <div class="svc-body">
             <MdBlocks blocks={s.blocks} />
-            {i === rest.length - 1 && (
-              <p>
-                <a class="btn btn-primary" href={unknownHref} data-cta-id="solicita_oferta" data-cta-loc="servicii_hub">{t(lang, 'svc.offerGeneral')}</a>
-              </p>
-            )}
           </div>
         </div>
       </section>
     ))}
+
+    <section class="svc-nu-stiu" aria-label={t(lang, 'services.offerGeneral')}>
+      <div class="section-container">
+        <a class="btn btn-primary" href={unknownHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'services.offerGeneral')}</a>
+      </div>
+    </section>
   </main>
   <Footer lang={lang} />
 </BaseLayout>

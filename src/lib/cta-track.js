@@ -5,7 +5,7 @@
 
 export const CTA_IDS = ['solicita_oferta', 'descopera_proiecte', 'participa_educatie'];
 /** Locul butonului în pagină (secțiunea): doar valorile folosite; lista din docs/DB_MAP.md e comparată cu ea în test. */
-export const CTA_LOCS = ['hero', 'impact', 'servicii_hub', 'serviciu_pagina'];
+export const CTA_LOCS = ['hero', 'impact', 'final'];
 
 /**
  * Pune `cta_click` în `dataLayer`; o valoare din afara listelor nu produce niciun eveniment.

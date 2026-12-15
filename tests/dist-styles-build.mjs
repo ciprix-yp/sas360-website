@@ -6,7 +6,7 @@
 // HTML conține un element <style>. Atributele `style=` NU se testează: `style-src-attr 'unsafe-inline'` le permite.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, openBuild, PAGES, textFiles, read } from './legal-build.mjs';
@@ -92,15 +92,15 @@ test('dist: titlul și descrierea din <head> ale paginii Acasă sunt cele din sr
 });
 
 const SERVICE_PAGES = [
-  ['servicii/index.html', 'pages/services.ro.md', 'servicii_hub'],
-  ['servicii/arhitectura/index.html', 'services/arhitectura.ro.md', 'serviciu_pagina'],
-  ['servicii/topografie/index.html', 'services/topografie.ro.md', 'serviciu_pagina'],
+  ['servicii/index.html', 'pages/services.ro.md', ['final']],
+  ['servicii/arhitectura/index.html', 'services/arhitectura.ro.md', ['hero', 'final']],
+  ['servicii/topografie/index.html', 'services/topografie.ro.md', ['hero', 'final']],
 ];
 
 test('dist: paginile de servicii au un singur h1, meta din fișierele de conținut, CTA cu serviciu și niciun link spre rute planned', () => {
   const dir = openBuild();
   const planned = Object.values(ROUTES).filter((r) => r.ro.status === 'planned').map((r) => r.ro.path);
-  for (const [page, source, loc] of SERVICE_PAGES) {
+  for (const [page, source, locs] of SERVICE_PAGES) {
     const html = readFileSync(join(dir, page), 'utf8');
     assert.equal((html.match(/<h1[\s>]/g) ?? []).length, 1, `${page}: un singur h1`);
     const md = readFileSync(new URL(`../src/content/${source}`, import.meta.url), 'utf8');
@@ -109,7 +109,7 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
     assert.equal(decodeEntities(head.match(/<title>([^<]*)<\/title>/)?.[1] ?? ''), field('title'), `${page}: title`);
     assert.equal(decodeEntities(head.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? ''), field('description'), `${page}: description`);
     const ctas = ctaElements(html);
-    assert.ok(ctas.length >= 1 && ctas.every((c) => c.id === 'solicita_oferta' && c.loc === loc), `${page}: cta`);
+    assert.ok(ctas.length >= 1 && ctas.every((c) => c.id === 'solicita_oferta' && locs.includes(c.loc)), `${page}: cta`);
     const hrefs = [...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((m) => decodeEntities(m[1]));
     assert.ok(hrefs.some((h) => h.includes('serviciu=')), `${page}: href-ul CTA conține serviciu`);
     for (const href of hrefs) {
@@ -151,6 +151,22 @@ test('dist: fiecare CTA „Solicită o ofertă” are serviciul potrivit paginii
 // QA T14a: poarta de aprobare pe șabloane. În producție, o grupare `de-validat` nu are voie să apară nicăieri (nici
 // pagină, nici ancoră/linkuri în hub, nici link pe Acasă, nici în sitemap) cât timp cealaltă e aprobată. Mutațiile care
 // făceau șabloanele să ocolească `getContent` supraviețuiau: build-urile de test aprobau ambele servicii sau niciunul.
+// Runda 1, punctul 4: o secțiune de hub lipsă sau redenumită (fără `{#grupa}`) pentru un serviciu publicabil oprește build-ul.
+test('dist producție: hub fără secțiunea cu id = grupa pentru un serviciu publicabil pică cu mesaj clar', { timeout: 300_000 }, () => {
+  const hubFile = (copy) => join(copy, 'src', 'content', 'pages', 'services.ro.md');
+  const r = build({
+    production: true,
+    filled: true,
+    mutate: (copy) => writeFileSync(hubFile(copy), readFileSync(hubFile(copy), 'utf8').replace('## Topografie {#topografie}', '## Topografie și cadastru')),
+  });
+  try {
+    assert.notEqual(r.status, 0);
+    assert.match(r.output, /serviciul „topografie” e publicabil, dar hub-ul nu are secțiunea/);
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
 test('dist producție: serviciul rămas de-validat nu apare nicăieri, cel aprobat apare', { timeout: 300_000 }, () => {
   const r = build({ production: true, filled: true, keepDraft: ['services/topografie.ro.md'] });
   try {
@@ -165,6 +181,9 @@ test('dist producție: serviciul rămas de-validat nu apare nicăieri, cel aprob
     assert.ok(home.includes('href="/servicii/arhitectura/"'), 'Acasă: linkul spre serviciul aprobat');
     assert.ok(!home.includes('/servicii/topografie/'), 'Acasă: niciun link spre ciornă');
     assert.ok(!readFileSync(join(r.dir, 'sitemap-0.xml'), 'utf8').includes('/servicii/topografie/'), 'sitemap: fără ciornă');
+    // Trimiterea dintre servicii vine din șablon: spre o ciornă negenerată nu apare niciun link (punctul 3, runda 1).
+    const arhitectura = readFileSync(join(r.dir, 'servicii/arhitectura/index.html'), 'utf8');
+    assert.ok(!arhitectura.includes('/servicii/topografie/'), 'pagina aprobată: niciun link spre ciorna topografie');
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
   }

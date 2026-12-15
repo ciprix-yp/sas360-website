@@ -4,13 +4,14 @@ description: "Servicii de arhitectură și topografie în Satu Mare: releveu pri
 slug: "servicii"
 sursa: derivat
 stare: de-validat
+# Aprobarea acestei pagini acoperă și cheile `services.*` din src/i18n/ro.json (butoanele și etichetele hub-ului și ale paginilor de serviciu).
 ---
 
 # Servicii de arhitectură și topografie în Satu Mare
 
 Documentăm geometria spațiului și livrăm datele convenite. Lucrăm pe două direcții, arhitectură și topografie, cu echipamentele noastre de scanare 3D, măsurători GNSS și georadar. Fiecare lucrare pornește de la informațiile de care ai nevoie pentru proiect, nu de la echipament.
 
-## Arhitectură
+## Arhitectură {#arhitectura}
 
 - **Releveu și documentarea clădirilor existente prin scanare 3D**: norul de puncte și planurile, secțiunile și fațadele care rezultă din el.
 - **Date pentru proiectare**: geometria reală, pregătită pentru proiectant; model BIM doar acolo unde se contractează.
@@ -18,7 +19,7 @@ Documentăm geometria spațiului și livrăm datele convenite. Lucrăm pe două 
 
 Pentru arhitecți și ingineri, firme de construcții, autorități publice și proprietari de clădiri.
 
-## Topografie
+## Topografie {#topografie}
 
 - **Ridicări topografice și poziționare cu GNSS RTK**: puncte măsurate cu coordonate și cote.
 - **Investigarea subsolului cu georadarul**: rețele îngropate, goluri și fundații, fără săpătură.

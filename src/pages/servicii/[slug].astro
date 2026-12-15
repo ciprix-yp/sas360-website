@@ -4,16 +4,19 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import NavBar from '../../components/NavBar.astro';
 import Footer from '../../components/Footer.astro';
 import MdBlocks from '../../components/MdBlocks.astro';
+import RichText from '../../components/RichText.astro';
 import { t, homePath } from '../../lib/i18n';
 import { contactHref } from '../../i18n/menu';
 import { pathFor } from '../../i18n/routes';
 import { interestHref } from '../../lib/home-links.js';
 import { getContent } from '../../lib/content';
+import { serviceLabels } from '../../lib/service-labels';
 import { parsePage } from '../../lib/md-lite.js';
 
 // Pagina unui serviciu (D10): o intrare din colecția `services`. `getContent` trece prin poarta de aprobare (D9): în
-// producție doar intrările `aprobat` produc rută. Problema, livrabilele și limitele vin din frontmatter; restul
-// secțiunilor din corpul fișierului.
+// producție doar intrările `aprobat` produc rută. Corpul fișierului e textul paginii (h1, secțiunile ciornei); din
+// frontmatter se randează doar `livrabile` („Ce primești”). Trimiterea spre celălalt serviciu apare doar dacă acela e
+// publicabil (altfel ar fi un link spre o pagină negenerată).
 const lang = 'ro';
 
 export async function getStaticPaths() {
@@ -22,24 +25,22 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { title, description, grupa, problema, livrabile, limite } = entry.data;
+const { title, description, grupa, livrabile } = entry.data;
 const page = parsePage(entry.body ?? '');
 
 const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
 const offerHref = interestHref('oferta', where, grupa);
-const offerLabel = grupa === 'arhitectura' ? t(lang, 'svc.offerArchitecture') : t(lang, 'svc.offerTopography');
+const offerLabel = serviceLabels(lang)[grupa].offer;
 
-// Ordinea secțiunilor: problema, corpul; „Ce primești” înaintea lui „Cum lucrăm”; limitele înaintea lui „Pentru cine
-// lucrăm” (la topografie, care nu are secțiunea asta, înaintea ultimei secțiuni).
-const body = page.sections.map((s) => ({ id: s.id, title: s.title, blocks: s.blocks, items: [] as string[], text: '' }));
-const deliverables = { id: 'ce-primesti', title: t(lang, 'svc.deliverablesTitle'), blocks: [], items: livrabile, text: '' };
-const limits = { id: 'limitele-metodei', title: t(lang, 'svc.limitsTitle'), blocks: [], items: limite, text: '' };
-const problem = { id: 'ce-problema-rezolvam', title: t(lang, 'svc.problemTitle'), blocks: [], items: [] as string[], text: problema };
-const insertBefore = <T,>(list: T[], at: number, item: T) => list.splice(at < 0 ? list.length : at, 0, item);
-insertBefore(body, body.findIndex((s) => s.id === 'cum-lucram'), deliverables);
-const forWhom = body.findIndex((s) => s.id === 'pentru-cine-lucram');
-insertBefore(body, forWhom >= 0 ? forWhom : body.length - 1, limits);
-const sections = [problem, ...body];
+// „Ce primești” se așază înaintea lui „Cum lucrăm”; fără el, înaintea ultimei secțiuni.
+const deliverables = { id: 'ce-primesti', title: t(lang, 'services.deliverablesTitle'), items: livrabile };
+const sections: { id: string; title: string; blocks: (typeof page.sections)[number]['blocks']; items: string[] }[] = page.sections.map((s) => ({ ...s, items: [] }));
+const at = sections.findIndex((s) => s.id === 'cum-lucram');
+sections.splice(at >= 0 ? at : Math.max(sections.length - 1, 0), 0, { ...deliverables, blocks: [] });
+
+const otherGrupa = grupa === 'arhitectura' ? 'topografie' : 'arhitectura';
+const other = (await getContent('services', lang)).find((s) => s.entry.data.grupa === otherGrupa);
+const otherHref = other ? pathFor('service', lang, { slug: other.entry.data.slug }) : null;
 ---
 
 <BaseLayout lang={lang} title={title} description={description}>
@@ -52,7 +53,7 @@ const sections = [problem, ...body];
           <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
           <MdBlocks blocks={page.intro} />
           <div class="svc-actions">
-            <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="serviciu_pagina">{offerLabel}</a>
+            <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{offerLabel}</a>
           </div>
         </div>
       </div>
@@ -63,7 +64,6 @@ const sections = [problem, ...body];
         <div class="section-container">
           <h2 id={`${s.id}-title`}>{s.title}</h2>
           <div class="svc-body">
-            {s.text !== '' && <p>{s.text}</p>}
             {s.items.length > 0 && (
               <ul class="svc-rows svc-rows-plain">
                 {s.items.map((item) => <li><span>{item}</span></li>)}
@@ -77,7 +77,9 @@ const sections = [problem, ...body];
 
     <section class="svc-nu-stiu" aria-label={offerLabel}>
       <div class="section-container">
-        <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="serviciu_pagina">{offerLabel}</a>
+        {otherHref && grupa === 'arhitectura' && <p><RichText lang={lang} k="services.crossTopography" links={[otherHref]} linkClass="text-accent underline" /></p>}
+        {otherHref && grupa === 'topografie' && <p><RichText lang={lang} k="services.crossArchitecture" links={[otherHref]} linkClass="text-accent underline" /></p>}
+        <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="final">{offerLabel}</a>
       </div>
     </section>
   </main>
