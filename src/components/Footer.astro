@@ -24,6 +24,9 @@ const pages = [
   { href: contactHref(`${homePath(lang)}#contact`, undefined, lang), label: t(lang, 'nav.cta') },
 ];
 
+// Emailul se poate rupe doar după „@” (<wbr />), nu în mijlocul numelui: celula de contact e pe jumătate de lățime pe telefon.
+const [emailLocal, emailDomain] = CONTACT_EMAIL.split('@');
+
 const legalLinks = [
   { label: t(lang, 'footer.legalPrivacy'), ...legalLink(lang, 'privacy') },
   { label: t(lang, 'footer.legalCookies'), ...legalLink(lang, 'cookies') },
@@ -54,7 +57,7 @@ const legalLinks = [
         <ul>
           <li>
             <span class="cell-label">{t(lang, 'footer.contactEmail')}</span>
-            <a href={`mailto:${CONTACT_EMAIL}`} class="cell-link tap-link">{CONTACT_EMAIL}</a>
+            <a href={`mailto:${CONTACT_EMAIL}`} class="cell-link tap-link"><span>{emailLocal}@<wbr />{emailDomain}</span></a>
           </li>
           <li>
             <span class="cell-label">{t(lang, 'footer.contactPhone')}</span>
@@ -150,16 +153,6 @@ const legalLinks = [
   }
   .cell-contact {
     overflow-wrap: anywhere;
-  }
-  /* Emailul rămâne pe un rând și la 320–375 px (celula e pe jumătate de lățime): padding lateral mai mic și fără ruptură */
-  .cell-contact .cell-link {
-    font-size: 0.875rem;
-    white-space: nowrap;
-  }
-  @media (max-width: 59.99rem) {
-    .cell-contact {
-      padding-inline: 1rem;
-    }
   }
   .cell-link {
     min-width: 44px;

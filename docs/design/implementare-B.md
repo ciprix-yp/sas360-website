@@ -331,7 +331,7 @@ sub altul. Fundalul e `surface` (nu mai e `bg-charcoal`).
 | `phone` | `input type=tel`, `inputmode=tel`, `autocomplete=tel` | nu | indiciul de azi („ex. 0722 123 456 sau +44 20 7946 0958”) sub câmp, legat cu `aria-describedby` |
 | `interest` | `fieldset` + `legend` „Ce te interesează?”, 4 radio, fiecare cu text de ajutor legat prin `aria-describedby` (se vede doar pentru opțiunea aleasă) | da | Solicită o ofertă, Activități educaționale, Colaborare, Altceva (`oferta` \| `educatie` \| `colaborare` \| `altceva`); grup de câmpuri lipite de 48 px, 2 × 2 sub 480 px, 4 pe un rând de la 480 px; opțiunea aleasă: fundal grafit, text deschis, pătrat cyan de 8 px |
 | `service` | `fieldset` + `legend` „Serviciul (opțional)”, 3 radio | nu | Arhitectură, Topografie, Nu știu încă (`arhitectura` \| `topografie` \| `nu-stiu`), același grup de câmpuri, pe 3 coloane. **Doar la `interest=oferta`**: la celelalte interese grupul e ascuns (`hidden`) și dezactivat (`disabled`), deci valoarea nu pleacă |
-| `message` | `textarea`, 5 rânduri, `maxlength=2000` | da | indiciu: „Pentru o ofertă: clădirea sau terenul, localitatea și ce decizie pregătești. Nu scrie date despre copii. Cel mult 2000 de caractere.” |
+| `message` | `textarea`, 5 rânduri, `maxlength=2000` | da | limita în etichetă („Mesaj (cel mult 2000 de caractere)”); ajutor structurat, legat prin `aria-describedby`: „Ca să-ți putem răspunde repede, scrie:”, lista cu 3 puncte (localitatea și ce e; ce ai deja; ce vrei să faci cu datele și până când) și paragraful pentru activitățile educaționale, cu „Nu trece nume sau alte date despre copii.” îngroșat |
 | `company` | `input type=text`, `autocomplete=organization` | nu | câmpul de azi, același stil |
 | `page` | `input type=hidden` | — | pagina sursă (ADR-0013) |
 | `gdpr` | `checkbox`, nebifat | da | textul de azi (`form.gdprConsent`) cu linkul spre politică; căsuță de 24 px, eticheta întreagă e ținta (≥ 44 px) |
@@ -352,7 +352,7 @@ Stil:
 - Eroare pe câmp: `aria-invalid="true"`, chenar 2 px `danger`, mesajul sub câmp în `danger` (14 px), legat prin
   `aria-describedby`; la trimitere, focusul merge pe primul câmp greșit. Textele de eroare de azi din `ro.json` rămân.
 - Eroarea generală (`#form-error`): panou cu linie stângă de 3 px `danger`, text `fg`. Succesul (`#form-success`):
-  panou `surface-alt` cu linie stângă `accent`, titlu Space Grotesk 600. Culorile inline de azi (`#ff5050`,
+  panou `surface-alt` cu linie stângă `accent`, titlu „Mesajul a fost trimis.” în Space Grotesk 600, urmat de „Îți răspundem în cel mult două zile lucrătoare, pe adresa de email pe care ne-ai dat-o.” Culorile inline de azi (`#ff5050`,
   `#ff8080`) dispar.
 - Butonul: „Trimite mesajul” (`.btn-primary`); în timpul cererii „Se trimite…” și `aria-disabled`.
 

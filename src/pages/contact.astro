@@ -32,11 +32,11 @@ const page = parsePage(entry.entry.body ?? '', entry.entry.filePath);
           <ul class="ct-rows" aria-label={t(lang, 'contactPage.listAria')}>
             <li>
               <span class="ct-label">{t(lang, 'contactPage.emailLabel')}</span>
-              <span class="ct-value"><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></span>
+              <span class="ct-value"><a href={`mailto:${CONTACT_EMAIL}`} class="tap-link">{CONTACT_EMAIL}</a></span>
             </li>
             <li>
               <span class="ct-label">{t(lang, 'contactPage.phoneLabel')}</span>
-              <span class="ct-value"><a href={`tel:${CONTACT_TELEPHONE_INTL}`}>{CONTACT_TELEPHONE}</a>, {t(lang, 'contactPage.phoneHours')}</span>
+              <span class="ct-value"><a href={`tel:${CONTACT_TELEPHONE_INTL}`} class="tap-link">{CONTACT_TELEPHONE}</a>, {t(lang, 'contactPage.phoneHours')}</span>
             </li>
             <li>
               <span class="ct-label">{t(lang, 'contactPage.addressLabel')}</span>

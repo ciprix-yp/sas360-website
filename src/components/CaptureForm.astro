@@ -556,9 +556,17 @@ const contactLinkClass =
     outline-color: var(--color-accent-inverse);
   }
 
-  /* Ajutorul unei opțiuni se vede doar cât opțiunea e aleasă (rămâne în arborele de accesibilitate pentru aria-describedby) */
+  /* Ajutorul unei opțiuni se vede doar cât opțiunea e aleasă. `display: none` îl scoate din arborele de accesibilitate,
+     dar descrierea radio-ului merge prin referința directă `aria-describedby` către id, care citește și elementele ascunse. */
   .choice-help {
     display: none;
+  }
+
+  /* Browsere fără :has(): toate ajutoarele rămân vizibile */
+  @supports not selector(:has(*)) {
+    .choice-help {
+      display: block;
+    }
   }
 
   .form-field:has(input[value='oferta']:checked) .choice-help[data-help-for='oferta'],

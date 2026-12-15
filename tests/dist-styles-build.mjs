@@ -16,6 +16,7 @@ import { BOXES } from '../src/lib/macheta-geometry.js';
 import { inlineFromWidth } from '../src/lib/nav-layout.js';
 import { menuItems } from '../src/i18n/menu.ts';
 import { ROUTES } from '../src/i18n/routes.ts';
+import { INTERESTS, SERVICES } from '../src/lib/lead-contract.js';
 
 /** Există un element <style> (început de tag, nu text) într-un HTML, fără comentarii? */
 export function hasStyleElement(html) {
@@ -483,6 +484,80 @@ test('dist: toate CTA-urile și butonul Contact duc la /contact/ cu parametrii c
   assert.ok(home.includes('<section id="contact"'));
   // Linkul spre /contact/ e în sitemap; canonical-ul Acasă nu are query.
   assert.ok(readFileSync(join(dir, 'sitemap-0.xml'), 'utf8').includes('https://sas360.ro/contact/'));
+});
+
+// QA T15: mutații care au supraviețuit testelor executantului (compact, CSS-ul textului de ajutor, adresa din pagină).
+test('dist: formularul compact (/contact/) nu repetă eticheta și introducerea; pe Acasă rămân (prop-ul compact)', () => {
+  const dir = openBuild();
+  const ro = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
+  const formSection = (page) => {
+    const html = readFileSync(join(dir, page), 'utf8');
+    const start = html.indexOf('<section id="contact"');
+    assert.ok(start !== -1, `${page}: secțiunea formularului`);
+    return html.slice(start, html.indexOf('</section>', start));
+  };
+  const text = (section) => decodeEntities(stripHtmlComments(section).replace(/<[^>]+>/g, '\n')).replace(/\s+/g, ' ');
+  const eyebrows = (section) => (section.match(/class="eyebrow"/g) ?? []).length;
+  const contact = formSection('contact/index.html');
+  const home = formSection('index.html');
+  // Titlul formularului rămâne pe ambele pagini; eticheta și introducerea doar pe Acasă.
+  assert.ok(text(contact).includes('Scrie-ne.') && text(home).includes('Scrie-ne.'));
+  assert.equal(eyebrows(contact), 0, '/contact/: fără eyebrow în secțiunea formularului');
+  assert.equal(eyebrows(home), 1, 'Acasă: eyebrow-ul formularului rămâne');
+  assert.ok(!text(contact).includes(ro['form.intro']), '/contact/: fără paragraful de introducere al formularului');
+  assert.ok(text(home).includes(ro['form.intro']), 'Acasă: paragraful de introducere rămâne');
+  // Introducerea paginii vine din contact.ro.md, o singură dată.
+  const page = decodeEntities(readFileSync(join(dir, 'contact/index.html'), 'utf8').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+  assert.equal(page.split('Spune-ne ce informații îți trebuie').length - 1, 1);
+});
+
+test('dist: textul de ajutor al unei opțiuni e ascuns implicit și apare doar pentru opțiunea aleasă (CSS :has, câte un selector pe valoare din lead-contract)', () => {
+  const dir = openBuild();
+  const html = readFileSync(join(dir, 'contact/index.html'), 'utf8');
+  const cssDir = join(dir, '_astro');
+  // Fără atributul de scop Astro (`[data-astro-cid-…]`) și fără spații, ca verificarea să nu depindă de minificare.
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n')
+    .replace(/\[data-astro-cid-[a-z0-9]+\]/g, '').replace(/\s+/g, ' ');
+  const values = [...INTERESTS, ...SERVICES];
+  const helps = [...html.matchAll(/class="form-hint choice-help"[^>]*data-help-for="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(helps, values, 'un element de ajutor pentru fiecare valoare din INTERESTS și SERVICES');
+  for (const value of values) {
+    assert.ok(html.includes(`id="${INTERESTS.includes(value) ? 'interest' : 'service'}-help-${value}"`), `${value}: id-ul ajutorului`);
+    assert.ok(css.includes(`:has(input[value=${value}]:checked) .choice-help[data-help-for=${value}]`), `lipsește regula :has pentru „${value}”`);
+  }
+  // Regula de bază ascunde ajutorul; browserele fără :has() le văd pe toate; regulile de afișare au display:block.
+  assert.ok(css.includes('.choice-help{display:none}') || css.includes('.choice-help{display:none;}'), '.choice-help e display:none implicit');
+  assert.ok(css.includes('@supports not selector(:has(*)){.choice-help{display:block}'), 'fallback fără :has()');
+  const shown = css.slice(css.indexOf(':has(input[value=oferta]:checked)'));
+  assert.ok(/\{\s*display:\s*block/.test(shown.slice(shown.lastIndexOf('data-help-for=nu-stiu]'))), 'regulile de afișare setează display:block');
+});
+
+test('contact.astro: adresa vine din CONTACT_ADDRESS (src/lib/contact.ts), nu e scrisă în pagină', () => {
+  const src = readFileSync(new URL('../src/pages/contact.astro', import.meta.url), 'utf8');
+  assert.ok(src.includes('{CONTACT_ADDRESS}'), 'pagina randează CONTACT_ADDRESS');
+  const template = src.split('---').slice(2).join('---');
+  assert.ok(!/Gavril|Purcăreți|Satu Mare/.test(template), 'adresa nu e copiată în șablon');
+});
+
+test('dist: linkurile mailto/tel din lista de contact au ținte de 44 px (.tap-link); linkul Contact din antet are aria-current doar pe /contact/', () => {
+  const dir = openBuild();
+  const contact = readFileSync(join(dir, 'contact/index.html'), 'utf8');
+  const list = contact.slice(contact.indexOf('class="ct-rows"'), contact.indexOf('</ul>', contact.indexOf('class="ct-rows"')));
+  for (const scheme of ['mailto:', 'tel:']) {
+    const tag = (list.match(/<a [^>]*>/g) ?? []).find((a) => a.includes(`href="${scheme}`)) ?? '';
+    assert.ok(/class="[^"]*\btap-link\b/.test(tag), `${scheme}: tap-link`);
+  }
+  const cta = (html) => html.match(/<a [^>]*class="nav-cta[^>]*>/)?.[0] ?? '';
+  assert.ok(cta(contact).includes('aria-current="page"'), '/contact/: aria-current pe butonul Contact');
+  for (const page of ['index.html', 'servicii/index.html', '404.html']) assert.ok(!cta(readFileSync(join(dir, page), 'utf8')).includes('aria-current'), `${page}: fără aria-current`);
+});
+
+test('dist: emailul din subsol se rupe doar după „@” (<wbr>), fără nowrap forțat', () => {
+  const dir = openBuild();
+  for (const page of ['index.html', 'contact/index.html']) {
+    const footer = readFileSync(join(dir, page), 'utf8').replace(/ data-astro-cid-[a-z0-9]+/g, '');
+    assert.ok(footer.includes('contact@<wbr>sas360.ro'), `${page}: contact@<wbr>sas360.ro`);
+  }
 });
 
 test('ajutor: hasStyleElement vede <style>, <STYLE media>, <style/>, ignoră comentarii și cuvântul „style” din text', () => {

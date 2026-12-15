@@ -13,8 +13,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2px 16px;
-  align-items: baseline;
-  padding: 10px 0;
+  align-items: center;
+  /* Linkurile (`.tap-link`) au 44 px înălțime; rândurile de text simplu primesc același ritm */
+  min-height: 48px;
+  padding: 2px 0;
   border-bottom: 1px solid var(--color-line);
   color: var(--color-fg);
 }
