@@ -167,6 +167,8 @@ workers.dev primește 403, iar secretul real rămâne obligatoriu. Deci verifica
 - `sas360.ro` și `www` atașate ca Custom Domains (`workers_dev: false`, fără rute în `wrangler.jsonc`);
 - Workers Builds: build command `pnpm build && pnpm check:deploy`, preview command `npx wrangler preview` (Worker Previews, nu
   `versions upload`), Base config al previews fără secretele producției;
+- aplicația GitHub „Cloudflare Workers and Pages” are acces la repo (pe „Only select repositories”, repo-ul trebuie să fie în listă);
+  altfel Workers Builds arată „disconnected from your Git account” și nu pornește build-uri. Se reface la mutarea pe contul firmei;
 - `LEAD_FROM` pe domeniul verificat în Resend (în `wrangler.jsonc` e provizoriu).
 
 **Loguri:** `observability` e pornit, dar invocation logs sunt oprite (`logs.invocation_logs: false`, în ambele blocuri): ele

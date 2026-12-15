@@ -196,6 +196,9 @@ Merge în `main` → Workers Builds publică.
 - [ ] Workers Builds verificat: build command `pnpm build && pnpm check:deploy` (fără `guard-build` separat; un `astro build` direct ar sări
       peste `guard-build`: cheia, marcajele din `server/`, consimțământul, finanțarea), preview command `npx wrangler preview` (Worker Previews, NU `versions upload`), Base config al previews fără
       secretele producției.
+- [ ] Aplicația GitHub „Cloudflare Workers and Pages” are acces la acest repo: dacă instalarea e pe „Only select repositories”, repo-ul
+      trebuie să fie în listă; altfel Workers Builds arată „This project is disconnected from your Git account” și nu pornește build-uri.
+      Se reface la mutarea pe contul Cloudflare al firmei.
 - [ ] /api/lead pe workers.dev protejat: binding ratelimits în Worker sau Cloudflare Access pe previews (ADR-0002, risc acceptat temporar).
 - [ ] `LEAD_FROM` pe domeniul verificat în Resend (în `wrangler.jsonc` e provizoriu, ADR-0003).
 - [ ] Banner + GA4: niciun cookie Google înainte de acord (verificat în browser curat).
