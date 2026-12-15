@@ -39,7 +39,13 @@ function approveDrafts(copy, keepDraft = []) {
       const file = join(dirPath, name);
       if (keepDraft.includes(`${collection}/${name}`)) {
         // Fișierul poate fi deja aprobat în repo: copia lui rămâne ciornă (fără `aprobatLa`, interzisă la `de-validat`).
-        writeFileSync(file, readFileSync(file, 'utf8').replace(/^stare: aprobat\naprobatLa: .*$/m, 'stare: de-validat'));
+        const draft = readFileSync(file, 'utf8').replace(/^stare: aprobat\naprobatLa: .*$/m, 'stare: de-validat');
+        // QA: dacă înlocuirea nu se potrivește (alt ordin al cheilor, CRLF), copia ar rămâne aprobată, iar un test „ciornă”
+        // ar trece fără să mai testeze ciorna; pică zgomotos aici.
+        const lines = draft.split('\n');
+        assert.ok(lines.includes('stare: de-validat'), `${collection}/${name}: copia din keepDraft trebuie să fie de-validat`);
+        assert.ok(!lines.some((l) => l.startsWith('aprobatLa:')), `${collection}/${name}: copia din keepDraft nu are aprobatLa`);
+        writeFileSync(file, draft);
         continue;
       }
       writeFileSync(file, readFileSync(file, 'utf8').replace(/^stare: de-validat$/m, 'stare: aprobat\naprobatLa: 2026-12-14'));
