@@ -48,6 +48,7 @@ test('localBusiness: descrierea e textul din ciornă (home.intro), fără marcaj
   assert.equal(description, ro['home.intro']);
   assert.match(description, /^SAS 360 este o firmă din Satu Mare/);
   assert.doesNotMatch(description, /\{\{/);
+  assert.doesNotMatch(description, /[{}]/);
   assert.ok(!('meta.schemaDescription' in ro), 'cheia veche nu mai există (textul nu se duplică)');
 });
 

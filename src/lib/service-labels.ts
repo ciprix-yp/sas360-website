@@ -18,7 +18,7 @@ export const byOrder = (a: { ordine: number; slug: string }, b: { ordine: number
 
 export function serviceLabels(lang: Lang): Record<Grupa, ServiceLabels> {
   return {
-    arhitectura: { see: t(lang, 'services.seeArchitecture'), offer: t(lang, 'services.offerArchitecture') },
-    topografie: { see: t(lang, 'services.seeTopography'), offer: t(lang, 'services.offerTopography') },
+    arhitectura: { see: t(lang, 'services.seeArchitecture'), offer: t(lang, 'servicesPage.offerArchitecture') },
+    topografie: { see: t(lang, 'services.seeTopography'), offer: t(lang, 'servicesPage.offerTopography') },
   };
 }

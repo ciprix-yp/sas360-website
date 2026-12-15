@@ -4,9 +4,10 @@
 // după ultimul token și `**` nedorit-lacom.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseBlocks, parseInline, parsePage } from '../src/lib/md-lite.js';
+import { readFileSync } from 'node:fs';
+import { parseBlocks, parseInline, parsePage, RESERVED_IDS } from '../src/lib/md-lite.js';
 
-test('md-lite: linkurile permise sunt doar căile interne și https://; http:// și caracterele ciudate aruncă', () => {
+test('md-lite: linkurile permise sunt doar căile interne; scheme (http, ftp, mailto) și caracterele ciudate aruncă', () => {
   assert.throws(() => parseInline('[x](http://a.ro/)'), /href nepermis/);
   assert.throws(() => parseInline('[x](ftp://a.ro/)'), /href nepermis/);
   assert.throws(() => parseInline('[x](/a(b)'), /href nepermis/);
@@ -59,4 +60,22 @@ test('md-lite: rândul de antet al unui tabel, backslash-ul și marcajul din tit
   assert.throws(() => parseBlocks('## Titlu *x*'), /marcaj Markdown/);
   assert.throws(() => parseBlocks('# Titlu _x_'), /marcaj Markdown/);
   assert.deepEqual(parseBlocks('## Titlu {#id-ul}'), [{ type: 'h2', text: 'Titlu', id: 'id-ul' }]);
+});
+
+// T14 runda 3: căile codate și id-urile din layout.
+test('md-lite: căile codate %2F, %5C și %2E sunt respinse, indiferent de majuscule', () => {
+  for (const enc of ['%2F', '%2f', '%5C', '%5c', '%2E', '%2e']) {
+    assert.throws(() => parseInline(`[x](/a${enc}b/)`), /href nepermis/, enc);
+  }
+  assert.deepEqual(parseInline('[x](/a%20b/)')[0]?.type, 'link');
+});
+
+test('md-lite: RESERVED_IDS cuprinde fiecare id static din NavBar, Footer, BaseLayout și MotionToggle', () => {
+  for (const file of ['components/NavBar.astro', 'components/Footer.astro', 'layouts/BaseLayout.astro', 'components/MotionToggle.astro']) {
+    const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
+    for (const [, id] of source.matchAll(/\sid="([a-z0-9-]+)"/g)) {
+      assert.ok(RESERVED_IDS.includes(id) || id.endsWith('-title'), `${file}: id-ul „${id}” lipsește din RESERVED_IDS`);
+    }
+  }
+  assert.throws(() => parsePage('# T\n\n## Footer {#f-legal}\n\ntext'), /id rezervat/);
 });

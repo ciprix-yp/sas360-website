@@ -59,7 +59,7 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
             <MdBlocks blocks={g.section.blocks} />
             <div class="svc-group-links">
               <a class="link" href={g.href}>{g.labels.see}</a>
-              <a class="link" href={g.offer} data-cta-id="solicita_oferta" data-cta-loc="final">{g.labels.offer}</a>
+              <a class="link" href={g.offer} data-cta-id="solicita_oferta" data-cta-loc="grupa">{g.labels.offer}</a>
             </div>
           </div>
         </div>
@@ -77,9 +77,9 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
       </section>
     ))}
 
-    <section class="svc-nu-stiu" aria-label={t(lang, 'services.offerGeneral')}>
+    <section class="svc-nu-stiu" aria-label={t(lang, 'servicesPage.offerGeneral')}>
       <div class="section-container">
-        <a class="btn btn-primary" href={unknownHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'services.offerGeneral')}</a>
+        <a class="btn btn-primary" href={unknownHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'servicesPage.offerGeneral')}</a>
       </div>
     </section>
   </main>

@@ -15,14 +15,22 @@ import { SITE_ORIGIN } from './seo.ts';
  * @typedef {{ id: string, title: string, blocks: Block[] }} Section
  */
 
-/** Id-uri pe care le folosesc deja layout-ul și șabloanele: o secțiune din ciornă nu le poate lua. */
-export const RESERVED_IDS = ['main-content', 'contact', 'svc-title', 'ce-primesti'];
+/**
+ * Id-uri pe care le folosesc deja layout-ul și șabloanele: o secțiune din ciornă nu le poate lua. Lista vine din cod:
+ * `id="…"` static din NavBar, Footer și MotionToggle (BaseLayout nu are), plus cele ale paginilor de servicii; cele cu
+ * sufixul `-title` sunt reservate separat. Un test (md-lite.test.mjs) verifică lista față de sursele componentelor.
+ */
+export const RESERVED_IDS = [
+  'main-content', 'contact', 'svc-title', 'ce-primesti',
+  'navbar', 'nav-principal', 'nav-line', 'f-pagini', 'f-legal', 'finantare', 'firm-details', 'motion-toggle',
+];
 
 const TOKEN = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
 
 /** Calea internă normalizată (`pathname + search + hash`) sau eroare. */
 function internalHref(href) {
-  const bad = !href.startsWith('/') || href.includes('\\') || /[()]/.test(href) || [...href].some((c) => c.codePointAt(0) <= 32 || c.codePointAt(0) === 127);
+  // `%2F`, `%5C`, `%2E` (orice majusculă): cale codată care ascunde un separator sau un punct; se refuză.
+  const bad = !href.startsWith('/') || href.includes('\\') || /[()]/.test(href) || /%(2f|5c|2e)/i.test(href) || [...href].some((c) => c.codePointAt(0) <= 32 || c.codePointAt(0) === 127);
   let url = null;
   if (!bad) {
     try {

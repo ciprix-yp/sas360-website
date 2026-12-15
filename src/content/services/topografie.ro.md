@@ -55,7 +55,7 @@ Cu scanerul laser portabil documentăm terenul, construcțiile și spațiile gre
 
 Pentru cadastru lucrăm în colaborare cu un specialist autorizat ANCPI.
 
-## Cum lucrăm
+## Cum lucrăm {#cum-lucram}
 
 1. **Definim nevoia.** Ne spui ce vrei să afli, iar noi te întrebăm ce informații îți sunt necesare pentru proiect.
 2. **Captăm datele.** Alegem metoda potrivită: GNSS, georadar, scanare sau o combinație.

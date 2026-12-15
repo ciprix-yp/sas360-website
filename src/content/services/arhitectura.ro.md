@@ -47,7 +47,7 @@ Pregătim datele din scanare în forma de care are nevoie proiectantul tău, ca 
 
 Pentru proiectarea de arhitectură lucrăm în colaborare cu un arhitect cu drept de semnătură. Releveul, scanarea 3D și datele pentru proiectare le facem noi, cu echipa și cu echipamentele proprii.
 
-## Cum lucrăm
+## Cum lucrăm {#cum-lucram}
 
 1. **Definim nevoia.** Ne spui ce vrei să faci cu clădirea, iar noi te întrebăm ce informații îți sunt necesare pentru proiect.
 2. **Captăm datele.** Scanăm spațiul convenit, la nivelul de detaliu stabilit.

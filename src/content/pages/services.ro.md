@@ -4,7 +4,6 @@ description: "Servicii de arhitectură și topografie în Satu Mare: releveu pri
 slug: "servicii"
 sursa: derivat
 stare: de-validat
-# Aprobarea acestei pagini acoperă și cheile `services.*` din src/i18n/ro.json (butoanele și etichetele hub-ului și ale paginilor de serviciu).
 ---
 
 # Servicii de arhitectură și topografie în Satu Mare

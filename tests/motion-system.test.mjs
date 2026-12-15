@@ -151,6 +151,15 @@ test('MotionToggle: butonul stă la 1.5rem de jos, vizibil (WCAG 2.2.2), ascuns 
   assert.doesNotMatch(toggle, /whatsapp|data-lowered/i);
 });
 
+// Runda 3 (QA): fix jos-stânga, butonul acoperea conținut (38 de poziții la 768 px; 19-22 la 960-1440 px, 0 abia la
+// 1920 px). Nu există un breakpoint rezonabil de la care să nu acopere nimic, deci stă în flux, lângă scenă, la toate
+// lățimile (toggle-overlap la 320, 375, 768 și 1280: 0 intersecții).
+test('MotionToggle: în flux lângă scenă la toate lățimile, fără poziționare fixă', () => {
+  const cls = /class="(motion-toggle[^"]*)"/.exec(read('src/components/MotionToggle.astro'))?.[1].split(/\s+/) ?? [];
+  assert.ok(cls.includes('static'), 'static');
+  assert.ok(!cls.some((c) => /(^|:)(fixed|sticky|absolute)$/.test(c)), 'fără fixed/sticky/absolute');
+});
+
 test('fără linia infinită moștenită: nici în sistemul de mișcare, nici în antet, nici în CSS', () => {
   const nav = read('src/components/NavBar.astro');
   for (const [name, text] of [['motion-system.ts', LIB], ['global.css', CSS], ['NavBar.astro', nav]]) {

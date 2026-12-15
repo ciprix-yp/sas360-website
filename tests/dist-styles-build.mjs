@@ -92,7 +92,7 @@ test('dist: titlul și descrierea din <head> ale paginii Acasă sunt cele din sr
 });
 
 const SERVICE_PAGES = [
-  ['servicii/index.html', 'pages/services.ro.md', ['final']],
+  ['servicii/index.html', 'pages/services.ro.md', ['grupa', 'final']],
   ['servicii/arhitectura/index.html', 'services/arhitectura.ro.md', ['hero', 'final']],
   ['servicii/topografie/index.html', 'services/topografie.ro.md', ['hero', 'final']],
 ];
@@ -122,7 +122,14 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
     const locs = ctaElements(readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8')).map((c) => c.loc);
     assert.deepEqual(locs, ['hero', 'final'], `${slug}: cta_loc în ordinea din pagină`);
   }
-  assert.ok(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).every((c) => c.loc === 'final'), 'hub: toate CTA-urile sunt la final');
+  assert.deepEqual(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).map((c) => c.loc), ['grupa', 'grupa', 'final'], 'hub: butoanele din grupări au `grupa`, cel general `final`');
+  // Ordinea din ciornă: butonul final „Solicită o ofertă…” vine înaintea trimiterii „Ai nevoie și de…”.
+  for (const [slug, crossText] of [['arhitectura', 'Ai nevoie și de măsurători'], ['topografie', 'Ai nevoie de un releveu']]) {
+    const page = readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8');
+    const button = page.lastIndexOf('data-cta-loc="final"');
+    const cross = page.indexOf(crossText);
+    assert.ok(button > 0 && cross > button, `${slug}: butonul final înaintea trimiterii spre celălalt serviciu`);
+  }
   assert.match(readFileSync(join(dir, '404.html'), 'utf8'), /<meta name="robots" content="noindex"/, '404: noindex');
   const hub = readFileSync(join(dir, 'servicii/index.html'), 'utf8');
   for (const slug of ['arhitectura', 'topografie']) {
@@ -180,6 +187,42 @@ test('dist producție: hub fără secțiunea cu id = grupa pentru un serviciu pu
     assert.match(r.output, /serviciul „topografie” e publicabil, dar hub-ul nu are secțiunea/);
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+// Runda 3: „Ce primești” se leagă de secțiunea `{#cum-lucram}`; fără ea build-ul pică (nu mai caută după titlu).
+test('dist producție: pagina de serviciu fără secțiunea „Cum lucrăm {#cum-lucram}” pică cu mesaj clar', { timeout: 300_000 }, () => {
+  const file = (copy) => join(copy, 'src', 'content', 'services', 'arhitectura.ro.md');
+  const r = build({
+    production: true,
+    filled: true,
+    mutate: (copy) => writeFileSync(file(copy), readFileSync(file(copy), 'utf8').replace('## Cum lucrăm {#cum-lucram}', '## Cum lucrăm noi')),
+  });
+  try {
+    assert.notEqual(r.status, 0);
+    assert.match(r.output, /lipsește secțiunea „## Cum lucrăm \{#cum-lucram\}”/);
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+// Runda 3 (securitate, MINOR A): niciun HTML generat nu are două elemente cu același id.
+test('dist: fiecare HTML generat are id-uri unice', () => {
+  const dir = openBuild();
+  const pages = [];
+  const walk = (d) => {
+    for (const name of readdirSync(d)) {
+      const full = join(d, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (name.endsWith('.html')) pages.push(full);
+    }
+  };
+  walk(dir);
+  assert.ok(pages.length >= 7, 'pagini găsite');
+  for (const page of pages) {
+    const ids = [...stripHtmlComments(readFileSync(page, 'utf8')).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    const duplicated = ids.filter((id, i) => ids.indexOf(id) !== i);
+    assert.deepEqual(duplicated, [], `${page.slice(dir.length)}: id-uri duplicate`);
   }
 });
 
