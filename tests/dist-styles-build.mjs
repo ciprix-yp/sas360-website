@@ -245,6 +245,38 @@ test('dist producție: secțiunea de cost după „Cum lucrăm” pică cu mesaj
   }
 });
 
+// QA T21 ciclul 2: linkul din corpul Arhitecturii spre Topografie (paragraful despre cadastru și intabulare).
+const PARAGRAF_CADASTRU = 'Dacă renovezi un apartament, realizăm releveul necesar proiectării. Documentația pentru cadastru și intabulare este o lucrare diferită: pentru ea colaborăm cu un specialist autorizat ANCPI, ca parte din serviciile de topografie.';
+/** Paragraful cu cadastru din pagina Arhitectură: { html, text }, ca să se verifice și textul, și etichetele. */
+function paragrafCadastru(html) {
+  const start = html.indexOf('Dacă renovezi un apartament');
+  assert.ok(start >= 0, 'paragraful despre cadastru există');
+  const end = html.indexOf('</p>', start);
+  const inner = html.slice(start, end);
+  return { html: inner, text: htmlText(inner, '') };
+}
+
+test('dist: linkul din corp spre Topografie e <a href> real când Topografie e publicabilă; Topografie păstrează trimiterea spre Arhitectură', () => {
+  const dir = openBuild();
+  const arh = paragrafCadastru(readFileSync(join(dir, 'servicii/arhitectura/index.html'), 'utf8'));
+  assert.equal(arh.text, PARAGRAF_CADASTRU);
+  assert.ok(arh.html.endsWith('<a href="/servicii/topografie/">serviciile de topografie</a>.'), `linkul la capătul paragrafului: ${arh.html}`);
+  const topo = readFileSync(join(dir, 'servicii/topografie/index.html'), 'utf8');
+  assert.equal(topo.split('href="/servicii/arhitectura/"').length - 1, 1, 'Topografie: o singură trimitere spre Arhitectură (cea de la sfârșit)');
+});
+
+test('dist producție: cu Topografie ciornă, linkul din corpul Arhitecturii devine text, paragraful rămâne întreg', { timeout: 300_000 }, () => {
+  const r = build({ production: true, filled: true, keepDraft: ['services/topografie.ro.md'] });
+  try {
+    const arh = paragrafCadastru(readFileSync(join(r.dir, 'servicii/arhitectura/index.html'), 'utf8'));
+    assert.equal(arh.text, PARAGRAF_CADASTRU, 'textul paragrafului rămâne întreg');
+    assert.ok(!arh.html.includes('<a'), `fără <a> în paragraf: ${arh.html}`);
+    assert.ok(!existsSync(join(r.dir, 'servicii/topografie/index.html')), 'ciorna nu se generează');
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
 // QA T21: calea de rezervă din `[slug].astro`. Ambele pagini au acum secțiunea `{#de-ce-depinde-costul}`, deci ramura
 // fără cost nu mai rulează în build-ul obișnuit. Pe o copie fără secțiunea de cost, „Ce primești” trebuie să stea
 // imediat înaintea lui „Cum lucrăm”, o singură dată (o mutație care ar scoate fallback-ul supraviețuia altfel).
@@ -283,6 +315,42 @@ test('dist producție: fără secțiunea de cost, „Ce primești” rămâne im
 // (costul pe ambele pagini, „Când ai nevoie…” pe Topografie) supraviețuia. Textul de mai jos e cel aprobat
 // (predarea copywriterului, lotul 1, cu modificările aprobate pe 15.12), iar în `dist/` se citește textul vizibil al fiecărei secțiuni, rând cu rând.
 const SECTIUNI_NOI = [
+  // QA T21 ciclul 2: „Ce primești” (din `livrabile`) și „Date pentru proiectare” (BIM) nu erau verificate în corp
+  {
+    page: 'servicii/arhitectura/index.html',
+    id: 'ce-primesti',
+    lines: [
+      'Ce primești',
+      'În funcție de rezultatele stabilite pentru proiect:',
+      'Nor de puncte al clădirii sau al spațiului scanat.',
+      'Releveu: planuri, secțiuni și fațade realizate pe baza scanării.',
+      'Date pentru proiectare, inclusiv model BIM dacă a fost contractat.',
+      'Proiect de arhitectură, realizat în colaborare cu un arhitect cu drept de semnătură, dacă serviciul a fost contractat.',
+      'Notă tehnică despre metoda, condițiile și limitele măsurătorilor.',
+    ],
+  },
+  {
+    page: 'servicii/arhitectura/index.html',
+    id: 'date-pentru-proiectare',
+    lines: [
+      'Date pentru proiectare',
+      'Pregătim informațiile obținute prin scanare în forma stabilită împreună cu proiectantul, astfel încât acesta să lucreze pe geometria măsurată, nu pe estimări.',
+      'Dacă proiectul necesită modelare BIM (modelarea informațională a construcției), aceasta poate fi inclusă în lucrare, dacă o stabilim împreună și o prevedem în contract.',
+    ],
+  },
+  {
+    page: 'servicii/topografie/index.html',
+    id: 'ce-primesti',
+    lines: [
+      'Ce primești',
+      'În funcție de rezultatele stabilite pentru proiect:',
+      'Ridicare topografică: coordonate și cote ale punctelor măsurate și, dacă e stabilit, planul topografic.',
+      'Profile georadar și interpretarea acestora, cu limitele investigației.',
+      'Nor de puncte al terenului sau al construcției scanate.',
+      'Lucrări de cadastru, în colaborare cu un specialist autorizat ANCPI, dacă au fost contractate.',
+      'Notă tehnică despre metoda, condițiile și limitele măsurătorilor.',
+    ],
+  },
   {
     page: 'servicii/arhitectura/index.html',
     id: 'de-ce-depinde-costul',
