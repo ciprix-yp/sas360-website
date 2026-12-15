@@ -1,14 +1,15 @@
 ---
-title: "Ridicări topografice, GNSS și georadar în Satu Mare | SAS 360"
-description: "Ridicări topografice, măsurători GNSS RTK, scanare 3D a terenurilor și investigații cu georadarul în Satu Mare."
+title: "Topografie în Satu Mare: ridicări și georadar | SAS 360"
+description: "Cauți un topograf în Satu Mare? Realizăm ridicări topografice, măsurători GNSS RTK și investigații cu georadarul, pentru proiectare și construcții."
 slug: "topografie"
 sursa: derivat
-stare: de-validat
+stare: aprobat
+aprobatLa: 2026-12-15
 grupa: topografie
 ordine: 2
 problema: "Ai nevoie de poziții și cote măsurate în teren, de informații despre ce se află sub suprafață sau de geometria unui teren ori a unei construcții, înainte de proiectare sau de execuție."
 livrabile:
-  - "Ridicare topografică: coordonate și cote ale punctelor măsurate."
+  - "Ridicare topografică: coordonate și cote ale punctelor măsurate și, dacă e stabilit, planul topografic."
   - "Profile georadar și interpretarea acestora, cu limitele investigației."
   - "Nor de puncte al terenului sau al construcției scanate."
   - "Lucrări de cadastru, în colaborare cu un specialist autorizat ANCPI, dacă au fost contractate."
@@ -20,11 +21,11 @@ limite:
   - "Scanarea laser documentează suprafețele vizibile, nu și zonele ascunse."
 ---
 
-# Ridicări topografice și măsurători în Satu Mare
+# Servicii de topografie în Satu Mare
 
-Înainte să proiectezi, să construiești sau să intervii asupra unui teren, ai nevoie de informații despre ceea ce există la suprafață și, uneori, despre ceea ce se află dedesubt.
+Cauți un topograf în Satu Mare pentru un proiect de construcție sau ai nevoie de informații despre un teren înainte să intervii? Te ajutăm să obții măsurătorile topografice și datele necesare pentru a pregăti lucrările.
 
-Realizăm măsurători topografice, scanări 3D și investigații cu georadarul, folosind echipamente proprii. Îți oferim date spațiale și interpretări care te ajută să înțelegi terenul și să pregătești intervențiile.
+La SAS 360 realizăm ridicări topografice, scanări 3D și investigații cu georadarul, folosind echipamente proprii. Îți oferim date spațiale și interpretări care te ajută să înțelegi terenul și, unde e cazul, ce se află sub suprafață.
 
 ## Cunoaște terenul înainte de a interveni
 
@@ -34,11 +35,23 @@ Stabilim împreună ce informații sunt necesare și alegem metoda potrivită. S
 
 ## Ridicări topografice și poziționare cu GNSS RTK
 
+O ridicare topografică înseamnă măsurarea pe teren a poziției și a cotei punctelor care descriu terenul și elementele de pe el. Un plan topografic este reprezentarea grafică a terenului, întocmită pe baza acestor măsurători, care arată elementele relevante pentru scopul lucrării.
+
+Ridicările topografice sunt semnate de un specialist din echipa SAS 360, care deține certificatele necesare.
+
 Măsurăm coordonatele și cotele punctelor din teren folosind un receptor GNSS RTK. GNSS utilizează semnalele sistemelor de navigație prin satelit, inclusiv GPS, iar tehnologia RTK folosește corecții în timp real pentru a îmbunătăți precizia poziționării.
 
 Receptorul din dotare include un senzor de înclinare (IMU), camere și distomat laser. Senzorul IMU permite măsurarea cu jalonul înclinat. În funcție de configurație și condițiile de lucru, camerele și distomatul pot facilita măsurarea punctelor greu accesibile, inclusiv fără poziționarea jalonului direct pe punct.
 
 Rezultatul este un set de date măsurate pentru proiectare, lucrări în teren sau administrarea construcțiilor și a terenurilor.
+
+## Când ai nevoie de o ridicare topografică?
+
+Ai nevoie de o ridicare topografică atunci când proiectul sau lucrarea depinde de date măsurate despre teren. Cele mai frecvente situații:
+
+- **Pentru proiectare:** când proiectantul are nevoie de date despre configurația terenului și elementele existente.
+- **Pentru autorizația de construire:** când este necesară o documentație topografică pentru proiectul tău. Îți spunem ce trebuie pregătit în situația ta.
+- **Pentru lucrări pe teren:** când ai nevoie de poziții, cote sau informații măsurate pentru a pregăti o intervenție.
 
 ## Investigarea subsolului cu georadarul
 
@@ -62,17 +75,23 @@ Documentăm terenuri, construcții și spații complexe prin scanare laser porta
 
 Pentru lucrările de cadastru colaborăm cu un specialist autorizat ANCPI. Descrie-ne lucrarea și îți explicăm ce informații sunt necesare și cum poate fi abordată.
 
+## De ce depinde costul unei ridicări topografice? {#de-ce-depinde-costul}
+
+Prețul unei ridicări topografice depinde de suprafața terenului, de vegetație și de accesul în zonă, de distanța de deplasare și de scopul lucrării. Contează ce trebuie măsurat și ce rezultate sunt necesare pentru proiectare sau pentru intervenția pe teren.
+
+Pentru a stabili costul, ne ajută localitatea, suprafața aproximativă și o descriere a proiectului. Discutăm ce informații îți sunt necesare, clarificăm metoda de lucru și documentația, apoi pregătim propunerea comercială în funcție de cerințele stabilite.
+
 ## Cum lucrăm {#cum-lucram}
 
 1. **Înțelegem proiectul.** Discutăm ce vrei să afli, unde se află zona și cum vei utiliza datele.
 2. **Definim soluția și propunerea comercială.** Alegem metoda sau combinația de metode, stabilim rezultatele, condițiile de lucru, termenul și costul.
 3. **Măsurăm și prelucrăm datele.** După acceptarea propunerii, efectuăm măsurătorile și pregătim profilele, norii de puncte sau datele topografice convenite.
 4. **Verificăm rezultatul.** Controlăm datele și documentăm condițiile din teren și limitele metodei.
-5. **Livrăm și explicăm.** Primești rezultatele și interpretarea necesară pentru a le utiliza corect.
+5. **Livrăm și explicăm.** Primești rezultatele și interpretarea necesară pentru a le utiliza în proiect.
 
-## Ce putem măsura și care sunt limitele metodelor
+## Limitele metodelor de măsurare și investigare
 
-La măsurătorile GNSS RTK, precizia depinde de disponibilitatea și poziția sateliților, obstacole precum clădirile și copacii, reflexiile semnalului și distanța față de stația de referință. În cazul georadarului, proprietățile solului influențează calitatea și adâncimea datelor. Scanarea laser documentează suprafețele vizibile, nu și zonele ascunse.
+La măsurătorile GNSS RTK, precizia depinde de disponibilitatea și poziția sateliților, de obstacole precum clădirile și copacii, de reflexiile semnalului și de distanța față de stația de referință. În cazul georadarului, proprietățile solului influențează calitatea și adâncimea datelor. Scanarea laser documentează suprafețele vizibile, nu și zonele ascunse.
 
 Îți explicăm de la început ce poate determina fiecare metodă în condițiile proiectului tău și unde pot fi necesare investigații complementare.
 

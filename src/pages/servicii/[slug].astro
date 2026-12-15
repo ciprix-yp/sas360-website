@@ -7,7 +7,8 @@ import MdBlocks from '../../components/MdBlocks.astro';
 import RichText from '../../components/RichText.astro';
 import { t, homePath } from '../../lib/i18n';
 import { contactHref } from '../../i18n/menu';
-import { pathFor } from '../../i18n/routes';
+import { pathFor, keyForPath } from '../../i18n/routes';
+import type { Block, Inline } from '../../lib/md-lite.js';
 import { interestHref } from '../../lib/home-links.js';
 import { getContent } from '../../lib/content';
 import { serviceLabels } from '../../lib/service-labels';
@@ -32,17 +33,34 @@ const where = { contactPath: contactHref('', undefined, lang), homePath: homePat
 const offerHref = interestHref('oferta', where, grupa);
 const ctaAria = serviceLabels(lang)[grupa].ctaAria;
 
-// „Ce primești” se așază înaintea lui „Cum lucrăm” (`## Cum lucrăm {#cum-lucram}`, cheie explicită în fișier); fără
-// secțiunea asta build-ul pică, ca poziția „Ce primești” să nu depindă de un titlu schimbat din greșeală.
+// „Ce primești” stă înaintea `{#de-ce-depinde-costul}` dacă există, altfel înaintea `{#cum-lucram}`. `cum-lucram` e
+// obligatoriu (cheie explicită în fișier, ca poziția să nu depindă de un titlu schimbat din greșeală), iar secțiunea de
+// cost trebuie să stea înaintea lui „Cum lucrăm”: altfel build-ul pică.
 const deliverables = { id: 'ce-primesti', title: t(lang, 'servicesPage.deliverablesTitle'), items: livrabile };
 const sections: { id: string; title: string; blocks: (typeof page.sections)[number]['blocks']; items: string[] }[] = page.sections.map((s) => ({ ...s, items: [] }));
-const at = sections.findIndex((s) => s.id === 'cum-lucram');
-if (at < 0) throw new Error(`${entry.filePath}: lipsește secțiunea „## Cum lucrăm {#cum-lucram}”`);
-sections.splice(at, 0, { ...deliverables, blocks: [] });
+const cumAt = sections.findIndex((s) => s.id === 'cum-lucram');
+if (cumAt < 0) throw new Error(`${entry.filePath}: lipsește secțiunea „## Cum lucrăm {#cum-lucram}”`);
+const costAt = sections.findIndex((s) => s.id === 'de-ce-depinde-costul');
+if (costAt > cumAt) throw new Error(`${entry.filePath}: „{#de-ce-depinde-costul}” trebuie să stea înaintea lui „{#cum-lucram}”`);
+sections.splice(costAt >= 0 ? costAt : cumAt, 0, { ...deliverables, blocks: [] });
 
 const otherGrupa = grupa === 'arhitectura' ? 'topografie' : 'arhitectura';
-const other = (await getContent('services', lang)).find((s) => s.entry.data.grupa === otherGrupa);
+const services = await getContent('services', lang);
+const other = services.find((s) => s.entry.data.grupa === otherGrupa);
 const otherHref = other ? pathFor('service', lang, { slug: other.entry.data.slug }) : null;
+
+// Un link din introducere sau din corp spre o pagină de serviciu negenerată (ciornă în producție) devine text, cu textul
+// păstrat; se compară doar calea (fără `?` și `#`), cu slug-urile generate efectiv. Restul linkurilor le prinde dist-guard.
+const generated = new Set(services.map((s) => s.entry.data.slug));
+const dead = (href: string) => {
+  const m = keyForPath(href.split(/[?#]/)[0] ?? '');
+  return m?.key === 'service' && !generated.has(m.slug ?? '');
+};
+const unlink = (inline: Inline[]): Inline[] => inline.map((i) => (i.type === 'link' && dead(i.href) ? { type: 'text', text: i.text } : i));
+const unlinkBlocks = (blocks: Block[]): Block[] =>
+  blocks.map((b) => (b.type === 'p' ? { ...b, inline: unlink(b.inline) } : b.type === 'ul' || b.type === 'ol' ? { ...b, items: b.items.map(unlink) } : b));
+const intro = unlinkBlocks(page.intro);
+for (const s of sections) s.blocks = unlinkBlocks(s.blocks);
 ---
 
 <BaseLayout lang={lang} title={title} description={description}>
@@ -53,7 +71,7 @@ const otherHref = other ? pathFor('service', lang, { slug: other.entry.data.slug
         <div class="svc-hero-copy">
           <a class="svc-crumb eyebrow" href={pathFor('services', lang)}>{t(lang, 'services.eyebrow')}</a>
           <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
-          <MdBlocks blocks={page.intro} />
+          <MdBlocks blocks={intro} />
           <div class="svc-actions">
             <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{t(lang, 'cta.discuss')}</a>
           </div>

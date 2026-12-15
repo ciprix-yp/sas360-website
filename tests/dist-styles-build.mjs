@@ -122,14 +122,18 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
   for (const slug of ['arhitectura', 'topografie']) {
     const locs = ctaElements(readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8')).map((c) => c.loc);
     assert.deepEqual(locs, ['hero', 'final'], `${slug}: cta_loc în ordinea din pagină`);
-    // QA T14 ciclul 3: „Ce primești” stă imediat înaintea lui „Cum lucrăm”, iar butonul final vine înaintea trimiterii spre
-    // celălalt serviciu (ca în ciornă); mutațiile care schimbau poziția supraviețuiau.
+    // QA T14 ciclul 3: ordinea secțiunilor e Ce primești → cost → Cum lucrăm, iar butonul final vine înaintea trimiterii
+    // spre celălalt serviciu (ca în ciornă); mutațiile care schimbau poziția supraviețuiau.
     const page = readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8');
     const h2s = [...page.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => decodeEntities(m[1]));
-    assert.equal(h2s.indexOf('Ce primești') + 1, h2s.indexOf('Cum lucrăm'), `${slug}: Ce primești înaintea lui Cum lucrăm`);
+    // Lotul 1 (predarea copywriterului): „Ce primești” stă imediat înaintea secțiunii de cost, care precede „Cum lucrăm”.
+    const cost = slug === 'arhitectura' ? 'De ce depinde costul unui releveu?' : 'De ce depinde costul unei ridicări topografice?';
+    assert.equal(h2s.indexOf('Ce primești') + 1, h2s.indexOf(cost), `${slug}: Ce primești înaintea secțiunii de cost`);
+    assert.equal(h2s.indexOf(cost) + 1, h2s.indexOf('Cum lucrăm'), `${slug}: costul înaintea lui Cum lucrăm`);
     assert.ok(h2s.indexOf('Ce primești') > 0, `${slug}: Ce primești există`);
     const other = slug === 'arhitectura' ? 'topografie' : 'arhitectura';
-    const cross = page.indexOf(`href="/servicii/${other}/"`);
+    // ultima apariție: trimiterea de la sfârșit (pe Arhitectură, corpul are și un link spre Topografie, în secțiunea Releveu)
+    const cross = page.lastIndexOf(`href="/servicii/${other}/"`);
     assert.ok(cross > page.indexOf('data-cta-loc="final"') && page.indexOf('data-cta-loc="final"') > 0, `${slug}: butonul final înaintea trimiterii spre ${other}`);
   }
   assert.deepEqual(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).map((c) => c.loc), ['final'], 'hub: doar CTA-ul final (cardurile păstrează numai „Vezi serviciile de …”)');
@@ -202,7 +206,7 @@ test('dist producție: hub fără secțiunea cu id = grupa pentru un serviciu pu
   }
 });
 
-// Runda 3: „Ce primești” se leagă de secțiunea `{#cum-lucram}`; fără ea build-ul pică (nu mai caută după titlu).
+// `{#cum-lucram}` e obligatoriu; fără el build-ul pică.
 test('dist producție: pagina de serviciu fără secțiunea „Cum lucrăm {#cum-lucram}” pică cu mesaj clar', { timeout: 300_000 }, () => {
   const file = (copy) => join(copy, 'src', 'content', 'services', 'arhitectura.ro.md');
   const r = build({
@@ -215,6 +219,180 @@ test('dist producție: pagina de serviciu fără secțiunea „Cum lucrăm {#cum
     assert.match(r.output, /lipsește secțiunea „## Cum lucrăm \{#cum-lucram\}”/);
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+// Garda de ordine: secțiunea de cost trebuie să stea înaintea lui „Cum lucrăm”; mutată după el, build-ul pică cu mesaj clar.
+test('dist producție: secțiunea de cost după „Cum lucrăm” pică cu mesaj clar', { timeout: 300_000 }, () => {
+  const file = (copy) => join(copy, 'src', 'content', 'services', 'arhitectura.ro.md');
+  // fără regex: secțiunile `## …` se despart după liniile care încep cu „## ”; cea de cost trece la sfârșit
+  const costLa = (md) => {
+    const [head, ...sections] = md.split('\n## ');
+    const cost = sections.filter((s) => s.startsWith('De ce depinde costul'));
+    assert.equal(cost.length, 1, 'o singură secțiune de cost');
+    return [head, ...sections.filter((s) => !s.startsWith('De ce depinde costul')), ...cost].join('\n## ');
+  };
+  const r = build({
+    production: true,
+    filled: true,
+    mutate: (copy) => writeFileSync(file(copy), costLa(readFileSync(file(copy), 'utf8'))),
+  });
+  try {
+    assert.notEqual(r.status, 0);
+    assert.match(r.output, /„\{#de-ce-depinde-costul\}” trebuie să stea înaintea lui „\{#cum-lucram\}”/);
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+// QA T21 ciclul 2: linkul din corpul Arhitecturii spre Topografie (paragraful despre cadastru și intabulare).
+const PARAGRAF_CADASTRU = 'Dacă renovezi un apartament, realizăm releveul necesar proiectării. Documentația pentru cadastru și intabulare este o lucrare diferită: pentru ea colaborăm cu un specialist autorizat ANCPI, ca parte din serviciile de topografie.';
+/** Paragraful cu cadastru din pagina Arhitectură: { html, text }, ca să se verifice și textul, și etichetele. */
+function paragrafCadastru(html) {
+  const start = html.indexOf('Dacă renovezi un apartament');
+  assert.ok(start >= 0, 'paragraful despre cadastru există');
+  const end = html.indexOf('</p>', start);
+  const inner = html.slice(start, end);
+  return { html: inner, text: htmlText(inner, '') };
+}
+
+test('dist: linkul din corp spre Topografie e <a href> real când Topografie e publicabilă; Topografie păstrează trimiterea spre Arhitectură', () => {
+  const dir = openBuild();
+  const arh = paragrafCadastru(readFileSync(join(dir, 'servicii/arhitectura/index.html'), 'utf8'));
+  assert.equal(arh.text, PARAGRAF_CADASTRU);
+  assert.ok(arh.html.endsWith('<a href="/servicii/topografie/">serviciile de topografie</a>.'), `linkul la capătul paragrafului: ${arh.html}`);
+  const topo = readFileSync(join(dir, 'servicii/topografie/index.html'), 'utf8');
+  assert.equal(topo.split('href="/servicii/arhitectura/"').length - 1, 1, 'Topografie: o singură trimitere spre Arhitectură (cea de la sfârșit)');
+});
+
+test('dist producție: cu Topografie ciornă, linkul din corpul Arhitecturii devine text, paragraful rămâne întreg', { timeout: 300_000 }, () => {
+  const r = build({ production: true, filled: true, keepDraft: ['services/topografie.ro.md'] });
+  try {
+    const arh = paragrafCadastru(readFileSync(join(r.dir, 'servicii/arhitectura/index.html'), 'utf8'));
+    assert.equal(arh.text, PARAGRAF_CADASTRU, 'textul paragrafului rămâne întreg');
+    assert.ok(!arh.html.includes('<a'), `fără <a> în paragraf: ${arh.html}`);
+    assert.ok(!existsSync(join(r.dir, 'servicii/topografie/index.html')), 'ciorna nu se generează');
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+// QA T21: calea de rezervă din `[slug].astro`. Ambele pagini au acum secțiunea `{#de-ce-depinde-costul}`, deci ramura
+// fără cost nu mai rulează în build-ul obișnuit. Pe o copie fără secțiunea de cost, „Ce primești” trebuie să stea
+// imediat înaintea lui „Cum lucrăm”, o singură dată (o mutație care ar scoate fallback-ul supraviețuia altfel).
+test('dist producție: fără secțiunea de cost, „Ce primești” rămâne imediat înaintea lui „Cum lucrăm”', { timeout: 300_000 }, () => {
+  for (const slug of ['arhitectura', 'topografie']) {
+    const file = (copy) => join(copy, 'src', 'content', 'services', `${slug}.ro.md`);
+    // fără regex: secțiunile `## …` se despart după liniile care încep cu „## ”, apoi cea de cost se scoate
+    const withoutCost = (md) => {
+      const [head, ...sections] = md.split('\n## ');
+      const kept = sections.filter((s) => !s.startsWith('De ce depinde costul'));
+      assert.equal(kept.length, sections.length - 1, `${slug}: o singură secțiune de cost scoasă din copie`);
+      return [head, ...kept].join('\n## ');
+    };
+    const r = build({
+      production: true,
+      filled: true,
+      mutate: (copy) => writeFileSync(file(copy), withoutCost(readFileSync(file(copy), 'utf8'))),
+    });
+    try {
+      // Build-ul de producție se oprește oricum la marcajele din paginile legale (hook-ul site-target, după generarea
+      // paginilor): contează că pagina de serviciu s-a generat și că nicio eroare nu vine din ea.
+      assert.doesNotMatch(r.output, /lipsește secțiunea|Cannot read|is not defined/, `${slug}: eroare din pagina de serviciu`);
+      assert.ok(existsSync(join(r.dir, `servicii/${slug}/index.html`)), `${slug}: pagina se generează fără secțiunea de cost`);
+      const page = readFileSync(join(r.dir, `servicii/${slug}/index.html`), 'utf8');
+      const h2s = [...page.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => decodeEntities(m[1]));
+      assert.equal(h2s.filter((t) => t === 'Ce primești').length, 1, `${slug}: „Ce primești” apare o singură dată`);
+      assert.ok(!h2s.some((t) => t.startsWith('De ce depinde costul')), `${slug}: secțiunea de cost lipsește din copie`);
+      assert.equal(h2s.indexOf('Ce primești') + 1, h2s.indexOf('Cum lucrăm'), `${slug}: Ce primești imediat înaintea lui Cum lucrăm`);
+    } finally {
+      rmSync(r.dir, { recursive: true, force: true });
+    }
+  }
+});
+
+// QA T21: testul de conținut verifică doar titlurile și primul paragraf; un cuvânt schimbat în corpul secțiunilor noi
+// (costul pe ambele pagini, „Când ai nevoie…” pe Topografie) supraviețuia. Textul de mai jos e cel aprobat
+// (predarea copywriterului, lotul 1, cu modificările aprobate pe 15.12), iar în `dist/` se citește textul vizibil al fiecărei secțiuni, rând cu rând.
+const SECTIUNI_NOI = [
+  // QA T21 ciclul 2: „Ce primești” (din `livrabile`) și „Date pentru proiectare” (BIM) nu erau verificate în corp
+  {
+    page: 'servicii/arhitectura/index.html',
+    id: 'ce-primesti',
+    lines: [
+      'Ce primești',
+      'În funcție de rezultatele stabilite pentru proiect:',
+      'Nor de puncte al clădirii sau al spațiului scanat.',
+      'Releveu: planuri, secțiuni și fațade realizate pe baza scanării.',
+      'Date pentru proiectare, inclusiv model BIM dacă a fost contractat.',
+      'Proiect de arhitectură, realizat în colaborare cu un arhitect cu drept de semnătură, dacă serviciul a fost contractat.',
+      'Notă tehnică despre metoda, condițiile și limitele măsurătorilor.',
+    ],
+  },
+  {
+    page: 'servicii/arhitectura/index.html',
+    id: 'date-pentru-proiectare',
+    lines: [
+      'Date pentru proiectare',
+      'Pregătim informațiile obținute prin scanare în forma stabilită împreună cu proiectantul, astfel încât acesta să lucreze pe geometria măsurată, nu pe estimări.',
+      'Dacă proiectul necesită modelare BIM (modelarea informațională a construcției), aceasta poate fi inclusă în lucrare, dacă o stabilim împreună și o prevedem în contract.',
+    ],
+  },
+  {
+    page: 'servicii/topografie/index.html',
+    id: 'ce-primesti',
+    lines: [
+      'Ce primești',
+      'În funcție de rezultatele stabilite pentru proiect:',
+      'Ridicare topografică: coordonate și cote ale punctelor măsurate și, dacă e stabilit, planul topografic.',
+      'Profile georadar și interpretarea acestora, cu limitele investigației.',
+      'Nor de puncte al terenului sau al construcției scanate.',
+      'Lucrări de cadastru, în colaborare cu un specialist autorizat ANCPI, dacă au fost contractate.',
+      'Notă tehnică despre metoda, condițiile și limitele măsurătorilor.',
+    ],
+  },
+  {
+    page: 'servicii/arhitectura/index.html',
+    id: 'de-ce-depinde-costul',
+    lines: [
+      'De ce depinde costul unui releveu?',
+      'Prețul unui releveu depinde de suprafața clădirii, numărul de niveluri, accesul în spații și nivelul de detaliu necesar. Contează și ce ai nevoie să primești la final: planuri, secțiuni, fațade sau alte date pentru proiectare.',
+      'Spune-ne ce vrei să realizezi și, dacă le cunoști, suprafața aproximativă și documentele de care ai nevoie. Clarificăm împreună ce trebuie măsurat și ce rezultate îți sunt utile, apoi îți putem pregăti o propunere comercială adaptată proiectului.',
+    ],
+  },
+  {
+    page: 'servicii/topografie/index.html',
+    id: 'de-ce-depinde-costul',
+    lines: [
+      'De ce depinde costul unei ridicări topografice?',
+      'Prețul unei ridicări topografice depinde de suprafața terenului, de vegetație și de accesul în zonă, de distanța de deplasare și de scopul lucrării. Contează ce trebuie măsurat și ce rezultate sunt necesare pentru proiectare sau pentru intervenția pe teren.',
+      'Pentru a stabili costul, ne ajută localitatea, suprafața aproximativă și o descriere a proiectului. Discutăm ce informații îți sunt necesare, clarificăm metoda de lucru și documentația, apoi pregătim propunerea comercială în funcție de cerințele stabilite.',
+    ],
+  },
+  {
+    page: 'servicii/topografie/index.html',
+    id: 'cand-ai-nevoie-de-o-ridicare-topografica',
+    lines: [
+      'Când ai nevoie de o ridicare topografică?',
+      'Ai nevoie de o ridicare topografică atunci când proiectul sau lucrarea depinde de date măsurate despre teren. Cele mai frecvente situații:',
+      'Pentru proiectare: când proiectantul are nevoie de date despre configurația terenului și elementele existente.',
+      'Pentru autorizația de construire: când este necesară o documentație topografică pentru proiectul tău. Îți spunem ce trebuie pregătit în situația ta.',
+      'Pentru lucrări pe teren: când ai nevoie de poziții, cote sau informații măsurate pentru a pregăti o intervenție.',
+    ],
+  },
+];
+
+test('dist: textul secțiunilor noi din lotul 1 (cost, „Când ai nevoie…”) e exact cel din predarea copywriterului', () => {
+  const dir = openBuild();
+  for (const { page, id, lines } of SECTIUNI_NOI) {
+    const html = readFileSync(join(dir, page), 'utf8');
+    const start = html.indexOf(`<section id="${id}"`);
+    assert.ok(start >= 0, `${page}: secțiunea ${id} există`);
+    const section = html.slice(start, html.indexOf('</section>', start));
+    // <strong> nu rupe rândul: se scoate înainte, ca textul fiecărui <p> / <li> să rămână într-o singură linie
+    const flat = section.split('<strong>').join('').split('</strong>').join('');
+    const got = htmlText(flat, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
+    assert.deepEqual(got, lines, `${page}: ${id}`);
   }
 });
 
@@ -255,6 +433,68 @@ test('dist producție: serviciul rămas de-validat nu apare nicăieri, cel aprob
     // Trimiterea dintre servicii vine din șablon: spre o ciornă negenerată nu apare niciun link (punctul 3, runda 1).
     const arhitectura = readFileSync(join(r.dir, 'servicii/arhitectura/index.html'), 'utf8');
     assert.ok(!arhitectura.includes('/servicii/topografie/'), 'pagina aprobată: niciun link spre ciorna topografie');
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+// Linkurile din introducere și din corp spre un serviciu negenerat (ciornă în producție) devin text, cu textul păstrat;
+// și varianta cu ancoră (`#…`) se prinde, nu doar calea exactă.
+test('dist producție: linkurile din introducere și din corp spre o ciornă (și cu ancoră) devin text', { timeout: 300_000 }, () => {
+  const file = (copy) => join(copy, 'src', 'content', 'services', 'arhitectura.ro.md');
+  const r = build({
+    production: true,
+    filled: true,
+    keepDraft: ['services/topografie.ro.md'],
+    mutate: (copy) => {
+      const md = readFileSync(file(copy), 'utf8');
+      const intro = md.replace('Un releveu al casei', 'Un [releveu intro](/servicii/topografie/) al casei');
+      const body = intro.replace('nu pe estimări.', 'nu pe [estimări corp](/servicii/topografie/#ceva).');
+      assert.notEqual(intro, md, 'mutația din introducere se aplică');
+      assert.notEqual(body, intro, 'mutația din corp se aplică');
+      writeFileSync(file(copy), body);
+    },
+  });
+  try {
+    const arhitectura = readFileSync(join(r.dir, 'servicii/arhitectura/index.html'), 'utf8');
+    assert.ok(!arhitectura.includes('/servicii/topografie/'), 'niciun link spre ciorna topografie');
+    assert.ok(arhitectura.includes('Un releveu intro al casei'), 'introducerea: textul linkului rămâne');
+    assert.ok(arhitectura.includes('nu pe estimări corp.'), 'corpul: textul linkului rămâne');
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true });
+  }
+});
+
+// QA T21 ciclul 3: ramurile de listă (`ul`, `ol`) ale transformării nu erau atinse de niciun test, iar „doar rutele de
+// serviciu negenerate” nu era verificat: hub-ul `/servicii/` și Contact trebuie să rămână linkuri chiar cu Topografie ciornă.
+test('dist producție: cu Topografie ciornă, linkurile din liste (ul, ol) devin text, iar hub-ul și Contact rămân linkuri', { timeout: 300_000 }, () => {
+  const file = (copy) => join(copy, 'src', 'content', 'services', 'arhitectura.ro.md');
+  const swaps = [
+    ['ai nevoie de dimensiuni și suprafețe', 'ai nevoie de [dimensiuni](/servicii/topografie/) și suprafețe'], // item de listă cu `-`
+    ['Discutăm scopul intervenției', '[Discutăm](/servicii/topografie/) scopul intervenției'], // item de listă numerotată
+    ['Un releveu al casei', 'Un [releveu](/servicii/) al casei'], // hub, în introducere
+    ['nu pe estimări.', 'nu pe [estimări](/contact/).'], // Contact, în corp
+  ];
+  const r = build({
+    production: true,
+    filled: true,
+    keepDraft: ['services/topografie.ro.md'],
+    mutate: (copy) => {
+      let md = readFileSync(file(copy), 'utf8');
+      for (const [from, to] of swaps) {
+        assert.notEqual(md.indexOf(from), -1, `în fișier: ${from}`);
+        md = md.replace(from, to);
+      }
+      writeFileSync(file(copy), md);
+    },
+  });
+  try {
+    const html = readFileSync(join(r.dir, 'servicii/arhitectura/index.html'), 'utf8');
+    assert.ok(!html.includes('/servicii/topografie/'), 'niciun link spre ciorna topografie');
+    assert.ok(html.includes('ai nevoie de dimensiuni și suprafețe măsurate'), 'lista cu `-`: textul linkului rămâne');
+    assert.ok(html.includes('Discutăm scopul intervenției'), 'lista numerotată: textul linkului rămâne');
+    assert.ok(html.includes('<a href="/servicii/">releveu</a>'), 'hub-ul rămâne link');
+    assert.ok(html.includes('<a href="/contact/">estimări</a>'), 'Contact rămâne link');
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
   }
@@ -501,7 +741,7 @@ test('dist: textele vechi (ofertă, „Scrie-ne.”, „Ce facem”, Academy, pa
     'index.html': ['Arhitectură și topografie', 'Dincolo de vizibil.', 'Ce vrei să realizezi?', 'Înțelegem proiectul', 'Definim soluția și propunerea comercială', 'Măsurăm și prelucrăm datele', 'Verificăm rezultatul', 'Livrăm și explicăm', 'Tehnologie pentru oameni', 'Educație și acces la tehnologie', 'Să discutăm despre proiectul tău.', 'Discută cu noi', 'Descoperă serviciile'],
     'servicii/index.html': ['Servicii de arhitectură și topografie în Satu Mare', 'Înțelegem proiectul', 'Livrăm și explicăm', 'Nu știi încă de ce serviciu ai nevoie?', 'Discută cu noi'],
     'servicii/arhitectura/index.html': ['Servicii de arhitectură în Satu Mare', 'De la clădirea existentă la date pentru proiectare', 'Ce poate arăta scanarea 3D și care sunt limitele ei', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de topografie'],
-    'servicii/topografie/index.html': ['Ridicări topografice și măsurători în Satu Mare', 'Cunoaște terenul înainte de a interveni', 'Ce putem măsura și care sunt limitele metodelor', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de arhitectură'],
+    'servicii/topografie/index.html': ['Servicii de topografie în Satu Mare', 'Cunoaște terenul înainte de a interveni', 'Când ai nevoie de o ridicare topografică?', 'Limitele metodelor de măsurare și investigare', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de arhitectură'],
     'contact/index.html': ['Contact', 'Despre ce vrei să discutăm?', 'Altă întrebare', 'Domeniul proiectului', 'Verificare de securitate…'],
     '404.html': ['Pagina nu a fost găsită.', 'Înapoi la pagina principală'],
   };
