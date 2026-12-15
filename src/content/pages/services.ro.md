@@ -1,6 +1,6 @@
 ---
 title: "Servicii de arhitectură și topografie în Satu Mare | SAS 360"
-description: "Servicii de arhitectură și topografie în Satu Mare: releveu prin scanare 3D, ridicări topografice, măsurători GNSS și georadar. Solicită o ofertă."
+description: "Descoperă serviciile SAS 360: relevee și date pentru proiectare, ridicări topografice, măsurători GNSS RTK, scanare 3D și investigații cu georadarul."
 slug: "servicii"
 sursa: derivat
 stare: de-validat
@@ -8,35 +8,37 @@ stare: de-validat
 
 # Servicii de arhitectură și topografie în Satu Mare
 
-Documentăm geometria spațiului și livrăm datele convenite. Lucrăm pe două direcții, arhitectură și topografie, cu echipamentele noastre de scanare 3D, măsurători GNSS și georadar. Fiecare lucrare pornește de la informațiile de care ai nevoie pentru proiect, nu de la echipament.
+Ai nevoie de planurile unei clădiri, de măsurători pentru un teren sau de informații înaintea unei intervenții? Documentăm clădiri și terenuri, investigăm subsolul și transformăm măsurătorile în planuri, modele și date pe care le poți folosi în proiect.
+
+Mai jos poți vedea ce probleme abordăm prin arhitectură și topografie. Dacă proiectul tău implică ambele domenii sau nu știi încă ce metodă îți trebuie, discutăm împreună opțiunile.
 
 ## Arhitectură {#arhitectura}
 
-- **Releveu și documentarea clădirilor existente prin scanare 3D**: norul de puncte și planurile, secțiunile și fațadele care rezultă din el.
-- **Date pentru proiectare**: geometria reală, pregătită pentru proiectant; model BIM doar acolo unde se contractează.
-- **Proiectare de arhitectură**, în colaborare cu un arhitect cu drept de semnătură.
+- **Releveu și documentarea clădirilor existente prin scanare 3D:** nori de puncte, planuri, secțiuni și fațade care descriu spațiul existent.
+- **Date pentru proiectare:** geometria măsurată a clădirii, pregătită pentru proiectant, inclusiv model BIM dacă este inclus în proiectul contractat.
+- **Proiectare de arhitectură:** în colaborare cu un arhitect cu drept de semnătură.
 
-Pentru arhitecți și ingineri, firme de construcții, autorități publice și proprietari de clădiri.
+Pentru arhitecți, ingineri, firme de construcții, autorități publice, proprietari și administratori de clădiri.
 
 ## Topografie {#topografie}
 
-- **Ridicări topografice și poziționare cu GNSS RTK**: puncte măsurate cu coordonate și cote.
-- **Investigarea subsolului cu georadarul**: rețele îngropate, goluri și fundații, fără săpătură.
-- **Scanarea 3D a terenului și a construcțiilor.**
-- **Cadastru**, în colaborare cu un specialist autorizat ANCPI.
+- **Ridicări topografice și măsurători GNSS RTK:** poziții și cote ale punctelor măsurate în teren.
+- **Investigații cu georadarul:** informații și indicii despre rețele îngropate, goluri și structuri din subsol, fără săpătură, în funcție de condițiile terenului.
+- **Scanarea 3D a terenurilor și construcțiilor:** reprezentarea digitală a geometriei măsurate.
+- **Cadastru:** în colaborare cu un specialist autorizat ANCPI.
 
-Pentru firme de construcții și infrastructură, arhitecți și ingineri și autorități publice.
+Pentru firme de construcții și infrastructură, arhitecți, ingineri și autorități publice.
 
 ## Cum lucrăm
 
-1. **Definirea nevoii.** Stabilim împreună ce vrei să afli și ce livrabile îți trebuie.
-2. **Captare.** Măsurăm sau scanăm în teren, cu metoda potrivită.
-3. **Procesare.** Transformăm măsurătorile în planuri, modele și profile.
-4. **Control.** Verificăm rezultatul și notăm condițiile și limitele.
-5. **Livrare și interpretare.** Primești datele convenite și explicația lor.
+1. **Înțelegem proiectul.** Discutăm scopul, contextul și informațiile de care ai nevoie.
+2. **Definim soluția și propunerea comercială.** Stabilim metoda, rezultatele, limitele, termenul și costul; dacă este necesar, clarificăm mai întâi condițiile din teren.
+3. **Măsurăm și prelucrăm datele.** După acceptarea propunerii și stabilirea condițiilor, efectuăm măsurătorile și pregătim planurile, modelele sau profilele convenite.
+4. **Verificăm rezultatul.** Controlăm datele și documentăm condițiile de măsurare și limitele metodei.
+5. **Livrăm și explicăm.** Primești rezultatele în forma stabilită și explicațiile necesare pentru a le utiliza corect.
 
-Rezultatul depinde de condițiile de teren și de metodă, așa că îți spunem de la început ce poate oferi fiecare metodă în cazul tău.
+Fiecare proiect are particularitățile sale. Îți explicăm de la început ce putem determina prin metoda aleasă și ce informații ar necesita investigații suplimentare.
 
-## Nu știi de ce serviciu ai nevoie?
+## Nu știi încă de ce serviciu ai nevoie?
 
-Scrie-ne ce vrei să faci și ce ai deja: un teren, o clădire, un proiect în lucru. Te ajutăm să alegi metoda.
+Descrie-ne ce vrei să realizezi, chiar dacă nu știi încă de ce serviciu ai nevoie. Dacă ai deja o temă tehnică sau o documentație, ne poți spune ce rezultate și termene urmărești. În ambele situații, începem cu o discuție despre proiect.

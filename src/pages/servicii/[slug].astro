@@ -30,7 +30,7 @@ const page = parsePage(entry.body ?? '', entry.filePath);
 
 const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
 const offerHref = interestHref('oferta', where, grupa);
-const offerLabel = serviceLabels(lang)[grupa].offer;
+const ctaAria = serviceLabels(lang)[grupa].ctaAria;
 
 // „Ce primești” se așază înaintea lui „Cum lucrăm” (`## Cum lucrăm {#cum-lucram}`, cheie explicită în fișier); fără
 // secțiunea asta build-ul pică, ca poziția „Ce primești” să nu depindă de un titlu schimbat din greșeală.
@@ -55,7 +55,7 @@ const otherHref = other ? pathFor('service', lang, { slug: other.entry.data.slug
           <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
           <MdBlocks blocks={page.intro} />
           <div class="svc-actions">
-            <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{offerLabel}</a>
+            <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{t(lang, 'cta.discuss')}</a>
           </div>
         </div>
       </div>
@@ -66,6 +66,7 @@ const otherHref = other ? pathFor('service', lang, { slug: other.entry.data.slug
         <div class="section-container">
           <h2 id={`${s.id}-title`}>{s.title}</h2>
           <div class="svc-body">
+            {s.id === 'ce-primesti' && <p>{t(lang, 'servicesPage.deliverablesLead')}</p>}
             {s.items.length > 0 && (
               <ul class="svc-rows svc-rows-plain">
                 {s.items.map((item) => <li><span>{item}</span></li>)}
@@ -77,9 +78,9 @@ const otherHref = other ? pathFor('service', lang, { slug: other.entry.data.slug
       </section>
     ))}
 
-    <section class="svc-nu-stiu" aria-label={offerLabel}>
+    <section class="svc-nu-stiu" aria-label={ctaAria}>
       <div class="section-container">
-        <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="final">{offerLabel}</a>
+        <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'cta.discuss')}</a>
         {otherHref && grupa === 'arhitectura' && <p><RichText lang={lang} k="servicesPage.crossTopography" links={[otherHref]} linkClass="text-accent underline" /></p>}
         {otherHref && grupa === 'topografie' && <p><RichText lang={lang} k="servicesPage.crossArchitecture" links={[otherHref]} linkClass="text-accent underline" /></p>}
       </div>

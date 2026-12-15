@@ -42,14 +42,14 @@ test('contact: forma afișată a telefonului și cea internațională sunt acela
   assert.deepEqual(parsePhone(CONTACT_TELEPHONE), { ok: true, value: CONTACT_TELEPHONE_INTL });
 });
 
-test('localBusiness: descrierea e textul din ciornă (home.intro), fără marcaj {{…}}', () => {
+test('localBusiness: descrierea e textul de sine stătător din ro.json (meta.schemaDescription), fără marcaj {{…}}', () => {
   const ro = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
   const { description } = localBusiness('ro', { enEnabled: false });
-  assert.equal(description, ro['home.intro']);
-  assert.match(description, /^SAS 360 este o firmă din Satu Mare/);
+  assert.equal(description, ro['meta.schemaDescription']);
+  assert.match(description, /^SAS 360 oferă servicii de arhitectură și topografie în Satu Mare/);
+  assert.notEqual(description, ro['home.intro'], 'textul din hero continuă fraza de deasupra, nu e o descriere de sine stătătoare');
   assert.doesNotMatch(description, /\{\{/);
   assert.doesNotMatch(description, /[{}]/);
-  assert.ok(!('meta.schemaDescription' in ro), 'cheia veche nu mai există (textul nu se duplică)');
 });
 
 test('localBusiness: telefon și email din config, parentOrganization, fără @id cu EN închis', () => {

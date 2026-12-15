@@ -35,7 +35,7 @@ Alte decizii folosite în această rundă:
 
 ## Sursa
 
-Linia de design este **Manualul de brand SAS 360 v2.0 (concept pentru validare)**, decembrie 2026. Fiecare
+Linia de design este **Manualul de brand SAS 360 v2.2 (concept pentru validare)**, decembrie 2026; apelul la acțiune principal e „Discută cu noi” (parcurs consultativ, textele v2). Fiecare
 regulă de mai jos are pagina din manual între paranteze, de forma (p. 19).
 
 **Starea manualului.** Clientul a aprobat manualul: structura, serviciile și textul de prezentare. După aprobare,
@@ -76,7 +76,7 @@ Impactul social apare doar ca secțiune generică, cu loc rezervat. PDF-ul manua
 | Mișcare: „Trasează, scanează, reconstruiește. Tranziții de 180–300 ms, demonstrații 1–3 s; respectă preferința pentru mișcare redusă.” | p. 22 | tranziții 180–240 ms; demonstrația de 1,8 s; reduced-motion: starea finală |
 | Logo: Orbital e concept; wordmark-ul „SAS 360” | p. 14–17 | doar cuvântul „SAS 360” |
 | Vocea: concretă, consultativă, „tu” | p. 12 | titlul de contact e exemplul consultativ din manual; formularul folosește „tu” |
-| Slogan și apeluri la acțiune: „Dincolo de vizibil.”; „Solicită o ofertă. Descoperă proiectele. Participă la activitățile educaționale.” | p. 11 | H1, „Solicită o ofertă”, „Participă la activitățile educaționale”; „Descoperă proiectele” revine când există studii de caz |
+| Slogan și apeluri la acțiune: „Dincolo de vizibil.”; „Discută cu noi. Descoperă proiectele. Discută cu noi despre activitățile educaționale.” (v2.2, înlocuiește „Solicită o ofertă”) | p. 11 | H1, „Discută cu noi”, „Discută cu noi despre activitățile educaționale”; „Descoperă proiectele” revine când există studii de caz |
 | Mesajul de site, descrierea, mesajul de educație | p. 13 | hero, „Despre noi”, Academy |
 | Website, prima impresie: navigația cu 7 secțiuni, buton cyan, rază mică, „servicii și rezultate înaintea tehnologiilor” | p. 23 | meniul din rutele live; butonul principal grafit (cyanul nu stă pe alb), rază 4 px; serviciile imediat sub hero |
 | Arhitectura site-ului: grupuri de pagini | p. 24 | rutele din `src/i18n/routes.ts`; în Acasă, secțiunile cu ancorele lor |
@@ -96,8 +96,8 @@ Cyanul electric: doar în subsolul grafit. Tabelul complet, cu reguli: `implemen
 
 **Compoziția paginii Acasă**, în ordine:
 
-1. **Hero** asimetric: eticheta „Arhitectură / Topografie”, sloganul, mesajul de site (p. 13), „Solicită o ofertă”
-   și „Vezi serviciile”; macheta pe coloanele 7–12 (pe mobil, sub text).
+1. **Hero** asimetric: eticheta „Arhitectură și topografie”, sloganul, mesajul de site (p. 13), „Discută cu noi”
+   și „Descoperă serviciile”; macheta pe coloanele 7–12 (pe mobil, sub text).
 2. **Servicii**: un tabel tehnic cu rigle, două coloane (Arhitectură, Topografie), fiecare cu număr mono, icon,
    descriere, echipament și „Rezultat”.
 3. **Despre noi** (banda `#E5E9EE`): textul, procesul ca riglă gradată cu cinci diviziuni (p. 6), apoi

@@ -79,8 +79,8 @@ test('confirmare: un singur destinatar (vizitatorul), Reply-To firma, antete ant
   assert.deepEqual(c.to, [VISITOR]);
   assert.equal(c.reply_to, NOTIFY_TO);
   assert.deepEqual(c.headers, { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' });
-  assert.equal(c.subject, 'Îți mulțumim că ne-ai contactat – SAS 360');
-  assert.ok(c.text.split('\n').includes('Îți mulțumim că ne-ai contactat! Am primit datele trimise prin formularul de pe sas360.ro.'));
+  assert.equal(c.subject, 'Am primit mesajul tău – SAS 360');
+  assert.ok(c.text.split('\n').includes(`Îți mulțumim că ne-ai scris. Am primit mesajul tău. Îți vom răspunde în cel mult două zile lucrătoare, de la adresa ${NOTIFY_TO}, pentru a clarifica solicitarea și următorii pași.`));
   assert.ok(c.text && c.html);
   assert.ok(!('cc' in c) && !('bcc' in c));
 });
@@ -318,11 +318,46 @@ test('continut: subsolul legal apare doar cu campurile completate din firma; cop
 });
 const FIRM_FIELD_COUNT = 5;
 
+// Versiunea editorială v2 (secțiunea 10 din textele site-ului), litera cu literă; `{adresa}` = adresa de răspuns.
+const EXPECTED_RO_TEXT = [
+  'Bună,',
+  '',
+  'Îți mulțumim că ne-ai scris. Am primit mesajul tău. Îți vom răspunde în cel mult două zile lucrătoare, de la adresa {adresa}, pentru a clarifica solicitarea și următorii pași.',
+  '',
+  'Dacă nu găsești răspunsul nostru în acest interval, verifică și folderul de mesaje nedorite (Spam).',
+  '',
+  'Dacă nu ai trimis tu solicitarea, poți ignora acest mesaj sau ne poți semnala situația la {adresa}.',
+  '',
+  'Echipa SAS 360',
+  'Dincolo de vizibil.',
+  'https://sas360.ro/',
+  '',
+  '--',
+  'SAS 360 S.R.L. · Sediu: Str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare, jud. Satu Mare · Nr. Reg. Com.: J2025049076009 · CUI: 52105000',
+  'Politica de confidențialitate: https://sas360.ro/legal/confidentialitate/',
+].join('\n').replaceAll('{adresa}', NOTIFY_TO);
+
+test('confirmare RO: subiectul și textul sunt cele din versiunea editorială v2 (exact), în text și în HTML', () => {
+  const { subject, text, html } = buildConfirmEmail('ro', NOTIFY_TO);
+  assert.equal(subject, 'Am primit mesajul tău – SAS 360');
+  assert.equal(text, EXPECTED_RO_TEXT);
+  // HTML: titlul „SAS 360”, aceleași paragrafe, semnătura cu sloganul și linkul, subsolul legal.
+  assert.ok(html.includes('>SAS 360</p>'));
+  assert.ok(html.includes(`<title>${subject}</title>`));
+  const plain = decodeEntities(stripElements(html, ['title', 'style']).split('<').map((part, i) => (i === 0 ? part : part.slice(part.indexOf('>') + 1))).join('\n'))
+    .split('\n').map((line) => line.trim()).filter(Boolean);
+  const expected = EXPECTED_RO_TEXT.split('\n').filter((line) => line !== '' && line !== '--');
+  // Titlul „SAS 360” din antet și distanțierul sunt în plus față de text; restul liniilor apar în aceeași ordine.
+  const body = plain.filter((line) => line !== 'SAS 360' && line !== '&nbsp;');
+  assert.deepEqual(body, expected.filter((line) => !line.startsWith('Politica de confidențialitate:')).concat(['Politica de confidențialitate']));
+});
+
 test('continut: texte cerute (RO/EN), fara marketing; limba necunoscuta => RO; adresa de raspuns obligatorie', () => {
   const ro = buildConfirmEmail('ro', NOTIFY_TO);
-  assert.ok(ro.text.includes(`Dacă nu tu ai completat formularul, ignoră acest mesaj sau scrie-ne la ${NOTIFY_TO} și îți ștergem adresa din evidențele noastre.`));
-  assert.ok(ro.text.includes('Echipa SAS 360'));
-  assert.ok(ro.text.includes(`Îți răspundem în cel mult două zile lucrătoare, de la ${NOTIFY_TO}.`));
+  assert.ok(ro.text.includes(`Dacă nu ai trimis tu solicitarea, poți ignora acest mesaj sau ne poți semnala situația la ${NOTIFY_TO}.`));
+  assert.ok(!/ștergem|șterge/.test(ro.text), 'RO: nu promite ștergerea automată a datelor');
+  assert.ok(ro.text.includes('Echipa SAS 360\nDincolo de vizibil.\nhttps://sas360.ro/'));
+  assert.ok(ro.text.includes(`de la adresa ${NOTIFY_TO}, pentru a clarifica solicitarea și următorii pași.`));
   const en = buildConfirmEmail('en', NOTIFY_TO);
   assert.ok(en.text.includes(`If you did not fill in the form, please ignore this message or write to us at ${NOTIFY_TO} and we will delete your address from our records.`));
   for (const { html } of [ro, en]) {

@@ -3,8 +3,8 @@
 Specificația din care executorul de cod construiește M1: tokenii, șabloanele, componentele și scena-semnătură,
 în Astro 7 + Tailwind 4, pe codul existent. Referința vizuală e macheta
 [`directii/B.html`](directii/B.html); mișcarea e descrisă în [`storyboard-B.json`](storyboard-B.json);
-deciziile și starea validărilor sunt în [`directie.md`](directie.md). Sursa de brand: Manual de brand SAS 360 v2.0
-(concept pentru validare).
+deciziile și starea validărilor sunt în [`directie.md`](directie.md). Sursa de brand: Manual de brand SAS 360 v2.2
+(concept pentru validare); CTA principal „Discută cu noi”, cu procesul consultativ din textele v2.
 
 Unde macheta și specificația se contrazic, are dreptate specificația: macheta e un singur fișier static, cu ancore în
 loc de rute și cu o notă de machetă deasupra antetului (nota și comutatorul de meniu nu se implementează).

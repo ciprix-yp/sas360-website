@@ -247,7 +247,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 
 | Presupunere | Se validează prin | Stare |
 |---|---|---|
-| Linia de design e manualul de brand v2.0 (PDF-ul nu e în repo); structura, serviciile și textul de prezentare sunt aprobate de client; direcția aleasă e B „Macheta” (`docs/design/directie.md`); sloganul e confirmat; sigla e în lucru (până atunci doar cuvântul „SAS 360”) | confirmarea clientului pentru siglă | parțial închisă (sigla deschisă) |
+| Linia de design e manualul de brand v2.2 (PDF-ul nu e în repo); apelul la acțiune e „Discută cu noi”, pe parcursul consultativ (înțelegem proiectul, definim soluția și propunerea comercială, măsurăm și prelucrăm, verificăm, livrăm și explicăm); structura, serviciile și textul de prezentare sunt aprobate de client; direcția aleasă e B „Macheta” (`docs/design/directie.md`); sloganul e confirmat; sigla e în lucru (până atunci doar cuvântul „SAS 360”) | confirmarea clientului pentru siglă | parțial închisă (sigla deschisă) |
 | Există studii de caz publicabile, cu permisiune | confirmarea clientului | deschisă |
 | Finanțarea cere o pagină de descriere a proiectului | ghidul de vizibilitate | deschisă |
 | Inboxul firmei e pe Zoho (MX-ul e Zoho); adresa e contact@sas360.ro (clientul, 14.12) | clientul | adresa închisă; Zoho rămâne de confirmat |

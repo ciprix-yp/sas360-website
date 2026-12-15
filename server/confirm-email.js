@@ -25,14 +25,16 @@ export const CONFIRM_HEADERS = Object.freeze({
 const COPY = Object.freeze({
   ro: {
     htmlLang: 'ro',
-    subject: 'Îți mulțumim că ne-ai contactat – SAS 360',
-    greeting: 'Bună,',
-    thanks: 'Îți mulțumim că ne-ai contactat! Am primit datele trimise prin formularul de pe sas360.ro.',
-    reply: (replyTo) => `Îți răspundem în cel mult două zile lucrătoare, de la ${replyTo}. Dacă nu găsești mesajul nostru, verifică și folderul Spam.`,
-    site: 'Site',
-    siteUrl: SITE_URL,
-    ignore: (replyTo) => `Dacă nu tu ai completat formularul, ignoră acest mesaj sau scrie-ne la ${replyTo} și îți ștergem adresa din evidențele noastre.`,
-    signature: 'Echipa SAS 360',
+    subject: 'Am primit mesajul tău – SAS 360',
+    // Corpul, ca blocuri: `p` = paragraf, `list` = listă de linkuri, `sign` = semnătura (rânduri + link opțional).
+    // Textul vine din versiunea editorială v2; formularea despre mesajele trimise din greșeală nu promite ștergerea datelor.
+    body: (replyTo) => [
+      { p: 'Bună,' },
+      { p: `Îți mulțumim că ne-ai scris. Am primit mesajul tău. Îți vom răspunde în cel mult două zile lucrătoare, de la adresa ${replyTo}, pentru a clarifica solicitarea și următorii pași.` },
+      { p: 'Dacă nu găsești răspunsul nostru în acest interval, verifică și folderul de mesaje nedorite (Spam).' },
+      { p: `Dacă nu ai trimis tu solicitarea, poți ignora acest mesaj sau ne poți semnala situația la ${replyTo}.` },
+      { sign: { lines: ['Echipa SAS 360', 'Dincolo de vizibil.'], url: SITE_URL } },
+    ],
     seat: 'Sediu',
     registry: 'Nr. Reg. Com.',
     cui: 'CUI',
@@ -42,13 +44,14 @@ const COPY = Object.freeze({
   en: {
     htmlLang: 'en',
     subject: 'Thank you for contacting us – SAS 360',
-    greeting: 'Hello,',
-    thanks: 'Thank you for contacting us! We received the details you sent through the form on sas360.ro.',
-    reply: (replyTo) => `We will reply within two working days from ${replyTo}. If you can’t find our message, please check your spam folder too.`,
-    site: 'Website',
-    siteUrl: `${SITE_URL}en/`,
-    ignore: (replyTo) => `If you did not fill in the form, please ignore this message or write to us at ${replyTo} and we will delete your address from our records.`,
-    signature: 'The SAS 360 team',
+    body: (replyTo) => [
+      { p: 'Hello,' },
+      { p: 'Thank you for contacting us! We received the details you sent through the form on sas360.ro.' },
+      { p: `We will reply within two working days from ${replyTo}. If you can’t find our message, please check your spam folder too.` },
+      { list: [{ label: 'Website', url: `${SITE_URL}en/` }] },
+      { p: `If you did not fill in the form, please ignore this message or write to us at ${replyTo} and we will delete your address from our records.` },
+      { sign: { lines: ['The SAS 360 team'] } },
+    ],
     seat: 'Registered office',
     registry: 'Trade Register no.',
     cui: 'Tax ID (CUI)',
@@ -89,32 +92,26 @@ export function buildConfirmEmail(lang = 'ro', replyTo) {
   if (typeof replyTo !== 'string' || replyTo.trim() === '') throw new Error('buildConfirmEmail: replyTo lipseste');
   const l = lang === 'en' ? 'en' : 'ro';
   const c = COPY[l];
-  const reply = c.reply(replyTo);
-  const ignore = c.ignore(replyTo);
+  const blocks = c.body(replyTo);
   const legal = legalLine(c, l);
 
-  const text = [
-    c.greeting,
-    '',
-    c.thanks,
-    '',
-    reply,
-    '',
-    `${c.site}: ${c.siteUrl}`,
-    '',
-    ignore,
-    '',
-    c.signature,
-    '',
-    '--',
-    ...(legal ? [legal] : []),
-    `${c.policy}: ${c.policyUrl}`,
-  ].join('\n');
+  const blockText = (b) => {
+    if (b.p !== undefined) return b.p;
+    if (b.list) return b.list.map((i) => `${i.label}: ${i.url}`).join('\n');
+    return [...b.sign.lines, ...(b.sign.url ? [b.sign.url] : [])].join('\n');
+  };
+  const text = [...blocks.flatMap((b) => [blockText(b), '']), '--', ...(legal ? [legal] : []), `${c.policy}: ${c.policyUrl}`].join('\n');
 
   // `tap`: tinta mai mare pe telefon pentru linkurile din lista
   const link = (href, label, tap = false) =>
     `<a href="${esc(href)}" style="color:${LINK};text-decoration:underline;${tap ? 'display:inline-block;padding:4px 0;' : ''}">${esc(label)}</a>`;
   const p = (s, extra = '') => `<p style="margin:0 0 16px 0;${extra}">${s}</p>`;
+  const blockHtml = (b) => {
+    if (b.p !== undefined) return p(esc(b.p));
+    if (b.list) return `<ul style="margin:0 0 16px 0;padding-left:20px;">\n${b.list.map((i) => `<li>${esc(i.label)}: ${link(i.url, i.url, true)}</li>`).join('\n')}\n</ul>`;
+    const [name, ...rest] = b.sign.lines;
+    return p([`<strong>${esc(name)}</strong>`, ...rest.map(esc), ...(b.sign.url ? [link(b.sign.url, b.sign.url, true)] : [])].join('<br>'));
+  };
   const html = [
     '<!doctype html>',
     `<html lang="${c.htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(c.subject)}</title></head>`,
@@ -123,14 +120,7 @@ export function buildConfirmEmail(lang = 'ro', replyTo) {
     `<div style="max-width:560px;margin:0 auto;background:${CARD_BG};color:${INK};padding:28px 24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;">`,
     `<p style="margin:0 0 8px 0;font-weight:bold;font-size:18px;letter-spacing:0.5px;color:${INK};">SAS 360</p>`,
     `<div style="height:3px;line-height:3px;font-size:0;background:${RULE};margin:0 0 24px 0;">&nbsp;</div>`,
-    p(esc(c.greeting)),
-    p(esc(c.thanks)),
-    p(esc(reply)),
-    `<ul style="margin:0 0 16px 0;padding-left:20px;">`,
-    `<li>${esc(c.site)}: ${link(c.siteUrl, c.siteUrl, true)}</li>`,
-    '</ul>',
-    p(esc(ignore)),
-    p(esc(c.signature), 'font-weight:bold;'),
+    ...blocks.map(blockHtml),
     `<hr style="border:0;border-top:1px solid ${RULE};margin:20px 0;">`,
     ...(legal ? [p(esc(legal), `font-size:13px;line-height:1.5;color:${MUTED};margin-bottom:8px;`)] : []),
     p(link(c.policyUrl, c.policy), `font-size:13px;color:${MUTED};margin-bottom:0;`),

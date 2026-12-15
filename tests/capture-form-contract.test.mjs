@@ -147,7 +147,7 @@ test('starea de succes: textul din ciorna clientului, fara promisiuni in plus (a
     .join(' ')
     .replace(/\{\/?(?:strong|link)\}/g, '')
     .replace(/\s+/g, ' ');
-  assert.equal(text, 'Mesajul a fost trimis. Îți răspundem în cel mult două zile lucrătoare, pe adresa de email pe care ne-ai dat-o.');
+  assert.equal(text, 'Mesajul a fost trimis. Îți mulțumim că ne-ai scris. Îți răspundem în cel mult două zile lucrătoare, la adresa de e-mail indicată, pentru a clarifica solicitarea și următorii pași.');
   assert.ok(!/(ți-am trimis|am trimis|primești) (un )?(email|mesaj|confirmare)/i.test(text), text);
   // Fara marcaje si fara adresa in text: nu se mai afiseaza adresa expeditorului.
   assert.ok(!/\{[a-z/]+\}/.test(`${RO['form.successTitle']}${RO['form.successBody']}`), 'fara marcaje in textul de succes');
@@ -179,8 +179,8 @@ test('stare de așteptare: regiune role="status" aria-live="polite" în markup; 
   assert.match(SCRIPT, /<script type="application\/json" id="form-texts" is:inline set:html=\{textsJson\} \/>/);
   assert.match(SCRIPT, /const TEXT = JSON\.parse\(textsEl\.textContent \?\? '\{\}'\) as FormTexts/);
   assert.match(SCRIPT, /antiSpamChecking: t\(lang, 'form\.antiSpamChecking'\)/);
-  assert.equal(RO['form.antiSpamChecking'], 'Verificare anti-spam…');
-  assert.match(RO['form.errorCaptcha'], /^Verificarea anti-spam nu a reușit\. Încearcă din nou sau scrie-ne la /);
+  assert.equal(RO['form.antiSpamChecking'], 'Verificare de securitate…');
+  assert.match(RO['form.errorCaptcha'], /^Verificarea de securitate nu a reușit\. Încearcă din nou sau scrie-ne la /);
   assert.match(SCRIPT, /case 'captcha_unavailable':[\s\S]{0,160}showError\(CAPTCHA_UNAVAILABLE\)/);
   assert.match(SCRIPT, /const CAPTCHA_UNAVAILABLE: Message = messageFrom\(TEXT\.errorCaptcha\)/);
   assert.ok(RO['form.errorCaptcha'].includes('{mail}'));
@@ -328,6 +328,6 @@ test('Turnstile timeout-callback si unsupported-callback: aceeasi cale ca error-
 });
 
 test('form.errorCaptcha: textul exact RO, cu {mail} o singura data', () => {
-  assert.equal(RO['form.errorCaptcha'], 'Verificarea anti-spam nu a reușit. Încearcă din nou sau scrie-ne la {mail}.');
+  assert.equal(RO['form.errorCaptcha'], 'Verificarea de securitate nu a reușit. Încearcă din nou sau scrie-ne la {mail}.');
   assert.equal(RO['form.errorCaptcha'].split('{mail}').length - 1, 1);
 });

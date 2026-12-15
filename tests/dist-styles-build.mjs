@@ -93,7 +93,7 @@ test('dist: titlul și descrierea din <head> ale paginii Acasă sunt cele din sr
 });
 
 const SERVICE_PAGES = [
-  ['servicii/index.html', 'pages/services.ro.md', ['grupa', 'final']],
+  ['servicii/index.html', 'pages/services.ro.md', ['final']],
   ['servicii/arhitectura/index.html', 'services/arhitectura.ro.md', ['hero', 'final']],
   ['servicii/topografie/index.html', 'services/topografie.ro.md', ['hero', 'final']],
 ];
@@ -132,8 +132,8 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
     const cross = page.indexOf(`href="/servicii/${other}/"`);
     assert.ok(cross > page.indexOf('data-cta-loc="final"') && page.indexOf('data-cta-loc="final"') > 0, `${slug}: butonul final înaintea trimiterii spre ${other}`);
   }
-  assert.deepEqual(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).map((c) => c.loc), ['grupa', 'grupa', 'final'], 'hub: butoanele din grupări au `grupa`, cel general `final`');
-  // Ordinea din ciornă: butonul final „Solicită o ofertă…” vine înaintea trimiterii „Ai nevoie și de…”.
+  assert.deepEqual(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).map((c) => c.loc), ['final'], 'hub: doar CTA-ul final (cardurile păstrează numai „Vezi serviciile de …”)');
+  // Ordinea din ciornă: butonul final „Discută cu noi” vine înaintea trimiterii „Ai nevoie și de…”.
   for (const [slug, crossText] of [['arhitectura', 'Ai nevoie și de măsurători'], ['topografie', 'Ai nevoie de un releveu']]) {
     const page = readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8');
     const button = page.lastIndexOf('data-cta-loc="final"');
@@ -155,7 +155,7 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
 
 // QA T14a: serviciul din href-ul CTA trebuie să fie cel al paginii (o mutație care punea `nu-stiu` pe paginile de
 // serviciu, sau arhitectura în locul lui nu-stiu pe hub, supraviețuia: testul de mai sus cere doar `serviciu=`).
-test('dist: fiecare CTA „Solicită o ofertă” are serviciul potrivit paginii și textului său', () => {
+test('dist: fiecare CTA „Discută cu noi” are serviciul potrivit paginii (maparea CTA → destinație)', () => {
   const dir = openBuild();
   const anchors = (page) => [...readFileSync(join(dir, page), 'utf8').matchAll(/<a\s([^>]*data-cta-id[^>]*)>([^<]*)<\/a>/g)]
     .map((m) => ({ href: decodeEntities(/href="([^"]*)"/.exec(m[1])?.[1] ?? ''), text: m[2].trim() }));
@@ -165,10 +165,12 @@ test('dist: fiecare CTA „Solicită o ofertă” are serviciul potrivit paginii
     assert.ok(found.length >= 2, `${page}: CTA în hero și la final`);
     for (const a of found) assert.equal(a.href, href(service), `${page}: ${a.text}`);
   }
-  assert.deepEqual(anchors('servicii/index.html').map((a) => [a.text, a.href]), [
-    ['Solicită o ofertă pentru arhitectură', href('arhitectura')],
-    ['Solicită o ofertă pentru topografie', href('topografie')],
-    ['Solicită o ofertă', href('nu-stiu')],
+  for (const a of anchors('servicii/arhitectura/index.html').concat(anchors('servicii/topografie/index.html'))) assert.equal(a.text, 'Discută cu noi');
+  assert.deepEqual(anchors('servicii/index.html').map((a) => [a.text, a.href]), [['Discută cu noi', href('nu-stiu')]]);
+  // Acasă: „Discută cu noi” → oferta fără serviciu; linkul educațional → interes=educatie.
+  assert.deepEqual(anchors('index.html').map((a) => [a.text, a.href]), [
+    ['Discută cu noi', '/contact/?interes=oferta'],
+    ['Discută cu noi despre activitățile educaționale', '/contact/?interes=educatie'],
   ]);
 });
 
@@ -443,14 +445,14 @@ test('dist: /contact/ are un h1, meta din contact.ro.md, canonical fără query,
   assert.equal((html.match(/id="capture-form"/g) ?? []).length, 1);
   assert.ok(html.includes('data-nav-count') || html.includes('id="navbar"'), 'antet');
   const text = decodeEntities(stripElements(stripHtmlComments(html), ['script', 'style']).replace(/<wbr[^>]*>/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
-  assert.ok(text.includes('Spune-ne ce informații îți trebuie și pentru ce proiect. Îți răspundem în cel mult două zile lucrătoare.'));
-  assert.ok(text.includes('Email: contact@sas360.ro'));
+  assert.ok(text.includes('Ai un proiect, o întrebare tehnică sau o idee de colaborare? Spune-ne ce ai în vedere. Nu trebuie să alegi dinainte un serviciu. Îți răspundem în cel mult două zile lucrătoare pentru a clarifica următorul pas.'));
+  assert.ok(text.includes('E-mail: contact@sas360.ro'));
   assert.ok(text.includes('Telefon: 0744 523 220 , luni–vineri, 09:00–17:00') || text.includes('Telefon: 0744 523 220, luni–vineri, 09:00–17:00'));
   assert.ok(text.includes('Sediu: str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare'));
   assert.ok(html.includes('href="mailto:contact@sas360.ro"') && html.includes('href="tel:+40744523220"'));
   assert.ok(!/\[[^\]]*\](?!\()/.test(text.replace(/\[ ?\]/g, '')), 'nicio etichetă [...] a aprobatorului în pagină');
   // Formularul: etichetele din ciornă, butonul, textele de ajutor legate prin aria-describedby, fără handler sau stil inline.
-  for (const label of ['Ce te interesează?', 'Nume și prenume', 'Solicită o ofertă', 'Activități educaționale', 'Colaborare', 'Altceva', 'Trimite mesajul', 'Ca să-ți putem răspunde repede, scrie:', 'Mesajul a fost trimis.']) {
+  for (const label of ['Ce te interesează?', 'Nume și prenume', 'Un proiect sau o nevoie tehnică', 'Activități educaționale', 'Colaborare', 'Altă întrebare', 'Trimite mesajul', 'Spune-ne pe scurt ce vrei să realizezi sau ce problemă întâmpini.', 'Mesajul a fost trimis.']) {
     assert.ok(text.includes(label), label);
   }
   for (const value of ['oferta', 'educatie', 'colaborare', 'altceva']) {
@@ -487,6 +489,35 @@ test('dist: toate CTA-urile și butonul Contact duc la /contact/ cu parametrii c
   assert.ok(new Set(locs).has('https://sas360.ro/contact/'), 'sitemap: /contact/ în lista <loc>');
 });
 
+// Versiunea editorială v2 („consultativă”): textele vechi nu mai apar pe paginile publicate, cele noi cheie apar.
+test('dist: textele vechi (ofertă, „Scrie-ne.”, „Ce facem”, Academy, pașii vechi) au dispărut; textele v2 apar pe fiecare pagină', () => {
+  const dir = openBuild();
+  const pageText = (page) => {
+    const html = readFileSync(join(dir, page), 'utf8');
+    // Textul vizibil + textele din JSON-ul formularului (#form-texts), unde stau erorile și stările.
+    return decodeEntities(stripElements(stripHtmlComments(html), ['style']).split('<').map((part, i) => (i === 0 ? part : part.slice(part.indexOf('>') + 1))).join(' ')).replace(/\s+/g, ' ');
+  };
+  const PAGES_V2 = {
+    'index.html': ['Arhitectură și topografie', 'Dincolo de vizibil.', 'Ce vrei să realizezi?', 'Înțelegem proiectul', 'Definim soluția și propunerea comercială', 'Măsurăm și prelucrăm datele', 'Verificăm rezultatul', 'Livrăm și explicăm', 'Tehnologie pentru oameni', 'Educație și acces la tehnologie', 'Să discutăm despre proiectul tău.', 'Discută cu noi', 'Descoperă serviciile'],
+    'servicii/index.html': ['Servicii de arhitectură și topografie în Satu Mare', 'Înțelegem proiectul', 'Livrăm și explicăm', 'Nu știi încă de ce serviciu ai nevoie?', 'Discută cu noi'],
+    'servicii/arhitectura/index.html': ['Servicii de arhitectură în Satu Mare', 'De la clădirea existentă la date pentru proiectare', 'Ce poate arăta scanarea 3D și care sunt limitele ei', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de topografie'],
+    'servicii/topografie/index.html': ['Ridicări topografice și măsurători în Satu Mare', 'Cunoaște terenul înainte de a interveni', 'Ce putem măsura și care sunt limitele metodelor', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de arhitectură'],
+    'contact/index.html': ['Contact', 'Despre ce vrei să discutăm?', 'Altă întrebare', 'Domeniul proiectului', 'Verificare de securitate…'],
+    '404.html': ['Pagina nu a fost găsită.', 'Înapoi la pagina principală'],
+  };
+  const OLD = ['Solicită o ofertă', 'Scrie-ne.', 'Ce facem', 'Impact social și Academy', 'Definirea nevoii', 'Verificare anti-spam', 'Captare', 'Livrare și interpretare', 'Nu sunt sigur'];
+  for (const [page, expected] of Object.entries(PAGES_V2)) {
+    const text = pageText(page);
+    for (const phrase of expected) assert.ok(text.includes(phrase), `${page}: lipsește „${phrase}”`);
+    for (const phrase of OLD) assert.ok(!text.includes(phrase), `${page}: a rămas textul vechi „${phrase}”`);
+  }
+  // Butonul din antet (paginile cu antet; 404 nu are antet): eticheta e „Discută cu noi”, cu aceeași destinație ca înainte.
+  for (const page of ['index.html', 'servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'contact/index.html']) {
+    const html = readFileSync(join(dir, page), 'utf8');
+    assert.ok(/<a href="\/contact\/" class="nav-cta btn btn-primary btn-small"[^>]*>Discută cu noi<\/a>/.test(html), `${page}: butonul din antet`);
+  }
+});
+
 // QA T15: mutații care au supraviețuit testelor executantului (compact, CSS-ul textului de ajutor, adresa din pagină).
 test('dist: formularul compact (/contact/) nu repetă eticheta și introducerea; pe Acasă rămân (prop-ul compact)', () => {
   const dir = openBuild();
@@ -501,15 +532,16 @@ test('dist: formularul compact (/contact/) nu repetă eticheta și introducerea;
   const eyebrows = (section) => (section.match(/class="eyebrow"/g) ?? []).length;
   const contact = formSection('contact/index.html');
   const home = formSection('index.html');
-  // Titlul formularului rămâne pe ambele pagini; eticheta și introducerea doar pe Acasă.
-  assert.ok(text(contact).includes('Scrie-ne.') && text(home).includes('Scrie-ne.'));
+  // Titlul formularului diferă pe cele două pagini; eticheta și introducerea doar pe Acasă.
+  assert.ok(text(contact).includes('Despre ce vrei să discutăm?') && !text(contact).includes('Să discutăm despre proiectul tău.'));
+  assert.ok(text(home).includes('Să discutăm despre proiectul tău.') && !text(home).includes('Despre ce vrei să discutăm?'));
   assert.equal(eyebrows(contact), 0, '/contact/: fără eyebrow în secțiunea formularului');
   assert.equal(eyebrows(home), 1, 'Acasă: eyebrow-ul formularului rămâne');
   assert.ok(!text(contact).includes(ro['form.intro']), '/contact/: fără paragraful de introducere al formularului');
   assert.ok(text(home).includes(ro['form.intro']), 'Acasă: paragraful de introducere rămâne');
   // Introducerea paginii vine din contact.ro.md, o singură dată.
   const page = decodeEntities(readFileSync(join(dir, 'contact/index.html'), 'utf8').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
-  assert.equal(page.split('Spune-ne ce informații îți trebuie').length - 1, 1);
+  assert.equal(page.split('Ai un proiect, o întrebare tehnică').length - 1, 1);
 });
 
 test('dist: textul de ajutor al unei opțiuni e ascuns implicit și apare doar pentru opțiunea aleasă (CSS :has, câte un selector pe valoare din lead-contract)', () => {
