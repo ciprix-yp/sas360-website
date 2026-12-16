@@ -76,6 +76,13 @@ test('infinite (completare B1): calea @theme, variabilele, clasele arbitrare Tai
   assert.ok(flagged('src/pages/p.astro', '---\nconst anim = "x 1s infinite";\n---\n<div style={anim}></div>'));
   assert.ok(flagged('src/pages/p.astro', "---\r\nconst anim = 'spin .3s linear infinite';\r\n---\r\n<div style={anim}></div>"));
   assert.ok(flagged('src/pages/p.astro', '---\nconst anim = `x 200ms infinite`;\n---\n<div></div>'));
+  // durata ca token CSS, în literal de șir și în template literal
+  assert.ok(flagged('src/pages/p.astro', '---\nconst anim = "x var(--t-base) linear infinite";\n---\n<div style={anim}></div>'));
+  assert.ok(flagged('src/pages/p.astro', '---\nconst anim = `x calc(var(--t-base) * 2) infinite`;\n---\n<div style={anim}></div>'));
+  // tag de final cu spațiu sau atribute înainte de `>` (CodeQL js/bad-tag-filter)
+  assert.ok(flagged('src/pages/p.astro', '<script>el.animate(k, { iterations: Infinity });</script >'));
+  assert.ok(flagged('src/pages/p.astro', '<script>el.animate(k, { iterations: Infinity });</script foo="x">'));
+  assert.ok(flagged('src/pages/p.astro', '<style>.a { animation-iteration-count: infinite }</style >'));
   // negativ: textul românesc din frontmatter (fără durată) și un literal cu durată dar fără infinite
   assert.ok(!flagged('src/pages/p.astro', '---\nconst t = "Posibilități infinite";\n---\n<p>{t}</p>'));
   assert.ok(!flagged('src/pages/p.astro', '---\nconst t = "Răspundem în 2 zile, posibilități infinite";\nconst a = "x 1s ease";\n---\n<p>{t}</p>'));

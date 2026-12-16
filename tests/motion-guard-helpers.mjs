@@ -60,17 +60,19 @@ export function astroContexts(astro) {
   const js = [];
   // Frontmatter-ul (între `---`) se scanează ca JS: `const s = { animation: "x 1s infinite" }; … <div style={s}>`.
   // Pe lângă regulile din `jsHasInfinite`, un literal de șir din frontmatter se semnalează când are `infinite` ca cuvânt
-  // întreg ȘI o durată de animație (`1s`, `.3s`, `200ms`): forma `const anim = "x 1s infinite"; … style={anim}`.
-  // Textul românesc fără durată („Posibilități infinite”) nu se semnalează.
+  // întreg ȘI o durată de animație: numerică (`1s`, `.3s`, `200ms`) sau token CSS (`var(--t-base)`, `calc(var(--t-base) * 2)`):
+  // forma `const anim = "x 1s infinite"; … style={anim}`. Textul românesc fără durată („Posibilități infinite”) nu se semnalează.
   const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(astro);
   if (fm) {
     js.push(fm[1]);
     for (const lit of fm[1].matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) {
-      if (hasInfiniteWord(lit[2]) && /(?<![\w.])(?:\d+\.?\d*|\.\d+)m?s(?![A-Za-z])/.test(lit[2])) css.push(lit[2]);
+      const hasDuration = /(?<![\w.])(?:\d+\.?\d*|\.\d+)m?s(?![A-Za-z])/.test(lit[2]) || lit[2].includes('var(--');
+      if (hasInfiniteWord(lit[2]) && hasDuration) css.push(lit[2]);
     }
   }
-  for (const m of astro.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) css.push(m[1]);
-  for (const m of astro.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) js.push(m[1]);
+  // Tagul de final acceptă spații sau atribute înainte de `>` (`</script >`), ca la parserul HTML.
+  for (const m of astro.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\b[^>]*>/gi)) css.push(m[1]);
+  for (const m of astro.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)) js.push(m[1]);
   for (const m of astro.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) css.push(m[1] ?? m[2]);
   for (const m of astro.matchAll(/\sstyle\s*=\s*\{/gi)) css.push(braced(astro, m.index + m[0].length - 1));
   return { css, js };
