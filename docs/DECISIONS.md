@@ -21,7 +21,7 @@ Cloudflare Web Analytics. După documentația Cloudflare, serviciul nu foloseșt
 | Opțiune | Pentru | Contra | De ce nu |
 |---|---|---|---|
 | A — GA4 cu acord + banner (ADR-0004) | conversii pentru campanii | banner, cont Google, CSP mai larg | amânat |
-| B — Cloudflare Web Analytics, snippet manual | fără cookie-uri (de confirmat), 0 €, banner doar dacă îl cere juristul | doar totaluri, fără conversii | **ales** |
+| B — Cloudflare Web Analytics, snippet manual | fără cookie-uri (de confirmat), 0 €, banner: decizia juristului (ADR-0015) | doar totaluri, fără conversii | **ales** |
 | C — Cloudflare Web Analytics prin „automatic setup” | fără cod | netestabil în `dist/`, ar dubla numărătoarea cu snippetul | respins |
 
 ### Decizie
