@@ -164,10 +164,11 @@ test('WCAG 2.2.2 (ADR-0014): fără animații infinite, repeat -1, yoyo, video c
       .filter((f) => exts.some((e) => f.endsWith(e)))
       .map((f) => `${dir}/${f}`);
   const offenders = [];
-  // `infinite` doar în context de stil (animation / animation-iteration-count în .css, în <style> și în style="" din .astro);
-  // clasele Tailwind animate-spin|ping|pulse|bounce în orice fișier din src. Regulile: tests/motion-guard-helpers.mjs,
-  // verificate pe fixture-uri în memorie în tests/motion-guard.test.mjs.
-  for (const f of files('src', ['.css', '.astro', '.ts', '.js'])) offenders.push(...infiniteOffenders(f, read(f)));
+  // src/** și public/js/**: orice `infinite` în .css; în .astro doar în <style>, <script>, style=… (nu în textul paginii);
+  // `iterations: Infinity` / animation…= "infinite" în .ts/.js; clasele Tailwind (animate-spin|ping|pulse|bounce, clase
+  // arbitrare cu infinite) peste tot. Regulile: tests/motion-guard-helpers.mjs, verificate pe fixture-uri în memorie în
+  // tests/motion-guard.test.mjs.
+  for (const f of [...files('src', ['.css', '.astro', '.ts', '.js']), ...files('public/js', ['.js'])]) offenders.push(...infiniteOffenders(f, read(f)));
   for (const f of [...files('src', ['.ts', '.js']), ...files('public/js', ['.js'])]) {
     const text = read(f);
     if (/repeat:\s*-1/.test(text)) offenders.push(`${f}: repeat: -1`);

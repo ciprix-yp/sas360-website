@@ -2,7 +2,7 @@
 // Garda pe codul real e în motion-system.test.mjs; aici se păzește că regulile prind ce trebuie și nu dau fals pozitiv.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { astroStyleContexts, infiniteOffenders, reducedMotionDecls, tailwindInfiniteClasses } from './motion-guard-helpers.mjs';
+import { astroContexts, infiniteOffenders, reducedMotionDecls, tailwindInfiniteClasses } from './motion-guard-helpers.mjs';
 
 test('Tailwind: animate-spin, -ping, -pulse, -bounce se prind ca clase întregi, și cu variante', () => {
   for (const cls of ['animate-spin', 'animate-ping', 'animate-pulse', 'animate-bounce']) {
@@ -46,10 +46,48 @@ test('infinite: nu dă fals pozitiv pe textul paginii, pe comentarii de text sau
   assert.deepEqual(infiniteOffenders('src/pages/p.astro', '<p title="infinite" style="color: red">x</p>'), []);
   // animație finită și alte proprietăți
   assert.deepEqual(infiniteOffenders('src/styles/a.css', '.a { animation: pageEnter 0.6s ease backwards; animation-iteration-count: 1; }'), []);
-  assert.deepEqual(infiniteOffenders('src/styles/a.css', '.a { content: "infinite"; }'), []);
-  // în .ts/.js se caută doar clasele Tailwind, nu cuvântul
+  assert.deepEqual(infiniteOffenders('src/styles/a.css', '/* nu folosim infinite aici */ .a { color: red; }'), []);
+  assert.deepEqual(infiniteOffenders('src/styles/a.css', '.a { --infinitely-long: 1; }'), []);
+  // în .ts/.js: cuvântul singur, în afara unei proprietăți de animație, nu contează
   assert.deepEqual(infiniteOffenders('src/lib/x.ts', "const label = 'infinite';"), []);
-  assert.deepEqual(astroStyleContexts('<p>infinite</p>'), []);
+  assert.deepEqual(infiniteOffenders('src/lib/x.ts', 'gsap.to(el, { repeat: 2, iterations: 3 });'), []);
+  assert.deepEqual(infiniteOffenders('public/js/x.js', "el.style.animationIterationCount = '1';"), []);
+  assert.deepEqual(infiniteOffenders('src/pages/p.astro', '<script>const t = "Resurse infinite";</script><p>infinite</p>'), []);
+  assert.deepEqual(infiniteOffenders('src/pages/p.astro', '<div class="animate-[fade_1s_ease_both]" style={{ color: "red" }}></div>'), []);
+  const ctx = astroContexts('<p>infinite</p>');
+  assert.deepEqual(ctx, { css: [], js: [] });
+});
+
+const flagged = (file, text) => infiniteOffenders(file, text).length > 0;
+
+test('infinite (completare B1): calea @theme, variabilele, clasele arbitrare Tailwind, style={…} și <script> se prind', () => {
+  assert.ok(flagged('src/styles/global.css', '@theme { --animate-wiggle: wiggle 1s ease-in-out infinite; }'));
+  assert.ok(flagged('src/styles/global.css', '@theme static { --animate-wiggle: wiggle 1s ease-in-out infinite; }'));
+  assert.ok(flagged('src/styles/a.css', '.a { --iter: infinite; animation: x 1s var(--iter); }'));
+  assert.ok(flagged('src/pages/p.astro', '<div class="animate-[spin_1s_linear_infinite]"></div>'));
+  assert.ok(flagged('src/pages/p.astro', '<div class="[animation:spin_1s_linear_infinite]"></div>'));
+  assert.ok(flagged('src/pages/p.astro', '<div class="[animation-iteration-count:infinite]"></div>'));
+  assert.ok(flagged('src/pages/p.astro', '<div style={`animation: x 1s infinite`}></div>'));
+  assert.ok(flagged('src/pages/p.astro', '<div style={{ animation: "x 1s infinite" }}></div>'));
+  assert.ok(flagged('src/pages/p.astro', '<script>el.style.animationIterationCount = "infinite"</script>'));
+  assert.ok(flagged('src/components/C.astro', '<p>Text</p><style>.x { animation-iteration-count: infinite }</style>'));
+  assert.deepEqual(tailwindInfiniteClasses('<i class="animate-[spin_1s_linear_infinite] [animation:a_1s_infinite]"></i>'), [
+    'animate-[spin_1s_linear_infinite]',
+    '[animation:a_1s_infinite]',
+  ]);
+});
+
+test('infinite (I2): iterations: Infinity și animation…= "infinite" în .ts/.js și în public/js; fixture pozitiv și negativ', () => {
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'el.animate(k, { duration: 1000, iterations: Infinity });'), ['public/js/m.js: infinite']);
+  assert.deepEqual(infiniteOffenders('src/lib/m.ts', 'tl.to(a, { iterations : Infinity })'), ['src/lib/m.ts: infinite']);
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'el.style.animation = "spin 1s linear infinite";'), ['public/js/m.js: infinite']);
+  assert.deepEqual(infiniteOffenders('src/lib/m.ts', 'el.style.animationIterationCount = `infinite`;'), ['src/lib/m.ts: infinite']);
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'const o = { animation: "x 1s infinite" };'), ['public/js/m.js: infinite']);
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'el.className = "animate-spin";'), ['public/js/m.js: animate-spin']);
+  // negative
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'el.animate(k, { duration: 1000, iterations: 1 });'), []);
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'const max = Infinity; const a = "x";'), []);
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'el.style.animation = "fade 1s ease both";'), []);
 });
 
 test('reduced-motion în CSS-ul construit: se recunoaște regula cu virgulă (*, :before, :after) și regula simplă', () => {
@@ -59,7 +97,10 @@ test('reduced-motion în CSS-ul construit: se recunoaște regula cu virgulă (*,
   assert.equal(reducedMotionDecls(spaced, ['*', ':before', ':after']), ' animation-duration: 1ms; ');
   const single = '@media (prefers-reduced-motion:reduce),print{.page-enter{animation:none}}';
   assert.equal(reducedMotionDecls(single, ['.page-enter']), 'animation:none');
-  const attrScoped = '@media (prefers-reduced-motion:reduce){.a[data-astro-cid-abc123],.b{transition:none}}';
+  const doubleColon = '@media (prefers-reduced-motion:reduce){*,::before,::after{animation:none}}';
+  assert.equal(reducedMotionDecls(doubleColon, ['*', ':before', ':after']), 'animation:none');
+  assert.equal(reducedMotionDecls('@media (prefers-reduced-motion:reduce){*,:before,:after{animation:none}}', ['::before']), 'animation:none');
+  const attrScoped ='@media (prefers-reduced-motion:reduce){.a[data-astro-cid-abc123],.b{transition:none}}';
   assert.equal(reducedMotionDecls(attrScoped, ['.a', '.b']), 'transition:none');
 });
 

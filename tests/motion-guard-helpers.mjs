@@ -2,59 +2,91 @@
 // Fără sufixul .test.mjs: se importă din motion-system.test.mjs (pe fișierele reale), din motion-guard.test.mjs (pe fixture-uri
 // în memorie) și din dist-styles-build.mjs. Toate expresiile regulate sunt literale (niciun RegExp din șiruri dinamice).
 
-/** Clasele Tailwind de animație care se repetă la nesfârșit. */
-export const INFINITE_TAILWIND = ['animate-spin', 'animate-ping', 'animate-pulse', 'animate-bounce'];
+// `infinite` ca cuvânt întreg, dar și lipit de `_` (clase arbitrare Tailwind: `animate-[spin_1s_linear_infinite]`): se cer doar
+// litere în jur, nu `\b` (care consideră `_` literă).
+const INFINITE_WORD = /(?<![A-Za-z])infinite(?![A-Za-z])/i;
+const hasInfiniteWord = (text) => INFINITE_WORD.test(text);
 
 /**
- * Clasele Tailwind de animație infinită folosite ca token întreg (cu sau fără variante: `hover:animate-spin`, `!animate-ping`).
- * `animate-spinner`, `no-animate-spin` sau `data-animate-pulse` nu sunt clase de animație infinită și nu se raportează.
+ * Clasele Tailwind care repetă o animație la nesfârșit, ca tokenuri întregi: `animate-spin|ping|pulse|bounce` (cu sau fără
+ * variante: `hover:animate-spin`, `!animate-ping`) și clasele arbitrare `animate-[… infinite]`, `[animation:… infinite]`,
+ * `[animation-iteration-count:infinite]`. `animate-spinner`, `no-animate-spin` sau textul paginii nu se raportează.
  * @param {string} text
  * @returns {string[]}
  */
 export function tailwindInfiniteClasses(text) {
   const found = [];
-  for (const m of text.matchAll(/(?<![\w-])animate-(spin|ping|pulse|bounce)(?![\w-])/g)) found.push(m[0]);
+  for (const m of text.matchAll(/(?<![\w-])animate-(?:spin|ping|pulse|bounce)(?![\w-])/g)) found.push(m[0]);
+  for (const m of text.matchAll(/(?<![\w-])animate-\[[^\]\s]*(?<![A-Za-z])infinite(?![A-Za-z])[^\]\s]*\]/gi)) found.push(m[0]);
+  for (const m of text.matchAll(/(?<![\w-])\[animation(?:-iteration-count)?:[^\]\s]*(?<![A-Za-z])infinite(?![A-Za-z])[^\]\s]*\]/gi)) found.push(m[0]);
   return found;
 }
 
-/** Declarație CSS `animation` / `animation-iteration-count` care are valoarea `infinite`. */
-const INFINITE_DECL = /(?<!\w)animation(?:-iteration-count)?\s*:[^;}]*\binfinite\b/i;
-
 /**
- * Valoarea `infinite` într-un context de stil CSS (nu în text): o declarație `animation` / `animation-iteration-count`.
+ * `infinite` în CSS: pe tot textul, fără comentariile de bloc. În CSS nu există text de pagină, deci orice `infinite`
+ * (în `animation`, `animation-iteration-count`, o variabilă `--iter: infinite` sau o temă `--animate-*`) e o încălcare.
  * @param {string} css
  */
-export const cssHasInfinite = (css) => INFINITE_DECL.test(css);
+export const cssHasInfinite = (css) => hasInfiniteWord(css.replace(/\/\*[\s\S]*?\*\//g, ''));
 
 /**
- * Contextele de stil dintr-o sursă `.astro`: corpurile blocurilor `<style>` și valorile atributelor `style="…"` / `style='…'`.
- * Textul paginii (inclusiv cuvântul „infinite”) nu intră.
- * @param {string} astro
- * @returns {string[]}
+ * `infinite` în cod JS/TS: `iterations: Infinity` (GSAP, WAAPI) sau `animation = "… infinite"`,
+ * `animationIterationCount = "infinite"` (sau `:` în obiect).
+ * @param {string} js
  */
-export function astroStyleContexts(astro) {
-  const out = [];
-  for (const m of astro.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) out.push(m[1]);
-  for (const m of astro.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) out.push(m[1] ?? m[2]);
-  return out;
+export const jsHasInfinite = (js) =>
+  /iterations\s*:\s*Infinity/.test(js) || /animation(?:IterationCount)?\s*[=:]\s*['"`][^'"`]*(?<![A-Za-z])infinite(?![A-Za-z])/i.test(js);
+
+/** Textul dintre acolade echilibrate, începând cu `{` de la `openIdx`. */
+function braced(text, openIdx) {
+  let depth = 0;
+  for (let i = openIdx; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return text.slice(openIdx + 1, i);
+  }
+  return text.slice(openIdx + 1);
 }
 
 /**
- * Încălcările gărzii „fără animații infinite” pentru un fișier din `src/`.
+ * Contextele dintr-o sursă `.astro`, separate după limbaj. Textul paginii (inclusiv cuvântul „infinite”) nu intră.
+ * - `css`: corpurile `<style>`, valorile `style="…"` / `style='…'` și expresiile `style={…}`;
+ * - `js`: corpurile `<script>`.
+ * @param {string} astro
+ * @returns {{ css: string[], js: string[] }}
+ */
+export function astroContexts(astro) {
+  const css = [];
+  const js = [];
+  for (const m of astro.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) css.push(m[1]);
+  for (const m of astro.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) js.push(m[1]);
+  for (const m of astro.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) css.push(m[1] ?? m[2]);
+  for (const m of astro.matchAll(/\sstyle\s*=\s*\{/gi)) css.push(braced(astro, m.index + m[0].length - 1));
+  return { css, js };
+}
+
+/**
+ * Încălcările gărzii „fără animații infinite” pentru un fișier (`src/**` sau `public/js/**`).
  * @param {string} file calea (extensia hotărăște contextul)
  * @param {string} text conținutul
  * @returns {string[]}
  */
 export function infiniteOffenders(file, text) {
-  const offenders = [];
-  for (const cls of tailwindInfiniteClasses(text)) offenders.push(`${file}: ${cls}`);
-  if (file.endsWith('.css') && cssHasInfinite(text)) offenders.push(`${file}: infinite`);
-  if (file.endsWith('.astro') && astroStyleContexts(text).some(cssHasInfinite)) offenders.push(`${file}: infinite`);
+  const offenders = tailwindInfiniteClasses(text).map((cls) => `${file}: ${cls}`);
+  const bad = () => offenders.push(`${file}: infinite`);
+  if (file.endsWith('.css') && cssHasInfinite(text)) bad();
+  if (file.endsWith('.ts') || file.endsWith('.js')) {
+    if (jsHasInfinite(text)) bad();
+  }
+  if (file.endsWith('.astro')) {
+    const { css, js } = astroContexts(text);
+    if (css.some(cssHasInfinite) || js.some(jsHasInfinite)) bad();
+  }
   return offenders;
 }
 
 /**
- * Corpurile (între acolade, echilibrate) blocurilor @media ale căror condiții se potrivesc cu `headPattern`.
+ * Corpurile (între acolade, echilibrate) blocurilor @media ale căror condiții se potrivesc cu `headPattern`
+ * (fără flag `g`/`y`; potrivirea e fără stare).
  * @param {string} css
  * @param {RegExp} headPattern aplicat pe textul dintre `@media` și `{`
  * @returns {string[]}
@@ -62,7 +94,7 @@ export function infiniteOffenders(file, text) {
 export function mediaBodies(css, headPattern) {
   const bodies = [];
   for (const head of css.matchAll(/@media([^{]*)\{/g)) {
-    if (!headPattern.test(head[1])) continue;
+    if (head[1].search(headPattern) === -1) continue;
     let depth = 1;
     let i = head.index + head[0].length;
     const start = i;
@@ -75,21 +107,25 @@ export function mediaBodies(css, headPattern) {
   return bodies;
 }
 
-const normalizeSelector = (s) => s.replace(/\[data-astro-cid-[a-z0-9]+\]/g, '').replace(/\s+/g, ' ').trim();
+// `::before` / `::after` devin `:before` / `:after`, ca testul să nu pice dacă minificatorul schimbă forma.
+const normalizeSelector = (s) =>
+  s.replace(/\[data-astro-cid-[a-z0-9]+\]/g, '').replace(/\s+/g, ' ').trim().replace(/^::(before|after)$/, ':$1');
 
 /**
  * Declarațiile primei reguli (fără imbricări) din `body` a cărei listă de selectori, despărțită la virgulă, le conține pe toate
  * cele din `required` (`a, b { … }` se recunoaște). `null` dacă nicio regulă nu se potrivește.
+ * Nu e suportat `:is(a, b)` (virgula dinăuntru ar rupe lista); selectorii ceruți trebuie să fie simpli.
  * @param {string} body
  * @param {string[]} required
  * @returns {string | null}
  */
 export function declsForSelectors(body, required) {
+  const wanted = required.map(normalizeSelector);
   for (const rule of body.split('}')) {
     const brace = rule.indexOf('{');
     if (brace === -1) continue;
     const list = rule.slice(0, brace).split(',').map(normalizeSelector);
-    if (required.every((s) => list.includes(s))) return rule.slice(brace + 1);
+    if (wanted.every((s) => list.includes(s))) return rule.slice(brace + 1);
   }
   return null;
 }
