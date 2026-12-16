@@ -477,6 +477,11 @@ section[id] {
   .skip-link:focus {
     top: 1rem;
   }
+
+  /* Ținta ancorei „Sari la conținut” (tabindex="-1") primește focus programatic; fără contur pe containerul întreg. */
+  main:focus {
+    outline: none;
+  }
 }
 
 /* Aparițiile la scroll (src/lib/motion-system.ts): starea ascunsă există DOAR după ce scriptul a pus html.js-motion,

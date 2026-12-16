@@ -21,7 +21,7 @@ const meta = await pageMeta('404', lang);
   noindex={meta.noindex ?? true}
 >
   <NavBar lang={lang} />
-  <main id="main-content" class="bg-surface" style="min-height: 100vh; padding-top: 140px; padding-bottom: 80px;">
+  <main id="main-content" tabindex="-1" class="bg-surface" style="min-height: 100vh; padding-top: 140px; padding-bottom: 80px;">
     <div class="section-container">
       <div class="max-w-2xl mx-auto text-center">
         <p class="eyebrow page-enter hero-enter enter-eyebrow mb-4">404</p>

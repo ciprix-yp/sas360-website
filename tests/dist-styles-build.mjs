@@ -767,8 +767,8 @@ test('dist: textele vechi (ofertă, „Scrie-ne.”, „Ce facem”, Academy, pa
     for (const phrase of expected) assert.ok(text.includes(phrase), `${page}: lipsește „${phrase}”`);
     for (const phrase of OLD) assert.ok(!text.includes(phrase), `${page}: a rămas textul vechi „${phrase}”`);
   }
-  // Butonul din antet (paginile cu antet; 404 nu are antet): eticheta e „Discută cu noi”, cu aceeași destinație ca înainte.
-  for (const page of ['index.html', 'servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'contact/index.html']) {
+  // Butonul din antet (toate paginile, 404 și cele legale incluse): eticheta e „Discută cu noi”, cu aceeași destinație ca înainte.
+  for (const page of ['index.html', 'servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'contact/index.html', '404.html', 'legal/confidentialitate/index.html', 'legal/cookies/index.html']) {
     const html = readFileSync(join(dir, page), 'utf8');
     assert.ok(/<a href="\/contact\/" class="nav-cta btn btn-primary btn-small"[^>]*>Discută cu noi<\/a>/.test(html), `${page}: butonul din antet`);
     const tag = html.match(/<a [^>]*class="nav-cta[^>]*>/)?.[0] ?? '';

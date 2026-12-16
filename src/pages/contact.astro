@@ -24,7 +24,7 @@ const page = parsePage(entry.entry.body ?? '', entry.entry.filePath);
 
 <BaseLayout lang={lang} {...meta}>
   <NavBar lang={lang} />
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
     <section class="svc-hero" aria-labelledby="ct-title">
       <div class="section-container">
         <div class="svc-hero-copy">

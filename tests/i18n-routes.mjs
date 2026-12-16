@@ -101,8 +101,12 @@ test('antetul (NavBar) e pe 404 și pe paginile legale, ca pe restul: o ancoră 
     const text = htmlText(html);
     assert.ok(text.includes(RO['nav.skipLink']), `${page}: textul ancorei`);
     assert.ok(text.includes(RO['cta.discuss']), `${page}: textul CTA`);
-    assert.ok(!/<header id="navbar"[\s\S]*?aria-current="page"[\s\S]*?<\/header>/.test(html), `${page}: niciun link activ în antet`);
-    assert.ok(attrValues(html, 'src').some((s) => /^\/_astro\/.*\.js$/.test(s)) || /<script type="module">/.test(html), `${page}: scriptul antetului e inclus`);
+    const headerStart = html.indexOf('<header id="navbar"');
+    const header = html.slice(headerStart, html.indexOf('</header>', headerStart));
+    assert.ok(header !== '' && !header.includes('aria-current'), `${page}: niciun link activ în antet`);
+    assert.ok(attrValues(html, 'src').some((s) => /^\/_astro\/NavBar\.astro_[^/]+\.js$/.test(s)), `${page}: scriptul antetului (NavBar) e inclus`);
+    assert.ok(!/<script type="module">/.test(html), `${page}: niciun script inline (CSP script-src 'self')`);
+    assert.ok(/<main id="main-content" tabindex="-1"/.test(html), `${page}: <main> are tabindex="-1" (focusul ajunge pe conținut)`);
   }
 });
 

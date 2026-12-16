@@ -41,7 +41,7 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
   <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- script de pe același domeniu (/js, script-src 'self'); SRI nu se aplică -->
   <script is:inline slot="head" src="/js/macheta.v1.js"></script>
   <NavBar lang={lang} />
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
     <section
       class="mt-[var(--nav-h)] py-10 lg:grid lg:min-h-[calc(100dvh-var(--nav-h))] lg:items-center lg:py-8"
       aria-labelledby="home-title"
