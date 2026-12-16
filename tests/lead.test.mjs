@@ -100,7 +100,7 @@ test('cerere valida: 200 {ok:true}, notificare catre firma (Reply-To vizitator) 
   assert.equal(mails[1].reply_to, NOTIFY_TO);
   assert.ok(!mails[1].text.includes('Ion Popescu'), 'confirmarea nu contine campurile vizitatorului');
   assert.equal(mails[1].subject, 'Am primit mesajul tău – SAS 360');
-  assert.match(mails[1].text, /^Bună,\n\nÎți mulțumim că ne-ai scris\. Am primit mesajul tău\./);
+  assert.match(mails[1].text, /^Bună,\n\nAm primit mesajul tău\. Îți mulțumim că ne-ai scris\./);
 });
 
 test('nimic nu se stocheaza: raspunsul nu depinde de vreun binding de date si nu exista limita de cereri in aplicatie', async () => {

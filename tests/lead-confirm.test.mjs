@@ -80,7 +80,7 @@ test('confirmare: un singur destinatar (vizitatorul), Reply-To firma, antete ant
   assert.equal(c.reply_to, NOTIFY_TO);
   assert.deepEqual(c.headers, { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' });
   assert.equal(c.subject, 'Am primit mesajul tău – SAS 360');
-  assert.ok(c.text.split('\n').includes(`Îți mulțumim că ne-ai scris. Am primit mesajul tău. Îți vom răspunde în cel mult două zile lucrătoare, de la adresa ${NOTIFY_TO}, pentru a clarifica solicitarea și următorii pași.`));
+  assert.ok(c.text.split('\n').includes(`Am primit mesajul tău. Îți mulțumim că ne-ai scris. Îți vom răspunde în cel mult două zile lucrătoare, de la adresa ${NOTIFY_TO}, pentru a clarifica solicitarea și următorul pas.`));
   assert.ok(c.text && c.html);
   assert.ok(!('cc' in c) && !('bcc' in c));
 });
@@ -322,7 +322,7 @@ const FIRM_FIELD_COUNT = 5;
 const EXPECTED_RO_TEXT = [
   'Bună,',
   '',
-  'Îți mulțumim că ne-ai scris. Am primit mesajul tău. Îți vom răspunde în cel mult două zile lucrătoare, de la adresa {adresa}, pentru a clarifica solicitarea și următorii pași.',
+  'Am primit mesajul tău. Îți mulțumim că ne-ai scris. Îți vom răspunde în cel mult două zile lucrătoare, de la adresa {adresa}, pentru a clarifica solicitarea și următorul pas.',
   '',
   'Dacă nu găsești răspunsul nostru în acest interval, verifică și folderul de mesaje nedorite (Spam).',
   '',
@@ -391,7 +391,7 @@ test('continut: texte cerute (RO/EN), fara marketing; limba necunoscuta => RO; a
   const ro = buildConfirmEmail('ro', NOTIFY_TO);
   assert.ok(ro.text.includes(`Dacă nu ai trimis tu solicitarea, poți ignora acest mesaj sau ne poți semnala situația la ${NOTIFY_TO}.`));
   assert.ok(!/ștergem|șterge/.test(ro.text), 'RO: nu promite ștergerea automată a datelor');
-  assert.ok(ro.text.includes(`de la adresa ${NOTIFY_TO}, pentru a clarifica solicitarea și următorii pași.`));
+  assert.ok(ro.text.includes(`de la adresa ${NOTIFY_TO}, pentru a clarifica solicitarea și următorul pas.`));
   const en = buildConfirmEmail('en', NOTIFY_TO);
   assert.ok(en.text.includes(`If you did not fill in the form, please ignore this message or write to us at ${NOTIFY_TO} and we will delete your address from our records.`));
   for (const { html } of [ro, en]) {

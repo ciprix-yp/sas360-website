@@ -196,7 +196,7 @@ test('dist producție: hub fără secțiunea cu id = grupa pentru un serviciu pu
   const r = build({
     production: true,
     filled: true,
-    mutate: (copy) => writeFileSync(hubFile(copy), readFileSync(hubFile(copy), 'utf8').replace('## Topografie {#topografie}', '## Topografie și cadastru')),
+    mutate: (copy) => writeFileSync(hubFile(copy), readFileSync(hubFile(copy), 'utf8').replace('## Topografie: date pentru teren și intervenții {#topografie}', '## Topografie și cadastru')),
   });
   try {
     assert.notEqual(r.status, 0);
@@ -696,7 +696,8 @@ test('dist: /contact/ are un h1, meta din contact.ro.md, canonical fără query,
   assert.equal((html.match(/id="capture-form"/g) ?? []).length, 1);
   assert.ok(html.includes('data-nav-count') || html.includes('id="navbar"'), 'antet');
   const text = decodeEntities(stripElements(stripHtmlComments(html), ['script', 'style']).replace(/<wbr[^>]*>/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
-  assert.ok(text.includes('Ai un proiect, o întrebare tehnică sau o idee de colaborare? Spune-ne ce ai în vedere. Nu trebuie să alegi dinainte un serviciu. Îți răspundem în cel mult două zile lucrătoare pentru a clarifica următorul pas.'));
+  assert.ok(text.includes('Spune-ne ce vrei să realizezi sau ce ai nevoie să afli. Poți porni de la o întrebare, de la un proiect în lucru ori de la cerințe tehnice deja pregătite.'));
+  assert.ok(text.includes('Ne poți contacta pentru servicii de arhitectură și topografie, activități educaționale sau colaborări. Îți răspundem în cel mult două zile lucrătoare pentru a clarifica solicitarea și următorul pas.'));
   assert.ok(text.includes('E-mail: contact@sas360.ro'));
   assert.ok(text.includes('Telefon: 0744 523 220 , luni–vineri, 09:00–17:00') || text.includes('Telefon: 0744 523 220, luni–vineri, 09:00–17:00'));
   assert.ok(text.includes('Sediu: str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare'));
@@ -750,7 +751,7 @@ test('dist: textele vechi (ofertă, „Scrie-ne.”, „Ce facem”, Academy, pa
   };
   const PAGES_V2 = {
     'index.html': ['Arhitectură și topografie', 'Dincolo de vizibil.', 'Ce vrei să realizezi?', 'Înțelegem proiectul', 'Definim soluția și propunerea comercială', 'Măsurăm și prelucrăm datele', 'Verificăm rezultatul', 'Livrăm și explicăm', 'Tehnologie pentru oameni', 'Educație și acces la tehnologie', 'Să discutăm despre proiectul tău.', 'Discută cu noi', 'Descoperă serviciile'],
-    'servicii/index.html': ['Servicii de arhitectură și topografie în Satu Mare', 'Înțelegem proiectul', 'Livrăm și explicăm', 'Nu știi încă de ce serviciu ai nevoie?', 'Discută cu noi'],
+    'servicii/index.html': ['Servicii de arhitectură și topografie în Satu Mare', 'Înțelegem proiectul', 'Livrăm și explicăm', 'Spune-ne ce vrei să realizezi', 'Discută cu noi'],
     'servicii/arhitectura/index.html': ['Servicii de arhitectură în Satu Mare', 'De la clădirea existentă la date pentru proiectare', 'Ce poate arăta scanarea 3D și care sunt limitele ei', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de topografie'],
     'servicii/topografie/index.html': ['Servicii de topografie în Satu Mare', 'Cunoaște terenul înainte de a interveni', 'Când ai nevoie de o ridicare topografică?', 'Limitele metodelor de măsurare și investigare', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de arhitectură'],
     'contact/index.html': ['Contact', 'Despre ce vrei să discutăm?', 'Altă întrebare', 'Domeniul proiectului', 'Verificare de securitate…'],
@@ -799,7 +800,7 @@ test('dist: formularul compact (/contact/) nu repetă eticheta și introducerea;
   assert.ok(text(home).includes(ro['form.intro']), 'Acasă: paragraful de introducere rămâne');
   // Introducerea paginii vine din contact.ro.md, o singură dată.
   const page = decodeEntities(readFileSync(join(dir, 'contact/index.html'), 'utf8').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
-  assert.equal(page.split('Ai un proiect, o întrebare tehnică').length - 1, 1);
+  assert.equal(page.split('Poți porni de la o întrebare, de la un proiect în lucru').length - 1, 1);
 });
 
 test('dist: textul de ajutor al unei opțiuni e ascuns implicit și apare doar pentru opțiunea aleasă (CSS :has, câte un selector pe valoare din lead-contract)', () => {
@@ -880,6 +881,23 @@ test('dist T23: G2 în ajutorul pentru mesaj, pe Acasă și pe Contact („Dacă
     assert.ok(text.includes('Dacă le cunoști, menționează localitatea, documentele existente, rezultatele de care ai nevoie și termenul dorit.'), page);
     assert.ok(!text.includes('Dacă le ai'), page);
   }
+});
+
+test('dist T23: Servicii are S1 și G1, linkurile spre detalii, listele și un singur buton „Discută cu noi”', () => {
+  const html = readFileSync(join(openBuild(), 'servicii/index.html'), 'utf8');
+  const text = lotText('servicii/index.html');
+  assert.ok(text.includes('Pregătim planuri, date și interpretări în funcție de ce îți trebuie pentru proiect.'), 'S1');
+  assert.ok(!text.includes('ce ai nevoie pentru proiect'), 'S1: fără formularea veche');
+  const g1 = 'Ridicările topografice pe care le realizăm sunt semnate de un specialist din echipa SAS 360, care deține certificatele necesare. Când lucrarea trebuie recepționată de oficiul de cadastru (OCPI), o întocmește și o semnează un specialist autorizat ANCPI.';
+  assert.equal(text.split(g1).length - 1, 1, 'G1, un singur paragraf');
+  assert.ok(html.includes(`<p>${g1}</p>`), 'G1 e un singur <p>');
+  assert.ok(text.indexOf('Cadastru: lucrări în colaborare cu un specialist autorizat ANCPI.') < text.indexOf(g1), 'G1 sub lista Topografie');
+  const hrefs = new Set([...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((m) => decodeEntities(m[1])));
+  for (const href of ['/servicii/arhitectura/', '/servicii/topografie/', '/contact/?interes=oferta&serviciu=nu-stiu']) assert.ok(hrefs.has(href), href);
+  assert.equal((html.match(/data-cta-loc="final"/g) ?? []).length, 1, 'butonul final apare o singură dată');
+  assert.equal((html.match(/data-cta-id="solicita_oferta"/g) ?? []).length, 1, 'un singur buton de ofertă în pagină (antetul are alt id)');
+  assert.equal((html.match(/<ul class="svc-rows/g) ?? []).length, 2, 'două liste cu buline (Arhitectură, Topografie)');
+  assert.equal((html.match(/<ol[\s>]/g) ?? []).length, 1, 'lista cu cei cinci pași');
 });
 
 test('ajutor: hasStyleElement vede <style>, <STYLE media>, <style/>, ignoră comentarii și cuvântul „style” din text', () => {

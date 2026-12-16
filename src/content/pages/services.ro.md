@@ -1,6 +1,6 @@
 ---
 title: "Servicii de arhitectură și topografie în Satu Mare | SAS 360"
-description: "Descoperă serviciile SAS 360: relevee și date pentru proiectare, ridicări topografice, măsurători GNSS RTK, scanare 3D și investigații cu georadarul."
+description: "Releveu de clădire, măsurători topografice sau investigații cu georadarul? Descoperă serviciile SAS 360 din Satu Mare și ce poți primi."
 slug: "servicii"
 sursa: derivat
 stare: de-validat
@@ -8,37 +8,47 @@ stare: de-validat
 
 # Servicii de arhitectură și topografie în Satu Mare
 
-Ai nevoie de planurile unei clădiri, de măsurători pentru un teren sau de informații înaintea unei intervenții? Documentăm clădiri și terenuri, investigăm subsolul și transformăm măsurătorile în planuri, modele și date pe care le poți folosi în proiect.
+Renovezi o clădire, pregătești o construcție sau ai nevoie de informații înaintea unei săpături? La SAS 360, în Satu Mare, documentăm clădiri și terenuri, realizăm măsurători și investigăm subsolul. Pregătim planuri, date și interpretări în funcție de ce îți trebuie pentru proiect.
 
-Mai jos poți vedea ce probleme abordăm prin arhitectură și topografie. Dacă proiectul tău implică ambele domenii sau nu știi încă ce metodă îți trebuie, discutăm împreună opțiunile.
+Mai jos găsești cele două domenii în care lucrăm. Dacă proiectul tău le implică pe amândouă, clarificăm împreună ce informații îți sunt necesare.
 
-## Arhitectură {#arhitectura}
+## Arhitectură: planuri și date despre clădire {#arhitectura}
 
-- **Releveu și documentarea clădirilor existente prin scanare 3D:** nori de puncte, planuri, secțiuni și fațade care descriu spațiul existent.
-- **Date pentru proiectare:** geometria măsurată a clădirii, pregătită pentru proiectant, inclusiv model BIM dacă este inclus în proiectul contractat.
-- **Proiectare de arhitectură:** în colaborare cu un arhitect cu drept de semnătură.
+Planurile casei lipsesc sau nu mai corespund realității? Documentăm clădirea existentă prin scanare 3D și pregătim informații pentru renovare, extindere sau proiectare.
 
-Pentru arhitecți, ingineri, firme de construcții, autorități publice, proprietari și administratori de clădiri.
+În funcție de lucrarea stabilită, poți primi:
 
-## Topografie {#topografie}
+- **Releveu:** planuri, secțiuni și fațade realizate pe baza măsurătorilor suprafețelor vizibile și accesibile.
+- **Date pentru proiectare:** geometria măsurată a clădirii, inclusiv un nor de puncte — o reprezentare digitală formată din puncte măsurate în spațiu. Modelarea BIM, care organizează informațiile despre construcție într-un model digital, poate fi inclusă dacă o stabilim și o contractăm.
+- **Proiect de arhitectură:** realizat în colaborare cu un arhitect cu drept de semnătură.
 
-- **Ridicări topografice și măsurători GNSS RTK:** poziții și cote ale punctelor măsurate în teren.
-- **Investigații cu georadarul:** informații și indicii despre rețele îngropate, goluri și structuri din subsol, fără săpătură, în funcție de condițiile terenului.
-- **Scanarea 3D a terenurilor și construcțiilor:** reprezentarea digitală a geometriei măsurate.
-- **Cadastru:** în colaborare cu un specialist autorizat ANCPI.
+Pentru proprietari și administratori de clădiri, arhitecți, ingineri, firme de construcții și autorități publice.
 
-Pentru firme de construcții și infrastructură, arhitecți, ingineri și autorități publice.
+## Topografie: date pentru teren și intervenții {#topografie}
+
+Pregătești un proiect de construcție sau o lucrare pe teren? Stabilim ce trebuie măsurat la suprafață și dacă sunt utile investigații ale subsolului.
+
+În funcție de scopul lucrării, realizăm:
+
+- **Ridicări topografice:** coordonate și cote ale punctelor măsurate și, dacă este stabilit, planul topografic. Folosim GNSS RTK, adică poziționare prin satelit cu corecții în timp real.
+- **Investigații cu georadarul:** profile și interpretări care pot oferi indicii despre rețele îngropate, goluri și structuri din subsol, fără săpătură. Rezultatele depind de sol; metoda nu garantează detectarea tuturor rețelelor sau structurilor subterane.
+- **Scanarea 3D a terenurilor și construcțiilor:** reprezentarea digitală a geometriei suprafețelor vizibile și accesibile.
+- **Cadastru:** lucrări în colaborare cu un specialist autorizat ANCPI.
+
+Ridicările topografice pe care le realizăm sunt semnate de un specialist din echipa SAS 360, care deține certificatele necesare. Când lucrarea trebuie recepționată de oficiul de cadastru (OCPI), o întocmește și o semnează un specialist autorizat ANCPI.
+
+Pentru proprietari de terenuri, firme de construcții și infrastructură, arhitecți, ingineri și autorități publice.
 
 ## Cum lucrăm
 
-1. **Înțelegem proiectul.** Discutăm scopul, contextul și informațiile de care ai nevoie.
-2. **Definim soluția și propunerea comercială.** Stabilim metoda, rezultatele, limitele, termenul și costul; dacă este necesar, clarificăm mai întâi condițiile din teren.
+1. **Înțelegem proiectul.** Discutăm scopul, documentele existente și informațiile de care ai nevoie.
+2. **Definim soluția și propunerea comercială.** Stabilim metoda, rezultatele, limitele, termenul și costul. Dacă este necesar, clarificăm mai întâi condițiile din teren.
 3. **Măsurăm și prelucrăm datele.** După acceptarea propunerii și stabilirea condițiilor, efectuăm măsurătorile și pregătim planurile, modelele sau profilele convenite.
 4. **Verificăm rezultatul.** Controlăm datele și documentăm condițiile de măsurare și limitele metodei.
-5. **Livrăm și explicăm.** Primești rezultatele în forma stabilită și explicațiile necesare pentru a le utiliza corect.
+5. **Livrăm și explicăm.** Primești rezultatele în forma stabilită și explicațiile necesare pentru a le utiliza în proiect.
 
-Fiecare proiect are particularitățile sale. Îți explicăm de la început ce putem determina prin metoda aleasă și ce informații ar necesita investigații suplimentare.
+Îți explicăm și unde pot fi necesare investigații suplimentare, în funcție de ce trebuie să afli și de condițiile lucrării.
 
-## Nu știi încă de ce serviciu ai nevoie?
+## Spune-ne ce vrei să realizezi
 
-Descrie-ne ce vrei să realizezi, chiar dacă nu știi încă de ce serviciu ai nevoie. Dacă ai deja o temă tehnică sau o documentație, ne poți spune ce rezultate și termene urmărești. În ambele situații, începem cu o discuție despre proiect.
+Dacă ai deja o temă tehnică, spune-ne direct ce rezultate și termene urmărești. Dacă încă nu știi ce serviciu îți trebuie, descrie proiectul; clarificăm împreună următorul pas.
