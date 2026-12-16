@@ -106,6 +106,21 @@ test('antetul (NavBar) e pe 404 și pe paginile legale, ca pe restul: o ancoră 
   }
 });
 
+test('QA antet: pe TOATE paginile din dist e un singur antet, o singură ancoră „Sari la conținut”, iar ținta ei există o singură dată', () => {
+  const dir = openBuild();
+  const pages = textFiles(dir).filter((p) => p.endsWith('.html'));
+  assert.ok(pages.length >= 8, `cel puțin 8 pagini HTML în dist (găsite: ${pages.length})`);
+  for (const page of pages) {
+    const html = readFileSync(page, 'utf8');
+    const count = (re) => (html.match(re) ?? []).length;
+    assert.equal(count(/<header id="navbar"/g), 1, `${page}: un singur antet`);
+    assert.equal(count(/class="skip-link"/g), 1, `${page}: o singură ancoră „Sari la conținut”`);
+    assert.equal(count(/<a href="#main-content" class="skip-link"/g), 1, `${page}: ancora duce la #main-content`);
+    assert.equal(count(/<main id="main-content"/g), 1, `${page}: #main-content există o singură dată`);
+    assert.equal(count(/class="nav-cta btn btn-primary btn-small"/g), 1, `${page}: un singur CTA „Discută cu noi” în antet`);
+  }
+});
+
 test('niciun link intern nu duce la o pagină existentă fără slash final (fără 308)', () => {
   const dir = openBuild();
   const pages = textFiles(dir).filter((p) => p.endsWith('.html'));
