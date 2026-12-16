@@ -10,21 +10,26 @@
 // - production: opreste: artefactul cu campuri {{...}} necompletate (datele firmei,
 // contactul, textele legale), mediul cu override-uri de test (FIRM_*), versiunea de consimtamant necompletata
 // (CONSENT_VERSION, DATA_PUBLICARII), binding-ul LEAD_RATE_LIMITER lipsa sau gresit din wrangler.jsonc (ori un
-// wrangler.json/.toml alaturi) si o linie de antet `X-Robots-Tag` in `_headers` (comentariile nu conteaza).
+// wrangler.json/.toml alaturi), tokenul PUBLIC_CF_WEB_ANALYTICS_TOKEN lipsa/invalid sau un HTML fara exact un snippet
+// Cloudflare Web Analytics cu tokenul din mediu, si o linie de antet `X-Robots-Tag` in `_headers` (comentariile nu conteaza).
 // Nu afiseaza valori de chei. DIST_DIR (optional) schimba folderul verificat (folosit de teste).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONSENT_VERSION, RATE_LIMIT_BINDING, RATE_LIMIT_PERIOD_SECONDS } from '../server/lead.js';
-import { consentProblems, DIST_SCANNED, hasNoindexEverywhere, hasRobotsTag, scanPlaceholders } from '../src/lib/build-guards.js';
+import { consentProblems, DIST_SCANNED, filesMatching, hasNoindexEverywhere, hasRobotsTag, scanPlaceholders, stripHtmlComments } from '../src/lib/build-guards.js';
 import { parseJsonc } from '../src/lib/jsonc.js';
 import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
 import { resolveTarget, TEST_SITE_KEY } from '../src/lib/site-stage.js';
+import { BEACON_SRC, INVALID_TOKEN_MESSAGE, parseWebAnalyticsToken, TOKEN_VAR } from '../src/lib/web-analytics.js';
 
 // Forma unei chei publice Turnstile (reale `0x4…`, de test `[123]x0…`), ca LITERAL intre ghilimele (asa o incorporeaza
 // build-ul in JS): orice alta in afara celei de test e interzisa pe preview. Daca un literal din JS-ul site-ului
 // are intamplator aceeasi forma (fals pozitiv), check:deploy pica pe preview si nu trece pe tacute: se rezolva
 // restrangand tiparul sau schimband literalul, nu relaxand verificarea.
 const SITE_KEY_LITERAL = /(["'`])([0-3]x[0-9A-Za-z_-]{20,})\1/g;
+const HTML_FILE = /\.html$/;
+const BEACON_FILE = 'beacon.min.js';
+const INSIGHTS_MARK = 'cloudflareinsights';
 const key = (process.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
 const distDir = process.env.DIST_DIR || 'dist';
 const assetsDir = join(distDir, '_astro');
@@ -106,6 +111,11 @@ if (target !== 'production') {
     }
   }
   if (!previewHasTestKey) fail(`tinta e ${target}, dar ${assetsDir} nu contine cheia de test Turnstile; reconstruieste (pnpm build).`);
+  // Previewul nu numara vizite: niciun HTML nu are snippetul de statistici (web-analytics.js: doar pe production).
+  const withInsights = filesMatching(distDir, HTML_FILE).filter((path) => readFileSync(path, 'utf8').includes(INSIGHTS_MARK));
+  if (withInsights.length > 0) {
+    fail(`tinta e ${target}, dar aceste pagini au snippetul Cloudflare Web Analytics (previewul nu numara vizite); reconstruieste (pnpm build):\n  ${withInsights.join('\n  ')}`);
+  }
   console.log(`check:deploy: ok (tinta ${target}: noindex prezent, cheia Turnstile de test)`);
   process.exit(0);
 }
@@ -150,6 +160,41 @@ for (const name of files) {
 
 if (hasTestKey) fail('dist/ contine cheia de test Cloudflare: reconstruieste cu cheia reala (pnpm build).');
 if (!hasRealKey) fail('dist/ nu contine cheia din PUBLIC_TURNSTILE_SITE_KEY: dist-ul e vechi sau construit cu alta cheie; reconstruieste (pnpm build).');
+// Statistici Cloudflare Web Analytics (src/lib/web-analytics.js): tokenul din mediu trebuie sa fie valid, iar FIECARE
+// pagina .html din dist/ are exact un script beacon, cu data-cf-beacon al carui token e cel din mediu. Mesajele numesc
+// doar paginile, niciodata tokenul.
+const analytics = parseWebAnalyticsToken(process.env[TOKEN_VAR]);
+if (analytics.state === 'absent') fail(`${TOKEN_VAR} lipseste din mediu (statisticile sunt decise pentru lansare).`);
+if (analytics.state === 'invalid') fail(INVALID_TOKEN_MESSAGE);
+/** Valorile (cu entitatile `&quot;`, `&amp;` decodate) ale atributului `name` din etichetele unui HTML. */
+const attrs = (html, name) =>
+  [...html.matchAll(/<[a-zA-Z][^>]*>/g)].flatMap((tag) =>
+    [...tag[0].matchAll(/\s([\w:-]+)\s*=\s*"([^"]*)"/g)]
+      .filter((m) => m[1] === name)
+      .map((m) => m[2].replaceAll('&quot;', '"').replaceAll('&amp;', '&')),
+  );
+const analyticsProblems = [];
+const pages = filesMatching(distDir, HTML_FILE);
+if (pages.length === 0) analyticsProblems.push('nu exista pagini .html in dist.');
+for (const path of pages) {
+  // Un snippet comentat nu se executa: comentariile se scot inainte de numarare.
+  const html = stripHtmlComments(readFileSync(path, 'utf8'));
+  const beacons = attrs(html, 'src').filter((src) => src === BEACON_SRC).length;
+  // Aparitiile brute ale scriptului, in orice forma (si cu ghilimele simple): exact una pe pagina.
+  const rawMentions = html.split(BEACON_FILE).length - 1;
+  const tokens = attrs(html, 'data-cf-beacon').map((value) => {
+    try {
+      return JSON.parse(value)?.token;
+    } catch {
+      return undefined;
+    }
+  });
+  if (beacons !== 1 || tokens.length !== 1 || rawMentions !== 1) {
+    analyticsProblems.push(`${path}: snippet-ul beacon trebuie sa apara exact o data (script: ${beacons}, data-cf-beacon: ${tokens.length}, aparitii ${BEACON_FILE}: ${rawMentions}).`);
+  }
+  else if (tokens[0] !== analytics.token) analyticsProblems.push(`${path}: tokenul din data-cf-beacon nu e cel din ${TOKEN_VAR}.`);
+}
+// (esecul se da la final, dupa verificarile de continut de mai jos, ca fiecare problema sa-si pastreze mesajul)
 // Toate fisierele .html si .js din dist/ (nu doar cateva pagini): numeste fisierul si campul, nu alte valori.
 const unfilled = scanPlaceholders(distDir, DIST_SCANNED);
 if (unfilled.length > 0) {
@@ -191,5 +236,8 @@ for (const { page, lang, fields } of PAGES_CHECKED) {
 }
 if (missingValues.length > 0) {
   fail(`dist/ nu contine valorile din src/lib/firm.js (build cu override-uri de test sau cu alte valori?); reconstruieste fara FIRM_*:\n  ${missingValues.join('\n  ')}`);
+}
+if (analyticsProblems.length > 0) {
+  fail(`statistici Cloudflare Web Analytics: dist-ul nu e in regula; reconstruieste cu tokenul din mediu (pnpm build):\n  ${analyticsProblems.join('\n  ')}`);
 }
 console.log('check:deploy: ok');

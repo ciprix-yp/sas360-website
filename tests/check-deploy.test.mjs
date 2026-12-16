@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { resolveTarget } from '../src/lib/site-stage.js';
 import { TARGET_VARS, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/check-deploy.mjs', import.meta.url));
@@ -54,20 +55,35 @@ const firmSource = (empty, values = VALUES, consent = {}) => ({
   consentVersion: `confidentialitate-${DATA}`,
   ...consent,
 });
+// Token fals (format valid) si snippet-ul asa cum il scrie Astro (JSON cu &quot;); `run` pune tokenul implicit in mediu.
+const ANALYTICS_TOKEN = '0123456789abcdef0123456789abcdef'; // gitleaks:allow token fals de test (secventa evidenta), nu un secret
+const OTHER_TOKEN = 'fedcba9876543210fedcba9876543210'; // gitleaks:allow token fals de test, nu un secret
+const snippet = (token) => `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="{&quot;token&quot;:&quot;${token}&quot;}"></script>`;
+const SNIPPET = snippet(ANALYTICS_TOKEN);
 const FIRM_FILLED = firmSource([]);
 const FIRM_EMPTY = firmSource(['FIRMA_DENUMIRE', 'FIRMA_CUI']);
 const FOOTER = ['FIRMA_DENUMIRE', 'FIRMA_SEDIU', 'FIRMA_RC', 'FIRMA_CUI', 'FIRMA_CAPITAL'];
 /** Cele 2 pagini pe care scriptul le verifica, cu valorile (escapate ca in Astro) in subsol. */
-function goodPages(escaped = ESCAPED) {
+function goodPages(escaped = ESCAPED, withSnippet = true) {
   const row = FOOTER.map((f) => escaped[f]).join(' · ');
+  const tail = withSnippet ? SNIPPET : '';
   return {
-    'index.html': `<footer>${row}</footer>`,
-    'legal/confidentialitate/index.html': `<main>${row}</main>`,
+    'index.html': `<footer>${row}</footer>${tail}`,
+    'legal/confidentialitate/index.html': `<main>${row}</main>${tail}`,
   };
 }
+// Preview: dist-ul nu are snippetul de statistici (apare doar pe production); paginile implicite il omit.
+const isPreviewEnv = (env) => {
+  try {
+    return resolveTarget(env) === 'preview';
+  } catch {
+    return false;
+  }
+};
 const SCRIPT_SRC = readFileSync(SCRIPT, 'utf8');
 const STAGE_SRC = readFileSync(fileURLToPath(new URL('../src/lib/site-stage.js', import.meta.url)), 'utf8');
 const JSONC_SRC = readFileSync(fileURLToPath(new URL('../src/lib/jsonc.js', import.meta.url)), 'utf8');
+const ANALYTICS_SRC = readFileSync(fileURLToPath(new URL('../src/lib/web-analytics.js', import.meta.url)), 'utf8');
 const GUARDS_SRC = readFileSync(fileURLToPath(new URL('../src/lib/build-guards.js', import.meta.url)), 'utf8');
 
 function sandbox(root, script, source, wrangler) {
@@ -83,10 +99,11 @@ function sandbox(root, script, source, wrangler) {
   writeFileSync(join(root, 'src', 'lib', 'site-stage.js'), STAGE_SRC);
   writeFileSync(join(root, 'src', 'lib', 'build-guards.js'), GUARDS_SRC);
   writeFileSync(join(root, 'src', 'lib', 'jsonc.js'), JSONC_SRC);
+  writeFileSync(join(root, 'src', 'lib', 'web-analytics.js'), ANALYTICS_SRC);
   return join(root, 'scripts', 'check-deploy.mjs');
 }
 
-function run(files, env, extra = {}, { source = FIRM_FILLED, script = SCRIPT_SRC, pages = goodPages(), wrangler = WRANGLER_OK } = {}) {
+function run(files, env, extra = {}, { source = FIRM_FILLED, script = SCRIPT_SRC, pages = goodPages(ESCAPED, !isPreviewEnv(env)), wrangler = WRANGLER_OK } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'check-deploy-'));
   const dir = join(root, 'dist');
   try {
@@ -102,7 +119,7 @@ function run(files, env, extra = {}, { source = FIRM_FILLED, script = SCRIPT_SRC
     }
     const result = spawnSync(process.execPath, [scriptPath], {
       cwd: root,
-      env: { PATH: process.env.PATH, DIST_DIR: dir, ...env },
+      env: { PATH: process.env.PATH, DIST_DIR: dir, PUBLIC_CF_WEB_ANALYTICS_TOKEN: ANALYTICS_TOKEN, ...env },
       encoding: 'utf8',
     });
     return { code: result.status, out: `${result.stdout}${result.stderr}` };
@@ -171,7 +188,7 @@ test('{{...}} intr-un .js din dist => esec', () => {
 });
 
 test('dist curat (html + js fara {{...}}) => ok', () => {
-  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'legal/cookies/index.html': '{ nu e camp }', 'despre/index.html': '<p>CUI RO123</p>' });
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'legal/cookies/index.html': `{ nu e camp }${SNIPPET}`, 'despre/index.html': `<p>CUI RO123</p>${SNIPPET}` });
   assert.equal(r.code, 0, r.out);
 });
 
@@ -187,7 +204,7 @@ test('FIRM_TEST sau FIRM_* in mediu => esec', () => {
 test('mutatie: fara scanarea {{...}} testele de mai sus pica', () => {
   const mutant = SCRIPT_SRC.replace('unfilled.length > 0', 'false');
   assert.notEqual(mutant, SCRIPT_SRC);
-  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'despre/index.html': '{{FIRMA_CUI}}' }, { script: mutant });
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'despre/index.html': `{{FIRMA_CUI}}${SNIPPET}` }, { script: mutant });
   assert.equal(r.code, 0, 'mutantul (fara scanare) trece => testele reale detecteaza lipsa scanarii');
 });
 
@@ -500,4 +517,125 @@ test('mutatie: fara verificarea binding-ului, un wrangler.jsonc fara limita trec
   const mutant = SCRIPT_SRC.replace('if (rateProblem !== null) fail(rateProblem);', '');
   assert.notEqual(mutant, SCRIPT_SRC);
   assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { wrangler: '{}', script: mutant }).code, 0);
+});
+
+// Statistici Cloudflare Web Analytics: fiecare HTML din dist are exact un snippet, cu tokenul din mediu.
+const FIRST_PAGE = goodPages()['index.html'];
+const withoutSnippet = FIRST_PAGE.replace(SNIPPET, '');
+
+test('statistici: snippet o data pe fiecare pagina, cu tokenul din mediu => ok', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK);
+  assert.equal(r.code, 0, r.out);
+});
+
+test('statistici: snippet lipsa pe o pagina => esec care numeste pagina, fara token', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': withoutSnippet } });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: snippet-ul beacon/);
+  assert.ok(!r.out.includes(ANALYTICS_TOKEN));
+});
+
+test('statistici: snippet de doua ori pe o pagina => esec', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': `${FIRST_PAGE}${SNIPPET}` } });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: snippet-ul beacon/);
+  assert.ok(!r.out.includes(ANALYTICS_TOKEN));
+});
+
+test('statistici: token diferit de cel din mediu => esec, fara a afisa vreun token', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': withoutSnippet + snippet(OTHER_TOKEN) } });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: tokenul din data-cf-beacon nu e cel din PUBLIC_CF_WEB_ANALYTICS_TOKEN/);
+  assert.ok(!r.out.includes(ANALYTICS_TOKEN) && !r.out.includes(OTHER_TOKEN));
+});
+
+test('statistici: tokenul din mediu lipsa, gol sau invalid => esec, fara a afisa valoarea', () => {
+  for (const token of ['', '   ']) {
+    const r = run({ 'a.js': REAL_KEY }, { ...PAGES_OK, PUBLIC_CF_WEB_ANALYTICS_TOKEN: token });
+    assert.equal(r.code, 1, JSON.stringify(token));
+    assert.match(r.out, /PUBLIC_CF_WEB_ANALYTICS_TOKEN lipseste/);
+  }
+  const bad = 'NOT-A-TOKEN-0123456789abcdef-XYZ';
+  const r = run({ 'a.js': REAL_KEY }, { ...PAGES_OK, PUBLIC_CF_WEB_ANALYTICS_TOKEN: bad });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /format invalid/);
+  assert.ok(!r.out.includes(bad));
+});
+
+test('statistici: pe preview tokenul nu e cerut', () => {
+  const r = run({ 'a.js': TEST_KEY }, { ...WORKERS_PREVIEW, PUBLIC_CF_WEB_ANALYTICS_TOKEN: '' }, { _headers: NOINDEX_HEADERS });
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /PUBLIC_CF_WEB_ANALYTICS_TOKEN/);
+});
+
+test('statistici: pe preview, un HTML cu snippet => esec care numeste pagina; fara snippet => ok', () => {
+  const files = { 'a.js': TEST_KEY };
+  const ok = run(files, { ...WORKERS_PREVIEW }, { _headers: NOINDEX_HEADERS });
+  assert.equal(ok.code, 0, ok.out);
+  const r = run(files, { ...WORKERS_PREVIEW }, { _headers: NOINDEX_HEADERS, 'contact/index.html': `<main>${SNIPPET}</main>` });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /snippetul Cloudflare Web Analytics/);
+  assert.ok(r.out.includes(`contact${sep}index.html`), r.out);
+  assert.ok(!r.out.includes(ANALYTICS_TOKEN));
+});
+
+test('statistici: snippet doar in comentariu HTML nu se numara => esec pe production', () => {
+  const commented = FIRST_PAGE.replace(SNIPPET, `<!-- ${SNIPPET} -->`);
+  assert.notEqual(commented, FIRST_PAGE);
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': commented } });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: snippet-ul beacon/);
+  // Comentariul din jurul unui snippet real nu strica numararea (snippetul real ramane unul).
+  const both = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': `<!-- ${SNIPPET} -->${FIRST_PAGE}` } });
+  assert.equal(both.code, 0, both.out);
+});
+
+test('statistici: al doilea snippet cu ghilimele simple (alta forma) => esec pe production', () => {
+  const single = "<script defer src='/x/beacon.min.js' data-cf-beacon='{\"token\": \"x\"}'></script>";
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': FIRST_PAGE + single } });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: snippet-ul beacon/);
+  assert.match(r.out, /aparitii beacon\.min\.js: 2/);
+});
+
+// QA (T28): golurile găsite la verificarea independentă. Paginile verificate de restul suitei sunt doar `index.html` și
+// pagina de confidențialitate; scriptul însă scanează TOATE fișierele .html din dist, recursiv (404, contact, servicii).
+test('statistici: snippet lipsa pe orice alta pagina din dist (404, contact, subfoldere adanci) => esec care o numeste', () => {
+  for (const page of ['404.html', 'contact/index.html', 'servicii/topografie/index.html', 'en/legal/cookies/index.html']) {
+    const ok = run({ 'a.js': REAL_KEY }, PAGES_OK, { [page]: `<main>${SNIPPET}</main>` });
+    assert.equal(ok.code, 0, `${page}: cu snippet => ok. ${ok.out}`);
+    const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { [page]: '<main>fara statistici</main>' });
+    assert.equal(r.code, 1, page);
+    assert.ok(r.out.includes(`${page.split('/').join(sep)}: snippet-ul beacon`), `${page}: ${r.out}`);
+    assert.ok(!r.out.includes(ANALYTICS_TOKEN));
+  }
+});
+
+test('statistici: un al doilea snippet cu alt token pe aceeasi pagina => esec, fara a afisa vreun token', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': FIRST_PAGE + snippet(OTHER_TOKEN) } });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: snippet-ul beacon/);
+  assert.ok(!r.out.includes(ANALYTICS_TOKEN) && !r.out.includes(OTHER_TOKEN));
+});
+
+test('statistici: script cu token corect dar sursa nu e URL-ul oficial => esec (nu se numara ca snippet)', () => {
+  const foreign = SNIPPET.replace('static.cloudflareinsights.com/', 'static.cloudflareinsights.com.exemplu.invalid/');
+  assert.notEqual(foreign, SNIPPET);
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': FIRST_PAGE.replace(SNIPPET, foreign) } });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: snippet-ul beacon/);
+  assert.ok(!r.out.includes(ANALYTICS_TOKEN));
+});
+
+test('statistici: tokenul din dist cu majuscule nu e tokenul din mediu => esec', () => {
+  const upper = SNIPPET.replace(ANALYTICS_TOKEN, ANALYTICS_TOKEN.toUpperCase());
+  assert.notEqual(upper, SNIPPET);
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': FIRST_PAGE.replace(SNIPPET, upper) } });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: tokenul din data-cf-beacon nu e cel din PUBLIC_CF_WEB_ANALYTICS_TOKEN/);
+});
+
+test('statistici: tokenul din mediu cu spatii in jur e tuns (dist-ul are tokenul curat) => ok', () => {
+  const r = run({ 'a.js': REAL_KEY }, { ...PAGES_OK, PUBLIC_CF_WEB_ANALYTICS_TOKEN: `  ${ANALYTICS_TOKEN}\n` });
+  assert.equal(r.code, 0, r.out);
 });

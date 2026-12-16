@@ -4,7 +4,45 @@ Cea mai nouă sus. Un ADR există ca peste șase luni nimeni să nu redeschidă 
 să nu încalce o decizie pe care n-o știa. Partea valoroasă e contextul și opțiunile respinse.
 Un ADR nu se șterge: se înlocuiește cu altul, cu trimitere înapoi.
 
-Stări: **acceptat** (decis), **propus** (recomandarea echipei; așteaptă decizia operatorului (Deep Logic) sau un spike).
+Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul rămâne ca istoric), **acceptat** (decis), **propus** (recomandarea echipei; așteaptă decizia operatorului (Deep Logic) sau un spike).
+
+---
+
+## ADR-0015 — Măsurarea: Cloudflare Web Analytics, fără GA4 la lansare
+
+**Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Înlocuiește:** ADR-0004
+
+### Context
+ADR-0004 alesese GA4 cu acord (Consent Mode v2) plus banner de cookies. Pe 16.12 s-a decis ca la lansare să rămână doar
+Cloudflare Web Analytics. După documentația Cloudflare, serviciul nu folosește cookie-uri sau localStorage. Afirmația nu e
+încă verificată pe site-ul nostru: o confirmă testul practic de la lansare.
+
+### Opțiuni
+| Opțiune | Pentru | Contra | De ce nu |
+|---|---|---|---|
+| A — GA4 cu acord + banner (ADR-0004) | conversii pentru campanii | banner, cont Google, CSP mai larg | amânat |
+| B — Cloudflare Web Analytics, snippet manual | fără cookie-uri (de confirmat), 0 €, banner: decizia juristului (ADR-0015) | doar totaluri, fără conversii | **ales** |
+| C — Cloudflare Web Analytics prin „automatic setup” | fără cod | netestabil în `dist/`, ar dubla numărătoarea cu snippetul | respins |
+
+### Decizie
+B. Snippet-ul manual Cloudflare, randat în `BaseLayout.astro` o dată pe fiecare pagină, doar pe ținta `production` și doar cu
+token valid.
+- Tokenul vine din variabila de build `PUBLIC_CF_WEB_ANALYTICS_TOKEN` (`src/lib/web-analytics.js`): exact 32 de caractere
+  hexa, litere mici. Lipsă: fără snippet. Invalidă: build-ul pică.
+- Garda de build (`scripts/guard-build.mjs`) cere tokenul pe production; `scripts/check-deploy.mjs` verifică în `dist/` exact
+  un snippet pe pagină, cu tokenul din mediu.
+- CSP: `static.cloudflareinsights.com` în `script-src`, `cloudflareinsights.com` în `connect-src`; fără `unsafe-inline`.
+- La lansare NU se pornește „automatic setup” în Cloudflare, ca vizitele să nu fie numărate de două ori.
+- Decizia despre banner o ia juristul. Testul practic de la lansare (browser curat, DevTools → Application → Cookies și Local
+  Storage, după încărcare) e condiție necesară, nu suficientă: ghidul EDPB 2/2023 include în art. 5(3) ePrivacy și accesul prin
+  JS sau pixeli, nu doar cookie-urile. Fără banner doar dacă și juristul confirmă.
+- Beacon-ul trimite `location.search`: formularul de captare are `method="post" action="/api/lead"`, ca fără JS datele să nu
+  ajungă într-un URL cu GET.
+
+### Consecințe
+**Costuri:** fără evenimente de conversie (`generate_lead`, `cta_click`): codul le pune doar în `dataLayer`, iar nimic nu le
+citește la lansare. Fără cont Google GA4 la lansare. **Revenim dacă:** o campanie cere conversii; GA poate fi reevaluat
+ulterior, doar cu consimțământ (banner conform legii), printr-un ADR nou.
 
 ---
 
@@ -265,8 +303,8 @@ operatorului, comun cu alte zone; emailul firmei e pe Zoho. Domeniul e cumpărat
 A. Cont Cloudflare nou al firmei, cu Deep Logic administrator; zona se mută acolo înainte de publicare, după
 runbook: export DNS, MX/SPF/DKIM notate înainte și verificate după, fereastră anunțată, nameserverele
 schimbate la registrar. Worker, Turnstile și Workers Builds se creează direct pe contul firmei (excepție: previzualizarea, temporar pe contul operatorului; vezi Consecințe); Resend la fel
-(ADR-0003). GitHub: repo pe `ciprix-yp`; transferul către firmă îl decide operatorul. Google (GA4, Search Console,
-Business): proprietar contul firmei, Deep Logic administrator. Fiecare cont creat și mutarea zonei cer OK-ul
+(ADR-0003). GitHub: repo pe `ciprix-yp`; transferul către firmă îl decide operatorul. Google (Search Console, Business; GA4 nu
+mai e la lansare, ADR-0015): proprietar contul firmei, Deep Logic administrator. Fiecare cont creat și mutarea zonei cer OK-ul
 operatorului (`CLAUDE.md` §8). Lipsește adresa @sas360.ro care deține conturile (`MATERIALE.md`).
 
 ### Consecințe
@@ -331,7 +369,7 @@ ce există. Editorul rulează pe un mediu separat, cu secretul OAuth doar acolo.
 
 ## ADR-0004 — Măsurarea: GA4 cu acord (Consent Mode v2, mod de bază) + Cloudflare Web Analytics
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa (cerința: Google Analytics)
+**Data:** 2026-12-14 · **Stare:** înlocuit de ADR-0015 (16.12) · **A decis:** echipa (cerința: Google Analytics)
 
 ### Context
 Cerințele includ Google Analytics, iar o campanie are nevoie de conversii. GA4 pune cookie-uri, deci

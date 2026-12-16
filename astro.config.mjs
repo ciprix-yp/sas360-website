@@ -6,6 +6,7 @@ import { ROUTE_KEYS, isDynamicRoute, isLive, pathFor } from './src/i18n/routes.t
 import { siteTargetIntegration } from './src/lib/build-guards.js';
 import { distGuardIntegration } from './src/lib/dist-guard.js';
 import { resolveTarget, TEST_SITE_KEY, turnstileSiteKey } from './src/lib/site-stage.js';
+import { webAnalyticsTokenForBuild } from './src/lib/web-analytics.js';
 
 // Cheia Turnstile din build se decide după țintă (src/lib/site-stage.js, turnstileSiteKey): preview și local au mereu
 // cheia de test. O țintă imposibilă de decis (CI necunoscut) cade pe cheia de test; garda de build oprește oricum build-ul.
@@ -15,6 +16,18 @@ function siteKeyForBuild() {
   } catch {
     return TEST_SITE_KEY;
   }
+}
+
+// Tokenul Cloudflare Web Analytics: valid => doar pe producție; invalid => build-ul pică (aruncă, pe orice țintă). O țintă
+// imposibil de decis cade pe „fără snippet”; garda de build oprește oricum build-ul.
+function analyticsTokenForBuild() {
+  let target;
+  try {
+    target = resolveTarget(process.env);
+  } catch {
+    target = 'local';
+  }
+  return webAnalyticsTokenForBuild(target, process.env);
 }
 
 // Perechile RO ↔ EN (unele pagini au slug-uri diferite, deci integrarea sitemap, care potrivește după cale fără
@@ -69,7 +82,11 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     // CaptureForm.astro și CaptureFormScript.astro citesc import.meta.env.PUBLIC_TURNSTILE_SITE_KEY: o singură sursă aici.
-    define: { 'import.meta.env.PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(siteKeyForBuild()) },
+    define: {
+      'import.meta.env.PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(siteKeyForBuild()),
+      // BaseLayout.astro randează snippet-ul Cloudflare Web Analytics doar dacă valoarea de aici nu e goală (src/lib/web-analytics.js).
+      'import.meta.env.PUBLIC_CF_WEB_ANALYTICS_TOKEN': JSON.stringify(analyticsTokenForBuild()),
+    },
     // Never inline scripts into HTML: keeps own code in files (scanned by semgrep-dist, CSP-friendly).
     build: { assetsInlineLimit: 0 },
   },

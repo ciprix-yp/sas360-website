@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { t, alternateUrl, type Lang } from '../lib/i18n';
+import { BEACON_SRC, beaconAttribute, parseWebAnalyticsToken } from '../lib/web-analytics';
 import { localBusiness, serializeJsonLd, type JsonLdNode } from '../lib/seo';
 
 interface Props {
@@ -39,6 +40,10 @@ const altURL = altPath === null ? null : new URL(altPath, Astro.site);
 const roURL = lang === 'ro' ? canonicalURL : altURL;
 const enURL = lang === 'en' ? canonicalURL : altURL;
 const altLocale = t(lang === 'ro' ? 'en' : 'ro', 'meta.ogLocale');
+
+// Tokenul Cloudflare Web Analytics (gol când ținta nu e producția sau variabila lipsește); revalidat aici, ca un token
+// invalid să nu ajungă niciodată în HTML.
+const analyticsToken = parseWebAnalyticsToken(import.meta.env.PUBLIC_CF_WEB_ANALYTICS_TOKEN).token;
 
 // JSON-LD-ul vine din src/lib/seo.ts (firma din firm.js, contactul din contact.ts).
 const jsonLd = serializeJsonLd(localBusiness(lang));
@@ -96,6 +101,15 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
 
     <!-- Scripturi sincrone din <head>, doar pe paginile care le cer (ex. poarta de mișcare a scenei „Macheta”) -->
     <slot name="head" />
+
+    {/* Statistici Cloudflare Web Analytics (snippet manual, docs/ARCHITECTURE.md): doar pe producție, cu token valid;
+        astro.config.mjs pune în `define` tokenul gol pe orice altă țintă. Un singur script, pe toate paginile. */}
+    {analyticsToken && (
+      <>
+        <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- scriptul Cloudflare se actualizează la sursă; SRI l-ar bloca (host permis în CSP) -->
+        <script is:inline defer src={BEACON_SRC} data-cf-beacon={beaconAttribute(analyticsToken)}></script>
+      </>
+    )}
 
     <!-- JSON-LD Structured Data -->
     <script type="application/ld+json" set:html={jsonLd}></script>

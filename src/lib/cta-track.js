@@ -1,6 +1,7 @@
 // Măsurarea `cta_click` (ADR-0013, docs/DB_MAP.md): `cta_id` și `cta_loc`, valori din liste; niciun alt parametru, fără
 // date personale. Ca `generate_lead` (src/lib/lead-form.js), doar pune evenimentul în `dataLayer`: nu încarcă niciun
-// script și nu face nicio cerere (GA4 se încarcă doar după acord, ADR-0004). Butoanele poartă `data-cta-id` și
+// script și nu face nicio cerere. Evenimentele sunt pregătite pentru o eventuală măsurare ulterioară (ADR-0015); nimic nu le
+// citește la lansare. Butoanele poartă `data-cta-id` și
 // `data-cta-loc`; un singur ascultător delegat pe document (`ctaClickHandler`) le citește.
 
 export const CTA_IDS = ['solicita_oferta', 'descopera_proiecte', 'participa_educatie'];

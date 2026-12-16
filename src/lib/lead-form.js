@@ -76,8 +76,8 @@ export function leadEventParams({ interest, service, page }) {
 }
 
 /**
- * Pune evenimentul `generate_lead` în `dataLayer`. Nu încarcă niciun script și nu face nicio cerere: GA4 (ADR-0004) se
- * încarcă doar după acordul vizitatorului (Consent Mode v2), iar până atunci coada rămâne neconsumată.
+ * Pune evenimentul `generate_lead` în `dataLayer`. Nu încarcă niciun script și nu face nicio cerere. Evenimentul e pregătit
+ * pentru o eventuală măsurare ulterioară (ADR-0015); nimic nu citește coada la lansare.
  * @param {{ dataLayer?: unknown[] }} win
  * @param {{ interest: string, service?: string | null, page?: string | null }} lead
  */

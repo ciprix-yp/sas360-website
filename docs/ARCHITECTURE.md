@@ -64,7 +64,7 @@ Campania de reclame (conturile, bugetul) e în afara sistemului; sistemul doar o
 | Asistenți AI | ei citesc site-ul | pagini, `llms.txt` | site-ul merge; firma nu e citată |
 | Resend | site-ul trimite | notificarea și confirmarea | cererea dă eroare; vizitatorul vede datele de contact |
 | Zoho Mail (al firmei) | primește | emailurile | cererile nu ajung; problema e a contului de email |
-| GA4, Cloudflare Web Analytics, Search Console, Google Business | browserul trimite / Google citește | evenimente, statistici | doar măsurarea are goluri |
+| Cloudflare Web Analytics, Search Console, Google Business | browserul trimite / Google citește | statistici | doar măsurarea are goluri |
 | GitHub | site-ul se construiește din el | cod și conținut | nu se pot publica versiuni noi; site-ul live merge |
 
 ---
@@ -91,11 +91,11 @@ graph TB
     cms["<b>Editor Decap</b><br/><i>Container: SPA, mediu separat (M4)</i><br/>Creează PR-uri de conținut"]
     resend["<b>Resend</b><br/><i>Extern</i>"]
     zoho["<b>Zoho Mail</b><br/><i>Extern</i>"]
-    analytics["<b>GA4 + CF Web Analytics</b><br/><i>Extern</i>"]
+    analytics["<b>CF Web Analytics</b><br/><i>Extern</i>"]
 
     vizitator -->|"GET pagini [HTTPS]"| assets
     vizitator -->|"POST /api/lead [JSON/HTTPS]"| worker
-    vizitator -->|"Evenimente, GA4 doar cu acord [HTTPS]"| analytics
+    vizitator -->|"Statistici, fără cookie-uri [HTTPS]"| analytics
     worker -->|"siteverify [HTTPS]"| turnstile
     worker -->|"Trimite emailurile [REST/HTTPS]"| resend
     resend -->|"Livrează [SMTP]"| zoho
@@ -204,6 +204,35 @@ fără date personale (vezi `docs/DB_MAP.md`).
 (`turnstileSiteKey` în `src/lib/site-stage.js`, pusă prin `astro.config.mjs`), oricare ar fi variabila de build; pe `production` rămâne
 cheia reală, cerută de garda de build. `check:deploy` pe preview verifică că `dist/_astro` are cheia de test și nicio alta.
 
+### Statistici: Cloudflare Web Analytics
+
+Decizia de la lansare: statisticile sunt Cloudflare Web Analytics, fără Google Analytics. Cloudflare spune că serviciul nu
+folosește cookies sau localStorage. Se pune **snippet-ul manual** (`<script defer src=".../beacon.min.js" data-cf-beacon='{"token": "…"}'>`),
+nu injectarea automată („automatic setup”): snippet-ul e determinist, se poate testa în `dist/` și merge pe orice host.
+Pe site-ul publicat NU se pornește „automatic setup”, ca vizitele să nu fie numărate de două ori.
+
+- **Variabila de build:** `PUBLIC_CF_WEB_ANALYTICS_TOKEN`, citită într-un singur loc (`src/lib/web-analytics.js`, pusă prin
+  `astro.config.mjs`, ca `PUBLIC_TURNSTILE_SITE_KEY`). Valoare validă: exact 32 de caractere hexazecimale, litere mici (după `trim`).
+  Lipsă sau goală: fără snippet. Prezentă dar invalidă: build-ul pică, pe orice țintă, cu un mesaj care nu afișează valoarea.
+- **Unde apare:** în `<head>` din `BaseLayout.astro`, deci o dată pe fiecare pagină (inclusiv 404 și legale), doar pe ținta
+  `production` și doar cu token valid. Pe `preview` și `local` nu apare nimic, chiar dacă variabila e setată. JSON-ul din
+  `data-cf-beacon` se construiește cu `JSON.stringify`.
+- **CSP** (`public/_headers`): `https://static.cloudflareinsights.com` în `script-src` și `https://cloudflareinsights.com` în
+  `connect-src`; fără `unsafe-inline`. Scriptul extern nu poate avea SRI (Cloudflare îl actualizează la sursă); semgrep-dist nu-l
+  vede, fiindcă CI-ul construiește pe ținta `preview`, unde snippet-ul lipsește.
+- **Garda de lansare** (`scripts/guard-build.mjs`): pe `production`, lipsa tokenului oprește build-ul (statisticile sunt decise
+  pentru lansare, nu le uităm). Pe `preview` și `local` garda nu cere tokenul. `check:deploy` pe `production` verifică și
+  artefactul: tokenul din mediu e valid, iar fiecare HTML din `dist/` are exact un snippet cu tokenul acela.
+- **Tokenul la lansare:** Cloudflare (contul firmei) → Web Analytics → Add a site → manual (JS snippet) → se copiază `token` din
+  snippet. Se pune în Workers Builds: Settings → Build → Build variables and secrets, ca `PUBLIC_CF_WEB_ANALYTICS_TOKEN`.
+  Tokenul e public (ajunge în HTML), deci nu e secret.
+- **Verificare după lansare:** în HTML-ul de producție apare o singură dată `beacon.min.js` (vezi sursa paginii); în DevTools →
+  Application → Cookies și Local Storage, după încărcare, nu există nimic de la `cloudflareinsights`. Testul tehnic e condiție
+  necesară, nu suficientă: decizia despre banner o ia juristul (ADR-0015); ghidul EDPB 2/2023 include în art. 5(3) ePrivacy și
+  accesul prin JS sau pixeli, nu doar cookie-urile.
+- **Date personale în URL:** beacon-ul trimite și `location.search`. De aceea formularul de captare are `method="post"
+  action="/api/lead"`: fără JS, trimiterea nativă nu face un GET cu datele în URL (testat pe `dist/`).
+
 ---
 
 ## Nivelul 3 — Componente
@@ -236,7 +265,7 @@ Nu se întreține de mână.
 | Slăbiciune | De ce o acceptăm | Când revenim |
 |---|---|---|
 | Fără stocarea cererilor: dacă emailul pică, cererea se pierde (vizitatorul vede eroarea) | 0 €, fără date personale stocate, ca în proiectul-sursă | primul incident sau cererea clientului → D1 (UE) |
-| GA4 vede doar vizitatorii care acceptă cookie-urile | e legal; Cloudflare Web Analytics dă totalurile | măsurarea unei campanii cere mai mult |
+| Fără urmărirea conversiilor (nu există GA4 la lansare); Cloudflare Web Analytics dă doar totalurile | decizia din 16.12: statistici fără cookie-uri | măsurarea unei campanii cere mai mult; GA poate fi reevaluat, cu consimțământ |
 | Planul gratuit Resend are o limită zilnică | volumul de cereri al unei firme de servicii de nișă e, probabil, mic [neverificat: nu avem o estimare de la client] | apropierea de limită în loguri |
 | Volumul cererilor poate crește peste așteptări (campanie de reclame, educație, colaborări), iar fără stocare cererile peste limită se pierd | un singur formular (`/api/lead`, ADR-0013) și 0 € la lansare | prima apropiere de limita Resend sau prima cerere pierdută → jurnal în D1 (ADR-0003, varianta B) |
 | Editorul depinde de GitHub | fără server și fără cost | clientul cere alt mod de editare |
