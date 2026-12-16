@@ -27,10 +27,10 @@ const COPY = Object.freeze({
     htmlLang: 'ro',
     subject: 'Am primit mesajul tău – SAS 360',
     // Corpul, ca blocuri: `p` = paragraf, `list` = listă de linkuri, `sign` = semnătura (rânduri + link opțional).
-    // Textul vine din versiunea editorială v2; formularea despre mesajele trimise din greșeală nu promite ștergerea datelor.
+    // Textul vine din lotul copywriterului v1.0 (15.12.2026), cu ciorna `continut/contact.md` din intern; formularea despre mesajele trimise din greșeală nu promite ștergerea datelor.
     body: (replyTo) => [
       { p: 'Bună,' },
-      { p: `Îți mulțumim că ne-ai scris. Am primit mesajul tău. Îți vom răspunde în cel mult două zile lucrătoare, de la adresa ${replyTo}, pentru a clarifica solicitarea și următorii pași.` },
+      { p: `Am primit mesajul tău. Îți mulțumim că ne-ai scris. Îți vom răspunde în cel mult două zile lucrătoare, de la adresa ${replyTo}, pentru a clarifica solicitarea și următorul pas.` },
       { p: 'Dacă nu găsești răspunsul nostru în acest interval, verifică și folderul de mesaje nedorite (Spam).' },
       { p: `Dacă nu ai trimis tu solicitarea, poți ignora acest mesaj sau ne poți semnala situația la ${replyTo}.` },
       { sign: { lines: ['Echipa SAS 360', 'Dincolo de vizibil.'], url: SITE_URL } },

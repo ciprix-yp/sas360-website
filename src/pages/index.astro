@@ -21,7 +21,7 @@ const meta = await pageMeta('home', lang);
 
 // CTA-urile duc la formular cu interesul preselectat (parametrul îl validează formularul, CaptureFormScript).
 const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
-const offerHref = interestHref('oferta', where);
+const offerHref = interestHref('oferta', where, 'nu-stiu');
 const educationHref = interestHref('educatie', where);
 // „Vezi serviciile”: pagina de servicii dacă ruta e live, altfel secțiunea din pagina principală.
 const servicesHref = servicesLink(isLive('services', lang) ? pathFor('services', lang) : null);
@@ -36,12 +36,6 @@ const topographyHref = serviceHrefs.get('topografie');
 
 // Cheile se scriu literal, ca testul i18n să le găsească.
 const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.step3'), t(lang, 'about.step4'), t(lang, 'about.step5')];
-const equipment = [
-  { name: t(lang, 'about.eq1'), desc: t(lang, 'about.eq1Desc') },
-  { name: t(lang, 'about.eq2'), desc: t(lang, 'about.eq2Desc') },
-  { name: t(lang, 'about.eq3'), desc: t(lang, 'about.eq3Desc') },
-  { name: t(lang, 'about.eq4'), desc: t(lang, 'about.eq4Desc') },
-];
 ---
 
 <BaseLayout lang={lang} {...meta}>
@@ -61,10 +55,10 @@ const equipment = [
               {t(lang, 'home.title')}
             </h1>
             <p class="mt-5 max-w-[30em] font-sans text-lead text-fg-muted">
-              {t(lang, 'home.body')}
+              {t(lang, 'home.intro')}
             </p>
             <p class="mt-4 max-w-[30em] font-sans text-body text-fg-muted">
-              {t(lang, 'home.intro')}
+              {t(lang, 'home.body')}
             </p>
             <div class="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3">
               <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{t(lang, 'cta.discuss')}</a>
@@ -124,12 +118,7 @@ const equipment = [
         <div class="tech" id="tehnologii">
           <h3 class="font-display text-h3 text-fg">{t(lang, 'about.techTitle')}</h3>
           <p class="tech-body">{t(lang, 'about.techBody')}</p>
-          <p class="mono-label tech-label">{t(lang, 'about.equipmentLabel')}</p>
-          <ul class="equipment" data-reveal-stagger>
-            {equipment.map(({ name, desc }) => (
-              <li data-reveal-item><span class="equipment-name">{name}</span><span class="sr-only"> — </span><span class="equipment-desc">{desc}</span></li>
-            ))}
-          </ul>
+          <p class="tech-body">{t(lang, 'about.techBody2')}</p>
         </div>
       </div>
     </section>

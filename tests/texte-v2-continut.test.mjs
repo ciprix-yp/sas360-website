@@ -34,7 +34,7 @@ const PAGES = [
   {
     file: 'src/content/pages/home.ro.md',
     title: 'SAS 360 | Arhitectură, topografie și scanare 3D în Satu Mare',
-    description: 'SAS 360 oferă servicii de arhitectură și topografie în Satu Mare: relevee prin scanare 3D, măsurători GNSS RTK și investigații cu georadarul.',
+    description: 'Relevee și scanare 3D pentru clădiri, măsurători topografice și investigații cu georadarul în Satu Mare. Discută cu echipa SAS 360 despre proiectul tău.',
   },
   {
     file: 'src/content/pages/404.ro.md',
@@ -44,19 +44,19 @@ const PAGES = [
   {
     file: 'src/content/pages/services.ro.md',
     title: 'Servicii de arhitectură și topografie în Satu Mare | SAS 360',
-    description: 'Descoperă serviciile SAS 360: relevee și date pentru proiectare, ridicări topografice, măsurători GNSS RTK, scanare 3D și investigații cu georadarul.',
+    description: 'Releveu de clădire, măsurători topografice sau investigații cu georadarul? Descoperă serviciile SAS 360 din Satu Mare și ce poți primi.',
     h1: 'Servicii de arhitectură și topografie în Satu Mare',
-    h2s: ['Arhitectură', 'Topografie', 'Cum lucrăm', 'Nu știi încă de ce serviciu ai nevoie?'],
-    firstParagraph: 'Ai nevoie de planurile unei clădiri, de măsurători pentru un teren sau de informații înaintea unei intervenții? Documentăm clădiri și terenuri, investigăm subsolul și transformăm măsurătorile în planuri, modele și date pe care le poți folosi în proiect.',
+    h2s: ['Arhitectură: planuri și date despre clădire', 'Topografie: date pentru teren și intervenții', 'Cum lucrăm', 'Spune-ne ce vrei să realizezi'],
+    firstParagraph: 'Renovezi o clădire, pregătești o construcție sau ai nevoie de informații înaintea unei săpături? La SAS 360, în Satu Mare, documentăm clădiri și terenuri, realizăm măsurători și investigăm subsolul. Pregătim planuri, date și interpretări în funcție de ce îți trebuie pentru proiect.',
     steps: true,
   },
   {
     file: 'src/content/pages/contact.ro.md',
     title: 'Contact SAS 360 | Discută cu echipa din Satu Mare',
-    description: 'Contactează SAS 360 pentru servicii de arhitectură și topografie, activități educaționale sau colaborări. Sediul nostru este în Satu Mare.',
+    description: 'Contactează SAS 360 din Satu Mare pentru arhitectură și topografie, activități educaționale sau colaborări. Spune-ne ce vrei să realizezi.',
     h1: 'Contact',
     h2s: [],
-    firstParagraph: 'Ai un proiect, o întrebare tehnică sau o idee de colaborare? Spune-ne ce ai în vedere. Nu trebuie să alegi dinainte un serviciu. Îți răspundem în cel mult două zile lucrătoare pentru a clarifica următorul pas.',
+    firstParagraph: 'Spune-ne ce vrei să realizezi sau ce ai nevoie să afli. Poți porni de la o întrebare, de la un proiect în lucru ori de la cerințe tehnice deja pregătite.',
   },
   {
     file: 'src/content/services/arhitectura.ro.md',

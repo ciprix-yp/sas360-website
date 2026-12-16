@@ -52,7 +52,7 @@ test('markup: message = textarea cu 5 rânduri, maxlength 2000, obligatoriu, ind
   assert.match(area, /aria-describedby="message-help"/);
   assert.match(MARKUP, /<div id="message-help" class="form-hint message-help">/);
   // Textul de ajutor: două paragrafe, ambele vizibile mereu (pentru proiecte și pentru activitățile educaționale).
-  assert.match(RO['form.messageHelpProject'], /^Spune-ne pe scurt ce vrei să realizezi sau ce problemă întâmpini\..*Nu este necesar să ai toate detaliile\.$/);
+  assert.match(RO['form.messageHelpProject'], /^Spune-ne ce vrei să realizezi sau ce problemă întâmpini\. Dacă le cunoști, menționează .*le clarificăm împreună\.$/);
   assert.match(RO['form.messageHelpEducation'], /\{strong\}Nu include nume sau alte date personale ale copiilor\.\{\/strong\}$/);
   assert.ok(MARKUP.includes("t(lang, 'form.messageHelpProject')") && MARKUP.includes('k="form.messageHelpEducation"'));
   assert.equal(RO['form.messageLimit'], '(maximum 2.000 de caractere)');
@@ -132,7 +132,7 @@ test('limita de 2000 de caractere la client (funcția pură folosită de script)
   assert.equal(parseMessage(dev).text, dev);
   for (const cp of [0x202e, 0xe0041]) assert.deepEqual(parseMessage(`a${String.fromCodePoint(cp)}`), { ok: false, error: 'message_chars' }, cp.toString(16));
   assert.deepEqual(parseMessage('a\ud800'), { ok: false, error: 'message_chars' });
-  assert.match(RO['form.errorMessageChars'], /^Mesajul conține caractere invizibile neacceptate\. Încearcă să rescrii textul direct în formular\.$/);
+  assert.match(RO['form.errorMessageChars'], /^Mesajul conține caractere neacceptate\. Încearcă să îl rescrii direct în formular\.$/);
   // Verificarea rulează în script, înainte de Turnstile (validarea locală precede submitLead).
   assert.ok(SCRIPT.indexOf('validateLeadForm(') > 0 && SCRIPT.indexOf('validateLeadForm(') < SCRIPT.indexOf('await submitLead('));
 });

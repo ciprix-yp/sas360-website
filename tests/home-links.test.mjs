@@ -31,9 +31,10 @@ test('Acasă: ancorele servicii, despre, impact, contact (în ordine) și fără
   assert.match(readFileSync(new URL('../src/components/CaptureForm.astro', import.meta.url), 'utf8'), /<section id="contact"/);
 });
 
-test('Acasă: reveal-urile urmează storyboard-ul (titlurile, rigla, formularul ca bloc; rândurile și echipamentele cu stagger)', () => {
-  assert.equal((INDEX.match(/data-reveal-stagger/g) ?? []).length, 3);
-  assert.ok((INDEX.match(/data-reveal-item/g) ?? []).length >= 5);
+test('Acasă: reveal-urile urmează storyboard-ul (titlurile, rigla, formularul ca bloc; rândurile cu stagger)', () => {
+  // Lista echipamentelor a dispărut (lotul copywriterului T23): rămân rândurile de servicii și cardurile din Impact.
+  assert.equal((INDEX.match(/data-reveal-stagger/g) ?? []).length, 2);
+  assert.equal((INDEX.match(/data-reveal-item/g) ?? []).length, 4);
   assert.ok((INDEX.match(/ data-reveal(?![-\w])/g) ?? []).length >= 5);
   const hero = INDEX.slice(INDEX.indexOf('aria-labelledby="home-title"'), INDEX.indexOf('id="servicii"'));
   assert.doesNotMatch(hero, /data-reveal/, 'hero-ul, deja în ecran, nu se animă');
@@ -60,9 +61,26 @@ test('Acasă: textele vin din ciornă (cu limitele ei) și nu leagă rute planne
   assert.equal(ro['home.title'], 'Dincolo de vizibil.');
   assert.match(ro['services.architecture.body'], /colaborăm cu un arhitect cu drept de semnătură/);
   assert.match(ro['services.topography.body'], /colaborăm cu un specialist autorizat ANCPI/);
-  assert.equal(ro['about.eq1'], 'Scaner laser SLAM');
   for (const link of ['/servicii/', '/tehnologii/', '/impact-social/', '/proiecte']) assert.ok(!INDEX.includes(`href="${link}`), link);
   assert.doesNotMatch(JSON.stringify(ro), /\[(?:manual|Ciprian|ANAF|anunț)[^\]]*\]/);
+});
+
+// Lotul copywriterului T23: întâi explicația comercială, apoi fraza de brand; lista echipamentelor nu mai există.
+test('Acasă: în prima secțiune `home.intro` (explicația comercială) vine înaintea `home.body` (fraza de brand)', () => {
+  const ro = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
+  assert.match(ro['home.intro'], /^Pregătești o renovare, o construcție sau o intervenție pe teren\?/);
+  assert.equal(ro['home.body'], 'Transformăm realitatea fizică în informații utile proiectelor tale și tehnologia în oportunități pentru oameni.');
+  const first = INDEX.indexOf("t(lang, 'home.intro')");
+  assert.ok(first > 0 && first < INDEX.indexOf("t(lang, 'home.body')"));
+});
+
+test('Acasă: fără lista „Tehnologii din dotarea noastră” (marcaj, chei, CSS); „Tehnologie cu sens” are două paragrafe', () => {
+  const ro = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(ro).filter((k) => /^about\.(eq|equipment)/.test(k)), []);
+  assert.doesNotMatch(INDEX, /equipment|about\.eq/);
+  assert.doesNotMatch(readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf8'), /\.equipment|\.tech-label/);
+  assert.ok(INDEX.includes("t(lang, 'about.techBody')") && INDEX.includes("t(lang, 'about.techBody2')"));
+  assert.deepEqual([ro['about.step1'], ro['about.step5']], ['Înțelegem proiectul.', 'Livrăm și explicăm.']);
 });
 
 // Maparea CTA „Discută cu noi” → destinație: valorile interne (interes, serviciu) nu se schimbă odată cu eticheta.

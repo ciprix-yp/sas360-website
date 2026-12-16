@@ -147,7 +147,7 @@ test('starea de succes: textul din ciorna clientului, fara promisiuni in plus (a
     .join(' ')
     .replace(/\{\/?(?:strong|link)\}/g, '')
     .replace(/\s+/g, ' ');
-  assert.equal(text, 'Mesajul a fost trimis. Îți mulțumim că ne-ai scris. Îți răspundem în cel mult două zile lucrătoare, la adresa de e-mail indicată, pentru a clarifica solicitarea și următorii pași.');
+  assert.equal(text, 'Mesajul a fost trimis. Îți mulțumim că ne-ai scris. Îți răspundem în cel mult două zile lucrătoare, la adresa de e-mail indicată, pentru a clarifica solicitarea și următorul pas.');
   assert.ok(!/(ți-am trimis|am trimis|primești) (un )?(email|mesaj|confirmare)/i.test(text), text);
   // Fara marcaje si fara adresa in text: nu se mai afiseaza adresa expeditorului.
   assert.ok(!/\{[a-z/]+\}/.test(`${RO['form.successTitle']}${RO['form.successBody']}`), 'fara marcaje in textul de succes');

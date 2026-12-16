@@ -6,7 +6,7 @@
 // - Sursele datelor se notează aici când se completează (denumire, CUI, sediu, număr de înregistrare: ANAF /
 //   Registrul Comerțului; entitatea Zoho: pagina oficială Zoho).
 //   Sursele valorilor de acum: denumire, CUI (fără prefixul RO: neplătitoare de TVA), Nr. Reg. Com. și sediu din
-//   API-ul public ANAF (PlatitorTvaRest v9), verificate pe 2026-12-14; capitalul social (500 lei), confirmat
+//   API-ul public ANAF (PlatitorTvaRest v9), verificate pe 2026-12-14; capitalul social (500 de lei), confirmat
 //   de client, 14.12.2026. Diacriticele cu virgulă (ț) sunt cele standard; ANAF le întoarce cu sedilă.
 // - Politicile numesc doar operatorul (FIRMA_DENUMIRE).
 // - DATA_PUBLICARII trebuie ținută în pas cu CONSENT_VERSION din server/lead.js
@@ -35,8 +35,8 @@ const VALUES = Object.freeze({
   FIRMA_SEDIU: `${FIRMA_STRADA}, ${FIRMA_LOCALITATE}, jud. ${FIRMA_JUDET}`,
   FIRMA_RC: 'J2025049076009',
   FIRMA_CUI: '52105000',
-  // Spațiu fix (U+00A0) între sumă și monedă: „500 lei” nu se rupe la capăt de rând.
-  FIRMA_CAPITAL: '500 lei',
+  // Spații fixe (U+00A0) între sumă, „de” și monedă: „500 de lei” nu se rupe la capăt de rând.
+  FIRMA_CAPITAL: '500 de lei',
 });
 
 /**

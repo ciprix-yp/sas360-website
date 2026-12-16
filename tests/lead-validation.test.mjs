@@ -95,7 +95,7 @@ test('script: validarea rulează o singură dată, din validateLeadForm, ÎNAINT
 });
 
 test('company: cod propriu, text în ro.json, același cod la server', () => {
-  assert.equal(RO['form.errorCompany'], 'Introdu o denumire de maximum 200 de caractere, fără caractere invizibile.');
+  assert.equal(RO['form.errorCompany'], 'Introdu o denumire de maximum 200 de caractere. Dacă ai copiat textul, încearcă să îl scrii direct în câmp.');
   assert.ok(FIELD_CODES.includes('company'));
   assert.deepEqual(parseLead({ name: 'Ion', company: `X${c(0x202e)}`, email: 'a@b.ro', interest: 'altceva', message: 'x', gdpr: true }), { ok: false, error: 'company' });
   // Companie prea lungă: același cod `company`, la server și la client.

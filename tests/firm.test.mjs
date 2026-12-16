@@ -151,7 +151,7 @@ test('toate constantele șir exportate din firm.js și valorile din fișier sunt
 
 test('capitalul social: spațiu fix (U+00A0) între sumă și monedă', () => {
   const capital = firmFileValues().FIRMA_CAPITAL;
-  assert.equal(capital, '500 lei');
+  assert.equal(capital, '500 de lei');
   assert.ok(!capital.includes(' '), 'fără spațiu obișnuit');
 });
 
