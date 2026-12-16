@@ -151,3 +151,27 @@ test('fără linia infinită moștenită: nici în sistemul de mișcare, nici î
     assert.doesNotMatch(text, /infinite[-_]?line/i, name);
   }
 });
+
+// Gardă WCAG 2.2.2 (ADR-0014): fără buton de pauză, nicio mișcare automată nu are voie să treacă de 5 s sau să se repete.
+// Dacă apare una, se adaugă și controlul de pauză, într-un ADR nou.
+test('WCAG 2.2.2 (ADR-0014): fără animații infinite, repeat -1, yoyo, video cu loop/autoplay', () => {
+  const files = (dir, exts) =>
+    readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true })
+      .filter((f) => exts.some((e) => f.endsWith(e)))
+      .map((f) => `${dir}/${f}`);
+  const offenders = [];
+  for (const f of files('src', ['.css', '.astro'])) {
+    if (/infinite/i.test(read(f))) offenders.push(`${f}: infinite`);
+  }
+  for (const f of [...files('src', ['.ts', '.js']), ...files('public/js', ['.js'])]) {
+    const text = read(f);
+    if (/repeat:\s*-1/.test(text)) offenders.push(`${f}: repeat: -1`);
+    if (/yoyo/.test(text)) offenders.push(`${f}: yoyo`);
+  }
+  for (const f of files('src', ['.astro', '.html', '.md'])) {
+    for (const tag of read(f).match(/<video\b[^>]*>/gi) ?? []) {
+      if (/\b(loop|autoplay)\b/i.test(tag)) offenders.push(`${f}: ${tag}`);
+    }
+  }
+  assert.deepEqual(offenders, [], `mișcare automată fără control de pauză (vezi ADR-0014 în docs/DECISIONS.md): ${offenders.join('; ')}`);
+});

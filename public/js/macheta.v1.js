@@ -1,4 +1,4 @@
-/* Poarta scenei Macheta (docs/design/implementare-B.md 4.2-4.3). Sincron, in <head>; la schimbare se schimba numele. */
+/* Poarta scenei Macheta (docs/design/implementare-B.md 4.2-4.3). Sincron, in <head>; la o schimbare incompatibila cu HTML-ul/CSS-ul publicat se schimba numele. */
 (function (w, d) {
   var root = d.documentElement;
   if (w.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

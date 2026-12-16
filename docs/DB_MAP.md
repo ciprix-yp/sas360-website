@@ -100,7 +100,6 @@ Se trimit doar cu acord și nu conțin date personale.
 | cookie-ul bannerului | site | ține minte alegerea | strict necesar | nu |
 | `_ga`, `_ga_<id>` | Google | statistici GA4 | statistică | da |
 | Turnstile | Cloudflare | verificare anti-bot | strict necesar | nu (de confirmat dacă scrie ceva în browser) |
-| starea butonului de pauză | site | nimic persistent | — | — |
 | token-ul editorului (M4) | GitHub, în `localStorage`, doar la editori | sesiunea editorului | strict necesar | nu |
 
 Tabelul final din politica de cookies se generează din configurația bannerului, ca să nu difere de realitate.

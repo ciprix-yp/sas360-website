@@ -10,7 +10,7 @@ Stări: **acceptat** (decis), **propus** (recomandarea echipei; așteaptă deciz
 
 ## ADR-0014 — Fără butonul „Pauză animații”
 
-**Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Înlocuiește:** partea „butonul de pauză păstrat” din ADR-0009 și excepția D13 („butonul de pauză rămâne comutator cu etichetă fixă”)
+**Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Înlocuiește:** partea „butonul de pauză păstrat” din ADR-0009 și decizia internă D13 („butonul de pauză rămâne comutator cu etichetă fixă”)
 
 ### Context
 Clientul a cerut: „aș vrea să scoateți acel buton de pauză animații… animațiile merg și gata”. Butonul exista
@@ -26,7 +26,7 @@ pentru WCAG 2.2.2 (Pause, Stop, Hide), care cere control doar pentru mișcare au
 B. Dispar componenta `MotionToggle`, `src/lib/motion-pause.js`, clasa `motion-paused`, evenimentul
 `sas360:motion-pause` și cheia `pause.label`. Rămân neschimbate `prefers-reduced-motion` (fără animații, macheta
 desenată direct în starea finală), „Reia demonstrația”, starea finală a machetei fără JS, `.hero-enter` și aparițiile la scroll.
-Justificare WCAG 2.2.2: nu mai există animații CSS infinite (`git grep infinite` găsește doar un comentariu) și macheta
+Justificare WCAG 2.2.2: nu mai există animații CSS infinite (`git grep -i infinite -- src public` nu găsește nimic) și macheta
 rulează o singură dată, în aproximativ 1,8 s, sub pragul de 5 s.
 
 ### Consecințe
