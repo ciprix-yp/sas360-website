@@ -30,8 +30,9 @@ export function tailwindInfiniteClasses(text) {
 export const cssHasInfinite = (css) => hasInfiniteWord(css.replace(/\/\*[\s\S]*?\*\//g, ''));
 
 /**
- * `infinite` în cod JS/TS: `iterations: Infinity` (GSAP, WAAPI) sau `animation = "… infinite"`,
+ * `infinite` în cod JS/TS: `iterations: Infinity` (Web Animations API) sau `animation = "… infinite"`,
  * `animationIterationCount = "infinite"` (sau `:` în obiect).
+ * Limite acceptate (nu se prind): `setProperty('animation…', '…infinite')` și `Number.POSITIVE_INFINITY`.
  * @param {string} js
  */
 export const jsHasInfinite = (js) =>
@@ -57,6 +58,17 @@ function braced(text, openIdx) {
 export function astroContexts(astro) {
   const css = [];
   const js = [];
+  // Frontmatter-ul (între `---`) se scanează ca JS: `const s = { animation: "x 1s infinite" }; … <div style={s}>`.
+  // Pe lângă regulile din `jsHasInfinite`, un literal de șir din frontmatter se semnalează când are `infinite` ca cuvânt
+  // întreg ȘI o durată de animație (`1s`, `.3s`, `200ms`): forma `const anim = "x 1s infinite"; … style={anim}`.
+  // Textul românesc fără durată („Posibilități infinite”) nu se semnalează.
+  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(astro);
+  if (fm) {
+    js.push(fm[1]);
+    for (const lit of fm[1].matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) {
+      if (hasInfiniteWord(lit[2]) && /(?<![\w.])(?:\d+\.?\d*|\.\d+)m?s(?![A-Za-z])/.test(lit[2])) css.push(lit[2]);
+    }
+  }
   for (const m of astro.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) css.push(m[1]);
   for (const m of astro.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) js.push(m[1]);
   for (const m of astro.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) css.push(m[1] ?? m[2]);

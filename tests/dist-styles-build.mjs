@@ -585,7 +585,7 @@ test('dist: paginile principale (Acasă, legale, 404, Contact), fiecare cu foaia
  * @param {string} css
  * @returns {{ minPx: number, selector: string, body: string }[]}
  */
-export function cssRules(css, minPx = 0, out = []) {
+export function cssRules(css, minPx = 0, out = [], capped = false) {
   let i = 0;
   while (i < css.length) {
     const open = css.indexOf('{', i);
@@ -602,9 +602,10 @@ export function cssRules(css, minPx = 0, out = []) {
     if (head.startsWith('@media')) {
       // doar `min-width` / `>=` dau un prag; `max-width` / `<=` nu (altfel 22.5rem din max-width ar fi citit ca prag minim)
       const m = /(?:min-width\s*:\s*|width\s*>=\s*)(\d+(?:\.\d+)?)rem/.exec(head);
-      cssRules(body, m ? Number(m[1]) * 16 : minPx, out);
-    } else if (head.startsWith('@layer') || head.startsWith('@supports')) cssRules(body, minPx, out);
-    else if (!head.startsWith('@')) out.push({ minPx, selector: head.replace(/\[data-astro-cid-[\w-]+\]/g, ''), body: body.replace(/\s+/g, '') });
+      // regulile din blocuri `max-width` / `width<=` primesc `capped`: nu au prag minim și nu se tratează ca necondiționate
+      cssRules(body, m ? Number(m[1]) * 16 : minPx, out, capped || /max-width|width\s*<=/.test(head));
+    } else if (head.startsWith('@layer') || head.startsWith('@supports')) cssRules(body, minPx, out, capped);
+    else if (!head.startsWith('@')) out.push({ minPx, capped, selector: head.replace(/\[data-astro-cid-[\w-]+\]/g, ''), body: body.replace(/\s+/g, '') });
     i = j;
   }
   return out;
@@ -613,6 +614,7 @@ export function cssRules(css, minPx = 0, out = []) {
 /** Pragul (px) de la care o regulă `display: <value>` se aplică lui `target` pentru `count` elemente (null = fără count). */
 export function displayThresholds(rules, target, value, count) {
   return rules
+    .filter((r) => !r.capped)
     .filter((r) => r.body.includes(`display:${value}`))
     .filter((r) => r.selector.split(',').some((s) => {
       if (!s.includes(target) || s.includes('.is-open') || s.includes(':not') || s.includes('[hidden]')) return false;
@@ -945,6 +947,12 @@ export function narrowDecls(css, selector) {
   }
   return null;
 }
+
+test('ajutor: displayThresholds ignoră regulile din blocuri max-width / width<= (nu dau prag 0)', () => {
+  const css = '@media (width<=22.5rem){.nav-panel{display:block}}@media (max-width:30rem){.nav-panel{display:block}}@media (min-width:30rem){.nav-panel{display:block}}';
+  assert.deepEqual(displayThresholds(cssRules(css), '.nav-panel', 'block', null), [480]);
+  assert.deepEqual(displayThresholds(cssRules('.nav-panel{display:block}'), '.nav-panel', 'block', null), [0], 'regula simplă rămâne necondiționată');
+});
 
 test('ajutor: narrowMediaBodies și narrowDecls citesc blocurile media chiar rescrise sau reordonate, în toate cele de 22.5rem', () => {
   const css = '@media (width<=22.5rem){.a[data-astro-cid-x1]{gap:1px}.b,.c{flex:none}}.d{x:y}@media (max-width:22.5rem){.e{z:1}}';

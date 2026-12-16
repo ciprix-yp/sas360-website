@@ -158,6 +158,24 @@ test('fără linia infinită moștenită: nici în sistemul de mișcare, nici î
 
 // Gardă WCAG 2.2.2 (ADR-0014): fără buton de pauză, nicio mișcare automată nu are voie să treacă de 5 s sau să se repete.
 // Dacă apare una, se adaugă și controlul de pauză, într-un ADR nou.
+// Directoarele și extensiile scanate de garda WCAG 2.2.2, fixate explicit: scoaterea lui `public/js` (sau a lui `src`) din
+// listă pică testul de mai jos, nu trece neobservată.
+const SCANNED = [
+  ['src', ['.css', '.astro', '.ts', '.js']],
+  ['public/js', ['.js']],
+];
+test('WCAG 2.2.2: garda scanează src (css, astro, ts, js) și public/js (js), explicit', () => {
+  assert.deepEqual(SCANNED, [
+    ['src', ['.css', '.astro', '.ts', '.js']],
+    ['public/js', ['.js']],
+  ]);
+  const files = SCANNED.flatMap(([dir, exts]) =>
+    readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true }).filter((f) => exts.some((e) => f.endsWith(e))).map((f) => `${dir}/${f}`),
+  );
+  assert.ok(files.some((f) => f.startsWith('public/js/')), 'public/js are fișiere scanate');
+  assert.ok(files.some((f) => f.endsWith('.astro')) && files.some((f) => f.endsWith('.css')), 'src are .astro și .css scanate');
+});
+
 test('WCAG 2.2.2 (ADR-0014): fără animații infinite, repeat -1, yoyo, video cu loop/autoplay', () => {
   const files = (dir, exts) =>
     readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true })
@@ -168,7 +186,7 @@ test('WCAG 2.2.2 (ADR-0014): fără animații infinite, repeat -1, yoyo, video c
   // `iterations: Infinity` / animation…= "infinite" în .ts/.js; clasele Tailwind (animate-spin|ping|pulse|bounce, clase
   // arbitrare cu infinite) peste tot. Regulile: tests/motion-guard-helpers.mjs, verificate pe fixture-uri în memorie în
   // tests/motion-guard.test.mjs.
-  for (const f of [...files('src', ['.css', '.astro', '.ts', '.js']), ...files('public/js', ['.js'])]) offenders.push(...infiniteOffenders(f, read(f)));
+  for (const f of SCANNED.flatMap(([dir, exts]) => files(dir, exts))) offenders.push(...infiniteOffenders(f, read(f)));
   for (const f of [...files('src', ['.ts', '.js']), ...files('public/js', ['.js'])]) {
     const text = read(f);
     if (/repeat:\s*-1/.test(text)) offenders.push(`${f}: repeat: -1`);

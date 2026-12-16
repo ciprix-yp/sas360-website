@@ -71,6 +71,14 @@ test('infinite (completare B1): calea @theme, variabilele, clasele arbitrare Tai
   assert.ok(flagged('src/pages/p.astro', '<div style={{ animation: "x 1s infinite" }}></div>'));
   assert.ok(flagged('src/pages/p.astro', '<script>el.style.animationIterationCount = "infinite"</script>'));
   assert.ok(flagged('src/components/C.astro', '<p>Text</p><style>.x { animation-iteration-count: infinite }</style>'));
+  // frontmatter: forma cu obiect și forma cu șir (literal cu `infinite` și durată)
+  assert.ok(flagged('src/pages/p.astro', '---\nconst s = { animation: "x 1s infinite" };\n---\n<div style={s}></div>'));
+  assert.ok(flagged('src/pages/p.astro', '---\nconst anim = "x 1s infinite";\n---\n<div style={anim}></div>'));
+  assert.ok(flagged('src/pages/p.astro', "---\r\nconst anim = 'spin .3s linear infinite';\r\n---\r\n<div style={anim}></div>"));
+  assert.ok(flagged('src/pages/p.astro', '---\nconst anim = `x 200ms infinite`;\n---\n<div></div>'));
+  // negativ: textul românesc din frontmatter (fără durată) și un literal cu durată dar fără infinite
+  assert.ok(!flagged('src/pages/p.astro', '---\nconst t = "Posibilități infinite";\n---\n<p>{t}</p>'));
+  assert.ok(!flagged('src/pages/p.astro', '---\nconst t = "Răspundem în 2 zile, posibilități infinite";\nconst a = "x 1s ease";\n---\n<p>{t}</p>'));
   assert.deepEqual(tailwindInfiniteClasses('<i class="animate-[spin_1s_linear_infinite] [animation:a_1s_infinite]"></i>'), [
     'animate-[spin_1s_linear_infinite]',
     '[animation:a_1s_infinite]',
