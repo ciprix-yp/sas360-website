@@ -46,8 +46,10 @@ test('localBusiness: descrierea e textul de sine stătător din ro.json (meta.sc
   const ro = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
   const { description } = localBusiness('ro', { enEnabled: false });
   assert.equal(description, ro['meta.schemaDescription']);
-  // Din lotul copywriterului T23, descrierea Google a paginii Acasă (home.ro.md) are text propriu, iar
-  // `meta.schemaDescription` rămâne neschimbat (decizie Ciprian): cele două nu mai sunt egale.
+  // Diferență voită: schema descrie entitatea, descrierea Google de pe Acasă (home.ro.md) are CTA și text propriu.
+  assert.ok(description.trim() !== '', 'descrierea entității e nevidă');
+  assert.ok(description.includes('SAS 360') && description.includes('Satu Mare'), 'numește entitatea și localitatea');
+  assert.doesNotMatch(description, /\b(?:Discută|Contactează|Scrie|Solicită|Cere)\b/, 'nu e un CTA');
   assert.match(description, /^SAS 360 oferă servicii de arhitectură și topografie în Satu Mare/);
   assert.notEqual(description, ro['home.intro'], 'textul din hero continuă fraza de deasupra, nu e o descriere de sine stătătoare');
   assert.doesNotMatch(description, /\{\{/);
