@@ -121,6 +121,7 @@ test('QA antet: pe TOATE paginile din dist e un singur antet, o singură ancoră
     assert.equal(count(/class="skip-link"/g), 1, `${page}: o singură ancoră „Sari la conținut”`);
     assert.equal(count(/<a href="#main-content" class="skip-link"/g), 1, `${page}: ancora duce la #main-content`);
     assert.equal(count(/<main id="main-content"/g), 1, `${page}: #main-content există o singură dată`);
+    assert.equal(count(/<main id="main-content" tabindex="-1"/g), 1, `${page}: <main id="main-content"> are tabindex="-1" (ținta ancorei primește focus)`);
     assert.equal(count(/class="nav-cta btn btn-primary btn-small"/g), 1, `${page}: un singur CTA „Discută cu noi” în antet`);
   }
 });
