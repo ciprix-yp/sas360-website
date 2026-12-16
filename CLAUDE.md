@@ -21,7 +21,7 @@ Măsurăm: cererile din formular, paginile indexate, Core Web Vitals și apariț
 - Fără engleză la lansare (harta de rute e pregătită, ADR-0010).
 - Fără A/B testing, CRM, chat, newsletter.
 - Fără embed-uri terțe (hartă interactivă, Calendly, video de pe alte platforme): link sau imagine statică.
-- Fără GA4 sau pixeli de reclamă înainte de acordul vizitatorului (ADR-0004).
+- Fără GA4 la lansare (ADR-0015); fără pixeli de reclamă. Un GA ulterior vine doar cu consimțământ, printr-un ADR nou.
 - Fără pagini „în curând”: o rută `planned` nu apare nicăieri (nici pagină, nici sitemap, nici meniu, nici link) (ADR-0012).
 - Fără înscrieri individuale sau date despre copii prin formular (ADR-0013).
 - Fără texte copiate de pe alte site-uri, inclusiv de pe site-urile existente ale clientului: din surse luăm fapte, formularea e nouă (altfel e conținut duplicat).
@@ -46,7 +46,7 @@ Măsurăm: cererile din formular, paginile indexate, Core Web Vitals și apariț
 | Mișcare | GSAP 3 + ScrollTrigger, Lenis, View Transitions native | ADR-0009 |
 | Găzduire | Cloudflare Workers cu static assets + Worker pe `/api/*` | ADR-0002, spike în M0 |
 | Formular | Turnstile → Worker → Resend → inboxul firmei (Zoho) | ADR-0003 |
-| Măsurare | GA4 cu acord (Consent Mode v2) + Cloudflare Web Analytics | ADR-0004 |
+| Măsurare | Cloudflare Web Analytics (snippet manual, doar pe producție, `PUBLIC_CF_WEB_ANALYTICS_TOKEN`), fără GA4 | ADR-0015 (înlocuiește ADR-0004) |
 | CMS (M4) | Decap 3.18.0, backend GitHub | ADR-0005 |
 | CI | GitHub Actions: `ci`, `security`, `content-guard` + Lighthouse CI | model preluat din proiectul-sursă |
 
@@ -162,9 +162,9 @@ Lighthouse CI pe fiecare tip de pagină; QA-ul Cinematic Web pe scena-semnătur�
 `.env.example` are doar nume. Niciun secret în GitHub Actions (deploy-ul îl face Workers Builds).
 **Date personale:** doar din formular (nume, email, telefon și firmă opționale, interesul, mesaj, pagina sursă și sursa campaniei); IP-ul doar
 tranzitoriu (Turnstile, limită de rată). Fără date despre copii prin formular. Detalii și retenție: `docs/DB_MAP.md`.
-**Regim:** GDPR (operator: SAS 360 SRL); cookie-uri: consimțământ înainte de GA4.
+**Regim:** GDPR (operator: SAS 360 SRL); cookie-uri: fără banner dacă testul de la lansare confirmă că nimic nu pune cookie-uri neesențiale (politica o decide juristul; ADR-0015).
 **Suprafața de atac:** `POST /api/lead` (injecție în email, spam, epuizarea cotei Resend), CSP-ul cu
-scripturile Google, editorul CMS (M4). Până la mutarea în contul firmei (ADR-0007), contul Cloudflare e
+scripturile Cloudflare (Turnstile, Web Analytics), editorul CMS (M4). Până la mutarea în contul firmei (ADR-0007), contul Cloudflare e
 comun cu alte proiecte: atingi DOAR resursele `sas360-*` și zona sas360.ro.
 **Conținut:** fiecare fișier din `src/content/` are `sursa` (`client` = furnizat sau aprobat de client |
 `derivat` = redactat de echipă din sursele clientului), `stare` (de-validat | aprobat) și `aprobatLa`
@@ -201,13 +201,13 @@ Merge în `main` → Workers Builds publică.
       Se reface la mutarea pe contul Cloudflare al firmei.
 - [ ] /api/lead pe workers.dev protejat: binding ratelimits în Worker sau Cloudflare Access pe previews (ADR-0002, risc acceptat temporar).
 - [ ] `LEAD_FROM` pe domeniul verificat în Resend (în `wrangler.jsonc` e provizoriu, ADR-0003).
-- [ ] Banner + GA4: niciun cookie Google înainte de acord (verificat în browser curat).
+- [ ] Cookie-uri: în browser curat, după încărcare, nicio cookie și nimic în localStorage de la `cloudflareinsights` sau altul neesențial (confirmă că banner-ul nu e necesar); în HTML, `beacon.min.js` o singură dată.
 - [ ] `robots.txt`, politica Cloudflare pentru roboți AI, `sitemap-index.xml`, `llms.txt` verificate cu `curl`.
 - [ ] Smoke-ul din §13 scris dinainte și OK-ul operatorului.
 
 ## 13. Operare
 
-**Loguri:** Workers Logs, fără date personale. **Trafic:** Cloudflare Web Analytics, GA4, Search Console.
+**Loguri:** Workers Logs, fără date personale. **Trafic:** Cloudflare Web Analytics, Search Console.
 **Alertă:** workflow zilnic (cron în Actions): pagina principală 200, `GET /api/lead` → 405,
 certificatul valid; eșecul trimite notificarea GitHub.
 **Smoke după publicare:** `/`, `/servicii/`, o pagină de serviciu (dacă e `live`), `/contact/` (trimitere reală, anunțată), `/finantare/` (dacă e `live`),
@@ -221,9 +221,9 @@ certificatul valid; eșecul trimite notificarea GitHub.
 |---|---|---|---|---|
 | M0 | Fundația | repo fără istoria proiectului-sursă, Worker + static assets pe preview, CI și porți, rute înghețate, colecții, `firm.js`, formular simulat | preview live; CI verde; `curl -I`; teste | 15.12 |
 | M1 | Macheta | direcția B „Macheta”, după `docs/design/implementare-B.md`: tokeni și fonturi, butoane, antet cu meniu din rutele `live` (inclusiv pe mobil), subsol-cartuș, formularul unic (ADR-0013), șabloanele de text și de serviciu, Acasă cu scena-semnătură (storyboard B) | 3 runde de design; Lighthouse; capturi la operator | 17.12 |
-| M2 | Site complet pe preview | toate rutele `live` din hartă, formular, politici + banner + GA4, SEO de bază, GEO, texte aprobate; zona și conturile pe firmă | tabelul din §15; QA pe telefon și desktop | 21.12 |
-| GL | Publicare | sas360.ro live; Search Console, Bing, GA4, sitemap trimis | smoke §13; OK operator | 22.12 |
-| M3 | SEO după lansare | profil Google Business, indexarea verificată în Search Console, remedierile, conversia „cerere trimisă” în GA4, primul set de întrebări AI | capturi din conturi; conversia vizibilă în GA4 | 23.12–15.01 |
+| M2 | Site complet pe preview | toate rutele `live` din hartă, formular, politici (banner și GA4: fără obiect, ADR-0015), SEO de bază, GEO, texte aprobate; zona și conturile pe firmă | tabelul din §15; QA pe telefon și desktop | 21.12 |
+| GL | Publicare | sas360.ro live; Search Console, Bing, Cloudflare Web Analytics cu tokenul pus (GA4: fără obiect, ADR-0015), sitemap trimis | smoke §13; OK operator | 22.12 |
+| M3 | SEO după lansare | profil Google Business, indexarea verificată în Search Console, remedierile, primul set de întrebări AI (conversia „cerere trimisă” în GA4: fără obiect, ADR-0015) | capturi din conturi | 23.12–15.01 |
 | M4 | Editorul de conținut | editorul CMS + ghidul editorului; `CONTURI.md` la zi | sesiune de probă cu editorul | 29.01 |
 
 Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de test → email simulat → test.
@@ -235,9 +235,9 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 | Pagini: rutele `live` din `routes.ts` (minimul: `/`, `/servicii/`, `/servicii/arhitectura/`, `/servicii/topografie/`, `/contact/`, legal, `/finantare/` dacă e cerută) | M1–M2 | test de build: fiecare rută `live` din hartă există; niciun link spre rute inexistente |
 | Formular → emailul firmei + confirmare | M0–M2 | teste `server/` + o trimitere reală după publicare |
 | Adaptat pentru mobil | M2 | teste în browser la 320–1440 px; capturi |
-| Politici de confidențialitate și cookies | M2 | test de build; banner verificat în browser curat |
+| Politici de confidențialitate și cookies | M2 | test de build; testul practic de cookies în browser curat (fără banner, ADR-0015) |
 | Cuvinte-cheie, titluri, descrieri | M2 | verificarea SEO din `dist/` |
-| Sitemap, Search Console, GA4, Google Business | GL–M3 | `curl` pe sitemap; capturi din conturi |
+| Sitemap, Search Console, Cloudflare Web Analytics, Google Business (GA4: fără obiect) | GL–M3 | `curl` pe sitemap; capturi din conturi |
 | Viteză | M2 | Lighthouse CI (pragurile din §10) |
 | Publicat pe domeniu | GL | smoke §13 |
 | GEO: JSON-LD, `llms.txt`, roboți AI | M2 | validator schema.org; `curl`; setul de întrebări AI |
@@ -262,7 +262,8 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 - [ ] Materialele clientului (`../sas360-intern/MATERIALE.md`) — blochează: M1–M2.
 - [ ] Datele firmei (sediu, Registrul Comerțului, email și telefon publice) — blochează: publicarea.
 - [ ] Adresa care deține conturile firmei — blochează: contul Cloudflare al firmei (ADR-0007).
-- [ ] Contul Google al firmei (GA4, Search Console, Business) — blochează: M3.
+- [ ] Contul Google al firmei (Search Console, Business; GA4 fără obiect la lansare, ADR-0015) — blochează: M3.
+- [ ] Tokenul Cloudflare Web Analytics (`PUBLIC_CF_WEB_ANALYTICS_TOKEN`, din contul Cloudflare al firmei) — blochează: GL (garda de build).
 - [ ] Elementele de afișat cerute de o finanțare, dacă există (le dă operatorul); pictogramele ANPC — de verificat juridic.
 - [ ] Ghidul de vizibilitate al finanțării (decide dacă `/finantare/` devine `live`) — blochează: minimul din ADR-0012.
 - [ ] Sigla finală (sloganul e confirmat) — nu blochează M1: până atunci apare doar cuvântul „SAS 360”.

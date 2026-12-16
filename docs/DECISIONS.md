@@ -8,6 +8,41 @@ Stări: **acceptat** (decis), **propus** (recomandarea echipei; așteaptă deciz
 
 ---
 
+## ADR-0015 — Măsurarea: Cloudflare Web Analytics, fără GA4 la lansare
+
+**Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Înlocuiește:** ADR-0004
+
+### Context
+ADR-0004 alesese GA4 cu acord (Consent Mode v2) plus banner de cookies. Pe 16.12 s-a decis ca la lansare să rămână doar
+Cloudflare Web Analytics. După documentația Cloudflare, serviciul nu folosește cookie-uri sau localStorage. Afirmația nu e
+încă verificată pe site-ul nostru: o confirmă testul practic de la lansare.
+
+### Opțiuni
+| Opțiune | Pentru | Contra | De ce nu |
+|---|---|---|---|
+| A — GA4 cu acord + banner (ADR-0004) | conversii pentru campanii | banner, cont Google, CSP mai larg | amânat |
+| B — Cloudflare Web Analytics, snippet manual | fără cookie-uri (de confirmat), 0 €, fără banner | doar totaluri, fără conversii | **ales** |
+| C — Cloudflare Web Analytics prin „automatic setup” | fără cod | netestabil în `dist/`, ar dubla numărătoarea cu snippetul | respins |
+
+### Decizie
+B. Snippet-ul manual Cloudflare, randat în `BaseLayout.astro` o dată pe fiecare pagină, doar pe ținta `production` și doar cu
+token valid.
+- Tokenul vine din variabila de build `PUBLIC_CF_WEB_ANALYTICS_TOKEN` (`src/lib/web-analytics.js`): exact 32 de caractere
+  hexa, litere mici. Lipsă: fără snippet. Invalidă: build-ul pică.
+- Garda de build (`scripts/guard-build.mjs`) cere tokenul pe production; `scripts/check-deploy.mjs` verifică în `dist/` exact
+  un snippet pe pagină, cu tokenul din mediu.
+- CSP: `static.cloudflareinsights.com` în `script-src`, `cloudflareinsights.com` în `connect-src`; fără `unsafe-inline`.
+- La lansare NU se pornește „automatic setup” în Cloudflare, ca vizitele să nu fie numărate de două ori.
+- Fără banner de cookies, dacă testul practic de la lansare (browser curat, DevTools → Application → Cookies și Local Storage,
+  după încărcare) confirmă că nimic nu pune cookie-uri neesențiale. Politica de cookies o decide juristul.
+
+### Consecințe
+**Costuri:** fără evenimente de conversie (`generate_lead`, `cta_click`): codul le pune doar în `dataLayer`, iar nimic nu le
+citește la lansare. Fără cont Google GA4 la lansare. **Revenim dacă:** o campanie cere conversii; GA poate fi reevaluat
+ulterior, doar cu consimțământ (banner conform legii), printr-un ADR nou.
+
+---
+
 ## ADR-0014 — Fără butonul „Pauză animații”
 
 **Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Înlocuiește:** partea „butonul de pauză păstrat” din ADR-0009 și decizia internă D13 („butonul de pauză rămâne comutator cu etichetă fixă”)
@@ -265,8 +300,8 @@ operatorului, comun cu alte zone; emailul firmei e pe Zoho. Domeniul e cumpărat
 A. Cont Cloudflare nou al firmei, cu Deep Logic administrator; zona se mută acolo înainte de publicare, după
 runbook: export DNS, MX/SPF/DKIM notate înainte și verificate după, fereastră anunțată, nameserverele
 schimbate la registrar. Worker, Turnstile și Workers Builds se creează direct pe contul firmei (excepție: previzualizarea, temporar pe contul operatorului; vezi Consecințe); Resend la fel
-(ADR-0003). GitHub: repo pe `ciprix-yp`; transferul către firmă îl decide operatorul. Google (GA4, Search Console,
-Business): proprietar contul firmei, Deep Logic administrator. Fiecare cont creat și mutarea zonei cer OK-ul
+(ADR-0003). GitHub: repo pe `ciprix-yp`; transferul către firmă îl decide operatorul. Google (Search Console, Business; GA4 nu
+mai e la lansare, ADR-0015): proprietar contul firmei, Deep Logic administrator. Fiecare cont creat și mutarea zonei cer OK-ul
 operatorului (`CLAUDE.md` §8). Lipsește adresa @sas360.ro care deține conturile (`MATERIALE.md`).
 
 ### Consecințe
@@ -331,7 +366,7 @@ ce există. Editorul rulează pe un mediu separat, cu secretul OAuth doar acolo.
 
 ## ADR-0004 — Măsurarea: GA4 cu acord (Consent Mode v2, mod de bază) + Cloudflare Web Analytics
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa (cerința: Google Analytics)
+**Data:** 2026-12-14 · **Stare:** înlocuit de ADR-0015 (16.12) · **A decis:** echipa (cerința: Google Analytics)
 
 ### Context
 Cerințele includ Google Analytics, iar o campanie are nevoie de conversii. GA4 pune cookie-uri, deci

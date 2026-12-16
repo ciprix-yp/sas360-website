@@ -7,7 +7,7 @@
 
 Site-ul **nu are bază de date** la lansare (ADR-0003). Singurele date personale vin din formularul unic (ADR-0013)
 și trec prin Worker spre email; nu se stochează pe site. Prin formular nu se primesc înscrieri
-individuale și nici date despre copii; textul de ajutor din formular cere să nu se treacă astfel de date. Cookie-urile de măsurare (GA4) apar doar după acord.
+individuale și nici date despre copii; textul de ajutor din formular cere să nu se treacă astfel de date. La lansare nu există cookie-uri de măsurare: statisticile sunt Cloudflare Web Analytics, fără GA4 (ADR-0015). Faptul că nu pune cookie-uri se confirmă prin testul practic de la lansare.
 
 **Motor:** niciunul. **Migrări:** nu există. **Medii:** local, preview, producție (în `CLAUDE.md` §12).
 
@@ -78,12 +78,13 @@ Validarea din browser vine dintr-o singură funcție, `validateLeadForm`, acelea
 | Workers Logs | doar logurile `console.*` ale codului (cod de răspuns, motiv de respingere, cod de eroare Turnstile), fără nume, email, mesaj sau IP. Invocation logs (care rețin IP-ul și antetele fiecărei cereri `/api/*`) sunt oprite în `wrangler.jsonc`: `observability.logs.invocation_logs: false`, în ambele blocuri; un test din `tests/wrangler-config.test.mjs` păzește setarea | retenția planului Cloudflare | echipa |
 | Resend | emailurile trimise și jurnalul de livrare | retenția planului Resend (de verificat în M0) | SAS 360 SRL, ca operator |
 | Inboxul firmei (Zoho) | notificările | politica firmei | SAS 360 SRL |
-| GA4 | evenimente de navigare și evenimentele de mai jos, doar cu acord | setarea de retenție din GA4 (propunere: 14 luni) | SAS 360 SRL |
-| Cloudflare Web Analytics | statistici agregate, fără cookie-uri | retenția Cloudflare | — |
+| GA4 | nu există la lansare (ADR-0015, înlocuiește ADR-0004); dacă revine, doar cu consimțământ | — | — |
+| Cloudflare Web Analytics | statistici agregate; după Cloudflare, fără cookie-uri sau localStorage (de confirmat prin testul practic de la lansare) | retenția Cloudflare | — |
 
-## Evenimente GA4 (ADR-0004, completat de ADR-0013)
+## Evenimente pregătite în `dataLayer` (ADR-0013; fără GA4 la lansare, ADR-0015)
 
-Se trimit doar cu acord și nu conțin date personale.
+Nu pleacă nicăieri la lansare: codul doar le pune în `dataLayer`, iar nimic nu le citește. Dacă revine o măsurare, va fi
+doar cu consimțământ. Nu conțin date personale.
 
 | Eveniment | Parametri |
 |---|---|
@@ -97,12 +98,13 @@ Se trimit doar cu acord și nu conțin date personale.
 
 | Nume (orientativ) | Al cui | Scop | Categorie | Acord |
 |---|---|---|---|---|
-| cookie-ul bannerului | site | ține minte alegerea | strict necesar | nu |
-| `_ga`, `_ga_<id>` | Google | statistici GA4 | statistică | da |
+| cookie-ul bannerului | site | nu există la lansare (fără banner, dacă testul practic de la lansare confirmă; ADR-0015) | — | — |
+| `_ga`, `_ga_<id>` | Google | nu există la lansare (fără GA4, ADR-0015) | — | — |
+| Cloudflare Web Analytics | Cloudflare | statistici | de confirmat în testul de la lansare | după Cloudflare, nu folosește cookie-uri sau localStorage |
 | Turnstile | Cloudflare | verificare anti-bot | strict necesar | nu (de confirmat dacă scrie ceva în browser) |
 | token-ul editorului (M4) | GitHub, în `localStorage`, doar la editori | sesiunea editorului | strict necesar | nu |
 
-Tabelul final din politica de cookies se generează din configurația bannerului, ca să nu difere de realitate.
+Tabelul final din politica de cookies îl decide juristul, după testul practic de la lansare (browser curat, DevTools → Application → Cookies și Local Storage), ca să nu difere de realitate.
 
 ## Retenție și temei legal
 
@@ -110,14 +112,15 @@ Tabelul final din politica de cookies se generează din configurația bannerului
 |---|---|---|---|
 | cererea din formular | (1)(b) demersuri înainte de un contract, la cererea persoanei | după politica firmei (de stabilit în politica de confidențialitate) | din inboxul Zoho, de firmă |
 | IP-ul (Turnstile, limită de rată) | (1)(f) interes legitim: protecția formularului | tranzitoriu, nestocat de noi | — |
-| statistici GA4 | (1)(a) consimțământ | setarea din GA4 | retragerea acordului oprește colectarea |
+| statistici GA4 | nu există la lansare (ADR-0015); dacă revine: (1)(a) consimțământ | — | — |
+| statistici Cloudflare Web Analytics | de stabilit cu juristul (fără cookie-uri, după Cloudflare; de confirmat la lansare) | retenția Cloudflare | — |
 
 ## Acces
 
 | Rol | Ce vede | Prin |
 |---|---|---|
 | Echipa SAS 360 | cererile | inboxul Zoho |
-| Deep Logic (administrator) | logurile tehnice, statistici | Cloudflare, GA4 (rol de administrator) |
+| Deep Logic (administrator) | logurile tehnice, statistici | Cloudflare (rol de administrator) |
 | Agenții (Claude Code) | doar codul și conținutul | repo; niciun acces la inbox sau la cereri |
 
 ## Backup și restaurare
