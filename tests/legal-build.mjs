@@ -8,10 +8,10 @@ import { copyFileSync, cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, w
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decodeEntities, stripElements } from './html-helpers.mjs';
+import { decodeEntities } from './html-helpers.mjs';
 import { targetEnv, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
-import { hasNoindexEverywhere, hasRobotsTag } from '../src/lib/build-guards.js';
-import { FIRMA_STRADA } from '../src/lib/firm.js';
+import { hasNoindexEverywhere, hasRobotsTag, normalizeForMatch, POLICY_PAGES, visibleText } from '../src/lib/build-guards.js';
+import { FIRMA_STRADA_NUME } from '../src/lib/firm.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ASTRO = join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs');
@@ -138,9 +138,6 @@ export function openBuild() {
   return openDist.dir;
 }
 
-function visibleText(html) {
-  return stripElements(html, ['script', 'style']).replace(/<[^>]+>/g, ' ');
-}
 
 test('build de producție cu câmpuri goale pică și numește câmpurile lipsă', { timeout: 300_000 }, () => {
   const r = build({ production: true });
@@ -173,8 +170,9 @@ test('build de producție cu toate câmpurile: nicio urmă de {{FIRMA_*}}; pică
     }
     // Subsolul nu mai are datele firmei (ADR-0016): denumirea apare în bifa formularului, adresa nu apare nicăieri în site.
     assert.ok(read(r.dir, 'index.html').includes(FILLED.FIRMA_DENUMIRE), 'index.html: denumirea firmei (bifa din formular)');
-    for (const page of PAGES) {
-      assert.ok(!read(r.dir, page).includes(FILLED.FIRMA_SEDIU), `${page}: sediul nu apare în site`);
+    // (politica de confidențialitate e singura care poate purta sediul: ADR-0016)
+    for (const page of PAGES.filter((p) => !POLICY_PAGES.has(p))) {
+      assert.ok(!normalizeForMatch(read(r.dir, page)).includes(normalizeForMatch(FIRMA_STRADA_NUME)), `${page}: sediul nu apare în site`);
     }
     assert.ok(read(r.dir, 'index.html').includes(`"name":"${FILLED.FIRMA_DENUMIRE}"`), 'JSON-LD parentOrganization');
     assert.ok(!hasRobotsTag(read(r.dir, '_headers')), 'producția nu primește X-Robots-Tag');
@@ -231,8 +229,8 @@ test('build cu valorile REALE din firm.js (producție): paginile afișează denu
     // `\s` include și spațiul fix (U+00A0), deci textul din pagină și valoarea se compară cu spații normalizate.
     const home = decodeEntities(visibleText(read(r.dir, 'index.html'))).replace(/\s+/g, ' ');
     assert.ok(home.includes(v.FIRMA_DENUMIRE.replace(/\s+/g, ' ')), 'index.html: denumirea din bifă');
-    for (const page of PAGES.filter((p) => p !== 'legal/confidentialitate/index.html')) {
-      assert.ok(!read(r.dir, page).includes(FIRMA_STRADA), `${page}: strada nu apare în site`);
+    for (const page of PAGES.filter((p) => !POLICY_PAGES.has(p))) {
+      assert.ok(!normalizeForMatch(read(r.dir, page)).includes(normalizeForMatch(FIRMA_STRADA_NUME)), `${page}: strada nu apare în site`);
     }
   } finally {
     rmSync(r.dir, { recursive: true, force: true });

@@ -17,7 +17,7 @@ const REAL_KEY = '0x4AAAAAAAfake-site-key-for-tests';
 // Valori cu caractere care se escapeaza in HTML (&, ghilimele, apostrof, <>) si cu diacritice.
 const VALUES = {
   FIRMA_DENUMIRE: 'Firma "Șoșea" & Fiul O\'Neil <SRL>',
-  FIRMA_SEDIU: 'Str. Țării nr. 1, Oraș',
+  FIRMA_SEDIU: 'Str. Țării Românești nr. 1, Oraș',
   FIRMA_RC: 'J00/000/2000',
   FIRMA_CUI: 'RO1234567',
   FIRMA_CAPITAL: '200 lei',
@@ -29,7 +29,7 @@ const FIRM_MODULE = `import { readFileSync } from 'node:fs';
 const data = JSON.parse(readFileSync(new URL('./firm-fixture.json', import.meta.url), 'utf8'));
 export const emptyFirmFields = () => data.empty;
 export const firmFileValues = () => data.values;
-export const FIRMA_STRADA = data.strada;
+export const FIRMA_STRADA_NUME = data.strada;
 export const DATA_PUBLICARII = data.dataPublicarii;
 `;
 // Fixture-ul server/lead.js: doar CONSENT_VERSION, din același JSON.
@@ -50,7 +50,7 @@ const DATA = '2026-01-15';
 const firmSource = (empty, values = VALUES, consent = {}) => ({
   empty,
   values,
-  strada: 'Str. Țării nr. 1',
+  strada: 'Țării Românești',
   dataPublicarii: DATA,
   consentVersion: `confidentialitate-${DATA}`,
   ...consent,
@@ -267,25 +267,59 @@ test('mutatie: fara verificarea identificarii, o politica fara valori trece (tes
 });
 
 // (b) Orice tinta: strada nu apare in nicio pagina in afara politicii (text sau JSON-LD).
-const STREET = 'Str. Țării nr. 1';
+const STREET = 'Str. Țării Românești nr. 1';
+const NAME = 'Țării Românești';
+const asciiEscape = (s, fn) => s.replace(/[^\u0000-\u007f]/gu, fn);
 const LEAKS = [
-  ['text', `<footer>Sediu: ${STREET}</footer>`],
+  ['text exact', `<footer>Sediu: ${STREET}</footer>`],
   ['JSON-LD', `<script type="application/ld+json">{"address":{"streetAddress":"${STREET}"}}</script>`],
+  ['str. cu litera mica', '<p>Sediu: str. Țării Românești, Oraș</p>'],
+  ['MAJUSCULE', `<p>${STREET.toUpperCase()}</p>`],
+  ['fara diacritice', '<p>Str. Tarii Romanesti nr. 1</p>'],
+  ['sedila (ş, ţ)', '<p>Str. Ţării Româneşti nr. 1</p>'],
+  ['&nbsp;', '<p>Str.&nbsp;Țării&nbsp;Românești nr. 1</p>'],
+  ['NBSP', '<p>Str. Țării Românești nr. 1</p>'],
+  ['NFD', `<p>Str. ${NAME.normalize('NFD')} nr. 1</p>`],
+  ['JSON \\uXXXX', `<script type="application/ld+json">{"a":"${asciiEscape(STREET, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}"}</script>`],
+  ['entitati numerice zecimale', `<p>${asciiEscape(STREET, (c) => `&#${c.codePointAt(0)};`)}</p>`],
+  ['entitati numerice hex', `<p>${asciiEscape(STREET, (c) => `&#x${c.codePointAt(0).toString(16)};`)}</p>`],
+  ['Strada ... 12', '<p>Strada Țării Românești 12</p>'],
+  ['virgula inainte de nr.', '<p>Str. Țării Românești, nr. 12</p>'],
 ];
 test('(b) strada in alta pagina decat politica => esec pe productie si pe preview, numeste pagina, fara strada', () => {
   const targets = [
     [{ 'a.js': REAL_KEY }, PAGES_OK],
     [{ 'a.js': TEST_KEY }, WORKERS_PREVIEW],
   ];
-  for (const [label, content] of LEAKS) {
+  for (const [label, content] of LEAKS.slice(0, 2)) {
     for (const [files, env] of targets) {
       const r = run(files, env, { 'contact/index.html': `<main>${content}</main>`, _headers: NOINDEX_HEADERS });
       assert.equal(r.code, 1, `${label}: ${JSON.stringify(Object.keys(env))}`);
       assert.match(r.out, /FIRMA_STRADA/);
       assert.match(r.out, /contact\/index\.html/);
-      assert.ok(!r.out.includes(STREET), 'fara strada in mesaj');
+      assert.ok(!r.out.includes(NAME), 'fara strada in mesaj');
     }
   }
+});
+
+test('(b) ocolirile prin forma (str., majuscule, fara diacritice, sedila, nbsp, NFD, \\u, entitati, Strada, virgula) sunt detectate', () => {
+  for (const [label, content] of LEAKS.slice(2)) {
+    const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'contact/index.html': `<main>${content}</main>${SNIPPET}` });
+    assert.equal(r.code, 1, label);
+    assert.match(r.out, /contact\/index\.html/, label);
+  }
+});
+
+test('(b) negativ: text fara numele strazii (altă strada, doar „Str.”) trece', () => {
+  const page = '<main><p>Str. Libertatii nr. 5, Satu Mare. Tara noastra, romanesti.</p></main>';
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, { 'contact/index.html': `${page}${SNIPPET}` }).code, 0);
+});
+
+test('mutatie: fara normalizeForMatch, „str.” cu litera mica si celelalte forme trec (testul de mai sus le detecteaza)', () => {
+  const mutant = SCRIPT_SRC.replace('normalizeForMatch(readIfExists(join(distDir, page)) ?? \'\')', '(readIfExists(join(distDir, page)) ?? \'\')').replace('const needle = normalizeForMatch(FIRMA_STRADA_NUME)', 'const needle = FIRMA_STRADA_NUME');
+  assert.notEqual(mutant, SCRIPT_SRC);
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'contact/index.html': `<main>${LEAKS[3][1]}</main>${SNIPPET}` }, { script: mutant });
+  assert.equal(r.code, 0);
 });
 
 test('(b) strada doar in politica (text) => ok; alte pagini fara strada => ok', () => {

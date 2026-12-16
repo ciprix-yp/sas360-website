@@ -84,7 +84,8 @@ const legalLinks = [
       )}
 
       {/* Copyright și creditul: pe desktop pe același rând (creditul la dreapta), pe mobil unul sub altul. Datele firmei (sediul) nu apar în site; identificarea legală e doar în politica de confidențialitate (ADR-0016). */}
-      <div class="cell cell-wide cell-firm">
+      {/* Linkul creditului e inline într-o propoziție, deci exceptat de WCAG 2.5.8 (dimensiunea țintei): fără `tap-link`; excepția e fixată în tests/footer-render.test.mjs. */}
+      <div class="cell cell-wide cell-colophon">
         <p class="font-mono text-fg-inverse-muted text-mono-xs">{t(lang, 'footer.copyright')}</p>
         <p class="font-mono text-fg-inverse-muted text-mono-xs cell-credit"><RichText lang={lang} k="footer.credit" links={['https://deeplogic.ro/']} /></p>
       </div>
@@ -116,10 +117,8 @@ const legalLinks = [
   .cell-pages {
     border-right: 1px solid var(--color-line-inverse);
   }
-  .cell-firm {
+  .cell-colophon {
     border-bottom: 0;
-  }
-  .cell-firm {
     display: grid;
     gap: 0.5rem;
   }
@@ -168,7 +167,7 @@ const legalLinks = [
     text-underline-offset: 4px;
   }
   @media (min-width: 60rem) {
-    .cell-firm {
+    .cell-colophon {
       grid-template-columns: 1fr auto;
       align-items: baseline;
     }

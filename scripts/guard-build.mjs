@@ -55,7 +55,7 @@ if (target === 'production') {
   const { CONSENT_VERSION } = await import('../server/lead.js');
   const { DATA_PUBLICARII } = await import('../src/lib/firm.js');
   problems.push(...consentProblems({ consentVersion: CONSENT_VERSION, dataPublicarii: DATA_PUBLICARII }));
-  // Finanțarea e obligatorie în producție: fără date complete (src/lib/funding.js) subsolul ar apărea fără mențiuni.
+  // Finanțarea e obligatorie în producție: fără date complete (src/lib/funding.js) subsolul ar apărea fără titlul proiectului și codul SMIS.
   const { FUNDING, fundingProblems } = await import('../src/lib/funding.js');
   problems.push(...fundingProblems(FUNDING));
   if (problems.length > 0) fail(problems.join('\n'));

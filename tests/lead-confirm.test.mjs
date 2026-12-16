@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { handleLead, normalizeEmail, confirmEmail } from '../server/lead.js';
 import { buildConfirmEmail, confirmIdempotencyKey, CONFIRM_FIRM, CONFIRM_COLORS } from '../server/confirm-email.js';
-import { emptyFirmFields, firmFileValues, FIRMA_STRADA } from '../src/lib/firm.js';
+import { emptyFirmFields, firmFileValues, FIRMA_STRADA_NUME } from '../src/lib/firm.js';
+import { normalizeForMatch } from '../src/lib/build-guards.js';
 import { decodeEntities, htmlText } from './html-helpers.mjs';
 import { NOTIFY_TO, ORIGIN, PROD_HOSTNAME, prodEnv } from './lead-helpers.mjs';
 
@@ -321,8 +322,7 @@ test('adresa sediului nu apare în email: nici strada (FIRMA_STRADA), nici „Se
   for (const lang of ['ro', 'en']) {
     const { text, html } = buildConfirmEmail(lang, NOTIFY_TO);
     for (const [name, body] of [['text', text], ['html', html]]) {
-      assert.ok(!body.includes(FIRMA_STRADA), `${lang}/${name}: strada`);
-      assert.ok(!/Gavril/i.test(body), `${lang}/${name}: numele străzii`);
+      assert.ok(!normalizeForMatch(body).includes(normalizeForMatch(FIRMA_STRADA_NUME)), `${lang}/${name}: numele străzii (formă normalizată)`);
       assert.ok(!/sediu|registered office/i.test(body), `${lang}/${name}: eticheta sediului`);
     }
   }

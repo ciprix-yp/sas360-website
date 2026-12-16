@@ -146,10 +146,44 @@ export function stripHtmlComments(text) {
   }
 }
 
+/** Indexul lui `prefix` (`<name` sau `</name`, litere mici) urmat de un caracter care nu continuă numele de etichetă. */
+function indexOfTag(lower, prefix, from) {
+  for (let i = lower.indexOf(prefix, from); i !== -1; i = lower.indexOf(prefix, i + 1)) {
+    const next = lower[i + prefix.length];
+    if (next === undefined || !/[a-z0-9_-]/.test(next)) return i;
+  }
+  return -1;
+}
+
+/** Politica de confidențialitate: singura pagină care poate purta identificarea firmei (ADR-0016). Doar RO: EN e `planned` (ADR-0010). */
+export const POLICY_PAGE = 'legal/confidentialitate/index.html';
+/** Paginile politicii (RO și, când devine `live`, EN), ca să nu fie tratate ca scurgeri de adresă. */
+export const POLICY_PAGES = new Set([POLICY_PAGE, 'en/legal/privacy/index.html']);
+
+const NAMED_ENTITIES = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
+
+/**
+ * Forma de comparat a unui text, ca o valoare să fie găsită oricum ar fi scrisă: decodează escape-urile `\uXXXX` și
+ * entitățile (uzuale, zecimale, hex), aplică NFD și scoate semnele combinate (ă/a, ș și ş/s, ț și ţ/t), trece la litere mici
+ * și strânge orice spațiu (și NBSP) la un singur spațiu. Fără regex dinamic.
+ * @param {string} s
+ * @returns {string}
+ */
+export function normalizeForMatch(s) {
+  const unescaped = s.replace(/\\u([0-9a-fA-F]{4})/g, (_m, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
+  const decoded = unescaped.replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]+));/g, (m, dec, hex, name) => {
+    if (name !== undefined) return NAMED_ENTITIES[name.toLowerCase()] ?? m;
+    const code = dec === undefined ? Number.parseInt(hex, 16) : Number.parseInt(dec, 10);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+  });
+  return decoded.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Textul vizibil dintr-un HTML, fără regex pe etichete: scoate comentariile și elementele `script`/`style` cu tot
  * conținutul, apoi etichetele (fiecare devine un spațiu). Entitățile rămân nedecodate (Astro escapează & < > " ').
- * Un element neînchis se taie până la capăt.
+ * Un element neînchis se taie până la capăt. Conținutul din `title`, `noscript` și `template` se numără ca text vizibil
+ * (alegere conservatoare: garda nu ratează o valoare pusă acolo). Numele de etichetă se potrivește întreg: `<scripts>` nu e `<script>`.
  * @param {string} html
  * @returns {string}
  */
@@ -158,9 +192,9 @@ export function visibleText(html) {
   for (const name of ['script', 'style']) {
     for (;;) {
       const lower = text.toLowerCase();
-      const open = lower.indexOf(`<${name}`);
+      const open = indexOfTag(lower, `<${name}`, 0);
       if (open === -1) break;
-      const close = lower.indexOf(`</${name}`, open);
+      const close = indexOfTag(lower, `</${name}`, open);
       const closeEnd = close === -1 ? -1 : text.indexOf('>', close);
       text = `${text.slice(0, open)} ${closeEnd === -1 ? '' : text.slice(closeEnd + 1)}`;
     }

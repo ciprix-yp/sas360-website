@@ -32,7 +32,7 @@ function legalOperator(): JsonLdNode {
 }
 
 /** Operatorul juridic al site-ului, cu `@id` stabil. */
-export function organization(lang: Lang = 'ro'): JsonLdNode {
+export function organization(): JsonLdNode {
   return {
     '@context': CONTEXT,
     '@type': 'Organization',

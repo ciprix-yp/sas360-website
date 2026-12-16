@@ -26,8 +26,10 @@ import { resolveTarget } from './site-stage.js';
  * @typedef {'FIRMA_DENUMIRE'|'FIRMA_SEDIU'|'FIRMA_RC'|'FIRMA_CUI'|'FIRMA_CAPITAL'} FirmField
  */
 
-/** Părțile adresei sediului (sursa unică: FIRMA_SEDIU și JSON-LD le compun de aici). Codul poștal lipsește: nu e confirmat dintr-o sursă oficială. */
-export const FIRMA_STRADA = 'Str. Gavril Lazăr de Purcăreți nr. 12';
+/** Numele distinctiv al străzii: acul gărzilor care împiedică adresa să apară în site (normalizeForMatch din build-guards.js). */
+export const FIRMA_STRADA_NUME = 'Gavril Lazăr de Purcăreți';
+/** Părțile adresei sediului (sursa unică: FIRMA_SEDIU le compune de aici). Codul poștal lipsește: nu e confirmat dintr-o sursă oficială. */
+export const FIRMA_STRADA = `Str. ${FIRMA_STRADA_NUME} nr. 12`;
 export const FIRMA_LOCALITATE = 'Satu Mare';
 export const FIRMA_JUDET = 'Satu Mare';
 /** Numele site-ului (marca), cum apare în titluri, logo și JSON-LD. */
@@ -49,7 +51,7 @@ const VALUES = Object.freeze({
  * Regula la suprascriere din mediu (FIRM_TEST=1) e în `firm(name, lang)`: dacă FIRMA_SEDIU e suprascris și
  * FIRM_FIRMA_SEDIU_EN nu, în EN se afișează valoarea suprascrisă (ca să nu apară în EN o adresă veche lângă una nouă în RO).
  * La schimbarea sediului în VALUES.FIRMA_SEDIU, actualizează și această constantă: tests/firm.test.mjs verifică doar că
- * partea cu strada e aceeași în RO și EN. (Emailul de confirmare nu mai conține sediul; `CONFIRM_FIRM.sediuEn` a dispărut.)
+ * partea cu strada e aceeași în RO și EN.
  */
 export const FIRMA_SEDIU_EN = 'Str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare, Satu Mare County, Romania';
 

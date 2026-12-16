@@ -7,7 +7,7 @@ import { getViteConfig } from 'astro/config';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { FUNDING } from '../src/lib/funding.js';
 import ro from '../src/i18n/ro.json' with { type: 'json' };
-import { FIRMA_STRADA } from '../src/lib/firm.js';
+import { FIRMA_STRADA_NUME } from '../src/lib/firm.js';
 import { attrValues, hasLink, htmlText } from './html-helpers.mjs';
 
 const TEST_FUNDING = { project: 'Proiect de test', smis: '123456' };
@@ -32,6 +32,8 @@ after(async () => {
 
 const render = (props) => container.renderToString(Footer, { props });
 const text = (html) => htmlText(html, ' ').replace(/\s+/g, ' ');
+/** Textul fiecărui <p> din fragment (tag de final tolerant: `</p\b…>`). */
+const paragraphs = (html) => [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p\b[^>]*>/gi)].map(([, inner]) => text(inner).trim());
 
 /** Elementul cu id-ul dat, ca fragment de HTML (de la `<div … id="…">` până la `</div>` de final al celulei). */
 const cell = (html, id) => {
@@ -46,7 +48,7 @@ test('finanțarea (valorile reale): celula are titlul „Finanțare” și exact
   const c = cell(html, 'finantare');
   assert.ok(c.includes('aria-labelledby="finantare-title"'));
   assert.equal(text(cell(html, 'finantare-title').replace(/<\/h2>[\s\S]*/, '</h2>')).trim(), ro['footer.fundingTitle']);
-  const rows = [...c.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p\s*>/gi)].map(([, inner]) => text(inner).trim());
+  const rows = paragraphs(c);
   assert.deepEqual(rows, [
     `${ro['footer.fundingProjectLabel']} ${FUNDING.project}`,
     `${ro['footer.fundingSmisLabel']} ${FUNDING.smis}`,
@@ -58,7 +60,7 @@ test('finanțarea (valorile reale): celula are titlul „Finanțare” și exact
 
 test('finanțarea cu date de test: apar exact valorile date; cu funding=null celula lipsește', async () => {
   const html = await render({ lang: 'ro', funding: TEST_FUNDING });
-  assert.deepEqual([...cell(html, 'finantare').matchAll(/<p\b[^>]*>([\s\S]*?)<\/p\s*>/gi)].map(([, i]) => text(i).trim()), ['Titlul proiectului: Proiect de test', 'Cod SMIS: 123456']);
+  assert.deepEqual(paragraphs(cell(html, 'finantare')), ['Titlul proiectului: Proiect de test', 'Cod SMIS: 123456']);
   const none = await render({ lang: 'ro', funding: null });
   assert.ok(!none.includes('id="finantare"') && !none.includes('<img'));
   assert.ok(none.includes('mailto:'), 'restul celulelor rămân');
@@ -66,7 +68,7 @@ test('finanțarea cu date de test: apar exact valorile date; cu funding=null cel
 
 test('creditul: ultima celulă, după copyright, cu link spre deeplogic.ro în același tab', async () => {
   const html = await render({ lang: 'ro' });
-  const last = html.slice(html.lastIndexOf('cell-firm'));
+  const last = html.slice(html.lastIndexOf('cell-colophon'));
   assert.ok(last.indexOf('Toate drepturile rezervate') < last.indexOf('Site gândit și construit de'), 'creditul vine după copyright');
   assert.ok(text(last).includes('Site gândit și construit de Deep Logic'));
   assert.ok(hasLink(last, 'href', 'https://deeplogic.ro', '/'), 'link spre deeplogic.ro');
@@ -76,11 +78,19 @@ test('creditul: ultima celulă, după copyright, cu link spre deeplogic.ro în a
   assert.deepEqual(attrValues(credit, 'href'), ['https://deeplogic.ro/']);
 });
 
+test('tap-link: fiecare <a> din subsol îl are, în afară de linkul inline al creditului (exceptat de WCAG 2.5.8)', async () => {
+  const html = await render({ lang: 'ro' });
+  const anchors = [...html.matchAll(/<a\b[^>]*>/gi)].map(([tag]) => tag);
+  const without = anchors.filter((tag) => !tag.includes('tap-link'));
+  assert.deepEqual(without.map((tag) => attrValues(tag, 'href')[0]), ['https://deeplogic.ro/'], 'doar creditul e fără tap-link');
+  assert.ok(anchors.length > 3 && anchors.length - without.length === anchors.length - 1);
+});
+
 test('rândul cu datele firmei lipsește: nici denumire, sediu, Reg. Com., CUI, capital, nici strada', async () => {
   for (const funding of [undefined, null]) {
     const html = await render({ lang: 'ro', ...(funding === undefined ? {} : { funding }) });
     assert.ok(!html.includes('firm-details'));
     const t = text(html);
-    for (const needle of ['Sediu', 'Registrul Comerțului', 'CUI', 'Capital social', 'S.R.L.', FIRMA_STRADA]) assert.ok(!t.includes(needle), needle);
+    for (const needle of ['Sediu', 'Registrul Comerțului', 'CUI', 'Capital social', 'S.R.L.', FIRMA_STRADA_NUME]) assert.ok(!t.includes(needle), needle);
   }
 });

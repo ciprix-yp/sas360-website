@@ -35,7 +35,7 @@ test('organization: operatorul juridic din firm.js', () => {
   assert.equal(o.name, firm('FIRMA_DENUMIRE'));
   assert.equal(o.vatID, firm('FIRMA_CUI'));
   assert.ok(!('address' in o), 'Organization nu are adresă (ADR-0016)');
-  assert.ok(!('address' in organization('en')));
+  assert.ok(!('address' in organization()));
 });
 
 test('JSON-LD: nicio adresă stradală; LocalBusiness păstrează doar localitatea, județul și țara', () => {
@@ -43,7 +43,7 @@ test('JSON-LD: nicio adresă stradală; LocalBusiness păstrează doar localitat
     const b = localBusiness(lang, { enEnabled: true });
     assert.ok(!('streetAddress' in b.address), `${lang}: fără streetAddress`);
     assert.deepEqual(Object.keys(b.address).sort(), ['@type', 'addressCountry', 'addressLocality', 'addressRegion']);
-    assert.ok(!JSON.stringify([organization(lang), b]).includes(FIRMA_STRADA), `${lang}: fără strada în JSON-LD`);
+    assert.ok(!JSON.stringify([organization(), b]).includes(FIRMA_STRADA), `${lang}: fără strada în JSON-LD`);
   }
 });
 
@@ -78,7 +78,7 @@ test('localBusiness: telefon și email din config, parentOrganization, fără @i
   assert.equal(ro.knowsLanguage, 'ro');
   assert.equal(ro.name, 'SAS 360', 'numele comercial (marca), nu denumirea juridică');
   assert.equal(ro.parentOrganization.name, firm('FIRMA_DENUMIRE'));
-  assert.equal(organization('ro').legalName, 'SAS 360 S.R.L.');
+  assert.equal(organization().legalName, 'SAS 360 S.R.L.');
   assert.equal(ro.telephone, CONTACT_TELEPHONE_INTL);
   assert.equal(ro.telephone, '+40744523220');
   assert.equal(ro.email, CONTACT_EMAIL);

@@ -7,7 +7,10 @@
 // Tinta vine din resolveTarget (src/lib/site-stage.js), aceeasi ca la build:
 // - local: esec (nu exista drum de deploy local);
 // - preview: ok doar daca dist/_headers are noindex pe /* si dist/_astro are cheia Turnstile de test si nicio alta cheie;
-// - production: opreste: artefactul cu campuri {{...}} necompletate (datele firmei,
+// - orice tinta (ADR-0016): numele strazii sediului nu apare in nicio pagina HTML in afara politicii de confidentialitate
+// (b: text sau JSON-LD, comparat dupa normalizeForMatch);
+// - production: pe langa (b), politica de confidentialitate trebuie sa aiba in textul vizibil denumirea, sediul, Reg. Com.
+// si CUI din firm.js (a: identificarea ceruta de Legea 365/2002); apoi opreste: artefactul cu campuri {{...}} necompletate (datele firmei,
 // contactul, textele legale), mediul cu override-uri de test (FIRM_*), versiunea de consimtamant necompletata
 // (CONSENT_VERSION, DATA_PUBLICARII), binding-ul LEAD_RATE_LIMITER lipsa sau gresit din wrangler.jsonc (ori un
 // wrangler.json/.toml alaturi), tokenul PUBLIC_CF_WEB_ANALYTICS_TOKEN lipsa/invalid sau un HTML fara exact un snippet
@@ -16,9 +19,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { CONSENT_VERSION, RATE_LIMIT_BINDING, RATE_LIMIT_PERIOD_SECONDS } from '../server/lead.js';
-import { consentProblems, DIST_SCANNED, filesMatching, hasNoindexEverywhere, hasRobotsTag, scanPlaceholders, stripHtmlComments, visibleText } from '../src/lib/build-guards.js';
+import { consentProblems, DIST_SCANNED, filesMatching, hasNoindexEverywhere, hasRobotsTag, normalizeForMatch, POLICY_PAGE, POLICY_PAGES, scanPlaceholders, stripHtmlComments, visibleText } from '../src/lib/build-guards.js';
 import { parseJsonc } from '../src/lib/jsonc.js';
-import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_STRADA } from '../src/lib/firm.js';
+import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_STRADA_NUME } from '../src/lib/firm.js';
 import { resolveTarget, TEST_SITE_KEY } from '../src/lib/site-stage.js';
 import { BEACON_SRC, INVALID_TOKEN_MESSAGE, parseWebAnalyticsToken, TOKEN_VAR } from '../src/lib/web-analytics.js';
 
@@ -28,10 +31,7 @@ import { BEACON_SRC, INVALID_TOKEN_MESSAGE, parseWebAnalyticsToken, TOKEN_VAR } 
 // restrangand tiparul sau schimband literalul, nu relaxand verificarea.
 const SITE_KEY_LITERAL = /(["'`])([0-3]x[0-9A-Za-z_-]{20,})\1/g;
 const HTML_FILE = /\.html$/;
-// Politica de confidentialitate: singura pagina cu identificarea firmei (denumire, sediu, Reg. Com., CUI). Doar RO:
-// engleza e `planned` (ADR-0010); cand `en/legal/privacy/` devine `live`, intra si ea in POLICY_PAGES.
-const POLICY_PAGE = 'legal/confidentialitate/index.html';
-const POLICY_PAGES = new Set([POLICY_PAGE, 'en/legal/privacy/index.html']);
+// Politica de confidentialitate (POLICY_PAGE, POLICY_PAGES din build-guards.js): singura pagina cu identificarea firmei.
 const POLICY_FIELDS = ['FIRMA_DENUMIRE', 'FIRMA_SEDIU', 'FIRMA_RC', 'FIRMA_CUI'];
 const BEACON_FILE = 'beacon.min.js';
 const INSIGHTS_MARK = 'cloudflareinsights';
@@ -99,11 +99,13 @@ if (target === 'local') {
 }
 // Pe ORICE tinta (preview si productie): strada sediului nu apare in nicio pagina HTML din dist in afara politicii de
 // confidentialitate, nici in text, nici in JSON-LD (ADR-0016: clientul nu e la sediul din ANAF).
+// Comparatie dupa normalizeForMatch pe ambele parti (litere mici, fara diacritice/sedila, entitati si \uXXXX decodate,
+// spatii/NBSP stransi): "str.", MAJUSCULE, fara diacritice, &nbsp; etc. nu ocolesc garda. Acul e numele strazii.
 {
-  const street = FIRMA_STRADA;
+  const needle = normalizeForMatch(FIRMA_STRADA_NUME);
   const leaks = filesMatching(distDir, HTML_FILE)
     .map((path) => relative(distDir, path).split(sep).join('/'))
-    .filter((page) => !POLICY_PAGES.has(page) && (readIfExists(join(distDir, page)) ?? '').includes(street));
+    .filter((page) => !POLICY_PAGES.has(page) && normalizeForMatch(readIfExists(join(distDir, page)) ?? '').includes(needle));
   if (leaks.length > 0) {
     fail(`adresa sediului (FIRMA_STRADA) apare in paginile de mai jos; ea poate sta doar in politica de confidentialitate (ADR-0016). Scoate-o si reconstruieste (pnpm build):\n  ${leaks.join('\n  ')}`);
   }
@@ -239,7 +241,7 @@ if (policyHtml === null) {
 const policyText = visibleText(policyHtml);
 const absent = POLICY_FIELDS.filter((name) => !policyText.includes(fileValues[name]) && !policyText.includes(escapeHtml(fileValues[name])));
 if (absent.length > 0) {
-  fail(`${POLICY_PAGE}: in textul vizibil lipsesc ${absent.join(', ')} (identificarea firmei cerută de Legea 365/2002; textul juridic le pune prin câmpurile {FIRMA_*}) sau dist-ul e construit cu alte valori decat cele din src/lib/firm.js; completeaza textul politicii si reconstruieste fara FIRM_*.`);
+  fail(`${POLICY_PAGE}: in textul vizibil lipsesc ${absent.join(', ')} (identificarea firmei ceruta de Legea 365/2002; textul juridic le pune prin campurile {FIRMA_*}) sau dist-ul e construit cu alte valori decat cele din src/lib/firm.js; completeaza textul politicii si reconstruieste fara FIRM_*.`);
 }
 if (analyticsProblems.length > 0) {
   fail(`statistici Cloudflare Web Analytics: dist-ul nu e in regula; reconstruieste cu tokenul din mediu (pnpm build):\n  ${analyticsProblems.join('\n  ')}`);
