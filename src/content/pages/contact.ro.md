@@ -3,7 +3,8 @@ title: "Contact SAS 360 | Discută cu echipa din Satu Mare"
 description: "Contactează SAS 360 din Satu Mare pentru arhitectură și topografie, activități educaționale sau colaborări. Spune-ne ce vrei să realizezi."
 slug: "contact"
 sursa: derivat
-stare: de-validat
+stare: aprobat
+aprobatLa: 2026-12-16
 ---
 
 # Contact

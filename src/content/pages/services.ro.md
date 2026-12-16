@@ -3,7 +3,8 @@ title: "Servicii de arhitectură și topografie în Satu Mare | SAS 360"
 description: "Releveu de clădire, măsurători topografice sau investigații cu georadarul? Descoperă serviciile SAS 360 din Satu Mare și ce poți primi."
 slug: "servicii"
 sursa: derivat
-stare: de-validat
+stare: aprobat
+aprobatLa: 2026-12-16
 ---
 
 # Servicii de arhitectură și topografie în Satu Mare
