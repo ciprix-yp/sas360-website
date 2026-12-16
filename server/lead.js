@@ -338,10 +338,13 @@ export function rateKey(ip) {
   if (ip === null) return NO_IP_KEY;
   if (!ip.includes(':')) return ip;
   const lower = ip.toLowerCase();
-  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(lower);
-  if (mapped) return mapped[1];
   const groups = ipv6Groups(lower);
   if (groups === null) return NO_IP_KEY;
+  // IPv4-mapped in orice forma (`::ffff:1.2.3.4`, `0:0:0:0:0:ffff:102:304`, ...): grupurile 0-4 sunt 0, al 6-lea e ffff.
+  if (groups.slice(0, 5).every((group) => Number.parseInt(group, 16) === 0) && Number.parseInt(groups[5], 16) === 0xffff) {
+    const [high, low] = [Number.parseInt(groups[6], 16), Number.parseInt(groups[7], 16)];
+    return `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
+  }
   return `v6:${groups.slice(0, 4).map((group) => Number.parseInt(group, 16).toString(16)).join(':')}::/64`;
 }
 

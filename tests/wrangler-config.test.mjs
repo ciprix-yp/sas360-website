@@ -19,6 +19,20 @@ test('stripJsonComments: sir terminat in backslash escapat, urmat de comentariu'
   assert.deepEqual(JSON.parse(stripJsonComments(text)), { c: 'x\\', d: 1 });
 });
 
+test('parseJsonc: comentariu bloc = spatiu (1/*c*/0 nu devine 10)', () => {
+  assert.throws(() => parseJsonc('{"a": 1/*c*/0}'));
+  assert.deepEqual(parseJsonc('{"a": 1/*c*/ }'), { a: 1 });
+});
+
+test('parseJsonc: comentariul // se termina si la CR (fisier cu sfarsit de linie doar CR)', () => {
+  assert.deepEqual(parseJsonc('{"a": 1, // c\r"b": 2}'), { a: 1, b: 2 });
+  assert.deepEqual(parseJsonc('{"a": 1, // c\r\n"b": 2}'), { a: 1, b: 2 });
+});
+
+test('parseJsonc: virgulele finale se scot, cele din siruri raman', () => {
+  assert.deepEqual(parseJsonc('{"a":"x, ]","b":[1,2,],}'), { a: 'x, ]', b: [1, 2] });
+});
+
 test('wrangler.jsonc: numele Worker-ului, domeniile si previews', () => {
   assert.equal(config.name, 'sas360-site');
   assert.equal(config.name, WORKER_NAME);

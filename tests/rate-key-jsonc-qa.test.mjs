@@ -63,14 +63,16 @@ test('rateKey: nu arunca pe intrari ciudate', () => {
   assert.equal(rateKey('::fffff'), 'no-ip');
 });
 
-// Defect gasit de QA (severitate mica: Cloudflare trimite IPv4 punctat, deci nu apare in practica). Raman `todo` pana la remediere.
-test('rateKey: IPv4-mapped cu octet peste 255 => no-ip', { todo: '::ffff:999.1.1.1 da cheia "999.1.1.1" in loc de no-ip (server/lead.js, rateKey)' }, () => {
+test('rateKey: IPv4-mapped cu octet peste 255 => no-ip', () => {
   assert.equal(rateKey('::ffff:999.1.1.1'), 'no-ip');
+  assert.equal(rateKey('::ffff:1.2.3.256'), 'no-ip');
 });
 
-test('rateKey: IPv4-mapped in forma hex sau extinsa nu are voie sa cada in cosul comun al lui ::1', { todo: '::ffff:0102:0304 si 0:0:0:0:0:ffff:1.2.3.4 dau v6:0:0:0:0::/64, cosul lui ::1 (server/lead.js, rateKey)' }, () => {
+test('rateKey: IPv4-mapped in orice forma devine IPv4 si nu cade in cosul lui ::1', () => {
+  for (const form of ['::ffff:1.2.3.4', '0:0:0:0:0:ffff:1.2.3.4', '::ffff:102:304', '::ffff:0102:0304', '::FFFF:0102:0304']) {
+    assert.equal(rateKey(form), '1.2.3.4', form);
+  }
   assert.notEqual(rateKey('::ffff:0102:0304'), rateKey('::1'));
-  assert.notEqual(rateKey('0:0:0:0:0:ffff:1.2.3.4'), rateKey('::1'));
 });
 
 // ---- parseJsonc ----

@@ -14,8 +14,8 @@ function readString(text, start) {
 }
 
 /**
- * Scoate comentariile `//` si `/* *\/` si virgulele de dinaintea `}` / `]`, fara sa atinga sirurile de caractere
- * (un `//` sau o virgula dintr-un sir ramane).
+ * Scoate comentariile `//` (pana la `\n` sau `\r`) si `/* *\/` (inlocuit cu un spatiu) SI virgulele finale de dinaintea
+ * `}` / `]`, fara sa atinga sirurile de caractere (un `//` sau o virgula dintr-un sir ramane).
  * @param {string} text
  * @returns {string}
  */
@@ -30,9 +30,11 @@ export function stripJsonComments(text) {
       out += str;
       i = end;
     } else if (ch === '/' && next === '/') {
-      while (i < text.length && text[i] !== '\n') i += 1;
+      while (i < text.length && text[i] !== '\n' && text[i] !== '\r') i += 1;
     } else if (ch === '/' && next === '*') {
+      // Comentariul bloc devine un spatiu (nu dispare): `1/*c*/0` nu se lipeste in `10`.
       const end = text.indexOf('*/', i + 2);
+      out += ' ';
       i = end === -1 ? text.length : end + 2;
     } else {
       out += ch;
