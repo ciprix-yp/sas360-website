@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { t, segments, tSegments, alternateUrl, parseEnEnabled, legalLink, homePath, EN_ENABLED, fillFirmTokens, buildYear, resolveText } from '../src/lib/i18n.ts';
-import { NUME_SITE, FIRMA_STRADA, FIRMA_LOCALITATE } from '../src/lib/firm.js';
+import { NUME_SITE, FIRMA_LOCALITATE } from '../src/lib/firm.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -47,7 +47,7 @@ test('i18n: nicio cheie din ro.json nu e nefolosită', () => {
 const SENTINELS = {
   'src/layouts/BaseLayout.astro': ['Sari la conținut', 'ro_RO'],
   'src/components/NavBar.astro': ['Navigare principală'],
-  'src/components/Footer.astro': ['Politica de', 'Sediu:', 'Registrul Comerțului', 'Capital social', 'Toate drepturile'],
+  'src/components/Footer.astro': ['Politica de', 'Sediu:', 'Registrul Comerțului', 'Capital social', 'Toate drepturile', 'Titlul proiectului', 'Cod SMIS', 'Site gândit'],
   'src/components/CaptureForm.astro': [
     'Lasă-ne datele', 'Scrie-ne', 'Formular de contact', 'Prenume și Nume', 'Ion Popescu', 'ion@exemplu.ro', 'Mă interesează',
     'Companie / Firmă', '>(opțional)<', 'Numele firmei', 'Sunt de acord', 'Cum folosim', 'Politica de confidențialitate', 'Mulțumim', 'Am primit datele',
@@ -102,7 +102,7 @@ test('i18n: marcajele cu date de firmă vin din sursa unică; cele de conținut 
   const year = buildYear(new Date());
   assert.equal(fillFirmTokens('{{NUME_SITE}}'), NUME_SITE);
   assert.equal(NUME_SITE, 'SAS 360');
-  assert.equal(fillFirmTokens('{{STRADA}}'), FIRMA_STRADA);
+  assert.equal(fillFirmTokens('{{STRADA}}'), '{{STRADA}}', 'adresa nu mai e un marcaj de site (ADR-0016)');
   assert.equal(fillFirmTokens('{{LOCALITATE}}'), FIRMA_LOCALITATE);
   assert.equal(fillFirmTokens('{{AN_BUILD}}'), year);
   assert.equal(t('ro', 'footer.copyright'), `© ${year} · SAS 360 · Toate drepturile rezervate`);

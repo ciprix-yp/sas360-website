@@ -223,6 +223,11 @@ Pe site-ul publicat NU se pornește „automatic setup”, ca vizitele să nu fi
 - **Garda de lansare** (`scripts/guard-build.mjs`): pe `production`, lipsa tokenului oprește build-ul (statisticile sunt decise
   pentru lansare, nu le uităm). Pe `preview` și `local` garda nu cere tokenul. `check:deploy` pe `production` verifică și
   artefactul: tokenul din mediu e valid, iar fiecare HTML din `dist/` are exact un snippet cu tokenul acela.
+- **Garda adresei sediului** (ADR-0016): `check:deploy`, pe orice țintă, pică dacă strada (`FIRMA_STRADA`) apare în vreo pagină
+  HTML din `dist/` în afara politicii de confidențialitate (text sau JSON-LD); `tests/lead-confirm.test.mjs` face aceeași verificare
+  pe emailul de confirmare (RO și EN). Pe `production`, politica trebuie să arate în textul vizibil denumirea, sediul, Reg. Com. și
+  CUI (identificarea cerută de Legea 365/2002, adusă de textul juridic prin câmpurile `{FIRMA_*}`). Subsolul nu mai are datele firmei;
+  `guard-build` cere în producție `FUNDING` complet (titlul proiectului și codul SMIS, `src/lib/funding.js`).
 - **Tokenul la lansare:** Cloudflare (contul firmei) → Web Analytics → Add a site → manual (JS snippet) → se copiază `token` din
   snippet. Se pune în Workers Builds: Settings → Build → Build variables and secrets, ca `PUBLIC_CF_WEB_ANALYTICS_TOKEN`.
   Tokenul e public (ajunge în HTML), deci nu e secret.

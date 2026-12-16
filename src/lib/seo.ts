@@ -32,7 +32,7 @@ function legalOperator(): JsonLdNode {
 }
 
 /** Operatorul juridic al site-ului, cu `@id` stabil. */
-export function organization(lang: Lang = 'ro'): JsonLdNode {
+export function organization(): JsonLdNode {
   return {
     '@context': CONTEXT,
     '@type': 'Organization',
@@ -40,7 +40,6 @@ export function organization(lang: Lang = 'ro'): JsonLdNode {
     name: firm('FIRMA_DENUMIRE'),
     legalName: firm('FIRMA_DENUMIRE'),
     vatID: firm('FIRMA_CUI'),
-    address: { '@type': 'PostalAddress', streetAddress: firm('FIRMA_SEDIU', lang) },
   };
 }
 
@@ -68,7 +67,6 @@ export function localBusiness(lang: Lang, { enEnabled = EN_ENABLED }: LocalBusin
     email: CONTACT_EMAIL,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: t(lang, 'meta.schemaStreet'),
       addressLocality: t(lang, 'meta.schemaLocality'),
       addressRegion: FIRMA_JUDET,
       addressCountry: 'RO',

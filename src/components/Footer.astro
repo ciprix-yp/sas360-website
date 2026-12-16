@@ -1,6 +1,6 @@
 ---
 import EmailText from './EmailText.astro';
-import { firm } from '../lib/firm.js';
+import RichText from './RichText.astro';
 import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
 import { fundingForFooter, type Funding } from '../lib/funding.js';
 import { t, homePath, legalLink, type Lang } from '../lib/i18n';
@@ -78,22 +78,16 @@ const legalLinks = [
       {funding && (
         <div class="cell cell-wide scroll-mt-20" id="finantare" role="group" aria-labelledby="finantare-title">
           <h2 id="finantare-title" class="text-accent-inverse">{t(lang, 'footer.fundingTitle')}</h2>
-          <p class="text-fg-inverse-muted"><a href={funding.href} class="cell-link tap-link">{funding.program}</a></p>
-          <p class="text-fg-inverse-muted">{funding.notice}</p>
-          <ul class="funding-logos">
-            {funding.logos.map((logo) => (
-              <li><img src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} loading="lazy" decoding="async" /></li>
-            ))}
-          </ul>
+          <p class="text-fg-inverse-muted">{t(lang, 'footer.fundingProjectLabel')} {funding.project}</p>
+          <p class="text-fg-inverse-muted">{t(lang, 'footer.fundingSmisLabel')} {funding.smis}</p>
         </div>
       )}
 
-      <div class="cell cell-wide cell-firm">
-        <!-- Datele firmei (pe toate paginile) -->
-        <p class="font-mono text-fg-inverse-muted text-mono-xs" id="firm-details">
-          {firm('FIRMA_DENUMIRE')} · {t(lang, 'footer.firmSeat')} {firm('FIRMA_SEDIU', lang)} · {t(lang, 'footer.firmRegistry')} {firm('FIRMA_RC')} · {t(lang, 'footer.firmCui')} {firm('FIRMA_CUI')} · {t(lang, 'footer.firmCapital')} {firm('FIRMA_CAPITAL')}
-        </p>
+      {/* Copyright și creditul: pe desktop pe același rând (creditul la dreapta), pe mobil unul sub altul. Datele firmei (sediul) nu apar în site; identificarea legală e doar în politica de confidențialitate (ADR-0016). */}
+      {/* Linkul creditului e inline într-o propoziție, deci exceptat de WCAG 2.5.8 (dimensiunea țintei): fără `tap-link`; excepția e fixată în tests/footer-render.test.mjs. */}
+      <div class="cell cell-wide cell-colophon">
         <p class="font-mono text-fg-inverse-muted text-mono-xs">{t(lang, 'footer.copyright')}</p>
+        <p class="font-mono text-fg-inverse-muted text-mono-xs cell-credit"><RichText lang={lang} k="footer.credit" links={['https://deeplogic.ro/']} /></p>
       </div>
     </div>
   </div>
@@ -123,11 +117,19 @@ const legalLinks = [
   .cell-pages {
     border-right: 1px solid var(--color-line-inverse);
   }
-  .cell-firm {
+  .cell-colophon {
     border-bottom: 0;
+    display: grid;
+    gap: 0.5rem;
   }
-  .cell-firm p + p {
-    margin-top: 0.5rem;
+  /* Linkul vine din RichText (alt scop de stil): :global, limitat la creditul din subsol */
+  .cell-credit :global(a) {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .cell-credit :global(a:hover) {
+    color: var(--color-fg-inverse);
   }
   .cell-brand {
     display: grid;
@@ -164,17 +166,14 @@ const legalLinks = [
     text-decoration-color: var(--color-accent-inverse);
     text-underline-offset: 4px;
   }
-  .funding-logos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 0.5rem;
-  }
-  .funding-logos img {
-    max-width: 100%;
-    height: auto;
-  }
   @media (min-width: 60rem) {
+    .cell-colophon {
+      grid-template-columns: 1fr auto;
+      align-items: baseline;
+    }
+    .cell-credit {
+      text-align: right;
+    }
     .cartus {
       grid-template-columns: 4fr 3fr 3fr 2fr;
     }

@@ -9,7 +9,7 @@
 // - Textele cu marcaje trec prin `segments()`: `{link}…{/link}`, `{strong}…{/strong}`, `{n}` (parametri) și `\n`
 //   (rând nou). Componenta randează segmentele cu <a>/<strong>/<br />, fără `set:html`.
 import roJson from '../i18n/ro.json' with { type: 'json' };
-import { NUME_SITE, FIRMA_STRADA, FIRMA_LOCALITATE } from './firm.js';
+import { NUME_SITE, FIRMA_LOCALITATE } from './firm.js';
 
 import { alternatesFor, isLive, keyForPath, liveRoutes, pathFor } from '../i18n/routes.ts';
 
@@ -46,7 +46,6 @@ export const EN_ENABLED: boolean = parseEnEnabled(import.meta.env?.PUBLIC_EN_ENA
  */
 const FIRM_TOKENS: Readonly<Record<string, (now: Date) => string>> = {
   NUME_SITE: () => NUME_SITE,
-  STRADA: () => FIRMA_STRADA,
   LOCALITATE: () => FIRMA_LOCALITATE,
   AN_BUILD: (now) => buildYear(now),
 };

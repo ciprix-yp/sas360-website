@@ -708,7 +708,7 @@ test('dist: /contact/ are un h1, meta din contact.ro.md, canonical fără query,
   assert.ok(text.includes('Ne poți contacta pentru servicii de arhitectură și topografie, activități educaționale sau colaborări. Îți răspundem în cel mult două zile lucrătoare pentru a clarifica solicitarea și următorul pas.'));
   assert.ok(text.includes('E-mail: contact@sas360.ro'));
   assert.ok(text.includes('Telefon: 0744 523 220 , luni–vineri, 09:00–17:00') || text.includes('Telefon: 0744 523 220, luni–vineri, 09:00–17:00'));
-  assert.ok(text.includes('Sediu: str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare'));
+  assert.ok(!/Sediu|Gavril|Purcăreți/.test(text), 'pagina de contact nu arată adresa sediului (ADR-0016)');
   assert.ok(html.includes('href="mailto:contact@sas360.ro"') && html.includes('href="tel:+40744523220"'));
   assert.ok(!/\[[^\]]*\](?!\()/.test(text.replace(/\[ ?\]/g, '')), 'nicio etichetă [...] a aprobatorului în pagină');
   // Formularul: etichetele din ciornă, butonul, textele de ajutor legate prin aria-describedby, fără handler sau stil inline.
@@ -832,11 +832,13 @@ test('dist: textul de ajutor al unei opțiuni e ascuns implicit și apare doar p
   assert.ok(/\{\s*display:\s*block/.test(shown.slice(shown.lastIndexOf('data-help-for=nu-stiu]'))), 'regulile de afișare setează display:block');
 });
 
-test('contact.astro: adresa vine din CONTACT_ADDRESS (src/lib/contact.ts), nu e scrisă în pagină', () => {
+test('contact.astro: fără adresa sediului (ADR-0016), nici în șablon, nici din contact.ts', () => {
   const src = readFileSync(new URL('../src/pages/contact.astro', import.meta.url), 'utf8');
-  assert.ok(src.includes('{CONTACT_ADDRESS}'), 'pagina randează CONTACT_ADDRESS');
+  assert.ok(!src.includes('CONTACT_ADDRESS') && !src.includes('addressLabel'), 'pagina nu mai randează adresa');
   const template = src.split('---').slice(2).join('---');
   assert.ok(!/Gavril|Purcăreți|Satu Mare/.test(template), 'adresa nu e copiată în șablon');
+  const contact = readFileSync(new URL('../src/lib/contact.ts', import.meta.url), 'utf8');
+  assert.ok(!contact.includes('CONTACT_ADDRESS'), 'contact.ts nu mai exportă adresa');
 });
 
 test('dist: linkurile mailto/tel din lista de contact au ținte de 44 px (.tap-link); linkul Contact din antet are aria-current doar pe /contact/', () => {

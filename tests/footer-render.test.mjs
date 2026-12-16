@@ -1,17 +1,16 @@
 // Randarea subsolului (Footer.astro) cu Astro Container API, pe un server Vite în mod middleware: celula de finanțare
-// apare doar cu date complete. Afirmațiile nu depind de datele reale (FUNDING poate fi null sau complet).
+// (titlul proiectului și codul SMIS, ADR-0016), creditul Deep Logic și lipsa rândului cu datele firmei.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { getViteConfig } from 'astro/config';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { FUNDING } from '../src/lib/funding.js';
+import ro from '../src/i18n/ro.json' with { type: 'json' };
+import { FIRMA_STRADA_NUME } from '../src/lib/firm.js';
+import { attrValues, hasLink, htmlText } from './html-helpers.mjs';
 
-const FUNDING = {
-  program: 'Program de test',
-  notice: 'Mențiune de test',
-  href: 'https://exemplu.ro/program',
-  logos: [{ src: '/finantare/sigla.svg', alt: 'Sigla de test', width: 120, height: 48 }],
-};
+const TEST_FUNDING = { project: 'Proiect de test', smis: '123456' };
 
 let server;
 let Footer;
@@ -32,19 +31,66 @@ after(async () => {
 });
 
 const render = (props) => container.renderToString(Footer, { props });
+const text = (html) => htmlText(html, ' ').replace(/\s+/g, ' ');
+/** Textul fiecărui <p> din fragment (tag de final tolerant: `</p\b…>`). */
+const paragraphs = (html) => [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p\b[^>]*>/gi)].map(([, inner]) => text(inner).trim());
 
-test('subsol cu finanțare completă: #finantare, link, img cu alt, width și height', async () => {
-  const html = await render({ lang: 'ro', funding: FUNDING });
-  assert.ok(html.includes('id="finantare"'));
-  assert.ok(html.includes('href="https://exemplu.ro/program"'));
-  const img = html.match(/<img\b[^>]*>/)[0];
-  assert.ok(img.includes('src="/finantare/sigla.svg"') && img.includes('alt="Sigla de test"') && img.includes('width="120"') && img.includes('height="48"'), img);
-  assert.ok(html.includes('Mențiune de test'));
+/** Elementul cu id-ul dat, ca fragment de HTML (de la `<div … id="…">` până la `</div>` de final al celulei). */
+const cell = (html, id) => {
+  const at = html.indexOf(`id="${id}"`);
+  assert.ok(at !== -1, `lipsește #${id}`);
+  const start = html.lastIndexOf('<div', at);
+  return html.slice(start, html.indexOf('</div>', at) + 6);
+};
+
+test('finanțarea (valorile reale): celula are titlul „Finanțare” și exact două rânduri, fără link, sigle sau mențiune', async () => {
+  const html = await render({ lang: 'ro' });
+  const c = cell(html, 'finantare');
+  assert.ok(c.includes('aria-labelledby="finantare-title"'));
+  assert.equal(text(cell(html, 'finantare-title').replace(/<\/h2>[\s\S]*/, '</h2>')).trim(), ro['footer.fundingTitle']);
+  const rows = paragraphs(c);
+  assert.deepEqual(rows, [
+    `${ro['footer.fundingProjectLabel']} ${FUNDING.project}`,
+    `${ro['footer.fundingSmisLabel']} ${FUNDING.smis}`,
+  ]);
+  assert.equal(rows[0], 'Titlul proiectului: RISE UP - Revigorarea comunităților urbane prin implicare socială');
+  assert.equal(rows[1], 'Cod SMIS: 308922');
+  assert.ok(!c.includes('<a ') && !c.includes('<img') && !c.includes('<ul'), 'fără link, sigle sau listă');
 });
 
-test('subsol cu funding=null: celula de finanțare lipsește; restul celulelor rămân', async () => {
-  const html = await render({ lang: 'ro', funding: null });
-  assert.ok(!html.includes('id="finantare"'));
-  assert.ok(!html.includes('<img'));
-  assert.ok(html.includes('id="firm-details"') && html.includes('mailto:'));
+test('finanțarea cu date de test: apar exact valorile date; cu funding=null celula lipsește', async () => {
+  const html = await render({ lang: 'ro', funding: TEST_FUNDING });
+  assert.deepEqual(paragraphs(cell(html, 'finantare')), ['Titlul proiectului: Proiect de test', 'Cod SMIS: 123456']);
+  const none = await render({ lang: 'ro', funding: null });
+  assert.ok(!none.includes('id="finantare"') && !none.includes('<img'));
+  assert.ok(none.includes('mailto:'), 'restul celulelor rămân');
+});
+
+test('creditul: ultima celulă, după copyright, cu link spre deeplogic.ro în același tab', async () => {
+  const html = await render({ lang: 'ro' });
+  const last = html.slice(html.lastIndexOf('cell-colophon'));
+  assert.ok(last.indexOf('Toate drepturile rezervate') < last.indexOf('Site gândit și construit de'), 'creditul vine după copyright');
+  assert.ok(text(last).includes('Site gândit și construit de Deep Logic'));
+  assert.ok(hasLink(last, 'href', 'https://deeplogic.ro', '/'), 'link spre deeplogic.ro');
+  const credit = last.slice(last.indexOf('cell-credit'));
+  const anchor = credit.slice(credit.indexOf('<a '), credit.indexOf('</a>'));
+  assert.ok(!anchor.includes('target=') && !anchor.includes('cell-link'), 'același tab, fără cell-link');
+  assert.deepEqual(attrValues(credit, 'href'), ['https://deeplogic.ro/']);
+});
+
+test('tap-link: fiecare <a> din subsol îl are, în afară de linkul inline al creditului (exceptat de WCAG 2.5.8)', async () => {
+  const html = await render({ lang: 'ro' });
+  const anchors = [...html.matchAll(/<a\b[^>]*>/gi)].map(([tag]) => tag);
+  const without = anchors.filter((tag) => !tag.includes('tap-link'));
+  assert.deepEqual(without.map((tag) => attrValues(tag, 'href')[0]), ['https://deeplogic.ro/'], 'doar creditul e fără tap-link');
+  assert.ok(anchors.length > 3);
+});
+
+test('rândul cu datele firmei lipsește: nici denumire, sediu, Reg. Com., CUI, capital, nici strada', async () => {
+  for (const funding of [undefined, null]) {
+    const html = await render({ lang: 'ro', ...(funding === undefined ? {} : { funding }) });
+    assert.ok(!html.includes('firm-details'));
+    const t = text(html);
+    for (const needle of ['Sediu', 'Registrul Comerțului', 'CUI', 'Capital social', 'S.R.L.', FIRMA_STRADA_NUME]) assert.ok(!t.includes(needle), needle);
+  }
 });

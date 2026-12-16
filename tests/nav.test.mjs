@@ -96,7 +96,7 @@ test('antetul: panoul are data-lenis-prevent, antetul cu focus înăuntru nu se 
 test('subsolul: linkurile au ținta de 44 px, celula de finanțare e condiționată, culorile vin din tokeni', () => {
   assert.ok(FOOTER.includes('fundingForFooter()') && FOOTER.includes('{funding && ('));
   assert.ok(FOOTER.includes('data-surface="inverse"'));
-  assert.ok(FOOTER.includes('id="firm-details"'));
+  assert.ok(!FOOTER.includes('firm-details') && !FOOTER.includes('funding-logos'), 'fără rândul firmei și fără sigle (ADR-0016)');
   assert.ok(!/<a [^>]*href=[^>]*>/.test(FOOTER.replace(/class="[^"]*tap-link[^"]*"/g, 'OK').replace(/<a [^>]*OK[^>]*>/g, '')), 'fiecare <a> are tap-link');
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(FOOTER.split('<style>')[1]), 'fără culori literale în stiluri');
 });

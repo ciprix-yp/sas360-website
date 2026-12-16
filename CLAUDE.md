@@ -210,7 +210,7 @@ Merge în `main` → Workers Builds publică.
 **Loguri:** Workers Logs, fără date personale. **Trafic:** Cloudflare Web Analytics, Search Console.
 **Alertă:** workflow zilnic (cron în Actions): pagina principală 200, `GET /api/lead` → 405,
 certificatul valid; eșecul trimite notificarea GitHub.
-**Smoke după publicare:** `/`, `/servicii/`, o pagină de serviciu (dacă e `live`), `/contact/` (trimitere reală, anunțată), `/finantare/` (dacă e `live`),
+**Smoke după publicare:** `/`, `/servicii/`, o pagină de serviciu (dacă e `live`), `/contact/` (trimitere reală, anunțată), subsolul cu titlul proiectului și codul SMIS (ADR-0016),
 `/robots.txt`, `/sitemap-index.xml`, antetele de securitate (`curl -I`).
 **Backup:** sursa de adevăr e git; nu există bază de date. Restaurare = redeploy din `main`.
 **Incident:** formular căzut peste o oră = critic → post-mortem fără vinovați, în jurnalul greșelilor.
@@ -232,7 +232,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 
 | Cerință | M | Cum se verifică |
 |---|---|---|
-| Pagini: rutele `live` din `routes.ts` (minimul: `/`, `/servicii/`, `/servicii/arhitectura/`, `/servicii/topografie/`, `/contact/`, legal, `/finantare/` dacă e cerută) | M1–M2 | test de build: fiecare rută `live` din hartă există; niciun link spre rute inexistente |
+| Pagini: rutele `live` din `routes.ts` (minimul: `/`, `/servicii/`, `/servicii/arhitectura/`, `/servicii/topografie/`, `/contact/`, legal; `/finantare/` nu mai e cerută, ADR-0016) | M1–M2 | test de build: fiecare rută `live` din hartă există; niciun link spre rute inexistente |
 | Formular → emailul firmei + confirmare | M0–M2 | teste `server/` + o trimitere reală după publicare |
 | Adaptat pentru mobil | M2 | teste în browser la 320–1440 px; capturi |
 | Politici de confidențialitate și cookies | M2 | test de build; testul practic de cookies se face la GL, nu la M2 (snippetul există doar pe production): checklist-ul din §12 |
@@ -252,7 +252,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 |---|---|---|
 | Linia de design e manualul de brand v2.2 (PDF-ul nu e în repo); apelul la acțiune e „Discută cu noi”, pe parcursul consultativ (înțelegem proiectul, definim soluția și propunerea comercială, măsurăm și prelucrăm, verificăm, livrăm și explicăm); structura, serviciile și textul de prezentare sunt aprobate de client; direcția aleasă e B „Macheta” (`docs/design/directie.md`); sloganul e confirmat; sigla e în lucru (până atunci doar cuvântul „SAS 360”) | confirmarea clientului pentru siglă | parțial închisă (sigla deschisă) |
 | Există studii de caz publicabile, cu permisiune | confirmarea clientului | deschisă |
-| Finanțarea cere o pagină de descriere a proiectului | ghidul de vizibilitate | deschisă |
+| Finanțarea cere o pagină de descriere a proiectului | ghidul de vizibilitate | închisă: nu (ADR-0016, doar titlul și codul SMIS în subsol) |
 | Inboxul firmei e pe Zoho (MX-ul e Zoho); adresa e contact@sas360.ro (clientul, 14.12) | clientul | adresa închisă; Zoho rămâne de confirmat |
 | `_headers` și `_redirects` funcționează pe Workers static assets | spike M0 (`curl -I`) | confirmată local cu `wrangler dev` + `curl -I`; pe Cloudflare se confirmă la primul preview |
 | Go-live pe 22.12 e posibil dacă materialele vin până la 17.12 | STARE.md | deschisă |
@@ -265,7 +265,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 - [ ] Contul Google al firmei (Search Console, Business; GA4 fără obiect la lansare, ADR-0015) — blochează: M3.
 - [ ] Tokenul Cloudflare Web Analytics (`PUBLIC_CF_WEB_ANALYTICS_TOKEN`, din contul Cloudflare al firmei) — blochează: GL (garda de build).
 - [ ] Elementele de afișat cerute de o finanțare, dacă există (le dă operatorul); pictogramele ANPC — de verificat juridic.
-- [ ] Ghidul de vizibilitate al finanțării (decide dacă `/finantare/` devine `live`) — blochează: minimul din ADR-0012.
+- [x] Ghidul de vizibilitate al finanțării — rezolvat prin ADR-0016 (decizia clientului: în subsol doar titlul proiectului și codul SMIS; `/finantare/` nu mai e cerută).
 - [ ] Sigla finală (sloganul e confirmat) — nu blochează M1: până atunci apare doar cuvântul „SAS 360”.
 
 <!-- Context intern: există doar pe mașina operatorului; în alte clone importul lipsește. -->

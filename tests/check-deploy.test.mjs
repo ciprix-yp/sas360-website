@@ -17,7 +17,7 @@ const REAL_KEY = '0x4AAAAAAAfake-site-key-for-tests';
 // Valori cu caractere care se escapeaza in HTML (&, ghilimele, apostrof, <>) si cu diacritice.
 const VALUES = {
   FIRMA_DENUMIRE: 'Firma "Șoșea" & Fiul O\'Neil <SRL>',
-  FIRMA_SEDIU: 'Str. Țării nr. 1, Oraș',
+  FIRMA_SEDIU: 'Str. Țării Românești nr. 1, Oraș',
   FIRMA_RC: 'J00/000/2000',
   FIRMA_CUI: 'RO1234567',
   FIRMA_CAPITAL: '200 lei',
@@ -29,7 +29,7 @@ const FIRM_MODULE = `import { readFileSync } from 'node:fs';
 const data = JSON.parse(readFileSync(new URL('./firm-fixture.json', import.meta.url), 'utf8'));
 export const emptyFirmFields = () => data.empty;
 export const firmFileValues = () => data.values;
-export const FIRMA_SEDIU_EN = data.sediuEn;
+export const FIRMA_STRADA_NUME = data.strada;
 export const DATA_PUBLICARII = data.dataPublicarii;
 `;
 // Fixture-ul server/lead.js: doar CONSENT_VERSION, din același JSON.
@@ -50,7 +50,7 @@ const DATA = '2026-01-15';
 const firmSource = (empty, values = VALUES, consent = {}) => ({
   empty,
   values,
-  sediuEn: '',
+  strada: 'Țării Românești',
   dataPublicarii: DATA,
   consentVersion: `confidentialitate-${DATA}`,
   ...consent,
@@ -62,14 +62,15 @@ const snippet = (token) => `<script defer src="https://static.cloudflareinsights
 const SNIPPET = snippet(ANALYTICS_TOKEN);
 const FIRM_FILLED = firmSource([]);
 const FIRM_EMPTY = firmSource(['FIRMA_DENUMIRE', 'FIRMA_CUI']);
-const FOOTER = ['FIRMA_DENUMIRE', 'FIRMA_SEDIU', 'FIRMA_RC', 'FIRMA_CUI', 'FIRMA_CAPITAL'];
-/** Cele 2 pagini pe care scriptul le verifica, cu valorile (escapate ca in Astro) in subsol. */
+const POLICY_FIELDS = ['FIRMA_DENUMIRE', 'FIRMA_SEDIU', 'FIRMA_RC', 'FIRMA_CUI'];
+const POLICY = 'legal/confidentialitate/index.html';
+/** Cele 2 pagini de baza: Acasa (fara datele firmei) si politica, cu identificarea firmei (valori escapate ca in Astro) in text. */
 function goodPages(escaped = ESCAPED, withSnippet = true) {
-  const row = FOOTER.map((f) => escaped[f]).join(' · ');
+  const row = POLICY_FIELDS.map((f) => escaped[f]).join(' · ');
   const tail = withSnippet ? SNIPPET : '';
   return {
-    'index.html': `<footer>${row}</footer>${tail}`,
-    'legal/confidentialitate/index.html': `<main>${row}</main>${tail}`,
+    'index.html': `<footer>Finantare</footer>${tail}`,
+    [POLICY]: `<main><p>${row}</p></main>${tail}`,
   };
 }
 // Preview: dist-ul nu are snippetul de statistici (apare doar pe production); paginile implicite il omit.
@@ -225,39 +226,117 @@ test('mutatie: fara verificarea firm.js, fixture-ul gol trece (testul real o det
   assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { source: FIRM_EMPTY, script: mutant }).code, 0);
 });
 
-test('valorile din firm.js apar in dist, cu escaping HTML: ok si cu forma bruta', () => {
-  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}).code, 0);
-  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: goodPages(VALUES) }).code, 0, 'forma bruta e acceptata');
-});
-
-test('dist construit cu alte valori decat cele din firm.js => esec, numeste pagina si campul, fara valori', () => {
-  const other = { ...ESCAPED, FIRMA_CUI: 'RO9999999', FIRMA_CAPITAL: '1 leu' };
+// (a) Productie: politica de confidentialitate poarta identificarea firmei in textul vizibil.
+test('(a) politica cu alte valori decat cele din firm.js => esec, numeste campurile, fara valori', () => {
+  const other = { ...ESCAPED, FIRMA_CUI: 'RO9999999', FIRMA_RC: 'J99/9/1999' };
   const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: goodPages(other) });
   assert.equal(r.code, 1);
-  assert.match(r.out, /index\.html: FIRMA_CUI FIRMA_CAPITAL/);
-  assert.match(r.out, /legal\/confidentialitate\/index\.html: FIRMA_CUI FIRMA_CAPITAL/);
-  for (const v of ['RO9999999', 'RO1234567', '1 leu']) assert.ok(!r.out.includes(v), 'fara valori in mesaj');
+  assert.match(r.out, /legal\/confidentialitate\/index\.html: in textul vizibil lipsesc FIRMA_RC, FIRMA_CUI/);
+  assert.match(r.out, /Legea 365\/2002/);
+  for (const v of ['RO9999999', 'RO1234567', 'J99/9/1999', 'J00/000/2000']) assert.ok(!r.out.includes(v), 'fara valori in mesaj');
 });
 
-test('valoarea din subsol lipseste doar din politica => esec pe pagina respectiva', () => {
-  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'legal/confidentialitate/index.html': '<main>nimic</main>' });
+test('(a) politica placeholder (fara identificare) => esec in productie cu mesaj clar; fara politica => esec', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { [POLICY]: '<main>Politica de confidentialitate: in curs de redactare</main>' });
   assert.equal(r.code, 1);
-  assert.match(r.out, /legal\/confidentialitate\/index\.html: FIRMA_DENUMIRE/);
-});
-
-test('pagina cu o singura valoare partiala (FIRMA_DENUMIRE trunchiata) => esec; fara pagini => esec', () => {
-  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'index.html': '<footer>Firma "Șoșea" & Fiul</footer>' });
-  assert.equal(r.code, 1);
-  assert.match(r.out, /index\.html: FIRMA_DENUMIRE/);
-  const missing = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: {} });
+  assert.match(r.out, /lipsesc FIRMA_DENUMIRE, FIRMA_SEDIU, FIRMA_RC, FIRMA_CUI/);
+  const missing = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { 'index.html': goodPages()['index.html'] } });
   assert.equal(missing.code, 1);
-  assert.match(missing.out, /index\.html: lipseste din dist/);
+  assert.match(missing.out, /legal\/confidentialitate\/index\.html lipseste din dist/);
 });
 
-test('mutatie: fara verificarea valorilor, un dist cu alte valori trece (testele de mai sus o detecteaza)', () => {
-  const mutant = SCRIPT_SRC.replace('missingValues.length > 0', 'false');
+test('(a) valorile doar in script/comentariu (JSON-LD) nu conteaza ca text vizibil', () => {
+  const hidden = POLICY_FIELDS.map((f) => ESCAPED[f]).join(' · ');
+  const page = `<main>nimic</main><script type="application/ld+json">{"name":"${hidden}"}</script><!-- ${hidden} -->${SNIPPET}`;
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { [POLICY]: page });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /lipsesc FIRMA_DENUMIRE/);
+});
+
+test('(a) politica cu cele patru valori in text (escapate ca in Astro) => ok; pe preview nu se cere', () => {
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}).code, 0);
+  const placeholder = { [POLICY]: '<main>in curs de redactare</main>', _headers: NOINDEX_HEADERS };
+  assert.equal(run({ 'a.js': TEST_KEY }, WORKERS_PREVIEW, placeholder).code, 0);
+});
+
+test('mutatie: fara verificarea identificarii, o politica fara valori trece (testele (a) o detecteaza)', () => {
+  const mutant = SCRIPT_SRC.replace('absent.length > 0', 'false');
   assert.notEqual(mutant, SCRIPT_SRC);
-  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { script: mutant, pages: goodPages({ ...ESCAPED, FIRMA_CUI: 'altceva' }) });
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { [POLICY]: `<main>nimic</main>${SNIPPET}` }, { script: mutant });
+  assert.equal(r.code, 0);
+});
+
+// (b) Orice tinta: strada nu apare in nicio pagina in afara politicii (text sau JSON-LD).
+const STREET = 'Str. Țării Românești nr. 1';
+const NAME = 'Țării Românești';
+const asciiEscape = (s, fn) => s.replace(/[^\u0000-\u007f]/gu, fn);
+const LEAKS = [
+  ['text exact', `<footer>Sediu: ${STREET}</footer>`],
+  ['JSON-LD', `<script type="application/ld+json">{"address":{"streetAddress":"${STREET}"}}</script>`],
+  ['str. cu litera mica', '<p>Sediu: str. Țării Românești, Oraș</p>'],
+  ['MAJUSCULE', `<p>${STREET.toUpperCase()}</p>`],
+  ['fara diacritice', '<p>Str. Tarii Romanesti nr. 1</p>'],
+  ['sedila (ş, ţ)', '<p>Str. Ţării Româneşti nr. 1</p>'],
+  ['&nbsp;', '<p>Str.&nbsp;Țării&nbsp;Românești nr. 1</p>'],
+  ['NBSP', '<p>Str. Țării Românești nr. 1</p>'],
+  ['NFD', `<p>Str. ${NAME.normalize('NFD')} nr. 1</p>`],
+  ['JSON \\uXXXX', `<script type="application/ld+json">{"a":"${asciiEscape(STREET, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}"}</script>`],
+  ['entitati numerice zecimale', `<p>${asciiEscape(STREET, (c) => `&#${c.codePointAt(0)};`)}</p>`],
+  ['entitati numerice hex', `<p>${asciiEscape(STREET, (c) => `&#x${c.codePointAt(0).toString(16)};`)}</p>`],
+  ['Strada ... 12', '<p>Strada Țării Românești 12</p>'],
+  ['virgula inainte de nr.', '<p>Str. Țării Românești, nr. 12</p>'],
+  ['entitati cu nume (abreve, tcedil, acirc, scedil)', '<p>Str. &tcedil;&abreve;rii Rom&acirc;ne&scedil;ti nr. 1</p>'],
+  ['cratima moale U+00AD', '<p>Str. Ță­rii Româ­nești nr. 1</p>'],
+  ['ZWSP U+200B', '<p>Str. Țării​ Românești nr. 1</p>'],
+  ['markup in mijlocul numelui', '<p>Str. Țării <strong>Românești</strong> nr. 1</p>'],
+];
+test('(b) strada in alta pagina decat politica => esec pe productie si pe preview, numeste pagina, fara strada', () => {
+  const targets = [
+    [{ 'a.js': REAL_KEY }, PAGES_OK],
+    [{ 'a.js': TEST_KEY }, WORKERS_PREVIEW],
+  ];
+  for (const [label, content] of LEAKS.slice(0, 2)) {
+    for (const [files, env] of targets) {
+      const r = run(files, env, { 'contact/index.html': `<main>${content}</main>`, _headers: NOINDEX_HEADERS });
+      assert.equal(r.code, 1, `${label}: ${JSON.stringify(Object.keys(env))}`);
+      assert.match(r.out, /FIRMA_STRADA/);
+      assert.match(r.out, /contact\/index\.html/);
+      assert.ok(!r.out.includes(NAME), 'fara strada in mesaj');
+    }
+  }
+});
+
+test('(b) ocolirile prin forma (str., majuscule, fara diacritice, sedila, nbsp, NFD, \\u, entitati, Strada, virgula) sunt detectate', () => {
+  for (const [label, content] of LEAKS.slice(2)) {
+    const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'contact/index.html': `<main>${content}</main>${SNIPPET}` });
+    assert.equal(r.code, 1, label);
+    assert.match(r.out, /contact\/index\.html/, label);
+  }
+});
+
+test('(b) negativ: text fara numele strazii (altă strada, doar „Str.”) trece', () => {
+  const page = '<main><p>Str. Libertatii nr. 5, Satu Mare. Tara noastra, romanesti.</p></main>';
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, { 'contact/index.html': `${page}${SNIPPET}` }).code, 0);
+});
+
+test('mutatie: fara normalizeForMatch, „str.” cu litera mica si celelalte forme trec (testul de mai sus le detecteaza)', () => {
+  const mutant = SCRIPT_SRC.replace('normalizeForMatch(form).includes(needle)', 'form.includes(needle)').replace('const needle = normalizeForMatch(FIRMA_STRADA_NUME)', 'const needle = FIRMA_STRADA_NUME');
+  assert.notEqual(mutant, SCRIPT_SRC);
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'contact/index.html': `<main>${LEAKS[3][1]}</main>${SNIPPET}` }, { script: mutant });
+  assert.equal(r.code, 0);
+});
+
+test('(b) politica cu sediul complet (text si JSON-LD) => ok; alte pagini fara strada => ok', () => {
+  const ld = `<script type="application/ld+json">{"address":{"streetAddress":"${STREET}"}}</script>`;
+  const pages = { ...goodPages(), [POLICY]: `<main><p>${POLICY_FIELDS.map((f) => ESCAPED[f]).join(' · ')}</p><p>${STREET}</p></main>${ld}${SNIPPET}` };
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages }).code, 0);
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, { 'contact/index.html': `<main>contact@exemplu.ro</main>${SNIPPET}` }).code, 0);
+});
+
+test('mutatie: fara verificarea strazii, o pagina cu strada trece (testele (b) o detecteaza)', () => {
+  const mutant = SCRIPT_SRC.replace('leaks.length > 0', 'false');
+  assert.notEqual(mutant, SCRIPT_SRC);
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'contact/index.html': `<main>${STREET}</main>${SNIPPET}` }, { script: mutant });
   assert.equal(r.code, 0);
 });
 

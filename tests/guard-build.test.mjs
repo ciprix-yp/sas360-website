@@ -25,7 +25,7 @@ const CLEAN_FIRM = "export const DATA_PUBLICARII = '2026-01-15';\n";
  */
 const FUNDING_SRC = readFileSync(join(LIB, 'funding.js'), 'utf8');
 const NULL_FUNDING = 'export const FUNDING = null;';
-const COMPLETE_FUNDING = `export const FUNDING = { program: 'Program de test', notice: 'Mențiune de test', href: 'https://exemplu.ro/', logos: [{ src: '/x.svg', alt: 'Sigla', width: 10, height: 10 }] };`;
+const COMPLETE_FUNDING = `export const FUNDING = { project: 'Proiect de test', smis: '123456' };`;
 // Fixture: funding.js real, cu valoarea FUNDING înlocuită (ca testele de producție să nu depindă de datele de la client).
 // Înlocuirea declarației `export const FUNDING = …;` (null azi, obiect cu date reale mai târziu) cu regex; aruncă dacă n-o găsește.
 const FUNDING_DECL = /^export const FUNDING = [\s\S]*?;$/m;
@@ -184,16 +184,14 @@ test('mutație: fără consentProblems în guard-build, dată greșită trece (t
 
 // Finanțarea (src/lib/funding.js): obligatorie doar în producție.
 test('producție: FUNDING null sau incomplet oprește build-ul cu mesaj despre finanțare; non-producție trece', () => {
-  const incomplete = withFunding(COMPLETE_FUNDING.replace("logos: [{ src: '/x.svg', alt: 'Sigla', width: 10, height: 10 }]", 'logos: []'));
-  const missingFile = withFunding(COMPLETE_FUNDING.replace('/x.svg', '/lipsa.svg'));
-  const rootSrc = withFunding(COMPLETE_FUNDING.replace('/x.svg', '/'));
-  const dirSrc = withFunding(COMPLETE_FUNDING.replace('/x.svg', '/director'));
-  for (const funding of [withFunding(NULL_FUNDING), incomplete, missingFile, rootSrc, dirSrc]) {
+  const noSmis = withFunding(COMPLETE_FUNDING.replace("smis: '123456'", "smis: ''"));
+  const letterSmis = withFunding(COMPLETE_FUNDING.replace("'123456'", "'12A456'"));
+  const noProject = withFunding(COMPLETE_FUNDING.replace("'Proiect de test'", "''"));
+  for (const funding of [withFunding(NULL_FUNDING), noSmis, letterSmis, noProject]) {
     const r = run({ ...WORKERS_PRODUCTION, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }, { funding });
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /FUNDING/);
     assert.match(r.out, /Build oprit/);
-    assert.ok(!r.out.includes('lipsa.svg'), 'mesajul dă doar indexul siglei, nu calea');
     for (const [, env] of NON_PRODUCTION_ENVS) assert.equal(run(env, { funding }).code, 0, JSON.stringify(env));
   }
 });
