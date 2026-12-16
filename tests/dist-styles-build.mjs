@@ -912,3 +912,38 @@ test('ajutor: hasStyleElement vede <style>, <STYLE media>, <style/>, ignoră com
   assert.ok(!hasStyleElement('<!-- <style>a{}</style> --><p style="color:red">stylesheet style</p>'));
   assert.ok(!hasStyleElement('<link rel="stylesheet" href="/_astro/a.css"><styles-x>'));
 });
+
+// QA T24 (scoaterea butonului „Pauză animații”): cu butonul dispare și ultima plasă de siguranță pentru cine nu vrea
+// mișcare, deci `prefers-reduced-motion: reduce` și starea implicită „finală” a machetei (fără JS) trebuie păzite în dist.
+// O mutație care scotea blocul reduced-motion din global.css supraviețuia: niciun test nu citea CSS-ul din build.
+const builtCss = (dir) => {
+  const cssDir = join(dir, '_astro');
+  return readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+};
+
+test('dist: CSS-ul are blocul prefers-reduced-motion care oprește animațiile și tranzițiile pe tot (*, :before, :after)', () => {
+  const css = builtCss(openBuild());
+  const open = css.indexOf('@media (prefers-reduced-motion:reduce){*,:before,:after{');
+  assert.ok(open !== -1, 'blocul reduced-motion global lipsește din CSS-ul din build');
+  const body = css.slice(open, css.indexOf('}}', open));
+  for (const decl of ['animation-duration:.01ms!important', 'animation-iteration-count:1!important', 'transition-duration:.01ms!important']) {
+    assert.ok(body.includes(decl), decl);
+  }
+});
+
+test('dist: starea de start a machetei (opacity 0, foile ridicate) există doar sub .motion-ok; implicit macheta e în starea finală', () => {
+  const dir = openBuild();
+  const css = builtCss(dir);
+  const startRules = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta') && (chunk.includes('opacity:0') || chunk.includes('-9cqw')));
+  assert.ok(startRules.length >= 2, 'regulile de start ale machetei');
+  for (const chunk of startRules) assert.ok(chunk.includes('.motion-ok '), `regulă de start fără .motion-ok: ${chunk}`);
+  // „Reia demonstrația” e ascuns implicit (fără JS / reduced-motion nu are ce reda) și apare doar sub .motion-ok
+  const replay = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta] .replay{'));
+  assert.ok(replay.some((c) => !c.includes('.motion-ok') && c.includes('display:none')), 'implicit .replay e ascuns');
+  assert.ok(replay.some((c) => c.includes('.motion-ok ') && c.includes('display:inline-flex')), '.replay apare doar sub .motion-ok');
+  // HTML-ul servit nu poartă nicio stare de mișcare: poarta (macheta.v1.js) le pune în browser, doar fără reduced-motion
+  const home = readFileSync(join(dir, 'index.html'), 'utf8');
+  for (const cls of ['motion-ok', 'js-motion', 'is-playing', 'is-done']) {
+    assert.ok(!stripElements(home, ['script', 'style']).includes(`class="${cls}`), `${cls} nu e în HTML-ul static`);
+  }
+});
