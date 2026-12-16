@@ -1,0 +1,130 @@
+// Garda WCAG 2.2.2 (ADR-0014), regulile ei pe fixture-uri în memorie: câte un caz pozitiv și unul negativ pe regulă.
+// Garda pe codul real e în motion-system.test.mjs; aici se păzește că regulile prind ce trebuie și nu dau fals pozitiv.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { astroContexts, infiniteOffenders, reducedMotionDecls, tailwindInfiniteClasses } from './motion-guard-helpers.mjs';
+
+test('Tailwind: animate-spin, -ping, -pulse, -bounce se prind ca clase întregi, și cu variante', () => {
+  for (const cls of ['animate-spin', 'animate-ping', 'animate-pulse', 'animate-bounce']) {
+    assert.deepEqual(tailwindInfiniteClasses(`<div class="p-2 ${cls} text-fg"></div>`), [cls], cls);
+  }
+  assert.deepEqual(tailwindInfiniteClasses('<i class="hover:animate-spin md:!animate-pulse"></i>'), ['animate-spin', 'animate-pulse']);
+  assert.deepEqual(tailwindInfiniteClasses("const c = cond ? 'animate-bounce' : '';"), ['animate-bounce']);
+  assert.deepEqual(infiniteOffenders('src/components/X.astro', '<span class="animate-ping"></span>'), ['src/components/X.astro: animate-ping']);
+  assert.deepEqual(infiniteOffenders('src/lib/x.ts', "el.className = 'animate-spin';"), ['src/lib/x.ts: animate-spin']);
+});
+
+test('Tailwind: nu se prind subșiruri ale altor cuvinte sau clase (animate-spinner, no-animate-spin, animate-pulse-slow)', () => {
+  for (const text of [
+    '<div class="animate-spinner"></div>',
+    '<div class="no-animate-spin"></div>',
+    '<div class="animate-pulse-slow"></div>',
+    '<p>Un text despre animate-spin-uri sau animate-pings.</p>',
+    '<div class="data-animate-bounce"></div>',
+    '<div class="animate-none animate-fade"></div>',
+  ]) {
+    assert.deepEqual(tailwindInfiniteClasses(text), [], text);
+  }
+});
+
+test('infinite: se prinde în animation, animation-iteration-count (.css), în <style> din .astro și în style=""', () => {
+  assert.deepEqual(infiniteOffenders('src/styles/a.css', '.a { animation: spin 1s linear infinite; }'), ['src/styles/a.css: infinite']);
+  assert.deepEqual(infiniteOffenders('src/styles/a.css', '.a { animation-iteration-count: infinite; }'), ['src/styles/a.css: infinite']);
+  assert.deepEqual(infiniteOffenders('src/styles/a.css', '.a { -webkit-animation: x 2s INFINITE; }'), ['src/styles/a.css: infinite']);
+  assert.deepEqual(
+    infiniteOffenders('src/pages/p.astro', '<p>Text</p>\n<style>\n.a { animation: pulse 2s ease infinite; }\n</style>'),
+    ['src/pages/p.astro: infinite'],
+  );
+  assert.deepEqual(infiniteOffenders('src/pages/p.astro', '<div style="animation: x 1s infinite"></div>'), ['src/pages/p.astro: infinite']);
+  assert.deepEqual(infiniteOffenders('src/pages/p.astro', "<div style='animation-iteration-count:infinite'></div>"), ['src/pages/p.astro: infinite']);
+});
+
+test('infinite: nu dă fals pozitiv pe textul paginii, pe comentarii de text sau pe alte proprietăți', () => {
+  // cuvântul din text (inclusiv lângă un <style> fără infinite)
+  assert.deepEqual(infiniteOffenders('src/pages/p.astro', '<p>Resursele nu sunt infinite, deci planificăm.</p>'), []);
+  assert.deepEqual(infiniteOffenders('src/pages/p.astro', '<h2 class="text-fg">O listă infinite de cerințe</h2>\n<style>.a { color: red; }</style>'), []);
+  assert.deepEqual(infiniteOffenders('src/pages/p.astro', '<p title="infinite" style="color: red">x</p>'), []);
+  // animație finită și alte proprietăți
+  assert.deepEqual(infiniteOffenders('src/styles/a.css', '.a { animation: pageEnter 0.6s ease backwards; animation-iteration-count: 1; }'), []);
+  assert.deepEqual(infiniteOffenders('src/styles/a.css', '/* nu folosim infinite aici */ .a { color: red; }'), []);
+  assert.deepEqual(infiniteOffenders('src/styles/a.css', '.a { --infinitely-long: 1; }'), []);
+  // în .ts/.js: cuvântul singur, în afara unei proprietăți de animație, nu contează
+  assert.deepEqual(infiniteOffenders('src/lib/x.ts', "const label = 'infinite';"), []);
+  assert.deepEqual(infiniteOffenders('src/lib/x.ts', 'gsap.to(el, { repeat: 2, iterations: 3 });'), []);
+  assert.deepEqual(infiniteOffenders('public/js/x.js', "el.style.animationIterationCount = '1';"), []);
+  assert.deepEqual(infiniteOffenders('src/pages/p.astro', '<script>const t = "Resurse infinite";</script><p>infinite</p>'), []);
+  assert.deepEqual(infiniteOffenders('src/pages/p.astro', '<div class="animate-[fade_1s_ease_both]" style={{ color: "red" }}></div>'), []);
+  const ctx = astroContexts('<p>infinite</p>');
+  assert.deepEqual(ctx, { css: [], js: [] });
+});
+
+const flagged = (file, text) => infiniteOffenders(file, text).length > 0;
+
+test('infinite (completare B1): calea @theme, variabilele, clasele arbitrare Tailwind, style={…} și <script> se prind', () => {
+  assert.ok(flagged('src/styles/global.css', '@theme { --animate-wiggle: wiggle 1s ease-in-out infinite; }'));
+  assert.ok(flagged('src/styles/global.css', '@theme static { --animate-wiggle: wiggle 1s ease-in-out infinite; }'));
+  assert.ok(flagged('src/styles/a.css', '.a { --iter: infinite; animation: x 1s var(--iter); }'));
+  assert.ok(flagged('src/pages/p.astro', '<div class="animate-[spin_1s_linear_infinite]"></div>'));
+  assert.ok(flagged('src/pages/p.astro', '<div class="[animation:spin_1s_linear_infinite]"></div>'));
+  assert.ok(flagged('src/pages/p.astro', '<div class="[animation-iteration-count:infinite]"></div>'));
+  assert.ok(flagged('src/pages/p.astro', '<div style={`animation: x 1s infinite`}></div>'));
+  assert.ok(flagged('src/pages/p.astro', '<div style={{ animation: "x 1s infinite" }}></div>'));
+  assert.ok(flagged('src/pages/p.astro', '<script>el.style.animationIterationCount = "infinite"</script>'));
+  assert.ok(flagged('src/components/C.astro', '<p>Text</p><style>.x { animation-iteration-count: infinite }</style>'));
+  // frontmatter: forma cu obiect și forma cu șir (literal cu `infinite` și durată)
+  assert.ok(flagged('src/pages/p.astro', '---\nconst s = { animation: "x 1s infinite" };\n---\n<div style={s}></div>'));
+  assert.ok(flagged('src/pages/p.astro', '---\nconst anim = "x 1s infinite";\n---\n<div style={anim}></div>'));
+  assert.ok(flagged('src/pages/p.astro', "---\r\nconst anim = 'spin .3s linear infinite';\r\n---\r\n<div style={anim}></div>"));
+  assert.ok(flagged('src/pages/p.astro', '---\nconst anim = `x 200ms infinite`;\n---\n<div></div>'));
+  // durata ca token CSS, în literal de șir și în template literal
+  assert.ok(flagged('src/pages/p.astro', '---\nconst anim = "x var(--t-base) linear infinite";\n---\n<div style={anim}></div>'));
+  assert.ok(flagged('src/pages/p.astro', '---\nconst anim = `x calc(var(--t-base) * 2) infinite`;\n---\n<div style={anim}></div>'));
+  // tag de final cu spațiu sau atribute înainte de `>` (CodeQL js/bad-tag-filter)
+  assert.ok(flagged('src/pages/p.astro', '<script>el.animate(k, { iterations: Infinity });</script >'));
+  assert.ok(flagged('src/pages/p.astro', '<script>el.animate(k, { iterations: Infinity });</script foo="x">'));
+  assert.ok(flagged('src/pages/p.astro', '<style>.a { animation-iteration-count: infinite }</style >'));
+  // negativ: textul românesc din frontmatter (fără durată) și un literal cu durată dar fără infinite
+  assert.ok(!flagged('src/pages/p.astro', '---\nconst t = "Posibilități infinite";\n---\n<p>{t}</p>'));
+  assert.ok(!flagged('src/pages/p.astro', '---\nconst t = "Răspundem în 2 zile, posibilități infinite";\nconst a = "x 1s ease";\n---\n<p>{t}</p>'));
+  assert.deepEqual(tailwindInfiniteClasses('<i class="animate-[spin_1s_linear_infinite] [animation:a_1s_infinite]"></i>'), [
+    'animate-[spin_1s_linear_infinite]',
+    '[animation:a_1s_infinite]',
+  ]);
+});
+
+test('infinite (I2): iterations: Infinity și animation…= "infinite" în .ts/.js și în public/js; fixture pozitiv și negativ', () => {
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'el.animate(k, { duration: 1000, iterations: Infinity });'), ['public/js/m.js: infinite']);
+  assert.deepEqual(infiniteOffenders('src/lib/m.ts', 'tl.to(a, { iterations : Infinity })'), ['src/lib/m.ts: infinite']);
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'el.style.animation = "spin 1s linear infinite";'), ['public/js/m.js: infinite']);
+  assert.deepEqual(infiniteOffenders('src/lib/m.ts', 'el.style.animationIterationCount = `infinite`;'), ['src/lib/m.ts: infinite']);
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'const o = { animation: "x 1s infinite" };'), ['public/js/m.js: infinite']);
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'el.className = "animate-spin";'), ['public/js/m.js: animate-spin']);
+  // negative
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'el.animate(k, { duration: 1000, iterations: 1 });'), []);
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'const max = Infinity; const a = "x";'), []);
+  assert.deepEqual(infiniteOffenders('public/js/m.js', 'el.style.animation = "fade 1s ease both";'), []);
+});
+
+test('reduced-motion în CSS-ul construit: se recunoaște regula cu virgulă (*, :before, :after) și regula simplă', () => {
+  const comma = '.a{x:y}@media (prefers-reduced-motion:reduce){*,:before,:after{animation-duration:.01ms!important}}';
+  assert.equal(reducedMotionDecls(comma, ['*', ':before', ':after']), 'animation-duration:.01ms!important');
+  const spaced = '@media (prefers-reduced-motion: reduce) {\n  *, :before,\n  :after { animation-duration: 1ms; }\n}';
+  assert.equal(reducedMotionDecls(spaced, ['*', ':before', ':after']), ' animation-duration: 1ms; ');
+  const single = '@media (prefers-reduced-motion:reduce),print{.page-enter{animation:none}}';
+  assert.equal(reducedMotionDecls(single, ['.page-enter']), 'animation:none');
+  const doubleColon = '@media (prefers-reduced-motion:reduce){*,::before,::after{animation:none}}';
+  assert.equal(reducedMotionDecls(doubleColon, ['*', ':before', ':after']), 'animation:none');
+  assert.equal(reducedMotionDecls('@media (prefers-reduced-motion:reduce){*,:before,:after{animation:none}}', ['::before']), 'animation:none');
+  const attrScoped ='@media (prefers-reduced-motion:reduce){.a[data-astro-cid-abc123],.b{transition:none}}';
+  assert.equal(reducedMotionDecls(attrScoped, ['.a', '.b']), 'transition:none');
+});
+
+test('reduced-motion în CSS-ul construit: nu se potrivește cu no-preference, cu selectori lipsă sau cu regula din afara blocului', () => {
+  const noPref = '@media (prefers-reduced-motion:no-preference){*,:before,:after{animation:x 1s}}';
+  assert.equal(reducedMotionDecls(noPref, ['*', ':before', ':after']), null);
+  const missing = '@media (prefers-reduced-motion:reduce){*,:before{animation-duration:.01ms!important}}';
+  assert.equal(reducedMotionDecls(missing, ['*', ':before', ':after']), null);
+  const outside = '*,:before,:after{animation-duration:.01ms!important}@media (prefers-reduced-motion:reduce){.a{x:y}}';
+  assert.equal(reducedMotionDecls(outside, ['*', ':before', ':after']), null);
+  assert.equal(reducedMotionDecls('', ['*']), null);
+});

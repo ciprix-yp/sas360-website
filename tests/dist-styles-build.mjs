@@ -14,6 +14,7 @@ import { decodeEntities, htmlText, stripElements, stripHtmlComments } from './ht
 import { CTA_IDS, CTA_LOCS } from '../src/lib/cta-track.js';
 import { BOXES } from '../src/lib/macheta-geometry.js';
 import { inlineFromWidth } from '../src/lib/nav-layout.js';
+import { declsForSelectors, mediaBodies, reducedMotionDecls } from './motion-guard-helpers.mjs';
 import { menuItems } from '../src/i18n/menu.ts';
 import { ROUTES } from '../src/i18n/routes.ts';
 import { INTERESTS, SERVICES } from '../src/lib/lead-contract.js';
@@ -584,7 +585,7 @@ test('dist: paginile principale (Acasă, legale, 404, Contact), fiecare cu foaia
  * @param {string} css
  * @returns {{ minPx: number, selector: string, body: string }[]}
  */
-export function cssRules(css, minPx = 0, out = []) {
+export function cssRules(css, minPx = 0, out = [], capped = false) {
   let i = 0;
   while (i < css.length) {
     const open = css.indexOf('{', i);
@@ -599,10 +600,12 @@ export function cssRules(css, minPx = 0, out = []) {
     }
     const body = css.slice(open + 1, j - 1);
     if (head.startsWith('@media')) {
-      const m = /(\d+(?:\.\d+)?)rem/.exec(head);
-      cssRules(body, m ? Number(m[1]) * 16 : minPx, out);
-    } else if (head.startsWith('@layer') || head.startsWith('@supports')) cssRules(body, minPx, out);
-    else if (!head.startsWith('@')) out.push({ minPx, selector: head.replace(/\[data-astro-cid-[\w-]+\]/g, ''), body: body.replace(/\s+/g, '') });
+      // doar `min-width` / `>=` dau un prag; `max-width` / `<=` nu (altfel 22.5rem din max-width ar fi citit ca prag minim)
+      const m = /(?:min-width\s*:\s*|width\s*>=\s*)(\d+(?:\.\d+)?)rem/.exec(head);
+      // regulile din blocuri `max-width` / `width<=` primesc `capped`: nu au prag minim și nu se tratează ca necondiționate
+      cssRules(body, m ? Number(m[1]) * 16 : minPx, out, capped || /max-width|width\s*<=/.test(head));
+    } else if (head.startsWith('@layer') || head.startsWith('@supports')) cssRules(body, minPx, out, capped);
+    else if (!head.startsWith('@')) out.push({ minPx, capped, selector: head.replace(/\[data-astro-cid-[\w-]+\]/g, ''), body: body.replace(/\s+/g, '') });
     i = j;
   }
   return out;
@@ -611,6 +614,7 @@ export function cssRules(css, minPx = 0, out = []) {
 /** Pragul (px) de la care o regulă `display: <value>` se aplică lui `target` pentru `count` elemente (null = fără count). */
 export function displayThresholds(rules, target, value, count) {
   return rules
+    .filter((r) => !r.capped)
     .filter((r) => r.body.includes(`display:${value}`))
     .filter((r) => r.selector.split(',').some((s) => {
       if (!s.includes(target) || s.includes('.is-open') || s.includes(':not') || s.includes('[hidden]')) return false;
@@ -922,13 +926,50 @@ const builtCss = (dir) => {
 };
 
 test('dist: CSS-ul are blocul prefers-reduced-motion care oprește animațiile și tranzițiile pe tot (*, :before, :after)', () => {
-  const css = builtCss(openBuild());
-  const open = css.indexOf('@media (prefers-reduced-motion:reduce){*,:before,:after{');
-  assert.ok(open !== -1, 'blocul reduced-motion global lipsește din CSS-ul din build');
-  const body = css.slice(open, css.indexOf('}}', open));
+  // Regula se recunoaște după lista de selectori (cu virgulă sau nu), nu după un șir fix: minificatorul o poate rescrie.
+  const body = reducedMotionDecls(builtCss(openBuild()), ['*', ':before', ':after']);
+  assert.ok(body !== null, 'blocul reduced-motion global lipsește din CSS-ul din build');
   for (const decl of ['animation-duration:.01ms!important', 'animation-iteration-count:1!important', 'transition-duration:.01ms!important']) {
     assert.ok(body.includes(decl), decl);
   }
+});
+
+// T29: la 320 px sigla se îngusta sub lățimea textului (`min-width: 0`), iar textul ieșea din cutie și rămânea la ~2 px de
+// „Servicii”. Regula nouă (sigla fără shrink, 8 px între elemente) se caută în corpul blocului media din CSS-ul din build,
+// nu într-un șir fix: minificatorul poate rescrie `max-width` în `width<=` și reordonează declarațiile.
+/** Corpurile tuturor blocurilor @media cu pragul de 22.5rem (360 px), ca max-width. */
+export const narrowMediaBodies = (css) => mediaBodies(css, /(?:max-width:\s*22\.5rem|width\s*<=\s*22\.5rem)/);
+/** Declarațiile regulii cu `selector` din oricare bloc de 22.5rem (nu doar din primul); `null` dacă nu există. */
+export function narrowDecls(css, selector) {
+  for (const body of narrowMediaBodies(css)) {
+    const decls = declsForSelectors(body, [selector]);
+    if (decls !== null) return decls;
+  }
+  return null;
+}
+
+test('ajutor: displayThresholds ignoră regulile din blocuri max-width / width<= (nu dau prag 0)', () => {
+  const css = '@media (width<=22.5rem){.nav-panel{display:block}}@media (max-width:30rem){.nav-panel{display:block}}@media (min-width:30rem){.nav-panel{display:block}}';
+  assert.deepEqual(displayThresholds(cssRules(css), '.nav-panel', 'block', null), [480]);
+  assert.deepEqual(displayThresholds(cssRules('.nav-panel{display:block}'), '.nav-panel', 'block', null), [0], 'regula simplă rămâne necondiționată');
+});
+
+test('ajutor: narrowMediaBodies și narrowDecls citesc blocurile media chiar rescrise sau reordonate, în toate cele de 22.5rem', () => {
+  const css = '@media (width<=22.5rem){.a[data-astro-cid-x1]{gap:1px}.b,.c{flex:none}}.d{x:y}@media (max-width:22.5rem){.e{z:1}}';
+  assert.deepEqual(narrowMediaBodies(css), ['.a[data-astro-cid-x1]{gap:1px}.b,.c{flex:none}', '.e{z:1}']);
+  assert.equal(narrowDecls(css, '.a'), 'gap:1px');
+  assert.equal(narrowDecls(css, '.c'), 'flex:none');
+  assert.equal(narrowDecls(css, '.e'), 'z:1', 'regula din al doilea bloc de 22.5rem se găsește');
+  assert.equal(narrowDecls(css, '.d'), null);
+  assert.deepEqual(narrowMediaBodies('@media (min-width:22.5rem){.a{gap:1px}}'), []);
+});
+
+test('dist: la ≤ 360 px sigla din antet nu se îngustează, iar între elemente și în butonul „Discută cu noi” rămân 8 px (2 × --spacing)', () => {
+  const css = builtCss(openBuild());
+  assert.ok(narrowMediaBodies(css).length > 0, 'blocul media de 22.5rem al antetului lipsește din CSS-ul din build');
+  assert.match(narrowDecls(css, '.nav-home') ?? '', /(^|;)flex:none(;|$)/, 'sigla trebuie să aibă flex:none');
+  assert.match(narrowDecls(css, '.nav-row') ?? '', /(^|;)column-gap:calc\(var\(--spacing\) \* 2\)(;|$)/, 'spațiu de 8 px între elemente');
+  assert.match(narrowDecls(css, '.nav-cta') ?? '', /(^|;)padding-inline:calc\(var\(--spacing\) \* 2\)(;|$)/, 'butonul „Discută cu noi”: padding de 8 px');
 });
 
 test('dist: starea de start a machetei (opacity 0, foile ridicate) există doar sub .motion-ok; implicit macheta e în starea finală', () => {

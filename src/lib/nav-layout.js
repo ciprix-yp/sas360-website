@@ -9,6 +9,10 @@
 // Butonul „Discută cu noi” nu face parte din meniu și e vizibil la orice lățime.
 // Nota: pragurile de 480 și 1120 px au fost măsurate cu eticheta „Contact”, mai scurtă cu 45 px decât „Discută cu noi”;
 // se re-măsoară când devine live a doua rută din meniu.
+// La a doua rută live (apare butonul „Meniu”) se re-măsoară și rândul de ≤ 360 px, și intervalul 361–376 px, nu doar
+// pragurile 480/1120: cu 2 elemente, la 320 px rândul are 303 px din 280 disponibili, iar CTA-ul iese cu ~3 px din ecran.
+// Variante găsite la review (necomise): `.menu-button { padding-inline: calc(var(--spacing) * 3) }` în blocul de 22.5rem
+// din NavBar.astro, sau `flex: none` pe `.nav-home` la orice lățime, cu blocul mutat la ~23.5rem.
 
 /** Numărul maxim de elemente de meniu: cele 6 din `MENU_KEYS` plus Finanțare, dacă ghidul o cere în meniu. */
 export const NAV_MAX_ITEMS = 7;

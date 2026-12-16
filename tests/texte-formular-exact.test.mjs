@@ -10,6 +10,8 @@ const ro = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.ur
 
 const EXACT = {
   'form.titleContact': 'Despre ce vrei să discutăm?',
+  'form.intro':
+    'Spune-ne ce vrei să realizezi sau ce ai nevoie să afli. Dacă ai deja cerințe tehnice, le poți descrie direct. Putem porni și de la o descriere scurtă a proiectului, fără să alegi dinainte un serviciu.',
   'form.title': 'Să discutăm despre proiectul tău.',
   'form.nameLabel': 'Nume și prenume',
   'form.emailLabel': 'E-mail',
