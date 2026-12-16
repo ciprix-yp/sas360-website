@@ -108,13 +108,18 @@ const labels = menuLabels(lang);
     white-space: nowrap;
   }
   /* Sub 360 px, „Discută cu noi” (mai lung decât fostul „Contact”) are padding și spațiu mai mici, ca sigla, „Servicii”
-     și butonul să stea pe un rând la 320 px. */
+     și butonul să stea pe un rând la 320 px. Sigla nu se mai îngustează (`flex: none`): înainte `min-width: 0` o lăsa
+     să se strângă sub lățimea textului, care ieșea din cutie și rămânea la ~2 px de „Servicii”. Acum între siglă și
+     primul element rămân 8 px (2 × `--spacing`), iar tot rândul încape: butonul își ia padding-ul de 8 px. */
   @media (max-width: 22.5rem) {
     .nav-row {
-      column-gap: 0.5rem;
+      column-gap: calc(var(--spacing) * 2);
+    }
+    .nav-home {
+      flex: none;
     }
     .nav-cta {
-      padding-inline: 0.75rem;
+      padding-inline: calc(var(--spacing) * 2);
     }
   }
   .nav-cta,

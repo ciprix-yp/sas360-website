@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { infiniteOffenders } from './motion-guard-helpers.mjs';
 import { MOTION_CLASS, REVEAL, REVEALED_CLASS, initMotion } from '../src/lib/motion-system.ts';
 
 // Contract pe sursă pentru sistemul comun de mișcare (src/lib/motion-system.ts, global.css, BaseLayout), ADR-0009.
@@ -163,9 +164,10 @@ test('WCAG 2.2.2 (ADR-0014): fără animații infinite, repeat -1, yoyo, video c
       .filter((f) => exts.some((e) => f.endsWith(e)))
       .map((f) => `${dir}/${f}`);
   const offenders = [];
-  for (const f of files('src', ['.css', '.astro'])) {
-    if (/infinite/i.test(read(f))) offenders.push(`${f}: infinite`);
-  }
+  // `infinite` doar în context de stil (animation / animation-iteration-count în .css, în <style> și în style="" din .astro);
+  // clasele Tailwind animate-spin|ping|pulse|bounce în orice fișier din src. Regulile: tests/motion-guard-helpers.mjs,
+  // verificate pe fixture-uri în memorie în tests/motion-guard.test.mjs.
+  for (const f of files('src', ['.css', '.astro', '.ts', '.js'])) offenders.push(...infiniteOffenders(f, read(f)));
   for (const f of [...files('src', ['.ts', '.js']), ...files('public/js', ['.js'])]) {
     const text = read(f);
     if (/repeat:\s*-1/.test(text)) offenders.push(`${f}: repeat: -1`);

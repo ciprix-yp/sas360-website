@@ -14,6 +14,7 @@ import { decodeEntities, htmlText, stripElements, stripHtmlComments } from './ht
 import { CTA_IDS, CTA_LOCS } from '../src/lib/cta-track.js';
 import { BOXES } from '../src/lib/macheta-geometry.js';
 import { inlineFromWidth } from '../src/lib/nav-layout.js';
+import { declsForSelectors, mediaBodies, reducedMotionDecls } from './motion-guard-helpers.mjs';
 import { menuItems } from '../src/i18n/menu.ts';
 import { ROUTES } from '../src/i18n/routes.ts';
 import { INTERESTS, SERVICES } from '../src/lib/lead-contract.js';
@@ -922,13 +923,40 @@ const builtCss = (dir) => {
 };
 
 test('dist: CSS-ul are blocul prefers-reduced-motion care oprește animațiile și tranzițiile pe tot (*, :before, :after)', () => {
-  const css = builtCss(openBuild());
-  const open = css.indexOf('@media (prefers-reduced-motion:reduce){*,:before,:after{');
-  assert.ok(open !== -1, 'blocul reduced-motion global lipsește din CSS-ul din build');
-  const body = css.slice(open, css.indexOf('}}', open));
+  // Regula se recunoaște după lista de selectori (cu virgulă sau nu), nu după un șir fix: minificatorul o poate rescrie.
+  const body = reducedMotionDecls(builtCss(openBuild()), ['*', ':before', ':after']);
+  assert.ok(body !== null, 'blocul reduced-motion global lipsește din CSS-ul din build');
   for (const decl of ['animation-duration:.01ms!important', 'animation-iteration-count:1!important', 'transition-duration:.01ms!important']) {
     assert.ok(body.includes(decl), decl);
   }
+});
+
+// T29: la 320 px sigla se îngusta sub lățimea textului (`min-width: 0`), iar textul ieșea din cutie și rămânea la ~2 px de
+// „Servicii”. Regula nouă (sigla fără shrink, 8 px între elemente) se caută în corpul blocului media din CSS-ul din build,
+// nu într-un șir fix: minificatorul poate rescrie `max-width` în `width<=` și reordonează declarațiile.
+/** Corpul primului bloc @media a cărui condiție conține pragul de 22.5rem (360 px), ca max-width; `null` dacă lipsește. */
+export function narrowMediaBody(css) {
+  return mediaBodies(css, /(?:max-width:\s*22\.5rem|width\s*<=\s*22\.5rem)/)[0] ?? null;
+}
+/** Declarațiile primei reguli din `body` care are `selector` în listă (atributele data-astro-cid sunt ignorate). */
+export const declsOf = (body, selector) => declsForSelectors(body, [selector]);
+
+test('ajutor: narrowMediaBody și declsOf citesc blocul media chiar rescris sau reordonat', () => {
+  const body = narrowMediaBody('@media (width<=22.5rem){.a[data-astro-cid-x1]{gap:1px}.b,.c{flex:none}}.d{x:y}');
+  assert.equal(body, '.a[data-astro-cid-x1]{gap:1px}.b,.c{flex:none}');
+  assert.equal(declsOf(body, '.a'), 'gap:1px');
+  assert.equal(declsOf(body, '.c'), 'flex:none');
+  assert.equal(declsOf(body, '.d'), null);
+  assert.equal(narrowMediaBody('@media (min-width:22.5rem){.a{gap:1px}}'), null);
+  assert.ok(narrowMediaBody('@media (max-width:22.5rem){.a{gap:1px}}'));
+});
+
+test('dist: la ≤ 360 px sigla din antet nu se îngustează, iar între elemente și în butonul Contact rămân 8 px (2 × --spacing)', () => {
+  const body = narrowMediaBody(builtCss(openBuild()));
+  assert.ok(body, 'blocul media de 22.5rem al antetului lipsește din CSS-ul din build');
+  assert.match(declsOf(body, '.nav-home') ?? '', /(^|;)flex:none(;|$)/, 'sigla trebuie să aibă flex:none');
+  assert.match(declsOf(body, '.nav-row') ?? '', /(^|;)column-gap:calc\(var\(--spacing\) \* 2\)(;|$)/, 'spațiu de 8 px între elemente');
+  assert.match(declsOf(body, '.nav-cta') ?? '', /(^|;)padding-inline:calc\(var\(--spacing\) \* 2\)(;|$)/, 'butonul Contact: padding de 8 px');
 });
 
 test('dist: starea de start a machetei (opacity 0, foile ridicate) există doar sub .motion-ok; implicit macheta e în starea finală', () => {
