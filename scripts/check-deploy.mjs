@@ -10,7 +10,8 @@
 // - production: opreste: artefactul cu campuri {{...}} necompletate (datele firmei,
 // contactul, textele legale), mediul cu override-uri de test (FIRM_*), versiunea de consimtamant necompletata
 // (CONSENT_VERSION, DATA_PUBLICARII), binding-ul LEAD_RATE_LIMITER lipsa sau gresit din wrangler.jsonc (ori un
-// wrangler.json/.toml alaturi) si o linie de antet `X-Robots-Tag` in `_headers` (comentariile nu conteaza).
+// wrangler.json/.toml alaturi), tokenul PUBLIC_CF_WEB_ANALYTICS_TOKEN lipsa/invalid sau un HTML fara exact un snippet
+// Cloudflare Web Analytics cu tokenul din mediu, si o linie de antet `X-Robots-Tag` in `_headers` (comentariile nu conteaza).
 // Nu afiseaza valori de chei. DIST_DIR (optional) schimba folderul verificat (folosit de teste).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,6 +20,7 @@ import { consentProblems, DIST_SCANNED, hasNoindexEverywhere, hasRobotsTag, scan
 import { parseJsonc } from '../src/lib/jsonc.js';
 import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
 import { resolveTarget, TEST_SITE_KEY } from '../src/lib/site-stage.js';
+import { BEACON_SRC, INVALID_TOKEN_MESSAGE, parseWebAnalyticsToken, TOKEN_VAR } from '../src/lib/web-analytics.js';
 
 // Forma unei chei publice Turnstile (reale `0x4…`, de test `[123]x0…`), ca LITERAL intre ghilimele (asa o incorporeaza
 // build-ul in JS): orice alta in afara celei de test e interzisa pe preview. Daca un literal din JS-ul site-ului
@@ -150,6 +152,44 @@ for (const name of files) {
 
 if (hasTestKey) fail('dist/ contine cheia de test Cloudflare: reconstruieste cu cheia reala (pnpm build).');
 if (!hasRealKey) fail('dist/ nu contine cheia din PUBLIC_TURNSTILE_SITE_KEY: dist-ul e vechi sau construit cu alta cheie; reconstruieste (pnpm build).');
+// Statistici Cloudflare Web Analytics (src/lib/web-analytics.js): tokenul din mediu trebuie sa fie valid, iar FIECARE
+// pagina .html din dist/ are exact un script beacon, cu data-cf-beacon al carui token e cel din mediu. Mesajele numesc
+// doar paginile, niciodata tokenul.
+const analytics = parseWebAnalyticsToken(process.env[TOKEN_VAR]);
+if (analytics.state === 'absent') fail(`${TOKEN_VAR} lipseste din mediu (statisticile sunt decise pentru lansare).`);
+if (analytics.state === 'invalid') fail(INVALID_TOKEN_MESSAGE);
+/** Caile tuturor fisierelor .html din `dir`, recursiv. @param {string} dir @returns {string[]} */
+function htmlPages(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return htmlPages(path);
+    return entry.name.endsWith('.html') ? [path] : [];
+  });
+}
+/** Valorile (cu entitatile `&quot;`, `&amp;` decodate) ale atributului `name` din etichetele unui HTML. */
+const attrs = (html, name) =>
+  [...html.matchAll(/<[a-zA-Z][^>]*>/g)].flatMap((tag) =>
+    [...tag[0].matchAll(/\s([\w:-]+)\s*=\s*"([^"]*)"/g)]
+      .filter((m) => m[1] === name)
+      .map((m) => m[2].replaceAll('&quot;', '"').replaceAll('&amp;', '&')),
+  );
+const analyticsProblems = [];
+const pages = htmlPages(distDir);
+if (pages.length === 0) analyticsProblems.push('nu exista pagini .html in dist.');
+for (const path of pages) {
+  const html = readFileSync(path, 'utf8');
+  const beacons = attrs(html, 'src').filter((src) => src === BEACON_SRC).length;
+  const tokens = attrs(html, 'data-cf-beacon').map((value) => {
+    try {
+      return JSON.parse(value)?.token;
+    } catch {
+      return undefined;
+    }
+  });
+  if (beacons !== 1 || tokens.length !== 1) analyticsProblems.push(`${path}: snippet-ul beacon trebuie sa apara exact o data (script: ${beacons}, data-cf-beacon: ${tokens.length}).`);
+  else if (tokens[0] !== analytics.token) analyticsProblems.push(`${path}: tokenul din data-cf-beacon nu e cel din ${TOKEN_VAR}.`);
+}
+// (esecul se da la final, dupa verificarile de continut de mai jos, ca fiecare problema sa-si pastreze mesajul)
 // Toate fisierele .html si .js din dist/ (nu doar cateva pagini): numeste fisierul si campul, nu alte valori.
 const unfilled = scanPlaceholders(distDir, DIST_SCANNED);
 if (unfilled.length > 0) {
@@ -191,5 +231,8 @@ for (const { page, lang, fields } of PAGES_CHECKED) {
 }
 if (missingValues.length > 0) {
   fail(`dist/ nu contine valorile din src/lib/firm.js (build cu override-uri de test sau cu alte valori?); reconstruieste fara FIRM_*:\n  ${missingValues.join('\n  ')}`);
+}
+if (analyticsProblems.length > 0) {
+  fail(`statistici Cloudflare Web Analytics: dist-ul nu e in regula; reconstruieste cu tokenul din mediu (pnpm build):\n  ${analyticsProblems.join('\n  ')}`);
 }
 console.log('check:deploy: ok');
