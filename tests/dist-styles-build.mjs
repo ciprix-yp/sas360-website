@@ -863,7 +863,7 @@ test('dist: emailul (subsol și lista de pe /contact/) se rupe doar după „@�
 });
 
 // Lotul copywriterului T23 (Acasă, formular): textul vizibil din `dist`, fără scripturi și stiluri (stripElements).
-const lotText = (page) => htmlText(stripElements(stripHtmlComments(readFileSync(join(openBuild(), page), 'utf8')), ['script', 'style']), ' ', ['title', 'style']).replace(/\s+/g, ' ');
+const lotText = (page) => htmlText(stripElements(stripHtmlComments(readFileSync(join(openBuild(), page), 'utf8')), ['script', 'style']), ' ', ['title']).replace(/\s+/g, ' ');
 
 test('dist T23: Acasă are explicația comercială înaintea frazei de brand și nu mai are lista echipamentelor', () => {
   const home = lotText('index.html');
@@ -891,7 +891,8 @@ test('dist T23: Servicii are S1 și G1, linkurile spre detalii, listele și un s
   const g1 = 'Ridicările topografice pe care le realizăm sunt semnate de un specialist din echipa SAS 360, care deține certificatele necesare. Când lucrarea trebuie recepționată de oficiul de cadastru (OCPI), o întocmește și o semnează un specialist autorizat ANCPI.';
   assert.equal(text.split(g1).length - 1, 1, 'G1, un singur paragraf');
   assert.ok(html.includes(`<p>${g1}</p>`), 'G1 e un singur <p>');
-  assert.ok(text.indexOf('Cadastru: lucrări în colaborare cu un specialist autorizat ANCPI.') < text.indexOf(g1), 'G1 sub lista Topografie');
+  const cad = text.indexOf('Cadastru: lucrări în colaborare cu un specialist autorizat ANCPI.');
+  assert.ok(cad >= 0 && cad < text.indexOf(g1), 'G1 sub lista Topografie');
   const hrefs = new Set([...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((m) => decodeEntities(m[1])));
   for (const href of ['/servicii/arhitectura/', '/servicii/topografie/', '/contact/?interes=oferta&serviciu=nu-stiu']) assert.ok(hrefs.has(href), href);
   assert.equal((html.match(/data-cta-loc="final"/g) ?? []).length, 1, 'butonul final apare o singură dată');

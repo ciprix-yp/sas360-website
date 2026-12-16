@@ -35,7 +35,7 @@ const VALUES = Object.freeze({
   FIRMA_SEDIU: `${FIRMA_STRADA}, ${FIRMA_LOCALITATE}, jud. ${FIRMA_JUDET}`,
   FIRMA_RC: 'J2025049076009',
   FIRMA_CUI: '52105000',
-  // Spațiu fix (U+00A0) între sumă și monedă: „500 lei” nu se rupe la capăt de rând.
+  // Spații fixe (U+00A0) între sumă, „de” și monedă: „500 de lei” nu se rupe la capăt de rând.
   FIRMA_CAPITAL: '500 de lei',
 });
 

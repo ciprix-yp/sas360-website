@@ -49,9 +49,15 @@ test('localBusiness: descrierea e textul de sine stătător din ro.json (meta.sc
   // Diferență voită: schema descrie entitatea, descrierea Google de pe Acasă (home.ro.md) are CTA și text propriu.
   assert.ok(description.trim() !== '', 'descrierea entității e nevidă');
   assert.ok(description.includes('SAS 360') && description.includes('Satu Mare'), 'numește entitatea și localitatea');
-  assert.doesNotMatch(description, /\b(?:Discută|Contactează|Scrie|Solicită|Cere)\b/, 'nu e un CTA');
+  // `\b` fără flagul `u` nu vede granița după „ă”: lookaround Unicode.
+  const CTA = /(?<!\p{L})(?:Discută|Contactează|Scrie|Solicită|Cere)(?!\p{L})/u;
+  assert.match('Discută cu noi', CTA, 'control: prinde „Discută cu noi”');
+  assert.match('Solicită o ofertă', CTA, 'control: prinde „Solicită o ofertă”');
+  assert.match('Contactează-ne', CTA, 'control: prinde „Contactează”');
+  assert.doesNotMatch('Scriere și descriere', CTA, 'control: nu prinde cuvinte care doar încep la fel');
+  assert.doesNotMatch(description, CTA, 'nu e un CTA');
   assert.match(description, /^SAS 360 oferă servicii de arhitectură și topografie în Satu Mare/);
-  assert.notEqual(description, ro['home.intro'], 'textul din hero continuă fraza de deasupra, nu e o descriere de sine stătătoare');
+  assert.notEqual(description, ro['home.intro'], 'home.intro e textul comercial din hero, nu descrierea entității');
   assert.doesNotMatch(description, /\{\{/);
   assert.doesNotMatch(description, /[{}]/);
 });
