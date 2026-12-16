@@ -8,7 +8,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, read, openBuild, textFiles } from './legal-build.mjs';
-import { decodeEntities } from './html-helpers.mjs';
+import { attrValues, decodeEntities, htmlText } from './html-helpers.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const RO = JSON.parse(readFileSync(join(ROOT, 'src/i18n/ro.json'), 'utf8'));
@@ -86,6 +86,24 @@ test('pagina 404: lang ro, noindex, fără hreflang, buton spre pagina principal
   assert.ok(!html.includes('rel="alternate"'));
   assert.equal(decode(html.match(/<title>([^<]*)<\/title>/)[1]), RO['notFound.metaTitle']);
   assert.match(html, /<a href="\/" class="btn btn-primary[^"]*">/);
+});
+
+test('antetul (NavBar) e pe 404 și pe paginile legale, ca pe restul: o ancoră „Sari la conținut” spre <main id>, CTA, niciun link activ', () => {
+  const dir = openBuild();
+  for (const page of ['404.html', 'legal/confidentialitate/index.html', 'legal/cookies/index.html']) {
+    const html = read(dir, page);
+    const count = (re) => (html.match(re) ?? []).length;
+    assert.equal(count(/<header id="navbar"/g), 1, `${page}: un singur antet`);
+    assert.equal(count(/<a href="#main-content" class="skip-link"/g), 1, `${page}: o singură ancoră „Sari la conținut”`);
+    assert.equal(count(/<main id="main-content"/g), 1, `${page}: ținta ancorei există o singură dată`);
+    assert.ok(/<a href="\/" class="nav-home /.test(html), `${page}: sigla duce la pagina principală`);
+    assert.equal(count(/class="nav-cta btn btn-primary btn-small"/g), 1, `${page}: un singur CTA în antet`);
+    const text = htmlText(html);
+    assert.ok(text.includes(RO['nav.skipLink']), `${page}: textul ancorei`);
+    assert.ok(text.includes(RO['cta.discuss']), `${page}: textul CTA`);
+    assert.ok(!/<header id="navbar"[\s\S]*?aria-current="page"[\s\S]*?<\/header>/.test(html), `${page}: niciun link activ în antet`);
+    assert.ok(attrValues(html, 'src').some((s) => /^\/_astro\/.*\.js$/.test(s)) || /<script type="module">/.test(html), `${page}: scriptul antetului e inclus`);
+  }
 });
 
 test('niciun link intern nu duce la o pagină existentă fără slash final (fără 308)', () => {

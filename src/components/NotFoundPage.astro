@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import NavBar from './NavBar.astro';
 import Footer from './Footer.astro';
 import { t, homePath, type Lang } from '../lib/i18n';
 import { pageMeta } from '../lib/content';
@@ -19,6 +20,7 @@ const meta = await pageMeta('404', lang);
   description={meta.description ?? t(lang, 'notFound.metaDescription')}
   noindex={meta.noindex ?? true}
 >
+  <NavBar lang={lang} />
   <main id="main-content" class="bg-surface" style="min-height: 100vh; padding-top: 140px; padding-bottom: 80px;">
     <div class="section-container">
       <div class="max-w-2xl mx-auto text-center">

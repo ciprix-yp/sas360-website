@@ -3,6 +3,7 @@
 // fără `sections`, pagina randează textul de rezervă `legal.placeholder` ({{TEXT_JURIDIC}}), pe care garda de
 // producție (scripts/check-deploy.mjs) îl respinge. Marcajele din secțiuni: src/lib/legal-text.js; fără `set:html`.
 import BaseLayout from '../layouts/BaseLayout.astro';
+import NavBar from './NavBar.astro';
 import Footer from './Footer.astro';
 import LegalInline from './LegalInline.astro';
 import { DATA_PUBLICARII_EN, DATA_PUBLICARII_RO } from '../lib/firm.js';
@@ -28,6 +29,7 @@ const updated = lang === 'en' ? DATA_PUBLICARII_EN : DATA_PUBLICARII_RO;
 ---
 
 <BaseLayout lang={lang} title={doc.title} description={doc.description} noindex={doc.noindex}>
+  <NavBar lang={lang} />
   <main id="main-content" class="bg-surface" style="padding-top: 100px; padding-bottom: 80px;">
     <div class="section-container">
       <div class="max-w-2xl mx-auto text-fg">
