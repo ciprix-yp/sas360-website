@@ -17,12 +17,12 @@ import { SITE_ORIGIN } from './seo.ts';
 
 /**
  * Id-uri pe care le folosesc deja layout-ul și șabloanele: o secțiune din ciornă nu le poate lua. Lista vine din cod:
- * `id="…"` static din NavBar, Footer și MotionToggle (BaseLayout nu are), plus cele ale paginilor de servicii; cele cu
+ * `id="…"` static din NavBar și Footer (BaseLayout nu are), plus cele ale paginilor de servicii; cele cu
  * sufixul `-title` sunt reservate separat. Un test (md-lite.test.mjs) verifică lista față de sursele componentelor.
  */
 export const RESERVED_IDS = [
   'main-content', 'contact', 'svc-title', 'ce-primesti',
-  'navbar', 'nav-principal', 'nav-line', 'f-pagini', 'f-legal', 'finantare', 'firm-details', 'motion-toggle',
+  'navbar', 'nav-principal', 'nav-line', 'f-pagini', 'f-legal', 'finantare', 'firm-details',
 ];
 
 const TOKEN = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;

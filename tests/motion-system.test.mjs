@@ -37,7 +37,7 @@ test('valorile standard ale aparițiilor la scroll', () => {
 test('fiecare element primește is-revealed la terminarea tween-ului lui (fără gol de lot); ce e deja în viewport rămâne vizibil', () => {
   // un tween per element, nu un tween cu stagger al cărui onComplete vine după clearProps-ul copiilor
   assert.match(LIB, /delay: i \* stagger/);
-  assert.match(LIB, /onComplete: \(\) => \{\s*running\.delete\(tween\);\s*el\.classList\.add\(REVEALED_CLASS\);/);
+  assert.match(LIB, /onComplete: \(\) => el\.classList\.add\(REVEALED_CLASS\)/);
   assert.doesNotMatch(LIB, /\n\s*stagger,\n/);
   // marcarea celor din viewport se face ÎNAINTE de js-motion
   assert.ok(LIB.indexOf('pendingSingles = singles.filter') < LIB.indexOf('classList.add(MOTION_CLASS)'));
@@ -74,32 +74,32 @@ test('doar transform și opacity: fără transition: all, fără proprietăți d
   assert.doesNotMatch(LIB, /\b(top|left|width|height|margin)\s*:/);
 });
 
-test('BaseLayout: un singur script de mișcare, fără JS inline nou, MotionToggle pe toate paginile', () => {
+test('BaseLayout: un singur script de mișcare, fără JS inline nou, fără buton de pauză', () => {
   assert.match(LAYOUT, /import \{ initMotion \} from '\.\.\/lib\/motion-system'/);
-  // MotionToggle e pe toate paginile (fără prop-ul `motion`); nu există alt buton fix sub el
   assert.doesNotMatch(LAYOUT, /\bmotion\??: boolean|motion = (true|false),/);
-  // T14b: layout-ul nu mai randează butonul; îl include pagina cu animație (Acasă), lângă scenă.
+  // Decizia clientului (16.12): fără buton de pauză, nici în layout, nici pe Acasă.
   assert.doesNotMatch(LAYOUT, /MotionToggle/);
-  assert.match(read('src/pages/index.astro'), /<MotionToggle lang=\{lang\} \/>/);
+  assert.doesNotMatch(read('src/pages/index.astro'), /MotionToggle/);
   assert.equal(LAYOUT.match(/^ *<script>$/gm).length, 2, 'Lenis și mișcare: pachetate, fără is:inline');
   assert.doesNotMatch(LAYOUT, /is:inline/);
 });
 
-test('pauza globală: aparițiile în curs se finalizează, cele viitoare apar instant', () => {
-  assert.match(LIB, /onMotionPause/);
-  assert.match(LIB, /isPaused\(\)/);
-  assert.match(LIB, /progress\(1\)/);
+test('fără pauză globală: nici clasa motion-paused, nici evenimentul, nici modulul motion-pause', () => {
+  assert.doesNotMatch(LIB, /onMotionPause|isPaused|motion-pause/);
+  assert.doesNotMatch(CSS, /motion-paused/);
+  assert.doesNotMatch(read('src/styles/macheta.css'), /motion-paused/);
+  assert.ok(!readdirSync(new URL('../src/lib/', import.meta.url)).includes('motion-pause.js'));
+  assert.ok(!readdirSync(new URL('../src/components/', import.meta.url)).includes('MotionToggle.astro'));
 });
 
-// Toate tipurile de pagină au mișcare comună (data-reveal*, intrare de text), butonul de pauză (motion implicit),
-// fără transition-all.
+// Toate tipurile de pagină au mișcare comună (data-reveal*, intrare de text), fără transition-all.
 const PAGES = {
   home: ['src/pages/index.astro', 'src/components/CaptureForm.astro'],
   legal: ['src/components/LegalDoc.astro', ...readdirSync(new URL('../src/pages/legal', import.meta.url)).map((f) => `src/pages/legal/${f}`)],
   404: ['src/components/NotFoundPage.astro'],
 };
 
-test('paginile nu opresc butonul de pauză: niciun motion={false} și BaseLayout fără prop-ul motion', () => {
+test('paginile nu opresc mișcarea: niciun motion={false} și BaseLayout fără prop-ul motion', () => {
   for (const files of Object.values(PAGES)) for (const f of files) assert.doesNotMatch(read(f), /motion=\{false\}/, f);
   assert.doesNotMatch(read('src/pages/index.astro'), /<BaseLayout motion/);
 });
@@ -112,7 +112,7 @@ test('pe fiecare tip de pagină există mișcare comună (data-reveal*, page-ent
   }
 });
 
-test('textul de intrare (page-enter) are mereu și hero-enter, exclus din regula de pauză', () => {
+test('textul de intrare (page-enter) are mereu și hero-enter (intrarea textului, o singură rulare)', () => {
   for (const files of Object.values(PAGES)) {
     for (const f of files) {
       for (const m of read(f).matchAll(/class="[^"]*\bpage-enter\b[^"]*"/g)) assert.match(m[0], /\bhero-enter\b/, `${f}: ${m[0]}`);
@@ -145,26 +145,33 @@ test('page-enter: estompare + alunecare, fără întârziere, aceeași mișcare 
   assert.match(CSS, /prefers-reduced-motion: reduce\), print \{\s*\.page-enter \{\s*animation: none;\s*opacity: 1;/);
 });
 
-test('MotionToggle: vizibil (WCAG 2.2.2), ascuns doar la prefers-reduced-motion', () => {
-  const toggle = read('src/components/MotionToggle.astro');
-  const css = /<style>([\s\S]*?)<\/style>/.exec(toggle)?.[1] ?? '';
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*display:\s*none/);
-  assert.doesNotMatch(css.replace(/@media \(prefers-reduced-motion: reduce\)[\s\S]*$/, ''), /display:\s*none/);
-  assert.doesNotMatch(toggle, /whatsapp|data-lowered/i);
-});
-
-// Runda 3 (QA): fix jos-stânga, butonul acoperea conținut (38 de poziții la 768 px; 19-22 la 960-1440 px, 0 abia la
-// 1920 px). Nu există un breakpoint rezonabil de la care să nu acopere nimic, deci stă în flux, lângă scenă, la toate
-// lățimile (toggle-overlap la 320, 375, 768 și 1280: 0 intersecții).
-test('MotionToggle: în flux lângă scenă la toate lățimile, fără poziționare fixă', () => {
-  const cls = /class="(motion-toggle[^"]*)"/.exec(read('src/components/MotionToggle.astro'))?.[1].split(/\s+/) ?? [];
-  assert.ok(cls.includes('static'), 'static');
-  assert.ok(!cls.some((c) => /(^|:)(fixed|sticky|absolute)$/.test(c)), 'fără fixed/sticky/absolute');
-});
-
 test('fără linia infinită moștenită: nici în sistemul de mișcare, nici în antet, nici în CSS', () => {
   const nav = read('src/components/NavBar.astro');
   for (const [name, text] of [['motion-system.ts', LIB], ['global.css', CSS], ['NavBar.astro', nav]]) {
     assert.doesNotMatch(text, /infinite[-_]?line/i, name);
   }
+});
+
+// Gardă WCAG 2.2.2 (ADR-0014): fără buton de pauză, nicio mișcare automată nu are voie să treacă de 5 s sau să se repete.
+// Dacă apare una, se adaugă și controlul de pauză, într-un ADR nou.
+test('WCAG 2.2.2 (ADR-0014): fără animații infinite, repeat -1, yoyo, video cu loop/autoplay', () => {
+  const files = (dir, exts) =>
+    readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true })
+      .filter((f) => exts.some((e) => f.endsWith(e)))
+      .map((f) => `${dir}/${f}`);
+  const offenders = [];
+  for (const f of files('src', ['.css', '.astro'])) {
+    if (/infinite/i.test(read(f))) offenders.push(`${f}: infinite`);
+  }
+  for (const f of [...files('src', ['.ts', '.js']), ...files('public/js', ['.js'])]) {
+    const text = read(f);
+    if (/repeat:\s*-1/.test(text)) offenders.push(`${f}: repeat: -1`);
+    if (/yoyo/.test(text)) offenders.push(`${f}: yoyo`);
+  }
+  for (const f of files('src', ['.astro', '.html', '.md'])) {
+    for (const tag of read(f).match(/<video\b[^>]*>/gi) ?? []) {
+      if (/\b(loop|autoplay)\b/i.test(tag)) offenders.push(`${f}: ${tag}`);
+    }
+  }
+  assert.deepEqual(offenders, [], `mișcare automată fără control de pauză (vezi ADR-0014 în docs/DECISIONS.md): ${offenders.join('; ')}`);
 });

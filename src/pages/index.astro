@@ -5,7 +5,6 @@ import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
 import CaptureForm from '../components/CaptureForm.astro';
 import MachetaScene from '../components/MachetaScene.astro';
-import MotionToggle from '../components/MotionToggle.astro';
 import { t, homePath } from '../lib/i18n';
 import { contactHref } from '../i18n/menu';
 import { isLive, pathFor } from '../i18n/routes';
@@ -67,8 +66,6 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
           </div>
           <div class="col-span-4 min-w-0 lg:col-span-6">
             <MachetaScene lang={lang} />
-            {/* „Pauză animații” (WCAG 2.2.2) stă lângă animația pe care o oprește: în flux, sub scenă, la toate lățimile (fix jos-stânga acoperea conținut până la 1440 px). Doar paginile cu animație îl includ. */}
-            <MotionToggle lang={lang} />
           </div>
         </div>
       </div>

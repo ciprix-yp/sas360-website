@@ -1,6 +1,6 @@
 /* Scena „Macheta” (docs/design/implementare-B.md §4; marcajul în src/components/MachetaScene.astro, poarta de mișcare în
    public/js/macheta.v1.js). Foi de curbe de nivel în axonometrie (fără perspectivă), pe o grilă fină. Starea implicită e
-   cea FINALĂ: fără JS, cu reduced-motion sau cu pauza apăsată macheta e desenată direct așa. Starea de start există doar
+   cea FINALĂ: fără JS, sau cu reduced-motion macheta e desenată direct așa. Starea de start există doar
    sub `.motion-ok` (pus de poartă înainte de prima desenare) și doar cât scena nu e `is-done`.
    Se animă doar `transform` și `opacity`. Planul clădirii are `preserve-3d` și NU primește niciodată `opacity` < 1
    (ar turti 3D-ul): opacitatea stă pe fețe. Înălțimile sunt în cqw (1cqw = 1% din lățimea machetei): macheta se scalează
@@ -169,12 +169,12 @@
 [data-scene="macheta"] .figure-note {
   color: var(--color-accent);
 }
-/* „Reia demonstrația” există doar când mișcarea e permisă și nu e în pauză (§4.4) */
+/* „Reia demonstrația” există doar când mișcarea e permisă (§4.4) */
 [data-scene="macheta"] .replay {
   display: none;
   flex: none;
 }
-.motion-ok:not(.motion-paused) [data-scene="macheta"] .replay {
+.motion-ok [data-scene="macheta"] .replay {
   display: inline-flex;
 }
 

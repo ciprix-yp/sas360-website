@@ -241,7 +241,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 | Viteză | M2 | Lighthouse CI (pragurile din §10) |
 | Publicat pe domeniu | GL | smoke §13 |
 | GEO: JSON-LD, `llms.txt`, roboți AI | M2 | validator schema.org; `curl`; setul de întrebări AI |
-| Mișcare premium + accesibilitate | M1–M2 | QA pe storyboard; reduced-motion; butonul de pauză |
+| Mișcare premium + accesibilitate | M1–M2 | QA pe storyboard; reduced-motion; nicio animație peste 5 s sau în buclă (ADR-0014) |
 | Administrarea site-ului (CMS) | M4 | sesiune de probă cu editorul |
 | Conturile sunt ale firmei | M2 | `CONTURI.md`; zona activă în contul firmei |
 | 0 €/lună | M0–M4 | niciun plan plătit activ în conturi |

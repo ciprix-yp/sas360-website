@@ -266,7 +266,7 @@ section[id] {
     font-weight: 500;
   }
 
-  /* Focus visible: inel de 2 px `accent` (5,66:1 pe surface). Pe grafit (subsol, butonul de pauză) cyanul închis are
+  /* Focus visible: inel de 2 px `accent` (5,66:1 pe surface). Pe grafit (subsol) cyanul închis are
      2,94:1, deci acolo inelul e `accent-inverse` (9,87:1): zonele pe grafit poartă data-surface="inverse". */
   :focus-visible {
     outline: 2px solid var(--color-accent);
@@ -274,14 +274,6 @@ section[id] {
   }
   [data-surface="inverse"] :focus-visible {
     outline-color: var(--color-accent-inverse);
-  }
-
-  /* Buton de pauză (MotionToggle): oprește animațiile CSS infinite.
-     .hero-enter (intrarea textului, o singură rulare, < 5 s) e exclusă: pe pauză ar rămâne la jumătate, cu text invizibil. */
-  html.motion-paused *:not(.hero-enter),
-  html.motion-paused *:not(.hero-enter)::before,
-  html.motion-paused *:not(.hero-enter)::after {
-    animation-play-state: paused !important;
   }
 
   /* Reduced motion */
@@ -435,8 +427,8 @@ section[id] {
   /* Intrarea textului pe paginile simple (legale, 404): estompare + alunecare (opacity 0 → 1, translateY 16 px → 0,
      0,6 s). FĂRĂ întârziere: animația pornește la prima randare (LCP măsurat, neschimbat). Animație CSS: rulează fără
      JS. Fill-mode `backwards` (nu `both`): după animație elementul revine la starea naturală, deci un :hover cu
-     transform (ex. .btn:active) nu e bătut de keyframe. Se folosește împreună cu `hero-enter`, clasa pe care regula de
-     pauză o exclude (durează sub 1 s). `enter-eyebrow`, `enter-title`, `enter-body`, `enter-cta` sunt etichete
+     transform (ex. .btn:active) nu e bătut de keyframe. Se folosește împreună cu `hero-enter`, marcajul semantic al
+     intrării din hero (o singură rulare, sub 1 s; nicio regulă nu îl mai exclude). `enter-eyebrow`, `enter-title`, `enter-body`, `enter-cta` sunt etichete
      semantice în markup, fără stil. */
   @keyframes pageEnter {
     from { opacity: 0; transform: translateY(var(--enter-y, 16px)); }

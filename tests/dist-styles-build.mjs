@@ -181,13 +181,17 @@ test('dist: fiecare CTA „Discută cu noi” are serviciul potrivit paginii (ma
 // QA T14a: poarta de aprobare pe șabloane. În producție, o grupare `de-validat` nu are voie să apară nicăieri (nici
 // pagină, nici ancoră/linkuri în hub, nici link pe Acasă, nici în sitemap) cât timp cealaltă e aprobată. Mutațiile care
 // făceau șabloanele să ocolească `getContent` supraviețuiau: build-urile de test aprobau ambele servicii sau niciunul.
-// Runda 2, punctul 5: „Pauză animații” doar pe paginile care declară animație (Acasă).
-test('dist: butonul „Pauză animații” apare doar pe Acasă; serviciile, legalele și 404 nu îl au', () => {
+// Decizia clientului (16.12): fără buton „Pauză animații”. Macheta și „Reia demonstrația” rămân pe Acasă.
+test('dist: nicio pagină nu are butonul „Pauză animații” (motion-toggle); Acasă păstrează macheta și „Reia demonstrația”', () => {
   const dir = openBuild();
-  assert.ok(readFileSync(join(dir, 'index.html'), 'utf8').includes('id="motion-toggle"'), 'Acasă');
-  for (const page of ['servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'legal/confidentialitate/index.html', 'legal/cookies/index.html', '404.html']) {
-    assert.ok(!readFileSync(join(dir, page), 'utf8').includes('id="motion-toggle"'), page);
+  for (const page of ['index.html', 'servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'legal/confidentialitate/index.html', 'legal/cookies/index.html', '404.html']) {
+    const html = readFileSync(join(dir, page), 'utf8');
+    assert.ok(!html.includes('motion-toggle'), `${page}: motion-toggle`);
+    assert.ok(!htmlText(html).includes('Pauză animații'), `${page}: text „Pauză animații”`);
   }
+  const home = readFileSync(join(dir, 'index.html'), 'utf8');
+  assert.ok(home.includes('data-scene="macheta"'), 'macheta');
+  assert.ok(htmlText(home).includes('Reia demonstrația'), 'butonul „Reia demonstrația”');
 });
 
 // Runda 1, punctul 4: o secțiune de hub lipsă sau redenumită (fără `{#grupa}`) pentru un serviciu publicabil oprește build-ul.
@@ -907,4 +911,39 @@ test('ajutor: hasStyleElement vede <style>, <STYLE media>, <style/>, ignoră com
   assert.ok(hasStyleElement('<style\n>a{}</style>'));
   assert.ok(!hasStyleElement('<!-- <style>a{}</style> --><p style="color:red">stylesheet style</p>'));
   assert.ok(!hasStyleElement('<link rel="stylesheet" href="/_astro/a.css"><styles-x>'));
+});
+
+// QA T24 (scoaterea butonului „Pauză animații”): cu butonul dispare și ultima plasă de siguranță pentru cine nu vrea
+// mișcare, deci `prefers-reduced-motion: reduce` și starea implicită „finală” a machetei (fără JS) trebuie păzite în dist.
+// O mutație care scotea blocul reduced-motion din global.css supraviețuia: niciun test nu citea CSS-ul din build.
+const builtCss = (dir) => {
+  const cssDir = join(dir, '_astro');
+  return readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+};
+
+test('dist: CSS-ul are blocul prefers-reduced-motion care oprește animațiile și tranzițiile pe tot (*, :before, :after)', () => {
+  const css = builtCss(openBuild());
+  const open = css.indexOf('@media (prefers-reduced-motion:reduce){*,:before,:after{');
+  assert.ok(open !== -1, 'blocul reduced-motion global lipsește din CSS-ul din build');
+  const body = css.slice(open, css.indexOf('}}', open));
+  for (const decl of ['animation-duration:.01ms!important', 'animation-iteration-count:1!important', 'transition-duration:.01ms!important']) {
+    assert.ok(body.includes(decl), decl);
+  }
+});
+
+test('dist: starea de start a machetei (opacity 0, foile ridicate) există doar sub .motion-ok; implicit macheta e în starea finală', () => {
+  const dir = openBuild();
+  const css = builtCss(dir);
+  const startRules = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta') && (chunk.includes('opacity:0') || chunk.includes('-9cqw')));
+  assert.ok(startRules.length >= 2, 'regulile de start ale machetei');
+  for (const chunk of startRules) assert.ok(chunk.includes('.motion-ok '), `regulă de start fără .motion-ok: ${chunk}`);
+  // „Reia demonstrația” e ascuns implicit (fără JS / reduced-motion nu are ce reda) și apare doar sub .motion-ok
+  const replay = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta] .replay{'));
+  assert.ok(replay.some((c) => !c.includes('.motion-ok') && c.includes('display:none')), 'implicit .replay e ascuns');
+  assert.ok(replay.some((c) => c.includes('.motion-ok ') && c.includes('display:inline-flex')), '.replay apare doar sub .motion-ok');
+  // HTML-ul servit nu poartă nicio stare de mișcare: poarta (macheta.v1.js) le pune în browser, doar fără reduced-motion
+  const home = readFileSync(join(dir, 'index.html'), 'utf8');
+  for (const cls of ['motion-ok', 'js-motion', 'is-playing', 'is-done']) {
+    assert.ok(!stripElements(home, ['script', 'style']).includes(`class="${cls}`), `${cls} nu e în HTML-ul static`);
+  }
 });

@@ -47,7 +47,6 @@ test('i18n: nicio cheie din ro.json nu e nefolosită', () => {
 const SENTINELS = {
   'src/layouts/BaseLayout.astro': ['Sari la conținut', 'ro_RO'],
   'src/components/NavBar.astro': ['Navigare principală'],
-  'src/components/MotionToggle.astro': ['Pauză animații'],
   'src/components/Footer.astro': ['Politica de', 'Sediu:', 'Registrul Comerțului', 'Capital social', 'Toate drepturile'],
   'src/components/CaptureForm.astro': [
     'Lasă-ne datele', 'Scrie-ne', 'Formular de contact', 'Prenume și Nume', 'Ion Popescu', 'ion@exemplu.ro', 'Mă interesează',

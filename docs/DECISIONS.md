@@ -8,6 +8,33 @@ Stări: **acceptat** (decis), **propus** (recomandarea echipei; așteaptă deciz
 
 ---
 
+## ADR-0014 — Fără butonul „Pauză animații”
+
+**Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Înlocuiește:** partea „butonul de pauză păstrat” din ADR-0009 și decizia internă D13 („butonul de pauză rămâne comutator cu etichetă fixă”)
+
+### Context
+Clientul a cerut: „aș vrea să scoateți acel buton de pauză animații… animațiile merg și gata”. Butonul exista
+pentru WCAG 2.2.2 (Pause, Stop, Hide), care cere control doar pentru mișcare automată care durează peste 5 secunde.
+
+### Opțiuni
+| Opțiune | Pentru | Contra | De ce nu |
+|---|---|---|---|
+| A — păstrăm butonul | acoperă și animații infinite viitoare | încarcă pagina, clientul nu-l vrea | respins de client |
+| B — scoatem butonul și tot mecanismul de pauză | pagină mai curată, cod mai puțin | o animație infinită nouă ar cere iar un control | **ales** |
+
+### Decizie
+B. Dispar componenta `MotionToggle`, `src/lib/motion-pause.js`, clasa `motion-paused`, evenimentul
+`sas360:motion-pause` și cheia `pause.label`. Rămân neschimbate `prefers-reduced-motion` (fără animații, macheta
+desenată direct în starea finală), „Reia demonstrația”, starea finală a machetei fără JS, `.hero-enter` și aparițiile la scroll.
+Justificare WCAG 2.2.2: nu mai există animații CSS infinite (`git grep -i infinite -- src public` nu găsește nimic) și macheta
+rulează o singură dată, în aproximativ 1,8 s, sub pragul de 5 s.
+
+### Consecințe
+**Regulă nouă:** o animație care rulează peste 5 s sau în buclă reintroduce nevoia unui control de pauză; ea se
+adaugă împreună cu controlul, într-un ADR nou.
+
+---
+
 ## ADR-0013 — Formularul unic cu interes
 
 **Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** operatorul · **Completează:** ADR-0003, ADR-0004
@@ -183,7 +210,7 @@ reduced-motion tratat în JS). Cinematic Web (`~/Developer/Cinematic-website-bui
 
 ### Decizie
 C. Animații doar pe `transform` și `opacity`; `data-scene`/`data-el` pe scenele cu storyboard;
-reduced-motion tratat în JS; butonul de pauză păstrat. Porțile măsurate blochează (storyboard respectat,
+reduced-motion tratat în JS; butonul de pauză a fost păstrat la acea dată, înlocuit de ADR-0014. Porțile măsurate blochează (storyboard respectat,
 LCP/INP/CLS, FPS la scroll, greutatea resurselor, overflow, erori în consolă); critica vizuală e consultativă.
 View Transitions native între pagini, ca îmbunătățire progresivă (browserele fără suport navighează normal).
 
