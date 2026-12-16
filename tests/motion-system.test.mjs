@@ -81,7 +81,10 @@ test('BaseLayout: un singur script de mișcare, fără JS inline nou, fără but
   assert.doesNotMatch(LAYOUT, /MotionToggle/);
   assert.doesNotMatch(read('src/pages/index.astro'), /MotionToggle/);
   assert.equal(LAYOUT.match(/^ *<script>$/gm).length, 2, 'Lenis și mișcare: pachetate, fără is:inline');
-  assert.doesNotMatch(LAYOUT, /is:inline/);
+  // Singura excepție: scriptul extern Cloudflare Web Analytics (`src={BEACON_SRC}`, fără corp, deci fără JS inline).
+  const inlineLines = LAYOUT.split('\n').filter((line) => line.includes('is:inline'));
+  assert.equal(inlineLines.length, 1, 'un singur is:inline în layout');
+  assert.match(inlineLines[0], /<script is:inline defer src=\{BEACON_SRC\} data-cf-beacon=\{beaconAttribute\(analyticsToken\)\}><\/script>/);
 });
 
 test('fără pauză globală: nici clasa motion-paused, nici evenimentul, nici modulul motion-pause', () => {

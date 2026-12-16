@@ -204,6 +204,30 @@ fără date personale (vezi `docs/DB_MAP.md`).
 (`turnstileSiteKey` în `src/lib/site-stage.js`, pusă prin `astro.config.mjs`), oricare ar fi variabila de build; pe `production` rămâne
 cheia reală, cerută de garda de build. `check:deploy` pe preview verifică că `dist/_astro` are cheia de test și nicio alta.
 
+### Statistici: Cloudflare Web Analytics
+
+Decizia de la lansare: statisticile sunt Cloudflare Web Analytics, fără Google Analytics. Cloudflare spune că serviciul nu
+folosește cookies sau localStorage. Se pune **snippet-ul manual** (`<script defer src=".../beacon.min.js" data-cf-beacon='{"token": "…"}'>`),
+nu injectarea automată („automatic setup”): snippet-ul e determinist, se poate testa în `dist/` și merge pe orice host.
+Pe site-ul publicat NU se pornește „automatic setup”, ca vizitele să nu fie numărate de două ori.
+
+- **Variabila de build:** `PUBLIC_CF_WEB_ANALYTICS_TOKEN`, citită într-un singur loc (`src/lib/web-analytics.js`, pusă prin
+  `astro.config.mjs`, ca `PUBLIC_TURNSTILE_SITE_KEY`). Valoare validă: exact 32 de caractere hexazecimale, litere mici (după `trim`).
+  Lipsă sau goală: fără snippet. Prezentă dar invalidă: build-ul pică, pe orice țintă, cu un mesaj care nu afișează valoarea.
+- **Unde apare:** în `<head>` din `BaseLayout.astro`, deci o dată pe fiecare pagină (inclusiv 404 și legale), doar pe ținta
+  `production` și doar cu token valid. Pe `preview` și `local` nu apare nimic, chiar dacă variabila e setată. JSON-ul din
+  `data-cf-beacon` se construiește cu `JSON.stringify`.
+- **CSP** (`public/_headers`): `https://static.cloudflareinsights.com` în `script-src` și `https://cloudflareinsights.com` în
+  `connect-src`; fără `unsafe-inline`. Scriptul extern nu poate avea SRI (Cloudflare îl actualizează la sursă); semgrep-dist nu-l
+  vede, fiindcă CI-ul construiește pe ținta `preview`, unde snippet-ul lipsește.
+- **Garda de lansare** (`scripts/guard-build.mjs`): pe `production`, lipsa tokenului oprește build-ul (statisticile sunt decise
+  pentru lansare, nu le uităm). Pe `preview` și `local` garda nu cere tokenul.
+- **Tokenul la lansare:** Cloudflare (contul firmei) → Web Analytics → Add a site → manual (JS snippet) → se copiază `token` din
+  snippet. Se pune în Workers Builds: Settings → Build → Build variables and secrets, ca `PUBLIC_CF_WEB_ANALYTICS_TOKEN`.
+  Tokenul e public (ajunge în HTML), deci nu e secret.
+- **Verificare după lansare:** în HTML-ul de producție apare o singură dată `beacon.min.js` (vezi sursa paginii); în DevTools →
+  Application → Cookies, după încărcare, nu există cookie-uri de la `cloudflareinsights`.
+
 ---
 
 ## Nivelul 3 — Componente

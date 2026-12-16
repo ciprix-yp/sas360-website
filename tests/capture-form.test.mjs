@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { attrValues, mentionsHost, stripElements } from './html-helpers.mjs';
 import { build, read } from './legal-build.mjs';
 import { targetEnv, WORKERS_PREVIEW } from './target-env.mjs';
+import './web-analytics-build.mjs'; // build-uri Cloudflare Web Analytics, în serie cu restul
 
 // Rulează `astro build` direct (nu `pnpm build`, ca să nu intre garda). Valoarea din mediul procesului
 // (chiar și goală) are prioritate față de orice .env local, deci testul e determinist.

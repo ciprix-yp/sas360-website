@@ -10,6 +10,8 @@ import { WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
 const SCRIPT = fileURLToPath(new URL('../scripts/guard-build.mjs', import.meta.url));
 const TEST_KEY = '1x00000000000000000000AA';
 const REAL_KEY = '0x4AAAAAAAfake-site-key-for-tests';
+// Token fals, valid ca format; `run` îl pune implicit, ca testele existente să nu depindă de el (un `env` îl poate suprascrie).
+const ANALYTICS_TOKEN = '0123456789abcdef0123456789abcdef'; // gitleaks:allow token fals de test (secvență evidentă), nu un secret
 
 const LIB = fileURLToPath(new URL('../src/lib/', import.meta.url));
 const CLEAN_SERVER = { 'lead.js': "export const CONSENT_VERSION = 'confidentialitate-2026-01-15';\n/** @returns {{ ok: true }} */\n" };
@@ -39,11 +41,11 @@ const run = (env, { server = CLEAN_SERVER, script = readFileSync(SCRIPT, 'utf8')
     mkdirSync(join(root, 'public', 'director'), { recursive: true });
     writeFileSync(join(root, 'public', 'x.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
     writeFileSync(join(root, 'scripts', 'guard-build.mjs'), script);
-    for (const name of ['site-stage.js', 'build-guards.js']) writeFileSync(join(root, 'src', 'lib', name), readFileSync(join(LIB, name)));
+    for (const name of ['site-stage.js', 'build-guards.js', 'web-analytics.js']) writeFileSync(join(root, 'src', 'lib', name), readFileSync(join(LIB, name)));
     writeFileSync(join(root, 'src', 'lib', 'firm.js'), firm);
     writeFileSync(join(root, 'src', 'lib', 'funding.js'), funding);
     for (const [name, content] of Object.entries(server)) writeFileSync(join(root, 'server', name), content);
-    const r = spawnSync(process.execPath, [join(root, 'scripts', 'guard-build.mjs')], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [join(root, 'scripts', 'guard-build.mjs')], { env: { PATH: process.env.PATH, PUBLIC_CF_WEB_ANALYTICS_TOKEN: ANALYTICS_TOKEN, ...env }, encoding: 'utf8' });
     return { code: r.status, out: `${r.stdout}${r.stderr}` };
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -104,6 +106,36 @@ for (const [label, env, message] of INVALID_ENVS) {
     assert.ok(!r.out.includes(REAL_KEY) && !r.out.includes('weird'), 'nu afișează valori');
   });
 }
+
+// Tokenul Cloudflare Web Analytics (src/lib/web-analytics.js): lipsa îl cere doar producția; un token invalid oprește orice țintă.
+for (const [label, env] of PRODUCTION_ENVS) {
+  test(`producție (${label}): fără token (lipsă, gol, spații) => eșec cu mesaj despre variabilă; cu token valid => ok`, () => {
+    for (const token of ['', '   ']) {
+      const r = run({ ...env, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY, PUBLIC_CF_WEB_ANALYTICS_TOKEN: token });
+      assert.equal(r.code, 1, JSON.stringify(token));
+      assert.match(r.out, /PUBLIC_CF_WEB_ANALYTICS_TOKEN lipsește/);
+      assert.match(r.out, /Build variables/);
+      assert.match(r.out, /Build oprit/);
+    }
+    assert.equal(run({ ...env, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY }).code, 0);
+  });
+}
+
+for (const [label, env] of NON_PRODUCTION_ENVS) {
+  test(`non-producție (${label}): nu cere tokenul de statistici`, () => {
+    assert.equal(run({ ...env, PUBLIC_CF_WEB_ANALYTICS_TOKEN: '' }).code, 0);
+  });
+}
+
+test('token invalid: pică pe orice țintă, cu mesaj clar care nu afișează valoarea', () => {
+  const bad = 'ABCDEF0123456789abcdef0123456789';
+  for (const [, env] of [...PRODUCTION_ENVS, ...NON_PRODUCTION_ENVS]) {
+    const r = run({ ...env, PUBLIC_TURNSTILE_SITE_KEY: REAL_KEY, PUBLIC_CF_WEB_ANALYTICS_TOKEN: bad });
+    assert.equal(r.code, 1, JSON.stringify(env));
+    assert.match(r.out, /PUBLIC_CF_WEB_ANALYTICS_TOKEN are un format invalid/);
+    assert.ok(!r.out.includes(bad), 'nu afișează valoarea');
+  }
+});
 
 // Marcajele din server/ (CLAUDE.md §11): opresc doar producția.
 const MARKED_SERVER = { ...CLEAN_SERVER, 'lead.js': "export const CONSENT_VERSION = 'confidentialitate-{{DATA_PUBLICARII}}';\n" };
