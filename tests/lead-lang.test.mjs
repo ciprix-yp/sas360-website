@@ -37,7 +37,7 @@ function setup() {
     if (hostOf(url) === 'api.resend.com') return new Response('{}', { status: 200 });
     throw new Error(`fetch neasteptat: ${url}`);
   };
-  const env = { TURNSTILE_SECRET_KEY: 's', RESEND_API_KEY: 'k', LEAD_FROM: 'Site <noreply@example.org>', LEAD_NOTIFY_TO: 'inbox@example.org', LEAD_CONFIRM: 'off' };
+  const env = { TURNSTILE_SECRET_KEY: 's', RESEND_API_KEY: 'k', LEAD_RATE_LIMITER: { limit: async () => ({ success: true }) }, LEAD_FROM: 'Site <noreply@example.org>', LEAD_NOTIFY_TO: 'inbox@example.org', LEAD_CONFIRM: 'off' };
   const run = async (body) => {
     const res = await handleLead(makeRequest(body), env, { fetchFn, now: () => NOW, randomId: () => 'id-1', waitUntil: () => {}, sleep: async () => {} });
     return { res, json: await res.json() };

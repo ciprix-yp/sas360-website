@@ -25,6 +25,13 @@ export const REQUIRED_ENV = Object.freeze(['TURNSTILE_SECRET_KEY', 'LEAD_NOTIFY_
 /** In plus, doar in productie (acolo pleaca emailuri reale). */
 export const REQUIRED_ENV_PRODUCTION = Object.freeze(['RESEND_API_KEY']);
 
+/** Numele binding-ului Workers Rate Limiting din wrangler.jsonc (`ratelimits`); scripts/check-deploy.mjs il cere in productie. */
+export const RATE_LIMIT_BINDING = 'LEAD_RATE_LIMITER';
+/** Perioada limitei din wrangler.jsonc (secunde); valoarea din `Retry-After` la 429. Binding-ul accepta doar 10 sau 60. */
+export const RATE_LIMIT_PERIOD_SECONDS = 60;
+/** Cheia comuna a cererilor fara IP valid (CF-Connecting-IP lipseste doar in afara Cloudflare): un singur cos, strict, nu fara limita. */
+const NO_IP_KEY = 'no-ip';
+
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RESEND_URL = 'https://api.resend.com/emails';
 const PRODUCTION_HOSTS = ['sas360.ro', 'www.sas360.ro'];
@@ -294,6 +301,36 @@ export function missingEnv(env, environment) {
   });
 }
 
+/** IP-ul clientului din `CF-Connecting-IP`, sau `null` daca lipseste ori nu are forma unui IP. */
+function clientIp(request) {
+  const rawIp = (request.headers.get('CF-Connecting-IP') || '').trim();
+  return rawIp.length <= 64 && /^[0-9a-f:.]+$/i.test(rawIp) ? rawIp : null;
+}
+
+/**
+ * Limita de rata per IP (Workers Rate Limiting). Ruleaza dupa verificarea originii si INAINTE de citirea corpului,
+ * Turnstile si Resend. Nu logheaza IP-ul.
+ * - binding lipsa in productie: eroare de configurare (500 `server`, logata); check:deploy o prinde inainte de lansare;
+ * - binding lipsa in preview/local: fara limita (previewul nu trimite emailuri si nu consuma cota Resend);
+ * - `limit()` care arunca: cererea trece (Turnstile ramane), cu eroare in log.
+ * @returns {Promise<Response | null>} raspunsul 429/500, sau `null` daca cererea poate continua
+ */
+async function enforceRateLimit(request, env, environment) {
+  const limiter = env?.[RATE_LIMIT_BINDING];
+  if (typeof limiter?.limit !== 'function') {
+    if (environment !== 'production') return null;
+    console.error(`lead: binding-ul ${RATE_LIMIT_BINDING} lipseste din configuratia productiei; cererea e refuzata`);
+    return fail('server', 500);
+  }
+  try {
+    const { success } = await limiter.limit({ key: clientIp(request) ?? NO_IP_KEY });
+    if (success === false) return fail('rate', 429, { 'Retry-After': String(RATE_LIMIT_PERIOD_SECONDS) });
+  } catch (_error) {
+    console.error('lead: limita de rata nu a raspuns; cererea continua');
+  }
+  return null;
+}
+
 /**
  * Erorile 409 Resend tratate silentios DOAR pe confirmare (mesaje fixe, fara date personale):
  * `invalid_idempotent_request` = cheia (aceeasi casuta) a fost folosita in 24 h cu alt corp => deja confirmat;
@@ -531,6 +568,10 @@ export async function handleLead(request, env, deps = {}) {
   // 1. Host + Origin (inainte de citirea corpului)
   if (environment === null || !isSameOrigin(request, env)) return fail('origin', 403);
 
+  // 1b. Limita de rata per IP, inaintea oricarei prelucrari costisitoare (corp, Turnstile, Resend)
+  const limited = await enforceRateLimit(request, env, environment);
+  if (limited) return limited;
+
   // 2. Content-Type, dimensiune, JSON
   if (!(request.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json')) return fail('invalid', 400);
   if (Number(request.headers.get('Content-Length') || 0) > MAX_BODY_BYTES) return fail('invalid', 413);
@@ -557,8 +598,7 @@ export async function handleLead(request, env, deps = {}) {
   if (!parsed.ok) return fail(parsed.error, 400);
 
   // 5. Configuratia, apoi Turnstile
-  const rawIp = (request.headers.get('CF-Connecting-IP') || '').trim();
-  const ip = rawIp.length <= 64 && /^[0-9a-f:.]+$/i.test(rawIp) ? rawIp : null;
+  const ip = clientIp(request);
   const token = typeof payload.turnstileToken === 'string' ? payload.turnstileToken : '';
   if (token === '' || token.length > TOKEN_MAX_LENGTH) return fail('captcha', 403);
   const missing = missingEnv(env, environment);

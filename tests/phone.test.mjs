@@ -136,7 +136,7 @@ function e2e() {
     }
     throw new Error(`fetch neasteptat: ${url}`);
   };
-  const env = { TURNSTILE_SECRET_KEY: 's', RESEND_API_KEY: 'k', LEAD_FROM: 'Site <noreply@example.org>', LEAD_NOTIFY_TO: 'inbox@example.org' };
+  const env = { TURNSTILE_SECRET_KEY: 's', RESEND_API_KEY: 'k', LEAD_RATE_LIMITER: { limit: async () => ({ success: true }) }, LEAD_FROM: 'Site <noreply@example.org>', LEAD_NOTIFY_TO: 'inbox@example.org' };
   const run = async (payload) => {
     const request = new Request('https://sas360.ro/api/lead', {
       method: 'POST',

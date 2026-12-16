@@ -13,7 +13,7 @@
 // Nu afiseaza valori de chei. DIST_DIR (optional) schimba folderul verificat (folosit de teste).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONSENT_VERSION } from '../server/lead.js';
+import { CONSENT_VERSION, RATE_LIMIT_BINDING, RATE_LIMIT_PERIOD_SECONDS } from '../server/lead.js';
 import { consentProblems, DIST_SCANNED, hasNoindexEverywhere, hasRobotsTag, scanPlaceholders } from '../src/lib/build-guards.js';
 import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
 import { resolveTarget, TEST_SITE_KEY } from '../src/lib/site-stage.js';
@@ -50,6 +50,27 @@ function listIfExists(dir) {
     if (error?.code === 'ENOENT') return null;
     throw error;
   }
+}
+
+/**
+ * Ce lipseste din `ratelimits` in wrangler.jsonc (JSONC: comentariile stau pe linii proprii), sau `null` daca e in regula.
+ * @param {string | null} text
+ */
+function rateLimitProblem(text) {
+  if (text === null) return 'nu exista wrangler.jsonc; binding-ul de limita de rata nu poate fi verificat.';
+  let config;
+  try {
+    config = JSON.parse(text.replace(/^\s*\/\/.*$/gm, ''));
+  } catch (_error) {
+    return 'wrangler.jsonc nu se poate citi (JSONC cu comentarii doar pe linii proprii); binding-ul de limita de rata nu poate fi verificat.';
+  }
+  const entry = Array.isArray(config?.ratelimits) ? config.ratelimits.find((item) => item?.name === RATE_LIMIT_BINDING) : undefined;
+  if (entry === undefined) return `wrangler.jsonc nu declara binding-ul ${RATE_LIMIT_BINDING} in "ratelimits"; /api/lead ar fi refuzat in productie.`;
+  const { limit, period } = entry.simple ?? {};
+  if (!Number.isInteger(limit) || limit < 1 || (period !== 10 && period !== 60) || period !== RATE_LIMIT_PERIOD_SECONDS) {
+    return `binding-ul ${RATE_LIMIT_BINDING} are nevoie de simple.limit (intreg >= 1) si simple.period = ${RATE_LIMIT_PERIOD_SECONDS}.`;
+  }
+  return null;
 }
 
 // Tinta (resolveTarget, aceeasi ca la build); o detectie imposibila pica (fail-closed).
@@ -90,6 +111,10 @@ if (target !== 'production') {
 if (headersText !== null && hasRobotsTag(headersText)) {
   fail('dist/_headers contine o linie X-Robots-Tag: dist-ul e construit pentru alta tinta (noindex); reconstruieste pe branch-ul main.');
 }
+// Limita de rata pe /api/lead: fara binding-ul din wrangler.jsonc, Worker-ul de productie refuza cererile (500 `server`),
+// deci lansarea s-ar rupe in tacere. Config-ul se citeste de langa script (radacina repo-ului), nu din cwd.
+const rateProblem = rateLimitProblem(readIfExists(new URL('../wrangler.jsonc', import.meta.url)));
+if (rateProblem !== null) fail(rateProblem);
 const testOverrides = Object.keys(process.env).filter((name) => name.startsWith('FIRM_'));
 if (testOverrides.length > 0) {
   fail(`in mediu sunt setate override-uri de test pentru datele firmei (${testOverrides.join(', ')}); scoate-le si reconstruieste.`);
