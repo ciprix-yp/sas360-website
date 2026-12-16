@@ -75,7 +75,40 @@ test('rateKey: IPv4-mapped in orice forma devine IPv4 si nu cade in cosul lui ::
   assert.notEqual(rateKey('::ffff:0102:0304'), rateKey('::1'));
 });
 
+test('rateKey: mapped = grupurile 0-4 zero si al 6-lea ffff; lookalike-urile raman IPv6', () => {
+  // un singur grup din 0-4 nenul, sau grupul 5 diferit de ffff => nu e mapped
+  for (const ip of ['1::ffff:102:304', '0:0:0:1:0:ffff:102:304', '0:0:0:0:1:ffff:102:304', '::ffff:0:102:304', '::fffe:102:304', '::ffff:102:304:1', '::1:102:304']) {
+    assert.ok(rateKey(ip).startsWith('v6:') || rateKey(ip) === 'no-ip', ip);
+    assert.notEqual(rateKey(ip), '1.2.3.4', ip);
+  }
+  assert.equal(rateKey('::ffff:0:102:304').startsWith('v6:'), true);
+  assert.equal(rateKey('0:0:0:0:1:ffff:102:304'), 'v6:0:0:0:0::/64');
+});
+
+test('rateKey: conversia hex -> octeti pe toata plaja (0.0.0.0, 255.255.255.255, 10.20.30.40, 192.168.1.1)', () => {
+  assert.equal(rateKey('::ffff:0:0'), '0.0.0.0');
+  assert.equal(rateKey('::ffff:ffff:ffff'), '255.255.255.255');
+  assert.equal(rateKey('::ffff:a14:1e28'), '10.20.30.40');
+  assert.equal(rateKey('::ffff:c0a8:101'), '192.168.1.1');
+  assert.equal(rateKey('::ffff:192.168.1.1'), '192.168.1.1');
+  assert.equal(rateKey('::FFFF:C0A8:0101'), '192.168.1.1');
+  // forma punctata si cea hex dau aceeasi cheie (acelasi client = acelasi cos ca IPv4-ul simplu)
+  assert.equal(rateKey('::ffff:203.0.113.7'), rateKey('203.0.113.7'));
+  assert.equal(rateKey('::ffff:cb00:7107'), rateKey('203.0.113.7'));
+});
+
 // ---- parseJsonc ----
+
+test('parseJsonc: CR singur, CRLF si LF inchid //; /* */ cu CR in interior; comentariu bloc intre tokenuri nu le lipeste', () => {
+  assert.deepEqual(parseJsonc('{"a": 1, // c\r"b": 2}'), { a: 1, b: 2 });
+  assert.deepEqual(parseJsonc('{"a": 1, // c\r\n"b": 2}'), { a: 1, b: 2 });
+  assert.deepEqual(parseJsonc('{"a": 1, // c\n"b": 2}'), { a: 1, b: 2 });
+  assert.deepEqual(parseJsonc('{"a": /* x\ry\r\nz */ 1}'), { a: 1 });
+  assert.throws(() => parseJsonc('{"a": 1/*c*/0}'), SyntaxError);
+  assert.throws(() => parseJsonc('{"a": tr/*c*/ue}'), SyntaxError);
+  assert.throws(() => parseJsonc('{"a": 1.5/**/5}'), SyntaxError);
+  assert.deepEqual(parseJsonc('{"a"/**/:/**/1}'), { a: 1 });
+});
 
 test('parseJsonc: comentarii la final de linie, /* */ pe mai multe linii, virgule finale (obiect, lista, imbricat, dupa comentariu)', () => {
   const text = '{\n  "a": 1, // sfarsit de linie\n  /* bloc\n     multi-linie */ "b": [1, 2, /* x */ ],\n  "c": { "d": [ { "e": 1, }, ], }, // ultima\n}\n';
