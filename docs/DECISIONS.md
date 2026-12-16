@@ -4,7 +4,7 @@ Cea mai nouă sus. Un ADR există ca peste șase luni nimeni să nu redeschidă 
 să nu încalce o decizie pe care n-o știa. Partea valoroasă e contextul și opțiunile respinse.
 Un ADR nu se șterge: se înlocuiește cu altul, cu trimitere înapoi.
 
-Stări: **acceptat** (decis), **propus** (recomandarea echipei; așteaptă decizia operatorului (Deep Logic) sau un spike).
+Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul rămâne ca istoric), **acceptat** (decis), **propus** (recomandarea echipei; așteaptă decizia operatorului (Deep Logic) sau un spike).
 
 ---
 
@@ -33,8 +33,11 @@ token valid.
   un snippet pe pagină, cu tokenul din mediu.
 - CSP: `static.cloudflareinsights.com` în `script-src`, `cloudflareinsights.com` în `connect-src`; fără `unsafe-inline`.
 - La lansare NU se pornește „automatic setup” în Cloudflare, ca vizitele să nu fie numărate de două ori.
-- Fără banner de cookies, dacă testul practic de la lansare (browser curat, DevTools → Application → Cookies și Local Storage,
-  după încărcare) confirmă că nimic nu pune cookie-uri neesențiale. Politica de cookies o decide juristul.
+- Decizia despre banner o ia juristul. Testul practic de la lansare (browser curat, DevTools → Application → Cookies și Local
+  Storage, după încărcare) e condiție necesară, nu suficientă: ghidul EDPB 2/2023 include în art. 5(3) ePrivacy și accesul prin
+  JS sau pixeli, nu doar cookie-urile. Fără banner doar dacă și juristul confirmă.
+- Beacon-ul trimite `location.search`: formularul de captare are `method="post" action="/api/lead"`, ca fără JS datele să nu
+  ajungă într-un URL cu GET.
 
 ### Consecințe
 **Costuri:** fără evenimente de conversie (`generate_lead`, `cta_click`): codul le pune doar în `dataLayer`, iar nimic nu le

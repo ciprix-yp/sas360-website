@@ -85,7 +85,9 @@ const contactLinkClass =
       {hasTurnstileKey && (
       <Fragment>
       <!-- Stare formular -->
-      <form id="capture-form" novalidate aria-label={t(lang, 'form.formAria')}>
+      {/* method/action: fără JS, trimiterea nativă e un POST către /api/lead (răspunde 400), nu un GET care pune datele în URL
+           (și de acolo în statisticile Cloudflare). Cu JS, `preventDefault` din lead-form.js oprește trimiterea nativă. */}
+      <form id="capture-form" method="post" action="/api/lead" novalidate aria-label={t(lang, 'form.formAria')}>
 
         <!-- Nume -->
         <div class="form-field">

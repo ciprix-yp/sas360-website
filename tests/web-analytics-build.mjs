@@ -23,6 +23,24 @@ const assertNoInsights = (dir) => {
   for (const path of textFiles(dir)) assert.ok(!readFileSync(path, 'utf8').includes('cloudflareinsights'), path);
 };
 
+/**
+ * Formularul de captare are `method="post"` și `action="/api/lead"` pe fiecare pagină unde apare: fără JS, trimiterea
+ * nativă n-are voie să fie un GET (datele personale ar ajunge în URL și de acolo la statistici). Pe atribute, nu pe subșiruri.
+ */
+const assertFormPostsNatively = (dir) => {
+  let pagesWithForm = 0;
+  for (const path of htmlFiles(dir)) {
+    const html = readFileSync(path, 'utf8');
+    const forms = [...html.matchAll(/<form\b[^>]*>/g)].map((m) => m[0]).filter((tag) => attrValues(tag, 'id').includes('capture-form'));
+    if (forms.length === 0) continue;
+    pagesWithForm += 1;
+    assert.equal(forms.length, 1, `${path}: un singur formular de captare`);
+    assert.deepEqual(attrValues(forms[0], 'method'), ['post'], `${path}: method`);
+    assert.deepEqual(attrValues(forms[0], 'action'), ['/api/lead'], `${path}: action`);
+  }
+  assert.ok(pagesWithForm >= 2, 'formularul apare pe cel puțin două pagini (acasă și contact)');
+};
+
 test('web-analytics: preview și local cu token valid setat: niciun fișier din dist nu are cloudflareinsights', { timeout: 600_000 }, () => {
   for (const extraEnv of [{ ...WORKERS_PREVIEW, [TOKEN_VAR]: TOKEN }, { [TOKEN_VAR]: TOKEN }]) {
     const r = build({ extraEnv });
@@ -30,6 +48,7 @@ test('web-analytics: preview și local cu token valid setat: niciun fișier din 
       assert.equal(r.status, 0, r.output);
       assert.ok(htmlFiles(r.dir).length > 1, 'sunt pagini HTML în dist');
       assertNoInsights(r.dir);
+      assertFormPostsNatively(r.dir);
       for (const path of textFiles(r.dir)) assert.ok(!readFileSync(path, 'utf8').includes(TOKEN), 'tokenul nu ajunge în dist');
     } finally {
       rmSync(r.dir, { recursive: true, force: true });

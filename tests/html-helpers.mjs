@@ -19,30 +19,8 @@ export function htmlText(html, sep = '\n', skip = ['title', 'style']) {
   return decodeEntities(parts.join(sep));
 }
 
-/**
- * Scoate comentariile HTML (`<!-- … -->`) repetat, până nu mai rămâne niciunul: o singură trecere ar lăsa `<!--`
- * în `<!<!-- x -->--`. Un comentariu nesfârșit se taie până la capăt, ca în browser.
- */
-export function stripHtmlComments(text) {
-  let current = text;
-  for (;;) {
-    let out = '';
-    let from = 0;
-    for (;;) {
-      const open = current.indexOf('<!--', from);
-      if (open === -1) {
-        out += current.slice(from);
-        break;
-      }
-      out += current.slice(from, open);
-      const close = current.indexOf('-->', open + 4);
-      if (close === -1) break;
-      from = close + 3;
-    }
-    if (out === current) return out;
-    current = out;
-  }
-}
+// Sursa unică: src/lib/build-guards.js (o folosește și scripts/check-deploy.mjs).
+export { stripHtmlComments } from '../src/lib/build-guards.js';
 
 const lowerKeepLength = (s) => Array.from(s, (c) => (c.toLowerCase().length === c.length ? c.toLowerCase() : c)).join('');
 const isNameChar = (c) => c !== undefined && /[A-Za-z0-9_-]/.test(c);

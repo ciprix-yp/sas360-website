@@ -63,13 +63,16 @@ const FIRM_FILLED = firmSource([]);
 const FIRM_EMPTY = firmSource(['FIRMA_DENUMIRE', 'FIRMA_CUI']);
 const FOOTER = ['FIRMA_DENUMIRE', 'FIRMA_SEDIU', 'FIRMA_RC', 'FIRMA_CUI', 'FIRMA_CAPITAL'];
 /** Cele 2 pagini pe care scriptul le verifica, cu valorile (escapate ca in Astro) in subsol. */
-function goodPages(escaped = ESCAPED) {
+function goodPages(escaped = ESCAPED, withSnippet = true) {
   const row = FOOTER.map((f) => escaped[f]).join(' · ');
+  const tail = withSnippet ? SNIPPET : '';
   return {
-    'index.html': `<footer>${row}</footer>${SNIPPET}`,
-    'legal/confidentialitate/index.html': `<main>${row}</main>${SNIPPET}`,
+    'index.html': `<footer>${row}</footer>${tail}`,
+    'legal/confidentialitate/index.html': `<main>${row}</main>${tail}`,
   };
 }
+// Preview: dist-ul nu are snippetul de statistici (apare doar pe production); paginile implicite il omit.
+const isPreviewEnv = (env) => ['WORKERS_CI_BRANCH', 'CF_PAGES_BRANCH'].some((name) => env[name] !== undefined && env[name] !== 'main') || env.GITHUB_ACTIONS === 'true';
 const SCRIPT_SRC = readFileSync(SCRIPT, 'utf8');
 const STAGE_SRC = readFileSync(fileURLToPath(new URL('../src/lib/site-stage.js', import.meta.url)), 'utf8');
 const JSONC_SRC = readFileSync(fileURLToPath(new URL('../src/lib/jsonc.js', import.meta.url)), 'utf8');
@@ -93,7 +96,7 @@ function sandbox(root, script, source, wrangler) {
   return join(root, 'scripts', 'check-deploy.mjs');
 }
 
-function run(files, env, extra = {}, { source = FIRM_FILLED, script = SCRIPT_SRC, pages = goodPages(), wrangler = WRANGLER_OK } = {}) {
+function run(files, env, extra = {}, { source = FIRM_FILLED, script = SCRIPT_SRC, pages = goodPages(ESCAPED, !isPreviewEnv(env)), wrangler = WRANGLER_OK } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'check-deploy-'));
   const dir = join(root, 'dist');
   try {
@@ -553,8 +556,39 @@ test('statistici: tokenul din mediu lipsa, gol sau invalid => esec, fara a afisa
 });
 
 test('statistici: pe preview tokenul nu e cerut', () => {
-  const r = run({ 'a.js': TEST_KEY }, { ...WORKERS_PREVIEW, PUBLIC_CF_WEB_ANALYTICS_TOKEN: '' }, {}, {});
+  const r = run({ 'a.js': TEST_KEY }, { ...WORKERS_PREVIEW, PUBLIC_CF_WEB_ANALYTICS_TOKEN: '' }, { _headers: NOINDEX_HEADERS });
+  assert.equal(r.code, 0, r.out);
   assert.doesNotMatch(r.out, /PUBLIC_CF_WEB_ANALYTICS_TOKEN/);
+});
+
+test('statistici: pe preview, un HTML cu snippet => esec care numeste pagina; fara snippet => ok', () => {
+  const files = { 'a.js': TEST_KEY };
+  const ok = run(files, { ...WORKERS_PREVIEW }, { _headers: NOINDEX_HEADERS });
+  assert.equal(ok.code, 0, ok.out);
+  const r = run(files, { ...WORKERS_PREVIEW }, { _headers: NOINDEX_HEADERS, 'contact/index.html': `<main>${SNIPPET}</main>` });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /snippetul Cloudflare Web Analytics/);
+  assert.ok(r.out.includes(`contact${sep}index.html`), r.out);
+  assert.ok(!r.out.includes(ANALYTICS_TOKEN));
+});
+
+test('statistici: snippet doar in comentariu HTML nu se numara => esec pe production', () => {
+  const commented = FIRST_PAGE.replace(SNIPPET, `<!-- ${SNIPPET} -->`);
+  assert.notEqual(commented, FIRST_PAGE);
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': commented } });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: snippet-ul beacon/);
+  // Comentariul din jurul unui snippet real nu strica numararea (snippetul real ramane unul).
+  const both = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': `<!-- ${SNIPPET} -->${FIRST_PAGE}` } });
+  assert.equal(both.code, 0, both.out);
+});
+
+test('statistici: al doilea snippet cu ghilimele simple (alta forma) => esec pe production', () => {
+  const single = "<script defer src='/x/beacon.min.js' data-cf-beacon='{\"token\": \"x\"}'></script>";
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages: { ...goodPages(), 'index.html': FIRST_PAGE + single } });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /index\.html: snippet-ul beacon/);
+  assert.match(r.out, /aparitii beacon\.min\.js: 2/);
 });
 
 // QA (T28): golurile găsite la verificarea independentă. Paginile verificate de restul suitei sunt doar `index.html` și

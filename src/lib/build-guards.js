@@ -92,6 +92,19 @@ export function findPlaceholders(text) {
  * @returns {string[]}
  */
 export function scanPlaceholders(dir, include) {
+  return filesMatching(dir, include).flatMap((full) => {
+    const found = findPlaceholders(readFileSync(full, 'utf8'));
+    return found.length > 0 ? [`${full}: ${found.join(' ')}`] : [];
+  });
+}
+
+/**
+ * Căile fișierelor (recursiv) din `dir` al căror nume se potrivește cu `include`. Directorul lipsă => listă goală.
+ * @param {string} dir
+ * @param {RegExp} include
+ * @returns {string[]}
+ */
+export function filesMatching(dir, include) {
   let entries;
   try {
     entries = readdirSync(dir, { withFileTypes: true });
@@ -101,11 +114,36 @@ export function scanPlaceholders(dir, include) {
   }
   return entries.flatMap((entry) => {
     const full = join(dir, entry.name);
-    if (entry.isDirectory()) return scanPlaceholders(full, include);
-    if (!include.test(entry.name)) return [];
-    const found = findPlaceholders(readFileSync(full, 'utf8'));
-    return found.length > 0 ? [`${full}: ${found.join(' ')}`] : [];
+    if (entry.isDirectory()) return filesMatching(full, include);
+    return include.test(entry.name) ? [full] : [];
   });
+}
+
+/**
+ * Scoate comentariile HTML (`<!-- … -->`) repetat, până nu mai rămâne niciunul: o singură trecere ar lăsa `<!--`
+ * în `<!<!-- x -->--`. Un comentariu nesfârșit se taie până la capăt, ca în browser. Sursa unică (și pentru teste).
+ * @param {string} text
+ * @returns {string}
+ */
+export function stripHtmlComments(text) {
+  let current = text;
+  for (;;) {
+    let out = '';
+    let from = 0;
+    for (;;) {
+      const open = current.indexOf('<!--', from);
+      if (open === -1) {
+        out += current.slice(from);
+        break;
+      }
+      out += current.slice(from, open);
+      const close = current.indexOf('-->', open + 4);
+      if (close === -1) break;
+      from = close + 3;
+    }
+    if (out === current) return out;
+    current = out;
+  }
 }
 
 /**

@@ -98,13 +98,13 @@ doar cu consimțământ. Nu conțin date personale.
 
 | Nume (orientativ) | Al cui | Scop | Categorie | Acord |
 |---|---|---|---|---|
-| cookie-ul bannerului | site | nu există la lansare (fără banner, dacă testul practic de la lansare confirmă; ADR-0015) | — | — |
+| cookie-ul bannerului | site | nu există la lansare; decizia despre banner o ia juristul, după testul practic de la lansare (ADR-0015) | — | — |
 | `_ga`, `_ga_<id>` | Google | nu există la lansare (fără GA4, ADR-0015) | — | — |
 | Cloudflare Web Analytics | Cloudflare | statistici | de confirmat în testul de la lansare | după Cloudflare, nu folosește cookie-uri sau localStorage |
 | Turnstile | Cloudflare | verificare anti-bot | strict necesar | nu (de confirmat dacă scrie ceva în browser) |
 | token-ul editorului (M4) | GitHub, în `localStorage`, doar la editori | sesiunea editorului | strict necesar | nu |
 
-Tabelul final din politica de cookies îl decide juristul, după testul practic de la lansare (browser curat, DevTools → Application → Cookies și Local Storage), ca să nu difere de realitate.
+Tabelul final din politica de cookies îl decide juristul. Testul practic de la lansare (browser curat, DevTools → Application → Cookies și Local Storage) e condiție necesară, nu suficientă: ghidul EDPB 2/2023 include în art. 5(3) ePrivacy și accesul prin JS sau pixeli, nu doar cookie-urile.
 
 ## Retenție și temei legal
 
