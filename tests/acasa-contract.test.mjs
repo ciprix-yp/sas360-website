@@ -11,7 +11,7 @@ const HOME_LINKS = read('../src/lib/home-links.js');
 const CSS = read('../src/styles/macheta.css');
 
 test('Acasă: fiecare CTA duce la interesul lui (oferta, educatie) prin variabila potrivită', () => {
-  assert.match(INDEX, /const offerHref = interestHref\('oferta', where\);/);
+  assert.match(INDEX, /const offerHref = interestHref\('oferta', where, 'nu-stiu'\);/);
   assert.match(INDEX, /const educationHref = interestHref\('educatie', where\);/);
   assert.match(INDEX, /href=\{offerHref\} data-cta-id="solicita_oferta" data-cta-loc="hero"/);
   assert.match(INDEX, /href=\{educationHref\} data-cta-id="participa_educatie" data-cta-loc="impact"/);

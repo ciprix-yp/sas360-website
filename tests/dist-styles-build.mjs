@@ -171,9 +171,9 @@ test('dist: fiecare CTA „Discută cu noi” are serviciul potrivit paginii (ma
   }
   for (const a of anchors('servicii/arhitectura/index.html').concat(anchors('servicii/topografie/index.html'))) assert.equal(a.text, 'Discută cu noi');
   assert.deepEqual(anchors('servicii/index.html').map((a) => [a.text, a.href]), [['Discută cu noi', href('nu-stiu')]]);
-  // Acasă: „Discută cu noi” → oferta fără serviciu; linkul educațional → interes=educatie.
+  // Acasă: „Discută cu noi” → oferta cu serviciul `nu-stiu` (lotul copywriterului T23); linkul educațional → interes=educatie.
   assert.deepEqual(anchors('index.html').map((a) => [a.text, a.href]), [
-    ['Discută cu noi', '/contact/?interes=oferta'],
+    ['Discută cu noi', href('nu-stiu')],
     ['Discută cu noi despre activitățile educaționale', '/contact/?interes=educatie'],
   ]);
 });
@@ -703,7 +703,7 @@ test('dist: /contact/ are un h1, meta din contact.ro.md, canonical fără query,
   assert.ok(html.includes('href="mailto:contact@sas360.ro"') && html.includes('href="tel:+40744523220"'));
   assert.ok(!/\[[^\]]*\](?!\()/.test(text.replace(/\[ ?\]/g, '')), 'nicio etichetă [...] a aprobatorului în pagină');
   // Formularul: etichetele din ciornă, butonul, textele de ajutor legate prin aria-describedby, fără handler sau stil inline.
-  for (const label of ['Ce te interesează?', 'Nume și prenume', 'Un proiect sau o nevoie tehnică', 'Activități educaționale', 'Colaborare', 'Altă întrebare', 'Trimite mesajul', 'Spune-ne pe scurt ce vrei să realizezi sau ce problemă întâmpini.', 'Mesajul a fost trimis.']) {
+  for (const label of ['Ce te interesează?', 'Nume și prenume', 'Un proiect sau o nevoie tehnică', 'Activități educaționale', 'Colaborare', 'Altă întrebare', 'Trimite mesajul', 'Spune-ne ce vrei să realizezi sau ce problemă întâmpini.', 'Mesajul a fost trimis.']) {
     assert.ok(text.includes(label), label);
   }
   for (const value of ['oferta', 'educatie', 'colaborare', 'altceva']) {
@@ -731,7 +731,7 @@ test('dist: toate CTA-urile și butonul Contact duc la /contact/ cu parametrii c
   const home = readFileSync(join(dir, 'index.html'), 'utf8');
   assert.deepEqual(ctaElements(home).map((c) => c.loc), ['hero', 'impact']);
   const homeHrefs = hrefsOf('index.html');
-  assert.ok(homeHrefs.includes('/contact/?interes=oferta') && homeHrefs.includes('/contact/?interes=educatie'));
+  assert.ok(homeHrefs.includes('/contact/?interes=oferta&serviciu=nu-stiu') && homeHrefs.includes('/contact/?interes=educatie'));
   // Formularul rămâne pe Acasă (secțiunea #contact), cu id-uri proprii: un singur formular pe pagină.
   assert.equal((home.match(/id="capture-form"/g) ?? []).length, 1);
   assert.ok(home.includes('<section id="contact"'));
@@ -859,6 +859,27 @@ test('dist: emailul (subsol și lista de pe /contact/) se rupe doar după „@�
   const rules = [...css.matchAll(/\.ct-valuea\{([^}]*)\}/g)].map((m) => m[1]);
   assert.ok(rules.length >= 1 && rules.some((body) => body.includes('text-decoration:underline')), 'regula `.ct-value a` există în CSS-ul construit');
   for (const body of rules) assert.ok(!body.includes('white-space'), `.ct-value a fără white-space: ${body}`);
+});
+
+// Lotul copywriterului T23 (Acasă, formular): textul vizibil din `dist`, fără scripturi și stiluri (stripElements).
+const lotText = (page) => htmlText(stripElements(stripHtmlComments(readFileSync(join(openBuild(), page), 'utf8')), ['script', 'style']), ' ', ['title', 'style']).replace(/\s+/g, ' ');
+
+test('dist T23: Acasă are explicația comercială înaintea frazei de brand și nu mai are lista echipamentelor', () => {
+  const home = lotText('index.html');
+  const commercial = home.indexOf('Pregătești o renovare, o construcție sau o intervenție pe teren?');
+  const brand = home.indexOf('Transformăm realitatea fizică în informații utile proiectelor tale');
+  assert.ok(commercial > 0 && brand > commercial, 'explicația comercială, apoi fraza de brand');
+  for (const gone of ['Tehnologii din dotarea noastră', 'Scaner laser SLAM', 'GNSS RTK cu IMU', 'Robot patruped']) assert.ok(!home.includes(gone), gone);
+  assert.ok(home.includes('Explorăm și aplicațiile roboticii în mediul construit, cu un robot patruped din dotare.'));
+  assert.ok(home.includes('Măsurătorile încep după acceptarea propunerii comerciale.'));
+});
+
+test('dist T23: G2 în ajutorul pentru mesaj, pe Acasă și pe Contact („Dacă le cunoști”, nu „Dacă le ai”)', () => {
+  for (const page of ['index.html', 'contact/index.html']) {
+    const text = lotText(page);
+    assert.ok(text.includes('Dacă le cunoști, menționează localitatea, documentele existente, rezultatele de care ai nevoie și termenul dorit.'), page);
+    assert.ok(!text.includes('Dacă le ai'), page);
+  }
 });
 
 test('ajutor: hasStyleElement vede <style>, <STYLE media>, <style/>, ignoră comentarii și cuvântul „style” din text', () => {
