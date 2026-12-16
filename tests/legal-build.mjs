@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeEntities, stripElements } from './html-helpers.mjs';
 import { targetEnv, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
 import { hasNoindexEverywhere, hasRobotsTag } from '../src/lib/build-guards.js';
+import { FIRMA_STRADA } from '../src/lib/firm.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ASTRO = join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs');
@@ -170,11 +171,10 @@ test('build de producție cu toate câmpurile: nicio urmă de {{FIRMA_*}}; pică
       const found = [...readFileSync(p, 'utf8').matchAll(/\{\{([^}]*)\}\}/g)].map((m) => m[1]);
       for (const name of found) assert.ok(OTHER_PLACEHOLDERS.includes(name), `${p}: {{${name}}} necunoscut sau câmp de firmă rămas necompletat`);
     }
+    // Subsolul nu mai are datele firmei (ADR-0016): denumirea apare în bifa formularului, adresa nu apare nicăieri în site.
+    assert.ok(read(r.dir, 'index.html').includes(FILLED.FIRMA_DENUMIRE), 'index.html: denumirea firmei (bifa din formular)');
     for (const page of PAGES) {
-      const html = read(r.dir, page);
-      assert.ok(html.includes(FILLED.FIRMA_DENUMIRE), `${page}: denumirea firmei`);
-      assert.ok(html.includes(`Sediu: ${FILLED.FIRMA_SEDIU}`), `${page}: sediul`);
-      assert.ok(html.includes(`CUI: ${FILLED.FIRMA_CUI}`), `${page}: CUI`);
+      assert.ok(!read(r.dir, page).includes(FILLED.FIRMA_SEDIU), `${page}: sediul nu apare în site`);
     }
     assert.ok(read(r.dir, 'index.html').includes(`"name":"${FILLED.FIRMA_DENUMIRE}"`), 'JSON-LD parentOrganization');
     assert.ok(!hasRobotsTag(read(r.dir, '_headers')), 'producția nu primește X-Robots-Tag');
@@ -197,13 +197,16 @@ test('noindex: build preview (Workers Builds, alt branch) și local au X-Robots-
   assert.ok(hasNoindexEverywhere(read(openBuild(), '_headers')), 'local: noindex');
 });
 
-test('subsolul cu datele firmei: pe toate paginile, cu legăturile legale și datele de contact', { timeout: 300_000 }, () => {
+test('subsolul: pe toate paginile, fără datele firmei, cu finanțarea, creditul, legăturile legale și datele de contact', { timeout: 300_000 }, () => {
   const dir = openBuild();
-  const ROW = /Sediu: \{\{FIRMA_SEDIU\}\} · Nr\. Registrul Comerțului: \{\{FIRMA_RC\}\} · CUI: \{\{FIRMA_CUI\}\} · Capital social: \{\{FIRMA_CAPITAL\}\}/;
   for (const page of PAGES) {
     const html = read(dir, page);
-    assert.ok(html.includes('id="firm-details"'), `${page}: rândul cu datele firmei`);
-    assert.match(html, ROW, `${page}: textul rândului`);
+    assert.ok(!html.includes('id="firm-details"'), `${page}: rândul cu datele firmei a dispărut`);
+    const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
+    assert.ok(!/Registrul Comerțului|Capital social|CUI:|Sediu/.test(visibleText(footer)), `${page}: fără datele firmei în subsol`);
+    assert.ok(footer.includes('id="finantare"'), `${page}: celula de finanțare`);
+    assert.ok(visibleText(footer).includes('Cod SMIS: 308922'), `${page}: codul SMIS`);
+    assert.ok(visibleText(footer).includes('Site gândit și construit de'), `${page}: creditul`);
     assert.ok(html.includes('href="mailto:contact@sas360.ro"') && html.includes('href="tel:+40744523220"'), `${page}: mailto/tel`);
     assert.ok(html.includes('href="/legal/confidentialitate/"') && html.includes('href="/legal/cookies/"'), `${page}: linkuri legale`);
   }
@@ -223,10 +226,13 @@ test('build cu valorile REALE din firm.js (producție): paginile afișează denu
     const left = textFiles(r.dir).some((p) => /\{\{[A-Z_]+\}\}/.test(readFileSync(p, 'utf8')));
     if (left) assert.match(r.output, /build de producție oprit, dist\/ conține marcaje/);
     else assert.equal(r.status, 0, r.output);
-    for (const page of PAGES) {
-      const text = decodeEntities(visibleText(read(r.dir, page))).replace(/\s+/g, ' ');
-      // `\s` include și spațiul fix (U+00A0), deci textul din pagină și valoarea se compară cu spații normalizate.
-      for (const f of FIELDS) assert.ok(text.includes(v[f].replace(/\s+/g, ' ')), `${page}: lipsește ${f}`);
+    // Identificarea firmei (denumire, sediu, Reg. Com., CUI) o aduce doar textul juridic din politică; până atunci
+    // e placeholder, iar check:deploy pică în producție. Aici: denumirea din bifă, strada în nicio altă pagină.
+    // `\s` include și spațiul fix (U+00A0), deci textul din pagină și valoarea se compară cu spații normalizate.
+    const home = decodeEntities(visibleText(read(r.dir, 'index.html'))).replace(/\s+/g, ' ');
+    assert.ok(home.includes(v.FIRMA_DENUMIRE.replace(/\s+/g, ' ')), 'index.html: denumirea din bifă');
+    for (const page of PAGES.filter((p) => p !== 'legal/confidentialitate/index.html')) {
+      assert.ok(!read(r.dir, page).includes(FIRMA_STRADA), `${page}: strada nu apare în site`);
     }
   } finally {
     rmSync(r.dir, { recursive: true, force: true });

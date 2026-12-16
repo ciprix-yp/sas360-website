@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { handleLead, normalizeEmail, confirmEmail } from '../server/lead.js';
 import { buildConfirmEmail, confirmIdempotencyKey, CONFIRM_FIRM, CONFIRM_COLORS } from '../server/confirm-email.js';
-import { emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
+import { emptyFirmFields, firmFileValues, FIRMA_STRADA } from '../src/lib/firm.js';
 import { decodeEntities, htmlText } from './html-helpers.mjs';
 import { NOTIFY_TO, ORIGIN, PROD_HOSTNAME, prodEnv } from './lead-helpers.mjs';
 
@@ -303,13 +303,12 @@ test('continut: subsolul legal apare doar cu campurile completate din firma; cop
   // Copia din server trebuie sa fie identica cu valorile din firm.js (goale pana la M1, completate dupa).
   const f = firmFileValues();
   assert.equal(CONFIRM_FIRM.denumire, f.FIRMA_DENUMIRE);
-  assert.equal(CONFIRM_FIRM.sediu, f.FIRMA_SEDIU);
-  assert.equal(CONFIRM_FIRM.sediuEn, FIRMA_SEDIU_EN);
+  assert.ok(!('sediu' in CONFIRM_FIRM) && !('sediuEn' in CONFIRM_FIRM), 'adresa sediului nu mai e în email (ADR-0016)');
   assert.equal(CONFIRM_FIRM.rc, f.FIRMA_RC);
   assert.equal(CONFIRM_FIRM.cui, f.FIRMA_CUI);
   const { text } = buildConfirmEmail('ro', NOTIFY_TO);
   const footer = text.split('\n--\n')[1].split('\n');
-  const expectedParts = [f.FIRMA_DENUMIRE, f.FIRMA_SEDIU && `Sediu: ${f.FIRMA_SEDIU}`, f.FIRMA_RC && `Nr. Reg. Com.: ${f.FIRMA_RC}`, f.FIRMA_CUI && `CUI: ${f.FIRMA_CUI}`].filter(Boolean);
+  const expectedParts = [f.FIRMA_DENUMIRE, f.FIRMA_RC && `Nr. Reg. Com.: ${f.FIRMA_RC}`, f.FIRMA_CUI && `CUI: ${f.FIRMA_CUI}`].filter(Boolean);
   if (emptyFirmFields().length === FIRM_FIELD_COUNT) {
     assert.equal(footer.length, 1, 'cu datele firmei goale, subsolul are doar linkul politicii');
   } else {
@@ -317,6 +316,17 @@ test('continut: subsolul legal apare doar cu campurile completate din firma; cop
   }
 });
 const FIRM_FIELD_COUNT = 5;
+
+test('adresa sediului nu apare în email: nici strada (FIRMA_STRADA), nici „Sediu”/„Registered office”, în RO și EN, text și HTML', () => {
+  for (const lang of ['ro', 'en']) {
+    const { text, html } = buildConfirmEmail(lang, NOTIFY_TO);
+    for (const [name, body] of [['text', text], ['html', html]]) {
+      assert.ok(!body.includes(FIRMA_STRADA), `${lang}/${name}: strada`);
+      assert.ok(!/Gavril/i.test(body), `${lang}/${name}: numele străzii`);
+      assert.ok(!/sediu|registered office/i.test(body), `${lang}/${name}: eticheta sediului`);
+    }
+  }
+});
 
 // Versiunea editorială v2 (secțiunea 10 din textele site-ului), litera cu literă; `{adresa}` = adresa de răspuns.
 const EXPECTED_RO_TEXT = [
@@ -333,7 +343,7 @@ const EXPECTED_RO_TEXT = [
   'https://sas360.ro/',
   '',
   '--',
-  'SAS 360 S.R.L. · Sediu: Str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare, jud. Satu Mare · Nr. Reg. Com.: J2025049076009 · CUI: 52105000',
+  'SAS 360 S.R.L. · Nr. Reg. Com.: J2025049076009 · CUI: 52105000',
   'Politica de confidențialitate: https://sas360.ro/legal/confidentialitate/',
 ].join('\n').replaceAll('{adresa}', NOTIFY_TO);
 
@@ -367,7 +377,7 @@ const EXPECTED_EN_TEXT = [
   'The SAS 360 team',
   '',
   '--',
-  'SAS 360 S.R.L. · Registered office: Str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare, Satu Mare County, Romania · Trade Register no.: J2025049076009 · Tax ID (CUI): 52105000',
+  'SAS 360 S.R.L. · Trade Register no.: J2025049076009 · Tax ID (CUI): 52105000',
   'Privacy policy: https://sas360.ro/en/legal/privacy/',
 ].join('\n').replaceAll('{adresa}', NOTIFY_TO);
 

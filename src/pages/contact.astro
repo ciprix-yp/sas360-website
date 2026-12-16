@@ -10,7 +10,7 @@ import MdBlocks from '../components/MdBlocks.astro';
 import { t } from '../lib/i18n';
 import { getContent, pageMeta } from '../lib/content';
 import { parsePage } from '../lib/md-lite.js';
-import { CONTACT_ADDRESS, CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
+import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
 
 // Pagina de contact (M1). Textul din corp (h1 și introducerea): src/content/pages/contact.ro.md (aprobarea paginii,
 // garda D9). Datele de contact vin din src/lib/contact.ts; formularul e cel din Acasă (CaptureForm), același `/api/lead`.
@@ -38,10 +38,6 @@ const page = parsePage(entry.entry.body ?? '', entry.entry.filePath);
             <li>
               <span class="ct-label">{t(lang, 'contactPage.phoneLabel')}</span>
               <span class="ct-value"><a href={`tel:${CONTACT_TELEPHONE_INTL}`} class="tap-link">{CONTACT_TELEPHONE}</a>, {t(lang, 'contactPage.phoneHours')}</span>
-            </li>
-            <li>
-              <span class="ct-label">{t(lang, 'contactPage.addressLabel')}</span>
-              <span class="ct-value">{CONTACT_ADDRESS}</span>
             </li>
           </ul>
         </div>

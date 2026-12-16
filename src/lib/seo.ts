@@ -40,7 +40,6 @@ export function organization(lang: Lang = 'ro'): JsonLdNode {
     name: firm('FIRMA_DENUMIRE'),
     legalName: firm('FIRMA_DENUMIRE'),
     vatID: firm('FIRMA_CUI'),
-    address: { '@type': 'PostalAddress', streetAddress: firm('FIRMA_SEDIU', lang) },
   };
 }
 
@@ -68,7 +67,6 @@ export function localBusiness(lang: Lang, { enEnabled = EN_ENABLED }: LocalBusin
     email: CONTACT_EMAIL,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: t(lang, 'meta.schemaStreet'),
       addressLocality: t(lang, 'meta.schemaLocality'),
       addressRegion: FIRMA_JUDET,
       addressCountry: 'RO',

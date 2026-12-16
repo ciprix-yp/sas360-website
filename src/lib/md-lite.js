@@ -22,7 +22,7 @@ import { SITE_ORIGIN } from './seo.ts';
  */
 export const RESERVED_IDS = [
   'main-content', 'contact', 'svc-title', 'ce-primesti',
-  'navbar', 'nav-principal', 'nav-line', 'f-pagini', 'f-legal', 'finantare', 'firm-details',
+  'navbar', 'nav-principal', 'nav-line', 'f-pagini', 'f-legal', 'finantare',
 ];
 
 const TOKEN = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;

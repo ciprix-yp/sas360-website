@@ -14,11 +14,11 @@
 // Cloudflare Web Analytics cu tokenul din mediu, si o linie de antet `X-Robots-Tag` in `_headers` (comentariile nu conteaza).
 // Nu afiseaza valori de chei. DIST_DIR (optional) schimba folderul verificat (folosit de teste).
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { CONSENT_VERSION, RATE_LIMIT_BINDING, RATE_LIMIT_PERIOD_SECONDS } from '../server/lead.js';
-import { consentProblems, DIST_SCANNED, filesMatching, hasNoindexEverywhere, hasRobotsTag, scanPlaceholders, stripHtmlComments } from '../src/lib/build-guards.js';
+import { consentProblems, DIST_SCANNED, filesMatching, hasNoindexEverywhere, hasRobotsTag, scanPlaceholders, stripHtmlComments, visibleText } from '../src/lib/build-guards.js';
 import { parseJsonc } from '../src/lib/jsonc.js';
-import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
+import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_STRADA } from '../src/lib/firm.js';
 import { resolveTarget, TEST_SITE_KEY } from '../src/lib/site-stage.js';
 import { BEACON_SRC, INVALID_TOKEN_MESSAGE, parseWebAnalyticsToken, TOKEN_VAR } from '../src/lib/web-analytics.js';
 
@@ -28,6 +28,11 @@ import { BEACON_SRC, INVALID_TOKEN_MESSAGE, parseWebAnalyticsToken, TOKEN_VAR } 
 // restrangand tiparul sau schimband literalul, nu relaxand verificarea.
 const SITE_KEY_LITERAL = /(["'`])([0-3]x[0-9A-Za-z_-]{20,})\1/g;
 const HTML_FILE = /\.html$/;
+// Politica de confidentialitate: singura pagina cu identificarea firmei (denumire, sediu, Reg. Com., CUI). Doar RO:
+// engleza e `planned` (ADR-0010); cand `en/legal/privacy/` devine `live`, intra si ea in POLICY_PAGES.
+const POLICY_PAGE = 'legal/confidentialitate/index.html';
+const POLICY_PAGES = new Set([POLICY_PAGE, 'en/legal/privacy/index.html']);
+const POLICY_FIELDS = ['FIRMA_DENUMIRE', 'FIRMA_SEDIU', 'FIRMA_RC', 'FIRMA_CUI'];
 const BEACON_FILE = 'beacon.min.js';
 const INSIGHTS_MARK = 'cloudflareinsights';
 const key = (process.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
@@ -91,6 +96,17 @@ try {
 const headersText = readIfExists(join(distDir, '_headers'));
 if (target === 'local') {
   fail('tinta e local: deploy-ul in productie se face doar prin Workers Builds pe main; un build local nu se certifica.');
+}
+// Pe ORICE tinta (preview si productie): strada sediului nu apare in nicio pagina HTML din dist in afara politicii de
+// confidentialitate, nici in text, nici in JSON-LD (ADR-0016: clientul nu e la sediul din ANAF).
+{
+  const street = FIRMA_STRADA;
+  const leaks = filesMatching(distDir, HTML_FILE)
+    .map((path) => relative(distDir, path).split(sep).join('/'))
+    .filter((page) => !POLICY_PAGES.has(page) && (readIfExists(join(distDir, page)) ?? '').includes(street));
+  if (leaks.length > 0) {
+    fail(`adresa sediului (FIRMA_STRADA) apare in paginile de mai jos; ea poate sta doar in politica de confidentialitate (ADR-0016). Scoate-o si reconstruieste (pnpm build):\n  ${leaks.join('\n  ')}`);
+  }
 }
 // Pe preview, dist/_headers trebuie sa aiba noindex pe toate paginile (blocul `/*` scris de integrarea site-target
 // din astro.config.mjs); restul verificarilor sunt doar pentru productie.
@@ -206,36 +222,24 @@ const emptyFields = emptyFirmFields();
 if (emptyFields.length > 0) {
   fail(`campuri goale in src/lib/firm.js: ${emptyFields.join(', ')}; completeaza-le si reconstruieste.`);
 }
-// Valorile din src/lib/firm.js trebuie sa apara efectiv in dist (subsol si politica de confidentialitate, in fiecare
-// limba cu pagina `live`): un dist construit cu override-uri de test (FIRM_TEST/FIRM_* intr-un alt shell) are alte
-// valori si nu trece. Textul din HTML e escapat de Astro (& < > " '), deci se accepta forma bruta sau cea escapata.
+// Identificarea firmei (Legea 365/2002): politica de confidentialitate trebuie sa arate in TEXTUL VIZIBIL denumirea,
+// sediul, nr. Reg. Com. si CUI din src/lib/firm.js (le aduce textul juridic prin campurile {FIRMA_*}); subsolul nu le mai
+// are (ADR-0016). Un dist construit cu override-uri de test (FIRM_TEST/FIRM_* intr-un alt shell) are alte valori si nu
+// trece. Textul din HTML e escapat de Astro (& < > " '), deci se accepta forma bruta sau cea escapata.
 // Nu afiseaza valori. Nu e sanitizare de input: doar forma pe care o produce Astro, ca sa cautam valoarea din fisier
 // in HTML-ul generat.
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 /** @param {string} text */
 const escapeHtml = (text) => text.replace(/[&<>"']/g, (ch) => ENTITIES[ch]);
-const FOOTER_FIELDS = ['FIRMA_DENUMIRE', 'FIRMA_SEDIU', 'FIRMA_RC', 'FIRMA_CUI', 'FIRMA_CAPITAL'];
-// Doar paginile RO: engleza e `planned` (ADR-0010). Cand o ruta EN devine `live`, se adauga aici perechea ei
-// (`en/index.html`, `en/legal/privacy/index.html`, cu `lang: 'en'`).
-const PAGES_CHECKED = [
-  { page: 'index.html', lang: 'ro', fields: FOOTER_FIELDS },
-  { page: 'legal/confidentialitate/index.html', lang: 'ro', fields: FOOTER_FIELDS },
-];
 const fileValues = firmFileValues();
-const missingValues = [];
-for (const { page, lang, fields } of PAGES_CHECKED) {
-  const html = readIfExists(join(distDir, page));
-  if (html === null) {
-    missingValues.push(`${page}: lipseste din dist`);
-    continue;
-  }
-  // Paginile EN afiseaza sediul in forma EN (FIRMA_SEDIU_EN), daca e completata.
-  const expected = (name) => (name === 'FIRMA_SEDIU' && lang === 'en' && FIRMA_SEDIU_EN !== '' ? FIRMA_SEDIU_EN : fileValues[name]);
-  const absent = fields.filter((name) => !html.includes(expected(name)) && !html.includes(escapeHtml(expected(name))));
-  if (absent.length > 0) missingValues.push(`${page}: ${absent.join(' ')}`);
+const policyHtml = readIfExists(join(distDir, POLICY_PAGE));
+if (policyHtml === null) {
+  fail(`${POLICY_PAGE} lipseste din dist; politica de confidentialitate poarta identificarea firmei (denumire, sediu, Reg. Com., CUI).`);
 }
-if (missingValues.length > 0) {
-  fail(`dist/ nu contine valorile din src/lib/firm.js (build cu override-uri de test sau cu alte valori?); reconstruieste fara FIRM_*:\n  ${missingValues.join('\n  ')}`);
+const policyText = visibleText(policyHtml);
+const absent = POLICY_FIELDS.filter((name) => !policyText.includes(fileValues[name]) && !policyText.includes(escapeHtml(fileValues[name])));
+if (absent.length > 0) {
+  fail(`${POLICY_PAGE}: in textul vizibil lipsesc ${absent.join(', ')} (identificarea firmei cerută de Legea 365/2002; textul juridic le pune prin câmpurile {FIRMA_*}) sau dist-ul e construit cu alte valori decat cele din src/lib/firm.js; completeaza textul politicii si reconstruieste fara FIRM_*.`);
 }
 if (analyticsProblems.length > 0) {
   fail(`statistici Cloudflare Web Analytics: dist-ul nu e in regula; reconstruieste cu tokenul din mediu (pnpm build):\n  ${analyticsProblems.join('\n  ')}`);

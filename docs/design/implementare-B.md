@@ -297,8 +297,11 @@ Subsolul grafit e un cartuș de planșă: celule fixe, cu linii Steel, pe 2 colo
 | Pagini | Acasă, rutele din `menuItems()`, Contact (și Finanțare, dacă e live) | `src/i18n/menu.ts`, `contactHref()` |
 | Contact | email și telefon, cu etichete mono 12 px | `src/lib/contact.ts` |
 | Legal | Politica de confidențialitate, Politica de cookies | `legalLink` (ca azi) |
-| Finanțare (`id="finantare"`, pe toată lățimea) | loc rezervat: siglele și mențiunile obligatorii din ghidul finanțatorului; nu se inventează nimic | ghidul finanțatorului |
-| Datele firmei (pe toată lățimea) | denumire, sediu, nr. Registrul Comerțului, CUI, capital; © anul | `firm()` din `src/lib/firm.js` |
+| Finanțare (`id="finantare"`, pe toată lățimea, pe toate paginile) | titlul „Finanțare” și două rânduri: „Titlul proiectului: …” și „Cod SMIS: …”; fără sigle, link sau mențiune (ADR-0016) | `FUNDING` din `src/lib/funding.js` |
+| Copyright și credit (pe toată lățimea) | © anul; apoi „Site gândit și construit de Deep Logic” (link spre deeplogic.ro, același tab), la dreapta pe desktop și sub copyright pe mobil; mono mic, estompat | `footer.copyright`, `footer.credit` din `ro.json` |
+
+Datele firmei (denumire, sediu, Reg. Com., CUI, capital) nu mai apar în subsol, iar adresa sediului nu apare nicăieri în site:
+identificarea legală stă doar în politica de confidențialitate (ADR-0016).
 
 - Doar lista de pagini își schimbă lungimea; celulele rămân. La lansare lista are 3 elemente (Acasă, Servicii,
   Contact).

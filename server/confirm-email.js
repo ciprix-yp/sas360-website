@@ -7,9 +7,6 @@
  *  tests/lead-confirm.test.mjs pica daca difera. Un camp gol lipseste din subsolul emailului. */
 export const CONFIRM_FIRM = Object.freeze({
   denumire: 'SAS 360 S.R.L.',
-  sediu: 'Str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare, jud. Satu Mare',
-  // Forma EN (email EN); copie a FIRMA_SEDIU_EN din src/lib/firm.js. Serverul nu citeste override-uri din mediu.
-  sediuEn: 'Str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare, Satu Mare County, Romania',
   rc: 'J2025049076009',
   cui: '52105000',
 });
@@ -35,7 +32,6 @@ const COPY = Object.freeze({
       { p: `Dacă nu ai trimis tu solicitarea, poți ignora acest mesaj sau ne poți semnala situația la ${replyTo}.` },
       { sign: { lines: ['Echipa SAS 360', 'Dincolo de vizibil.'], url: SITE_URL } },
     ],
-    seat: 'Sediu',
     registry: 'Nr. Reg. Com.',
     cui: 'CUI',
     policy: 'Politica de confidențialitate',
@@ -52,7 +48,6 @@ const COPY = Object.freeze({
       { p: `If you did not fill in the form, please ignore this message or write to us at ${replyTo} and we will delete your address from our records.` },
       { sign: { lines: ['The SAS 360 team'] } },
     ],
-    seat: 'Registered office',
     registry: 'Trade Register no.',
     cui: 'Tax ID (CUI)',
     policy: 'Privacy policy',
@@ -73,10 +68,9 @@ const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** Subsolul legal: doar campurile completate ale firmei, separate prin " · ". */
-function legalLine(c, l) {
+function legalLine(c) {
   const parts = [
     CONFIRM_FIRM.denumire,
-    CONFIRM_FIRM.sediu && `${c.seat}: ${l === 'en' ? CONFIRM_FIRM.sediuEn || CONFIRM_FIRM.sediu : CONFIRM_FIRM.sediu}`,
     CONFIRM_FIRM.rc && `${c.registry}: ${CONFIRM_FIRM.rc}`,
     CONFIRM_FIRM.cui && `${c.cui}: ${CONFIRM_FIRM.cui}`,
   ];
@@ -93,7 +87,7 @@ export function buildConfirmEmail(lang = 'ro', replyTo) {
   const l = lang === 'en' ? 'en' : 'ro';
   const c = COPY[l];
   const blocks = c.body(replyTo);
-  const legal = legalLine(c, l);
+  const legal = legalLine(c);
 
   const blockText = (b) => {
     if (b.p !== undefined) return b.p;

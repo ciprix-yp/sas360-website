@@ -16,7 +16,7 @@ import {
 } from '../src/lib/seo.ts';
 import { CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL, CONTACT_EMAIL } from '../src/lib/contact.ts';
 import { parsePhone } from '../src/lib/phone.js';
-import { firm } from '../src/lib/firm.js';
+import { firm, FIRMA_STRADA } from '../src/lib/firm.js';
 
 const read = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8');
 
@@ -34,8 +34,17 @@ test('organization: operatorul juridic din firm.js', () => {
   assert.equal(o['@type'], 'Organization');
   assert.equal(o.name, firm('FIRMA_DENUMIRE'));
   assert.equal(o.vatID, firm('FIRMA_CUI'));
-  assert.equal(o.address.streetAddress, firm('FIRMA_SEDIU'));
-  assert.equal(organization('en').address.streetAddress, firm('FIRMA_SEDIU', 'en'));
+  assert.ok(!('address' in o), 'Organization nu are adresă (ADR-0016)');
+  assert.ok(!('address' in organization('en')));
+});
+
+test('JSON-LD: nicio adresă stradală; LocalBusiness păstrează doar localitatea, județul și țara', () => {
+  for (const lang of ['ro', 'en']) {
+    const b = localBusiness(lang, { enEnabled: true });
+    assert.ok(!('streetAddress' in b.address), `${lang}: fără streetAddress`);
+    assert.deepEqual(Object.keys(b.address).sort(), ['@type', 'addressCountry', 'addressLocality', 'addressRegion']);
+    assert.ok(!JSON.stringify([organization(lang), b]).includes(FIRMA_STRADA), `${lang}: fără strada în JSON-LD`);
+  }
 });
 
 test('contact: forma afișată a telefonului și cea internațională sunt același număr', () => {

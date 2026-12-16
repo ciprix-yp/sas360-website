@@ -147,6 +147,31 @@ export function stripHtmlComments(text) {
 }
 
 /**
+ * Textul vizibil dintr-un HTML, fără regex pe etichete: scoate comentariile și elementele `script`/`style` cu tot
+ * conținutul, apoi etichetele (fiecare devine un spațiu). Entitățile rămân nedecodate (Astro escapează & < > " ').
+ * Un element neînchis se taie până la capăt.
+ * @param {string} html
+ * @returns {string}
+ */
+export function visibleText(html) {
+  let text = stripHtmlComments(html);
+  for (const name of ['script', 'style']) {
+    for (;;) {
+      const lower = text.toLowerCase();
+      const open = lower.indexOf(`<${name}`);
+      if (open === -1) break;
+      const close = lower.indexOf(`</${name}`, open);
+      const closeEnd = close === -1 ? -1 : text.indexOf('>', close);
+      text = `${text.slice(0, open)} ${closeEnd === -1 ? '' : text.slice(closeEnd + 1)}`;
+    }
+  }
+  return text
+    .split('<')
+    .map((part, i) => (i === 0 ? part : part.slice(part.indexOf('>') + 1)))
+    .join(' ');
+}
+
+/**
  * Fișierele text din dist/ verificate pentru marcaje (CLAUDE.md §11: „orice `{{…}}`”): pagini, scripturi, stiluri,
  * sitemap, robots.txt, llms.txt, manifeste și antetele/redirecturile Cloudflare. Fonturile și imaginile raster nu.
  */

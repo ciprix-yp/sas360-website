@@ -1,70 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FUNDING, fundingAssetProblems, fundingForFooter, fundingProblems } from '../src/lib/funding.js';
+import { FUNDING, fundingForFooter, fundingProblems } from '../src/lib/funding.js';
 
-const LOGO = { src: '/finantare/sigla.svg', alt: 'Sigla programului', width: 120, height: 48 };
-const COMPLETE = { program: 'Program de test', notice: 'Mențiune de test', href: 'https://exemplu.ro/program', logos: [LOGO] };
+const COMPLETE = { project: 'Proiect de test', smis: '123456' };
 
-test('FUNDING: null (până vin datele) sau complet; garda respinge null', () => {
-  assert.ok(FUNDING === null || fundingProblems(FUNDING).length === 0);
-  const problems = fundingProblems(null);
-  assert.equal(problems.length, 1);
-  assert.match(problems[0], /FUNDING/);
+test('FUNDING: valorile oficiale ale proiectului, exact (cratima e „-”, U+002D)', () => {
+  assert.deepEqual(FUNDING, { project: 'RISE UP - Revigorarea comunităților urbane prin implicare socială', smis: '308922' });
+  assert.deepEqual(fundingProblems(FUNDING), []);
+  assert.ok(!FUNDING.project.includes('–'));
+});
+
+test('fundingProblems: null, undefined și non-obiecte sunt semnalate', () => {
+  assert.equal(fundingProblems(null).length, 1);
   assert.equal(fundingProblems(undefined).length, 1);
-});
-
-test('fundingAssetProblems: dă doar indexul siglelor fără fișier; datele invalide nu produc zgomot', () => {
-  const two = { ...COMPLETE, logos: [LOGO, { ...LOGO, src: '/lipsa.svg' }] };
-  const problems = fundingAssetProblems(two, (rel) => rel === 'finantare/sigla.svg');
-  assert.deepEqual(problems, ['FUNDING.logos[1]: fișierul din public/ lipsește.']);
-  assert.ok(!problems[0].includes('lipsa'));
-  assert.deepEqual(fundingAssetProblems(COMPLETE, () => true), []);
-  assert.deepEqual(fundingAssetProblems(null, () => false), []);
-});
-
-test('fundingProblems: src cu „\\”, „..” sau „//” la început e respins', () => {
-  for (const src of ['/a\\b.svg', '/\\evil.svg', '/../x.svg', '/a/../b.svg', '//host/x.svg', '/a/..']) {
-    assert.ok(fundingProblems({ ...COMPLETE, logos: [{ ...LOGO, src }] }).some((p) => /logos\[0\]\.src/.test(p)), src);
-  }
-  assert.deepEqual(fundingProblems({ ...COMPLETE, logos: [{ ...LOGO, src: '/a..b/x.svg' }] }), []);
+  assert.equal(fundingProblems('x').length, 1);
+  assert.equal(fundingProblems([]).length, 1);
 });
 
 test('fundingProblems: datele complete nu au probleme', () => {
   assert.deepEqual(fundingProblems(COMPLETE), []);
-  assert.deepEqual(fundingProblems({ ...COMPLETE, logos: [LOGO, { ...LOGO, src: '/finantare/alta.svg' }] }), []);
 });
 
-test('fundingProblems: fiecare câmp lipsă sau greșit e semnalat, fără a repeta valorile', () => {
+test('fundingProblems: project gol sau cu marcaj, smis gol sau cu litere/spații/număr, fără a repeta valorile', () => {
   const cases = [
-    [{ ...COMPLETE, program: '' }, /program/],
-    [{ ...COMPLETE, program: '   ' }, /program/],
-    [{ ...COMPLETE, notice: undefined }, /notice/],
-    [{ ...COMPLETE, notice: '{{MENTIUNE}}' }, /notice/],
-    [{ ...COMPLETE, href: '' }, /href/],
-    [{ ...COMPLETE, href: 'nu e url' }, /href/],
-    [{ ...COMPLETE, href: 'http://exemplu.ro/' }, /href/],
-    [{ ...COMPLETE, href: 'javascript:alert(1)' }, /href/],
-    [{ ...COMPLETE, logos: [] }, /logos/],
-    [{ ...COMPLETE, logos: 'sigla' }, /logos/],
-    [{ ...COMPLETE, logos: [{ ...LOGO, src: 'sigla.svg' }] }, /logos\[0\]\.src/],
-    [{ ...COMPLETE, logos: [{ ...LOGO, src: '//exemplu.ro/sigla.svg' }] }, /logos\[0\]\.src/],
-    [{ ...COMPLETE, logos: [{ ...LOGO, src: 'https://exemplu.ro/sigla.svg' }] }, /logos\[0\]\.src/],
-    [{ ...COMPLETE, logos: [LOGO, { ...LOGO, alt: '' }] }, /logos\[1\]\.alt/],
-    [{ ...COMPLETE, logos: [{ ...LOGO, width: 0 }] }, /logos\[0\]\.width/],
-    [{ ...COMPLETE, logos: [{ ...LOGO, height: 1.5 }] }, /logos\[0\]\.height/],
-    [{ ...COMPLETE, logos: [null] }, /logos\[0\]\.src/],
-    ['text', /obiect/],
-    [[], /obiect/],
+    [{ ...COMPLETE, project: '' }, /project/],
+    [{ ...COMPLETE, project: '   ' }, /project/],
+    [{ ...COMPLETE, project: '{{PROIECT}}' }, /project/],
+    [{ ...COMPLETE, project: 42 }, /project/],
+    [{ project: COMPLETE.project }, /smis/],
+    [{ ...COMPLETE, smis: '' }, /smis/],
+    [{ ...COMPLETE, smis: '12A456' }, /smis/],
+    [{ ...COMPLETE, smis: '123 456' }, /smis/],
+    [{ ...COMPLETE, smis: 123456 }, /smis/],
   ];
-  for (const [value, expected] of cases) {
+  for (const [value, re] of cases) {
     const problems = fundingProblems(value);
-    assert.ok(problems.some((p) => expected.test(p)), `${JSON.stringify(value)} => ${problems.join(' | ')}`);
-    assert.ok(!/https?:|\/\/|javascript/i.test(problems.join('\n')), 'mesajele nu repetă valorile');
+    assert.ok(problems.some((p) => re.test(p)), JSON.stringify(value));
+    assert.ok(!problems.join('\n').includes('12A456'), 'fără valori în mesaje');
   }
 });
 
-test('fundingForFooter: celula apare doar cu date complete', () => {
-  assert.equal(fundingForFooter(), fundingProblems(FUNDING).length === 0 ? FUNDING : null);
-  assert.equal(fundingForFooter({ ...COMPLETE, logos: [] }), null);
+test('fundingForFooter: datele complete trec, cele incomplete dau null', () => {
   assert.equal(fundingForFooter(COMPLETE), COMPLETE);
+  assert.equal(fundingForFooter({ ...COMPLETE, smis: 'x' }), null);
+  assert.equal(fundingForFooter(null), null);
+  assert.equal(fundingForFooter(), FUNDING);
 });

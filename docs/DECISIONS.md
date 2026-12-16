@@ -8,6 +8,42 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0016 — Subsolul: finanțarea redusă la titlu și cod SMIS, fără adresa sediului, cu creditul Deep Logic
+
+**Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Precizează:** ADR-0012 (pagina `/finantare/`)
+
+### Context
+Până acum subsolul avea un loc rezervat pentru finanțare (program, mențiune, link, sigle, în așteptarea ghidului finanțatorului)
+și un rând cu datele firmei (denumire, sediu, Reg. Com., CUI, capital). Pe 16.12 clientul a spus ce trebuie pus în subsol de
+finanțare: „atât”, adică titlul proiectului și codul SMIS. Tot atunci a cerut să iasă adresa sediului din site, fiindcă firma
+nu e la sediul din ANAF.
+
+### Decizie
+- **Finanțarea:** celula din subsol are titlul „Finanțare” și două rânduri: „Titlul proiectului: RISE UP - Revigorarea
+  comunităților urbane prin implicare socială” și „Cod SMIS: 308922”. Fără sigle, link sau mențiune. Apare pe toate paginile,
+  inclusiv pe preview. Pagina `/finantare/` din ADR-0012 nu mai e cerută; ruta rămâne `planned`. Datele stau în
+  `src/lib/funding.js` (`{ project, smis }`), iar build-ul de producție pică dacă lipsesc (`scripts/guard-build.mjs`).
+- **Adresa sediului nu apare pe site:** nu în subsol, nu în pagina Contact, nu în JSON-LD (`Organization` fără `address`;
+  `LocalBusiness` doar localitate, județ, țară), nu în emailul de confirmare. Valorile rămân în `src/lib/firm.js` pentru textul
+  legal. Identificarea legală (denumire, sediul social, Reg. Com., CUI) apare doar în politica de confidențialitate, cum cere
+  Legea 365/2002. Garda: `check:deploy` cere identificarea în textul vizibil al politicii (pe producție) și pică pe orice țintă
+  dacă strada apare în alte pagini; un test face aceeași verificare pe emailul de confirmare.
+- **Creditul:** ultima celulă a subsolului, după copyright, arată „Site gândit și construit de Deep Logic”, cu link spre
+  `https://deeplogic.ro/` în același tab; pe desktop la dreapta pe același rând, pe mobil sub copyright.
+
+### Opțiuni respinse
+| Opțiune | De ce nu |
+|---|---|
+| Păstrăm sigle, mențiune și link în celula de finanțare | clientul a cerut doar titlul și codul SMIS |
+| Păstrăm rândul cu datele firmei în subsol | include adresa sediului, care nu mai apare pe site |
+| Scoatem și valorile din `firm.js` | le folosește textul legal; identificarea în politică rămâne obligatorie |
+
+### Consecințe
+Politica de confidențialitate nu mai poate rămâne placeholder la lansare: `check:deploy` pică pe producție până când textul
+juridic aduce cele patru câmpuri `{FIRMA_*}` (la fel cum pică deja paginile `de-validat`).
+
+---
+
 ## ADR-0015 — Măsurarea: Cloudflare Web Analytics, fără GA4 la lansare
 
 **Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Înlocuiește:** ADR-0004
