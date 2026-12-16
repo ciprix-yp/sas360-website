@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { handleLead, HONEYPOT_FIELD } from '../server/lead.js';
+import { allowAllLimiter } from './lead-helpers.mjs';
 import { escapeRegExp } from './regex-helpers.mjs';
 
 const ORIGIN = 'https://sas360.ro';
@@ -28,7 +29,7 @@ function run({ captcha, env = {}, payload } = {}) {
   const logs = [];
   const prev = { error: console.error, warn: console.warn, log: console.log };
   console.error = console.warn = console.log = (...args) => logs.push(args.join(' '));
-  return handleLead(request(payload), { TURNSTILE_SECRET_KEY: 'secret-real', RESEND_API_KEY: 'k', LEAD_RATE_LIMITER: { limit: async () => ({ success: true }) }, LEAD_FROM: 'Site <noreply@example.org>', LEAD_NOTIFY_TO: 'inbox@example.org', ...env }, { fetchFn, now: () => NOW, randomId: () => 'id-1', sleep: async () => {} })
+  return handleLead(request(payload), { TURNSTILE_SECRET_KEY: 'secret-real', RESEND_API_KEY: 'k', LEAD_RATE_LIMITER: allowAllLimiter(), LEAD_FROM: 'Site <noreply@example.org>', LEAD_NOTIFY_TO: 'inbox@example.org', ...env }, { fetchFn, now: () => NOW, randomId: () => 'id-1', sleep: async () => {} })
     .then(async (res) => ({ res, json: await res.json(), calls, logs, resend: calls.filter((c) => hostOf(c.url) === 'api.resend.com') }))
     .finally(() => Object.assign(console, prev));
 }

@@ -3,8 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../worker/index.js';
-import { handleLead, RATE_LIMIT_BINDING } from '../server/lead.js';
+import { handleLead, rateKey, RATE_LIMIT_BINDING } from '../server/lead.js';
 import { ORIGIN, prodEnv, TEST_SECRET } from './lead-helpers.mjs';
+
+const hostOf = (url) => new URL(String(url)).hostname;
 
 const URL_ = `${ORIGIN}/api/lead`;
 const BODY = {
@@ -42,7 +44,7 @@ function fakeFetch(hostname = 'sas360.ro') {
   const fn = async (url) => {
     calls.push(String(url));
     // `hostname`: sas360.ro pentru secretul real; cheile de test Turnstile raspund cu example.com.
-    return String(url).includes('siteverify') ? Response.json({ success: true, hostname }) : Response.json({ id: 'x' });
+    return hostOf(url) === 'challenges.cloudflare.com' ? Response.json({ success: true, hostname }) : Response.json({ id: 'x' });
   };
   return { calls, fn };
 }
@@ -69,8 +71,8 @@ test('sub limita: cererea trece mai departe (Turnstile si Resend apelate), cu IP
   const res = await handleLead(request(), prodEnv({ LEAD_RATE_LIMITER: lim }), deps(f.fn));
   assert.equal(res.status, 200);
   assert.deepEqual(lim.keys, ['203.0.113.7']);
-  assert.ok(f.calls.some((u) => u.includes('siteverify')));
-  assert.ok(f.calls.some((u) => u.includes('resend')));
+  assert.ok(f.calls.some((u) => hostOf(u) === 'challenges.cloudflare.com'));
+  assert.ok(f.calls.some((u) => hostOf(u) === 'api.resend.com'));
 });
 
 test('peste limita: 429 { ok:false, error:"rate" } cu Retry-After, fara niciun apel extern', async () => {
@@ -135,10 +137,46 @@ test('IP lipsa sau invalid: cheie comuna "no-ip" (nu trece fara limita, valoarea
   assert.equal(blocked.status, 429);
 });
 
-test('IPv6 ca cheie, neschimbat', async () => {
+test('IPv6: cheia e prefixul /64; la siteverify merge adresa completa', async () => {
   const lim = limiter(true);
-  await handleLead(request({ ip: '2001:db8::1' }), prodEnv({ LEAD_RATE_LIMITER: lim }), deps(fakeFetch().fn));
-  assert.deepEqual(lim.keys, ['2001:db8::1']);
+  const f = fakeFetch();
+  const bodies = [];
+  const spy = async (url, init) => {
+    if (hostOf(url) === 'challenges.cloudflare.com') bodies.push(String(init?.body));
+    return f.fn(url, init);
+  };
+  await handleLead(request({ ip: '2001:db8::1' }), prodEnv({ LEAD_RATE_LIMITER: lim }), deps(spy));
+  assert.deepEqual(lim.keys, ['v6:2001:db8:0:0::/64']);
+  assert.deepEqual(bodies.map((b) => new URLSearchParams(b).get('remoteip')), ['2001:db8::1'], 'siteverify primeste adresa completa');
+});
+
+test('rateKey: aceeasi cheie in acelasi /64, alta cheie in alt /64', () => {
+  assert.equal(rateKey('2001:db8::1'), rateKey('2001:db8:0:0:ffff::2'));
+  assert.notEqual(rateKey('2001:db8:0:1::1'), rateKey('2001:db8::1'));
+  assert.equal(rateKey('2001:db8::1'), 'v6:2001:db8:0:0::/64');
+});
+
+test('rateKey: forma comprimata, extinsa, cu zerouri in fata si cu majuscule dau aceeasi cheie', () => {
+  const forms = ['2001:db8::1', '2001:0db8:0000:0000:0000:0000:0000:0001', '2001:DB8::1', '2001:db8:0:0:0:0:0:1', '2001:0DB8::0001'];
+  assert.equal(new Set(forms.map(rateKey)).size, 1);
+});
+
+test('rateKey: IPv4 neschimbat, IPv4-mapped devine IPv4, lipsa devine no-ip', () => {
+  assert.equal(rateKey('203.0.113.7'), '203.0.113.7');
+  assert.equal(rateKey('::ffff:203.0.113.7'), '203.0.113.7');
+  assert.equal(rateKey('::FFFF:203.0.113.7'), '203.0.113.7');
+  assert.equal(rateKey(null), 'no-ip');
+});
+
+test('rateKey: IPv6 malformat => no-ip, fara exceptii', () => {
+  const bad = ['1::2::3', '1:2:3:4:5:6:7:8:9', '12345::1', '1:2:3:4:5:6:7', ':::', ':1:2:3:4:5:6:7', '1:2:3:4:5:6:7:8:', 'g::1', '::1.2.3.999', '1.2.3.4:::'];
+  for (const ip of bad) assert.equal(rateKey(ip), 'no-ip', ip);
+});
+
+test('rateKey: adrese speciale (::1, ::, ultimul grup al /64)', () => {
+  assert.equal(rateKey('::1'), 'v6:0:0:0:0::/64');
+  assert.equal(rateKey('::'), 'v6:0:0:0:0::/64');
+  assert.equal(rateKey('2001:db8:1:2:3:4:5:6'), 'v6:2001:db8:1:2::/64');
 });
 
 test('limit() care arunca: cererea continua (Turnstile ramane), eroarea se logheaza fara IP', async () => {
@@ -147,7 +185,9 @@ test('limit() care arunca: cererea continua (Turnstile ramane), eroarea se loghe
     const res = await handleLead(request(), prodEnv({ LEAD_RATE_LIMITER: limiter('throw') }), deps(f.fn));
     assert.equal(res.status, 200);
   });
-  assert.ok(f.calls.some((u) => u.includes('siteverify')));
+  assert.ok(f.calls.some((u) => hostOf(u) === 'challenges.cloudflare.com'));
   assert.equal(logs.length, 1);
   assert.ok(!logs[0].includes('203.0.113.7'));
+  assert.match(logs[0], /\(Error\)/, 'numele erorii apare in log');
+  assert.ok(!logs[0].includes('indisponibil'), 'mesajul erorii nu apare in log');
 });

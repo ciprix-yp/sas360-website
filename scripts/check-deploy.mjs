@@ -9,12 +9,14 @@
 // - preview: ok doar daca dist/_headers are noindex pe /* si dist/_astro are cheia Turnstile de test si nicio alta cheie;
 // - production: opreste: artefactul cu campuri {{...}} necompletate (datele firmei,
 // contactul, textele legale), mediul cu override-uri de test (FIRM_*), versiunea de consimtamant necompletata
-// (CONSENT_VERSION, DATA_PUBLICARII) si o linie de antet `X-Robots-Tag` in `_headers` (comentariile nu conteaza).
+// (CONSENT_VERSION, DATA_PUBLICARII), binding-ul LEAD_RATE_LIMITER lipsa sau gresit din wrangler.jsonc (ori un
+// wrangler.json/.toml alaturi) si o linie de antet `X-Robots-Tag` in `_headers` (comentariile nu conteaza).
 // Nu afiseaza valori de chei. DIST_DIR (optional) schimba folderul verificat (folosit de teste).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONSENT_VERSION, RATE_LIMIT_BINDING, RATE_LIMIT_PERIOD_SECONDS } from '../server/lead.js';
 import { consentProblems, DIST_SCANNED, hasNoindexEverywhere, hasRobotsTag, scanPlaceholders } from '../src/lib/build-guards.js';
+import { parseJsonc } from '../src/lib/jsonc.js';
 import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_SEDIU_EN } from '../src/lib/firm.js';
 import { resolveTarget, TEST_SITE_KEY } from '../src/lib/site-stage.js';
 
@@ -53,21 +55,21 @@ function listIfExists(dir) {
 }
 
 /**
- * Ce lipseste din `ratelimits` in wrangler.jsonc (JSONC: comentariile stau pe linii proprii), sau `null` daca e in regula.
+ * Ce lipseste din `ratelimits` in wrangler.jsonc (JSONC: comentarii si virgule finale, src/lib/jsonc.js), sau `null` daca e in regula.
  * @param {string | null} text
  */
 function rateLimitProblem(text) {
   if (text === null) return 'nu exista wrangler.jsonc; binding-ul de limita de rata nu poate fi verificat.';
   let config;
   try {
-    config = JSON.parse(text.replace(/^\s*\/\/.*$/gm, ''));
+    config = parseJsonc(text);
   } catch (_error) {
-    return 'wrangler.jsonc nu se poate citi (JSONC cu comentarii doar pe linii proprii); binding-ul de limita de rata nu poate fi verificat.';
+    return 'wrangler.jsonc nu se poate citi (JSONC invalid); binding-ul de limita de rata nu poate fi verificat.';
   }
   const entry = Array.isArray(config?.ratelimits) ? config.ratelimits.find((item) => item?.name === RATE_LIMIT_BINDING) : undefined;
   if (entry === undefined) return `wrangler.jsonc nu declara binding-ul ${RATE_LIMIT_BINDING} in "ratelimits"; /api/lead ar fi refuzat in productie.`;
   const { limit, period } = entry.simple ?? {};
-  if (!Number.isInteger(limit) || limit < 1 || (period !== 10 && period !== 60) || period !== RATE_LIMIT_PERIOD_SECONDS) {
+  if (!Number.isInteger(limit) || limit < 1 || period !== RATE_LIMIT_PERIOD_SECONDS) {
     return `binding-ul ${RATE_LIMIT_BINDING} are nevoie de simple.limit (intreg >= 1) si simple.period = ${RATE_LIMIT_PERIOD_SECONDS}.`;
   }
   return null;
@@ -113,6 +115,12 @@ if (headersText !== null && hasRobotsTag(headersText)) {
 }
 // Limita de rata pe /api/lead: fara binding-ul din wrangler.jsonc, Worker-ul de productie refuza cererile (500 `server`),
 // deci lansarea s-ar rupe in tacere. Config-ul se citeste de langa script (radacina repo-ului), nu din cwd.
+// Un wrangler.json sau wrangler.toml alaturi ar putea fi citit la deploy in locul celui verificat: esec.
+for (const other of ['wrangler.json', 'wrangler.toml']) {
+  if (readIfExists(new URL(`../${other}`, import.meta.url)) !== null) {
+    fail(`exista ${other} langa wrangler.jsonc; deploy-ul ar putea citi alt fisier decat cel verificat. Pastreaza doar wrangler.jsonc.`);
+  }
+}
 const rateProblem = rateLimitProblem(readIfExists(new URL('../wrangler.jsonc', import.meta.url)));
 if (rateProblem !== null) fail(rateProblem);
 const testOverrides = Object.keys(process.env).filter((name) => name.startsWith('FIRM_'));

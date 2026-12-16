@@ -29,10 +29,10 @@
     // Adresa la care ajung cererile din formular: decizia clientului din 14.12.
     "LEAD_NOTIFY_TO": "contact@sas360.ro"
   },
-  // Limita de rata pe /api/lead (server/lead.js, enforceRateLimit): 5 cereri / 60 s per IP, per locatie Cloudflare.
+  // Limita de rata pe /api/lead (server/lead.js, enforceRateLimit): 5 cereri / 60 s per IPv4 sau per prefix IPv6 /64, per locatie Cloudflare.
   // `namespace_id` e un numar ales de noi (nu un ID de cont); `period` accepta doar 10 sau 60. Fara `account_id`.
   // Productia cere binding-ul (check:deploy); in previews lipsa lui inseamna fara limita (nu pleaca emailuri reale).
-  "ratelimits": [{ "name": "LEAD_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
+  "ratelimits": [{ "name": "LEAD_RATE_LIMITER", "namespace_id": "57302914", "simple": { "limit": 5, "period": 60 } }],
   "previews": {
     "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
     "vars": {

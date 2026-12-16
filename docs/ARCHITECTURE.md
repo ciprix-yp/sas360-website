@@ -172,7 +172,10 @@ workers.dev primește 403, iar secretul real rămâne obligatoriu. Deci verifica
 - `LEAD_FROM` pe domeniul verificat în Resend (în `wrangler.jsonc` e provizoriu).
 
 **Limită de rată pe `/api/lead` (Workers Rate Limiting):** binding-ul `LEAD_RATE_LIMITER` (`ratelimits` în `wrangler.jsonc`,
-`namespace_id` `"1001"`, `simple: { limit: 5, period: 60 }`, adică 5 cereri / 60 s per IP din `CF-Connecting-IP`). Perioada acceptată
+`namespace_id` `"57302914"`, număr distinctiv: Worker-ele cu același `namespace_id` din cont împart contoarele, iar `1001` e
+valoarea din exemplul Cloudflare; `simple: { limit: 5, period: 60 }`, adică 5 cereri / 60 s per IPv4 sau per prefix IPv6 /64, cu
+IP-ul din `CF-Connecting-IP`; `rateKey` în `server/lead.js`: IPv4-mapped devine IPv4, IPv6 devine primele 4 grupuri, ca un
+atacator cu un /64 întreg să nu scape rotind adresa; la siteverify merge adresa completă). Perioada acceptată
 de Cloudflare e doar 10 sau 60 s; 5/60 s lasă un vizitator să retrimită de câteva ori după o greșeală, dar nu lasă un script să
 golească cota Resend. Contorul e aproximativ și separat pe fiecare locație Cloudflare (nu o limită globală strictă); Turnstile
 rămâne bariera principală. În `handleLead` (`server/lead.js`, `enforceRateLimit`) limita rulează după verificarea hostului/Origin și
@@ -186,10 +189,12 @@ tratează deja, `form.errorRate`). IP-ul nu se loghează.
 - Documentația Cloudflare nu enumeră costul sau planul pentru binding și nu pomenește `workers.dev`/Worker Previews: **de verificat
   la primul deploy** (vezi mai jos). Binding-ul e declarat doar la nivel de Worker, nu în `previews`.
 
-**După lansare (de verificat):** deploy-ul trece (binding-ul e acceptat pe plan); 6 cereri rapide de pe același IP spre `/api/lead`
-din `sas360.ro` dau 429 la a 6-a (de pe o singură locație); în Workers Logs nu apare „binding-ul LEAD_RATE_LIMITER lipseste”;
+**După lansare (de verificat):** deploy-ul trece (binding-ul e acceptat pe plan); cererile rapide de pe același IP spre `/api/lead`
+din `sas360.ro` încep să dea 429 după 5 (contorul e aproximativ, deci în jur de a 6-a–a 8-a); dacă nici după ~15 cereri nu apare
+429, e o problemă; în Workers Logs nu apare „binding-ul LEAD_RATE_LIMITER lipseste”;
 un preview cu `wrangler preview` pornește (dacă respinge `ratelimits`, se scoate din config-ul de preview, fără alt efect).
-Binding-ul nu apare în dashboard; monitorizarea se face din Workers Logs.
+Binding-ul nu apare în dashboard („Rate limiting bindings are not currently visible in the Cloudflare dashboard”,
+https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/); monitorizarea se face din Workers Logs.
 
 **Loguri:** `observability` e pornit, dar invocation logs sunt oprite (`logs.invocation_logs: false`, în ambele blocuri): ele
 rețin IP-ul și antetele fiecărei cereri `/api/*`, iar politica de confidențialitate nu le menționează. Rămân logurile `console.*`,

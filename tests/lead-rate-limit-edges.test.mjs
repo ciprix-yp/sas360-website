@@ -93,10 +93,10 @@ test('wrangler.jsonc real: LEAD_RATE_LIMITER 5 / 60 s, in pas cu constantele din
 
 // ---- cheia (IP) ----
 
-test('IPv6 cu litere mari ramane cheie (nu cade pe no-ip)', async () => {
+test('IPv6 cu litere mari: cheie de prefix /64 in minuscule (nu cade pe no-ip)', async () => {
   const lim = limiter(true);
   await handleLead(request({ ip: '2001:DB8::ABCD' }), prodEnv({ LEAD_RATE_LIMITER: lim }), deps(fakeFetch().fn));
-  assert.deepEqual(lim.keys, ['2001:DB8::ABCD']);
+  assert.deepEqual(lim.keys, ['v6:2001:db8:0:0::/64']);
 });
 
 test('IP peste 64 de caractere sau gol: no-ip; exact 64: ramane cheie', async () => {
@@ -192,7 +192,7 @@ test('IP-ul nu apare in niciun console.*: succes, 429, binding lipsa, honeypot, 
 // ---- check-deploy: rateLimitProblem pe copia reala a scriptului ----
 
 /** Sandbox cu scriptul REAL, server/ si src/lib/ reale, si un wrangler.jsonc dat; ruleaza pe tinta production, din `cwd`. */
-function runDeploy(wrangler, { cwd } = {}) {
+function runDeploy(wrangler, { cwd, extraRootFile } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'rate-deploy-'));
   try {
     mkdirSync(join(root, 'scripts'));
@@ -201,6 +201,7 @@ function runDeploy(wrangler, { cwd } = {}) {
     mkdirSync(join(root, 'src'));
     cpSync(join(REPO, 'src', 'lib'), join(root, 'src', 'lib'), { recursive: true });
     if (wrangler !== null) writeFileSync(join(root, 'wrangler.jsonc'), wrangler);
+    if (extraRootFile) writeFileSync(join(root, extraRootFile), '{}');
     const result = spawnSync(process.execPath, [join(root, 'scripts', 'check-deploy.mjs')], {
       cwd: cwd ?? tmpdir(),
       env: { PATH: process.env.PATH, DIST_DIR: join(root, 'dist-inexistent'), ...WORKERS_PRODUCTION },
@@ -212,7 +213,7 @@ function runDeploy(wrangler, { cwd } = {}) {
   }
 }
 const withEntry = (entry) => `{ "ratelimits": [${entry}] }`;
-const OK_ENTRY = '{ "name": "LEAD_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }';
+const OK_ENTRY = '{ "name": "LEAD_RATE_LIMITER", "namespace_id": "57302914", "simple": { "limit": 5, "period": 60 } }';
 const RATE_MESSAGE = /LEAD_RATE_LIMITER|wrangler\.jsonc/;
 
 test('check-deploy: o configuratie corecta nu pica din cauza binding-ului (ajunge la verificarile urmatoare)', () => {
@@ -233,6 +234,28 @@ test('check-deploy: "//" in interiorul unui sir (URL) nu strica parserul', () =>
   assert.doesNotMatch(r.out, RATE_MESSAGE, r.out);
 });
 
+test('check-deploy: comentariu la final de linie, /* */, virgula finala si "//" intr-un sir => nu pica din cauza binding-ului', () => {
+  const text = `{
+  "vars": { "DOCS": "https://example.org/a//b, ]" }, // comentariu la final de linie
+  /* bloc
+     pe mai multe linii */
+  "ratelimits": [
+    { "name": "LEAD_RATE_LIMITER", "namespace_id": "57302914", "simple": { "limit": 5, "period": 60, }, }, // virgula finala
+  ],
+}
+`;
+  const r = runDeploy(text);
+  assert.doesNotMatch(r.out, RATE_MESSAGE, r.out);
+});
+
+test('check-deploy: wrangler.json sau wrangler.toml langa wrangler.jsonc => esec', () => {
+  for (const extraRootFile of ['wrangler.json', 'wrangler.toml']) {
+    const r = runDeploy(withEntry(OK_ENTRY), { extraRootFile });
+    assert.equal(r.code, 1, extraRootFile);
+    assert.ok(r.out.includes(extraRootFile), r.out);
+  }
+});
+
 test('check-deploy: ratelimits doar in "previews" (nu la nivel de Worker) => esec', () => {
   const r = runDeploy(`{ "previews": { "ratelimits": [${OK_ENTRY}] } }`);
   assert.equal(r.code, 1);
@@ -241,7 +264,7 @@ test('check-deploy: ratelimits doar in "previews" (nu la nivel de Worker) => ese
 
 test('check-deploy: intrare fara "simple" sau "ratelimits" de alt tip => esec cu mesaj, fara stiva', () => {
   for (const text of [
-    withEntry('{ "name": "LEAD_RATE_LIMITER", "namespace_id": "1001" }'),
+    withEntry('{ "name": "LEAD_RATE_LIMITER", "namespace_id": "57302914" }'),
     '{ "ratelimits": {} }',
     '{ "ratelimits": "LEAD_RATE_LIMITER" }',
     '{ "ratelimits": null }',

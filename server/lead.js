@@ -307,8 +307,46 @@ function clientIp(request) {
   return rawIp.length <= 64 && /^[0-9a-f:.]+$/i.test(rawIp) ? rawIp : null;
 }
 
+/** Cele 8 grupuri (siruri hex 1-4 cifre) ale unei adrese IPv6, sau `null` daca forma nu e valida. Fara exceptii. */
+function ipv6Groups(address) {
+  let text = address;
+  // Coada IPv4 incorporata (`::1.2.3.4`) = doua grupuri.
+  const v4 = /^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(text);
+  if (v4) {
+    const octets = v4.slice(2).map(Number);
+    if (octets.some((n) => n > 255)) return null;
+    text = `${v4[1]}${((octets[0] << 8) | octets[1]).toString(16)}:${((octets[2] << 8) | octets[3]).toString(16)}`;
+  }
+  const halves = text.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] === '' ? [] : halves[0].split(':');
+  const tail = halves.length === 2 && halves[1] !== '' ? halves[1].split(':') : [];
+  const fill = 8 - head.length - tail.length;
+  if (halves.length === 1 ? fill !== 0 : fill < 1) return null;
+  const groups = [...head, ...Array.from({ length: halves.length === 2 ? fill : 0 }, () => '0'), ...tail];
+  return groups.every((group) => /^[0-9a-f]{1,4}$/.test(group)) ? groups : null;
+}
+
 /**
- * Limita de rata per IP (Workers Rate Limiting). Ruleaza dupa verificarea originii si INAINTE de citirea corpului,
+ * Cheia limitei de rata pentru o adresa: IPv4 neschimbat; IPv4-mapped (`::ffff:a.b.c.d`) devine IPv4; IPv6 = prefixul /64
+ * (primele 4 grupuri, minuscule, fara zerouri in fata), fiindca un client are de obicei un /64 intreg si altfel ar roti
+ * adresa; IPv6 care nu se poate parsa (sau lipsa) = cheia comuna `no-ip`. Nu arunca. `ip` (adresa completa) ramane
+ * cel trimis la siteverify.
+ * @param {string | null} ip
+ */
+export function rateKey(ip) {
+  if (ip === null) return NO_IP_KEY;
+  if (!ip.includes(':')) return ip;
+  const lower = ip.toLowerCase();
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(lower);
+  if (mapped) return mapped[1];
+  const groups = ipv6Groups(lower);
+  if (groups === null) return NO_IP_KEY;
+  return `v6:${groups.slice(0, 4).map((group) => Number.parseInt(group, 16).toString(16)).join(':')}::/64`;
+}
+
+/**
+ * Limita de rata per IPv4 / per prefix IPv6 /64 (Workers Rate Limiting). Ruleaza dupa verificarea originii si INAINTE de citirea corpului,
  * Turnstile si Resend. Nu logheaza IP-ul.
  * - binding lipsa in productie: eroare de configurare (500 `server`, logata); check:deploy o prinde inainte de lansare;
  * - binding lipsa in preview/local: fara limita (previewul nu trimite emailuri si nu consuma cota Resend);
@@ -323,10 +361,13 @@ async function enforceRateLimit(request, env, environment) {
     return fail('server', 500);
   }
   try {
-    const { success } = await limiter.limit({ key: clientIp(request) ?? NO_IP_KEY });
+    const { success } = await limiter.limit({ key: rateKey(clientIp(request)) });
     if (success === false) return fail('rate', 429, { 'Retry-After': String(RATE_LIMIT_PERIOD_SECONDS) });
-  } catch (_error) {
-    console.error('lead: limita de rata nu a raspuns; cererea continua');
+  } catch (error) {
+    // Doar numele erorii (diagnoza), nu obiectul si nu mesajul: pot contine date din cerere.
+    const errorKind = typeof error?.name === 'string' ? error.name.replace(/[^\w.-]/g, '').slice(0, 40) : '';
+    const suffix = errorKind ? ` (${errorKind})` : '';
+    console.error(`lead: limita de rata nu a raspuns${suffix}; cererea continua`);
   }
   return null;
 }

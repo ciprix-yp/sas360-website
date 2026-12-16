@@ -42,7 +42,7 @@ export const RATE_LIMIT_PERIOD_SECONDS = 60;
 const WRANGLER_OK = `// comentariu
 {
   // limita de rata
-  "ratelimits": [{ "name": "LEAD_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+  "ratelimits": [{ "name": "LEAD_RATE_LIMITER", "namespace_id": "57302914", "simple": { "limit": 5, "period": 60 } }]
 }
 `;
 const DATA = '2026-01-15';
@@ -67,6 +67,7 @@ function goodPages(escaped = ESCAPED) {
 }
 const SCRIPT_SRC = readFileSync(SCRIPT, 'utf8');
 const STAGE_SRC = readFileSync(fileURLToPath(new URL('../src/lib/site-stage.js', import.meta.url)), 'utf8');
+const JSONC_SRC = readFileSync(fileURLToPath(new URL('../src/lib/jsonc.js', import.meta.url)), 'utf8');
 const GUARDS_SRC = readFileSync(fileURLToPath(new URL('../src/lib/build-guards.js', import.meta.url)), 'utf8');
 
 function sandbox(root, script, source, wrangler) {
@@ -81,6 +82,7 @@ function sandbox(root, script, source, wrangler) {
   // site-stage.js e modulul real (fara dependente): check:deploy trebuie sa foloseasca aceeasi logica de etapa.
   writeFileSync(join(root, 'src', 'lib', 'site-stage.js'), STAGE_SRC);
   writeFileSync(join(root, 'src', 'lib', 'build-guards.js'), GUARDS_SRC);
+  writeFileSync(join(root, 'src', 'lib', 'jsonc.js'), JSONC_SRC);
   return join(root, 'scripts', 'check-deploy.mjs');
 }
 
@@ -462,7 +464,7 @@ test('mutatie: fara verificarea consimtamantului, CONSENT_VERSION cu marcaj trec
 const withWrangler = (wrangler) => ({ wrangler });
 const REAL_WRANGLER = readFileSync(fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)), 'utf8');
 
-test('rate limit: wrangler.jsonc real trece (comentarii, URL-uri in siruri)', () => {
+test('rate limit: wrangler.jsonc real trece', () => {
   const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withWrangler(REAL_WRANGLER));
   assert.equal(r.code, 0, r.out);
 });
@@ -477,7 +479,7 @@ test('rate limit: fara "ratelimits" sau cu alt nume => esec, numeste binding-ul'
 
 test('rate limit: limita sau perioada invalide => esec', () => {
   for (const simple of ['{ "limit": 0, "period": 60 }', '{ "limit": 5, "period": 30 }', '{ "limit": 5, "period": 10 }', '{ "limit": "5", "period": 60 }', '{}']) {
-    const wrangler = `{ "ratelimits": [{ "name": "LEAD_RATE_LIMITER", "namespace_id": "1001", "simple": ${simple} }] }`;
+    const wrangler = `{ "ratelimits": [{ "name": "LEAD_RATE_LIMITER", "namespace_id": "57302914", "simple": ${simple} }] }`;
     const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withWrangler(wrangler));
     assert.equal(r.code, 1, simple);
     assert.match(r.out, /simple\.limit/);
