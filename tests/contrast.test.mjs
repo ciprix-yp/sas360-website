@@ -125,9 +125,6 @@ test('ținte tactile: butoanele 48 / 44 px, linkul 44 px; peste minimul de 24 px
   assert.match(link, /padding-block:\s*11px/);
   assert.match(link, /display:\s*inline-block/);
   // 11 + 11 + o linie de text (≥ 16 px × 1,5) ≥ 46 px
-  const toggle = readFileSync(join(ROOT, 'src/components/MotionToggle.astro'), 'utf8');
-  assert.match(toggle, /min-h-\[44px\]/);
-  assert.match(toggle, /min-w-\[44px\]/);
 });
 
 test('stări: hover, apăsat, focus-visible, dezactivat există pe .btn; focus-visible global; fără hover care schimbă textul', () => {

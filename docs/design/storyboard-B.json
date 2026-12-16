@@ -91,7 +91,7 @@
         ]
       },
       "reducedMotion": "instant",
-      "reducedMotionRationale": "Sub prefers-reduced-motion clasa motion-ok lipsește: macheta se desenează direct în starea finală (relieful ridicat, clădirea pe platou, etichetele vizibile) și butonul „Reia demonstrația” nu apare. Butonul global de pauză (MotionToggle) duce scena în starea finală."
+      "reducedMotionRationale": "Sub prefers-reduced-motion clasa motion-ok lipsește: macheta se desenează direct în starea finală (relieful ridicat, clădirea pe platou, etichetele vizibile) și butonul „Reia demonstrația” nu apare. Nu există buton global de pauză (ADR-0014): demonstrația rulează o singură dată, în aproximativ 1,8 s."
     },
     {
       "id": "servicii",

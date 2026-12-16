@@ -19,7 +19,7 @@ loc de rute și cu o notă de machetă deasupra antetului (nota și comutatorul 
 | `src/i18n/menu.ts` | `MENU_KEYS` fără `funding` | neschimbat; `funding` se adaugă la final doar dacă ghidul finanțatorului cere link în meniu (§3.1) |
 | `src/components/Footer.astro` | linkuri legale, datele firmei, email, telefon | subsolul-cartuș (§3.2), cu aceleași surse de date |
 | `src/components/CaptureForm.astro`, `CaptureFormScript.astro` | secțiune `bg-charcoal`, câmpuri nume, email, telefon, interes, firmă, acord | stilul de la §3.4, cu câmpurile din ADR-0013 (`interest` cu patru valori, `service` doar la ofertă, `message`, `page`); implementarea câmpurilor e în T9 |
-| `src/components/MotionToggle.astro` | buton fix jos, stil închis | același comportament, stilul de la §3.3 |
+| `src/components/MotionToggle.astro` | buton fix jos, stil închis | scos (ADR-0014, decizia clientului din 16.12) |
 | `src/pages/index.astro` | marcaje M0 | Acasă din macheta B (§3.7) |
 | șabloane noi | — | pagina de text (§3.5), pagina de serviciu și hub-ul de servicii (§3.6), scena (§4) |
 | `astro.config.mjs` | `vite.build.assetsInlineLimit: 0` | plus `build.inlineStylesheets: 'never'` (§4.6) |
@@ -303,7 +303,7 @@ Subsolul grafit e un cartuș de planșă: celule fixe, cu linii Steel, pe 2 colo
 - Doar lista de pagini își schimbă lungimea; celulele rămân. La lansare lista are 3 elemente (Acasă, Servicii,
   Contact).
 - Linkurile: alb pe grafit, 15 px, minim 44 × 44 px; la hover, subliniere `accent-inverse`. Focus `accent-inverse`.
-- Spațiul de jos pentru butonul de pauză rămâne (azi `pb-36`), ca butonul să nu acopere datele firmei.
+- Subsolul nu mai rezervă spațiu jos pentru un buton fix (butonul de pauză a fost scos, ADR-0014).
 
 ### 3.3 Butoane și linkuri: `src/styles/global.css`
 
@@ -312,12 +312,11 @@ Subsolul grafit e un cartuș de planșă: celule fixe, cu linii Steel, pe 2 colo
 | `.btn` | min 48 px înălțime, padding 12 / 22 px, rază 4 px, Inter 500 / 16 px | hover: strat `::before` cu opacitate 0 → 1 (240 ms); apăsare: `scale(0.98)` (180 ms); focus: inel 2 px `accent`, offset 3 px |
 | `.btn-primary` | fundal `surface-inverse`, text `fg-inverse` | hover: stratul Steel; înlocuiește `.btn-primary` gri de azi |
 | `.btn-small` | min 44 px, padding 10 / 16 px, 15 px | butonul Contact din antet |
-| `.btn-outline` | fără fundal, chenar `line-strong`, text `fg`, 15 px | hover: chenar `accent`; „Meniu”, „Reia demonstrația”, butonul de pauză |
+| `.btn-outline` | fără fundal, chenar `line-strong`, text `fg`, 15 px | hover: chenar `accent`; „Meniu”, „Reia demonstrația” |
 | `.link` | Inter 500, `fg`, linia `accent` de 1 px sub text | linia crește de la 40% la 100% la hover (240 ms); apăsare: `translateY(1px)` |
 | dezactivat | `aria-disabled="true"`, opacitate 0,5, `cursor: not-allowed` | doar butonul de trimitere, cât timp rulează cererea („Se trimite…”) |
 
-Butonul de pauză (`MotionToggle.astro`) stă și peste pagina deschisă, și peste subsolul grafit: fundal
-`surface-inverse`, text `fg-inverse`, chenar Titanium (8,33:1 pe grafit), deci se vede în ambele locuri.
+Butonul de pauză (`MotionToggle.astro`) a fost scos (ADR-0014, decizia clientului din 16.12).
 
 ### 3.4 Formularul: `src/components/CaptureForm.astro`
 
@@ -460,8 +459,7 @@ Componentă nouă `src/components/MachetaScene.astro`, cu marcajul din machetă 
   1350–1800 ms, fețele 1350–1590 ms, etichetele 1560–1800 ms. Total 1,8 s.
 - „Reia demonstrația” scoate `is-done` și repornește. La revenirea din back/forward cache (`pageshow` cu
   `persisted`) scena rămâne în starea finală.
-- Butonul de pauză: evenimentul `sas360:motion-pause` din `src/lib/motion-pause.js` (și clasa `motion-paused` pe
-  `<html>`) duce scena direct în `is-done`.
+- Fără buton de pauză (ADR-0014): demonstrația rulează o singură dată, în aproximativ 1,8 s.
 
 ### 4.3 Poarta de mișcare și CSP
 
@@ -470,7 +468,7 @@ CSP-ul din `public/_headers` are `script-src 'self'` și `style-src 'self'`, dec
 
 - **Recomandat:** un fișier mic, extern și sincron, `public/js/macheta.js` (sub 2 KB), încărcat în `<head>` doar pe
   paginile cu scena: pune `motion-ok` pe `<html>` dacă `prefers-reduced-motion` nu e `reduce`, apoi, la
-  `DOMContentLoaded`, leagă observatorul, butonul de reluare și pauza. Starea de start se aplică doar sub
+  `DOMContentLoaded`, leagă observatorul și butonul de reluare. Starea de start se aplică doar sub
   `.motion-ok [data-scene="macheta"]:not(.is-done)`, deci fără scriptul ăsta macheta e desenată direct în starea
   finală (nu rămâne niciodată plată).
 - Fișierul din `public/` nu primește hash: numele are versiune (`macheta.v1.js`) sau `_headers` îi dă
@@ -483,7 +481,6 @@ CSP-ul din `public/_headers` are `script-src 'self'` și `style-src 'self'`, dec
 | Situație | Ce vede vizitatorul |
 |---|---|
 | `prefers-reduced-motion: reduce` | starea finală, desenată direct; fără butonul „Reia demonstrația” |
-| Butonul de pauză apăsat | starea finală imediat |
 | Fără JS sau scriptul nu s-a încărcat | starea finală (lipsește `motion-ok`) |
 | `@supports not (transform-style: preserve-3d)` sau `@supports not (width: 1cqw)` | imaginea statică a stării finale (`.model` ascuns, posterul afișat) |
 
@@ -503,8 +500,7 @@ pentru un punct (x, y, z) față de centrul foii, X = x·cos θ − y·sin θ, Y
 6. Reduce Motion (Settings › Accessibility › Motion): starea finală direct, fără butonul de reluare.
 7. Rotirea telefonului în timpul demonstrației: fără salt, fără overflow orizontal.
 8. Scroll în timpul demonstrației (cu Lenis pe desktop, nativ pe iOS): fără sacadare.
-9. Butonul de pauză în timpul demonstrației: starea finală imediat.
-10. Înapoi / înainte în istoric: scena rămâne finală.
+9. Înapoi / înainte în istoric: scena rămâne finală.
 
 ### 4.6 Verificări automate pentru executor
 
@@ -547,7 +543,7 @@ Fiecare pas se termină cu testele existente verzi, `pre-commit` curat și o cap
    scoate și culorile vechi, deci toate fișierele care le folosesc (`bg-ink`, `text-sand`, `bg-charcoal`…) se
    migrează în același pas. Criteriu: testul de ancore trece; `git grep` după numele vechi nu mai găsește nimic;
    nicio culoare în afara `@theme`.
-2. Butoanele și linkurile (§3.3), inclusiv `MotionToggle.astro`.
+2. Butoanele și linkurile (§3.3).
 3. Antetul (§3.1) și subsolul (§3.2). Criteriu: 0, 1, 2 și 6 elemente de meniu fără suprapuneri la 320–1280 px;
    panoul se închide cu Escape; Label in Name corect.
 4. Formularul (§3.4): întâi stilul pe câmpurile existente, apoi câmpurile din ADR-0013, odată cu schimbarea serverului.

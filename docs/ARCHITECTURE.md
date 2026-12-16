@@ -204,7 +204,7 @@ Nu se întreține de mână.
 | Cache | resursele cu hash: `immutable` un an; HTML: cache scurt la margine |
 | Limitarea abuzului | Turnstile, câmp-capcană, verificarea originii, limită de corp; regula WAF de rată dacă planul gratuit o permite |
 | Lucru în fundal | confirmarea către vizitator prin `waitUntil`, după ce notificarea a reușit |
-| Mișcare și accesibilitate | animații doar pe `transform`/`opacity`; reduced-motion tratat în JS; buton de pauză (WCAG 2.2.2) |
+| Mișcare și accesibilitate | animații doar pe `transform`/`opacity`; reduced-motion tratat în JS; fără buton de pauză (ADR-0014: nicio animație nu rulează peste 5 s, WCAG 2.2.2) |
 
 ## Slăbiciuni acceptate
 

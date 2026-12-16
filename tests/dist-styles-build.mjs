@@ -181,13 +181,17 @@ test('dist: fiecare CTA „Discută cu noi” are serviciul potrivit paginii (ma
 // QA T14a: poarta de aprobare pe șabloane. În producție, o grupare `de-validat` nu are voie să apară nicăieri (nici
 // pagină, nici ancoră/linkuri în hub, nici link pe Acasă, nici în sitemap) cât timp cealaltă e aprobată. Mutațiile care
 // făceau șabloanele să ocolească `getContent` supraviețuiau: build-urile de test aprobau ambele servicii sau niciunul.
-// Runda 2, punctul 5: „Pauză animații” doar pe paginile care declară animație (Acasă).
-test('dist: butonul „Pauză animații” apare doar pe Acasă; serviciile, legalele și 404 nu îl au', () => {
+// Decizia clientului (16.12): fără buton „Pauză animații”. Macheta și „Reia demonstrația” rămân pe Acasă.
+test('dist: nicio pagină nu are butonul „Pauză animații” (motion-toggle); Acasă păstrează macheta și „Reia demonstrația”', () => {
   const dir = openBuild();
-  assert.ok(readFileSync(join(dir, 'index.html'), 'utf8').includes('id="motion-toggle"'), 'Acasă');
-  for (const page of ['servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'legal/confidentialitate/index.html', 'legal/cookies/index.html', '404.html']) {
-    assert.ok(!readFileSync(join(dir, page), 'utf8').includes('id="motion-toggle"'), page);
+  for (const page of ['index.html', 'servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'legal/confidentialitate/index.html', 'legal/cookies/index.html', '404.html']) {
+    const html = readFileSync(join(dir, page), 'utf8');
+    assert.ok(!html.includes('motion-toggle'), `${page}: motion-toggle`);
+    assert.ok(!htmlText(html).includes('Pauză animații'), `${page}: text „Pauză animații”`);
   }
+  const home = readFileSync(join(dir, 'index.html'), 'utf8');
+  assert.ok(home.includes('data-scene="macheta"'), 'macheta');
+  assert.ok(htmlText(home).includes('Reia demonstrația'), 'butonul „Reia demonstrația”');
 });
 
 // Runda 1, punctul 4: o secțiune de hub lipsă sau redenumită (fără `{#grupa}`) pentru un serviciu publicabil oprește build-ul.

@@ -28,9 +28,9 @@ function emitter() {
 }
 
 /** Un document și o fereastră false, cu scena (clădire, tablă, buton) și un IntersectionObserver controlabil. */
-function setup({ reduce = false, paused = false, withObserver = true, withReplay = true, withScene = true } = {}) {
+function setup({ reduce = false, withObserver = true, withReplay = true, withScene = true } = {}) {
   const frames = [];
-  const root = { classList: classList(paused ? ['motion-paused'] : []) };
+  const root = { classList: classList() };
   const building = {};
   const model = {};
   const replay = Object.assign(emitter(), {});
@@ -144,58 +144,11 @@ test('reluarea de două ori la rând pornește o singură rulare (cadrele vechi 
   assert.equal(t.scene.classList.has('is-playing'), true);
 });
 
-test('pauza (evenimentul sas360:motion-pause cu motion-paused) duce în is-done, chiar în timpul demonstrației', () => {
+test('nu mai există pauză globală: poarta nu citește motion-paused și nu ascultă sas360:motion-pause', () => {
+  assert.doesNotMatch(SOURCE, /motion-paused|motion-pause/);
   const t = setup();
   t.ready();
-  t.see();
-  t.flush();
-  assert.equal(t.scene.classList.has('is-playing'), true);
-  t.root.classList.add('motion-paused');
-  t.doc.emit('sas360:motion-pause', { detail: { paused: true } });
-  assert.equal(t.scene.classList.has('is-done'), true);
-  assert.equal(t.scene.classList.has('is-playing'), false);
-});
-
-test('pauza apăsată înainte ca macheta să fie vizibilă: cadrele deja puse în coadă nu mai pornesc nimic', () => {
-  const t = setup();
-  t.ready();
-  t.see();
-  t.root.classList.add('motion-paused');
-  t.doc.emit('sas360:motion-pause', { detail: { paused: true } });
-  t.flush();
-  assert.equal(t.scene.classList.has('is-playing'), false);
-  assert.equal(t.scene.classList.has('is-done'), true);
-});
-
-test('eliberarea pauzei nu repornește demonstrația', () => {
-  const t = setup();
-  t.ready();
-  t.see();
-  t.flush();
-  t.root.classList.add('motion-paused');
-  t.doc.emit('sas360:motion-pause', { detail: { paused: true } });
-  t.root.classList.remove('motion-paused');
-  t.doc.emit('sas360:motion-pause', { detail: { paused: false } });
-  assert.equal(t.scene.classList.has('is-done'), true);
-  assert.equal(t.scene.classList.has('is-playing'), false);
-});
-
-test('pagina încărcată cu pauza deja activă: starea finală, fără observator', () => {
-  const t = setup({ paused: true });
-  t.ready();
-  assert.equal(t.scene.classList.has('is-done'), true);
-  assert.equal(t.observers.length, 0);
-});
-
-test('reluarea în pauză duce direct în starea finală', () => {
-  const t = setup();
-  t.ready();
-  t.see();
-  t.flush();
-  t.root.classList.add('motion-paused');
-  t.replay.emit('click');
-  assert.equal(t.scene.classList.has('is-done'), true);
-  assert.equal(t.scene.classList.has('is-playing'), false);
+  assert.equal(t.doc.count('sas360:motion-pause'), 0);
 });
 
 test('pageshow cu persisted (back/forward cache) duce în starea finală; fără persisted, nu', () => {

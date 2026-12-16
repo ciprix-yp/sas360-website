@@ -276,14 +276,6 @@ section[id] {
     outline-color: var(--color-accent-inverse);
   }
 
-  /* Buton de pauză (MotionToggle): oprește animațiile CSS infinite.
-     .hero-enter (intrarea textului, o singură rulare, < 5 s) e exclusă: pe pauză ar rămâne la jumătate, cu text invizibil. */
-  html.motion-paused *:not(.hero-enter),
-  html.motion-paused *:not(.hero-enter)::before,
-  html.motion-paused *:not(.hero-enter)::after {
-    animation-play-state: paused !important;
-  }
-
   /* Reduced motion */
   @media (prefers-reduced-motion: reduce) {
     *,

@@ -15,11 +15,9 @@
 // tot conținutul e vizibil. Elementele deja în viewport la inițializare (sau deasupra lui) rămân vizibile, fără
 // animație, ca să nu dispară și să reapară. Fiecare element primește `is-revealed` în același moment în care îi sunt
 // curățate transform/opacity inline (clearProps), ca :hover din CSS (.card-lift) să poată muta elementul.
-// Pauza globală (MotionToggle) finalizează aparițiile în curs și pe cele viitoare.
 
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { isPaused, onMotionPause } from './motion-pause.js';
 
 /** Valorile standard ale aparițiilor pe paginile noi. */
 export const REVEAL = {
@@ -78,17 +76,12 @@ export function initMotion(): void {
   const pendingGroups = groups.map(({ items, stagger }) => ({ items: items.filter((el) => !settled(el)), stagger }));
 
   gsap.registerPlugin(ScrollTrigger);
-  const running = new Set<gsap.core.Tween>();
 
   function reveal(els: HTMLElement[], stagger: number): void {
     els.forEach((el, i) => {
-      if (isPaused()) {
-        el.classList.add(REVEALED_CLASS);
-        return;
-      }
       // Un tween per element (nu un singur tween cu stagger): fiecare primește is-revealed exact când i se curăță
       // proprietățile inline, deci nu apare un gol în care regula CSS l-ar ascunde din nou.
-      const tween = gsap.fromTo(
+      gsap.fromTo(
         el,
         { opacity: 0, y: offsetFor(el) },
         {
@@ -99,13 +92,9 @@ export function initMotion(): void {
           delay: i * stagger,
           // Fără transform inline după apariție: altfel :hover din CSS nu mai poate ridica cardul.
           clearProps: 'opacity,transform',
-          onComplete: () => {
-            running.delete(tween);
-            el.classList.add(REVEALED_CLASS);
-          },
+          onComplete: () => el.classList.add(REVEALED_CLASS),
         },
       );
-      running.add(tween);
     });
   }
 
@@ -119,11 +108,6 @@ export function initMotion(): void {
       once: true,
       onEnter: (batch) => reveal(batch as HTMLElement[], stagger),
     });
-  });
-
-  // Pauza globală (WCAG 2.2.2): aparițiile în curs se termină pe loc.
-  onMotionPause((paused) => {
-    if (paused) Array.from(running).forEach((tween) => tween.progress(1));
   });
 
   document.documentElement.classList.add(MOTION_CLASS);
