@@ -35,6 +35,15 @@ export const DATA_PUBLICARII = data.dataPublicarii;
 const LEAD_MODULE = `import { readFileSync } from 'node:fs';
 const data = JSON.parse(readFileSync(new URL('../src/lib/firm-fixture.json', import.meta.url), 'utf8'));
 export const CONSENT_VERSION = data.consentVersion;
+export const RATE_LIMIT_BINDING = 'LEAD_RATE_LIMITER';
+export const RATE_LIMIT_PERIOD_SECONDS = 60;
+`;
+// wrangler.jsonc din sandbox: comentarii pe linii proprii, ca in cel real.
+const WRANGLER_OK = `// comentariu
+{
+  // limita de rata
+  "ratelimits": [{ "name": "LEAD_RATE_LIMITER", "namespace_id": "57302914", "simple": { "limit": 5, "period": 60 } }]
+}
 `;
 const DATA = '2026-01-15';
 const firmSource = (empty, values = VALUES, consent = {}) => ({
@@ -58,9 +67,11 @@ function goodPages(escaped = ESCAPED) {
 }
 const SCRIPT_SRC = readFileSync(SCRIPT, 'utf8');
 const STAGE_SRC = readFileSync(fileURLToPath(new URL('../src/lib/site-stage.js', import.meta.url)), 'utf8');
+const JSONC_SRC = readFileSync(fileURLToPath(new URL('../src/lib/jsonc.js', import.meta.url)), 'utf8');
 const GUARDS_SRC = readFileSync(fileURLToPath(new URL('../src/lib/build-guards.js', import.meta.url)), 'utf8');
 
-function sandbox(root, script, source) {
+function sandbox(root, script, source, wrangler) {
+  if (wrangler !== null) writeFileSync(join(root, 'wrangler.jsonc'), wrangler);
   mkdirSync(join(root, 'scripts'), { recursive: true });
   mkdirSync(join(root, 'src', 'lib'), { recursive: true });
   mkdirSync(join(root, 'server'), { recursive: true });
@@ -71,14 +82,15 @@ function sandbox(root, script, source) {
   // site-stage.js e modulul real (fara dependente): check:deploy trebuie sa foloseasca aceeasi logica de etapa.
   writeFileSync(join(root, 'src', 'lib', 'site-stage.js'), STAGE_SRC);
   writeFileSync(join(root, 'src', 'lib', 'build-guards.js'), GUARDS_SRC);
+  writeFileSync(join(root, 'src', 'lib', 'jsonc.js'), JSONC_SRC);
   return join(root, 'scripts', 'check-deploy.mjs');
 }
 
-function run(files, env, extra = {}, { source = FIRM_FILLED, script = SCRIPT_SRC, pages = goodPages() } = {}) {
+function run(files, env, extra = {}, { source = FIRM_FILLED, script = SCRIPT_SRC, pages = goodPages(), wrangler = WRANGLER_OK } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'check-deploy-'));
   const dir = join(root, 'dist');
   try {
-    const scriptPath = sandbox(root, script, source);
+    const scriptPath = sandbox(root, script, source, wrangler);
     mkdirSync(dir);
     if (files) {
       mkdirSync(join(dir, '_astro'));
@@ -446,4 +458,46 @@ test('mutatie: fara verificarea consimtamantului, CONSENT_VERSION cu marcaj trec
   assert.notEqual(mutant, SCRIPT_SRC);
   const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { ...withConsent({ consentVersion: 'confidentialitate-{{DATA_PUBLICARII}}' }), script: mutant });
   assert.equal(r.code, 0);
+});
+
+// Limita de rata (wrangler.jsonc `ratelimits`): productia cere binding-ul LEAD_RATE_LIMITER.
+const withWrangler = (wrangler) => ({ wrangler });
+const REAL_WRANGLER = readFileSync(fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)), 'utf8');
+
+test('rate limit: wrangler.jsonc real trece', () => {
+  const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withWrangler(REAL_WRANGLER));
+  assert.equal(r.code, 0, r.out);
+});
+
+test('rate limit: fara "ratelimits" sau cu alt nume => esec, numeste binding-ul', () => {
+  for (const wrangler of ['{ "name": "x" }', '{ "ratelimits": [] }', '{ "ratelimits": [{ "name": "ALTUL", "namespace_id": "1", "simple": { "limit": 5, "period": 60 } }] }']) {
+    const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withWrangler(wrangler));
+    assert.equal(r.code, 1, wrangler);
+    assert.match(r.out, /LEAD_RATE_LIMITER/);
+  }
+});
+
+test('rate limit: limita sau perioada invalide => esec', () => {
+  for (const simple of ['{ "limit": 0, "period": 60 }', '{ "limit": 5, "period": 30 }', '{ "limit": 5, "period": 10 }', '{ "limit": "5", "period": 60 }', '{}']) {
+    const wrangler = `{ "ratelimits": [{ "name": "LEAD_RATE_LIMITER", "namespace_id": "57302914", "simple": ${simple} }] }`;
+    const r = run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withWrangler(wrangler));
+    assert.equal(r.code, 1, simple);
+    assert.match(r.out, /simple\.limit/);
+  }
+});
+
+test('rate limit: wrangler.jsonc lipsa sau ilizibil => esec (fail-closed)', () => {
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withWrangler(null)).code, 1);
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}, withWrangler('{ nu e json')).code, 1);
+});
+
+test('rate limit: nu se cere pe preview', () => {
+  const r = run({ 'a.js': TEST_KEY }, WORKERS_PREVIEW, { _headers: NOINDEX_HEADERS }, withWrangler('{}'));
+  assert.equal(r.code, 0, r.out);
+});
+
+test('mutatie: fara verificarea binding-ului, un wrangler.jsonc fara limita trece', () => {
+  const mutant = SCRIPT_SRC.replace('if (rateProblem !== null) fail(rateProblem);', '');
+  assert.notEqual(mutant, SCRIPT_SRC);
+  assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { wrangler: '{}', script: mutant }).code, 0);
 });

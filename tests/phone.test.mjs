@@ -5,6 +5,7 @@ import { handleLead, parseLead, notifyEmail, CONSENT_VERSION } from '../server/l
 import { parsePhone } from '../src/lib/phone.js';
 import { FIELD_CODES } from '../src/lib/lead-form.js';
 import { DATA_PUBLICARII } from '../src/lib/firm.js';
+import { allowAllLimiter } from './lead-helpers.mjs';
 
 // Telefonul opțional: validare + normalizare (src/lib/phone.js), parseLead, notificarea către echipă, cerere end-to-end
 // prin handler cu fetch fals, câmpul din formular (sursa componentei) și politica de confidențialitate.
@@ -136,7 +137,7 @@ function e2e() {
     }
     throw new Error(`fetch neasteptat: ${url}`);
   };
-  const env = { TURNSTILE_SECRET_KEY: 's', RESEND_API_KEY: 'k', LEAD_FROM: 'Site <noreply@example.org>', LEAD_NOTIFY_TO: 'inbox@example.org' };
+  const env = { TURNSTILE_SECRET_KEY: 's', RESEND_API_KEY: 'k', LEAD_RATE_LIMITER: allowAllLimiter(), LEAD_FROM: 'Site <noreply@example.org>', LEAD_NOTIFY_TO: 'inbox@example.org' };
   const run = async (payload) => {
     const request = new Request('https://sas360.ro/api/lead', {
       method: 'POST',

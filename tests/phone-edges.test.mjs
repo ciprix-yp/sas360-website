@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleLead, notifyEmail } from '../server/lead.js';
 import { parsePhone, MAX_PHONE_LENGTH } from '../src/lib/phone.js';
+import { allowAllLimiter } from './lead-helpers.mjs';
 
 // Cazuri-limită pentru telefonul opțional, adăugate la verificarea independentă (completează tests/phone.test.mjs):
 // limita de 30 de caractere, 6/15 cifre cu prefix 00, NBSP și caractere bidi, tipuri non-string prin handler,
@@ -83,7 +84,7 @@ function e2e() {
     }
     throw new Error(`fetch neasteptat: ${url}`);
   };
-  const env = { TURNSTILE_SECRET_KEY: 's', RESEND_API_KEY: 'k', LEAD_FROM: 'Site <noreply@example.org>', LEAD_NOTIFY_TO: 'inbox@example.org' };
+  const env = { TURNSTILE_SECRET_KEY: 's', RESEND_API_KEY: 'k', LEAD_RATE_LIMITER: allowAllLimiter(), LEAD_FROM: 'Site <noreply@example.org>', LEAD_NOTIFY_TO: 'inbox@example.org' };
   const run = async (payload, rawBody) => {
     const request = new Request('https://sas360.ro/api/lead', {
       method: 'POST',
