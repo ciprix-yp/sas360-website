@@ -221,7 +221,7 @@ certificatul valid; eșecul trimite notificarea GitHub.
 |---|---|---|---|---|
 | M0 | Fundația | repo fără istoria proiectului-sursă, Worker + static assets pe preview, CI și porți, rute înghețate, colecții, `firm.js`, formular simulat | preview live; CI verde; `curl -I`; teste | 15.12 |
 | M1 | Macheta | direcția B „Macheta”, după `docs/design/implementare-B.md`: tokeni și fonturi, butoane, antet cu meniu din rutele `live` (inclusiv pe mobil), subsol-cartuș, formularul unic (ADR-0013), șabloanele de text și de serviciu, Acasă cu scena-semnătură (storyboard B) | 3 runde de design; Lighthouse; capturi la operator | 17.12 |
-| M2 | Site complet pe preview | toate rutele `live` din hartă, formular, politici (GA4: fără obiect, ADR-0015; banner: doar dacă testul de la lansare sau juristul îl cer), SEO de bază, GEO, texte aprobate; zona și conturile pe firmă | tabelul din §15; QA pe telefon și desktop | 21.12 |
+| M2 | Site complet pe preview | toate rutele `live` din hartă, formular, politici (GA4: fără obiect; banner: decizia juristului, ADR-0015; dacă îl cere, intră înainte de GL), SEO de bază, GEO, texte aprobate; zona și conturile pe firmă | tabelul din §15; QA pe telefon și desktop | 21.12 |
 | GL | Publicare | sas360.ro live; Search Console, Bing, Cloudflare Web Analytics cu tokenul pus (GA4: fără obiect, ADR-0015), sitemap trimis | smoke §13; OK operator | 22.12 |
 | M3 | SEO după lansare | profil Google Business, indexarea verificată în Search Console, remedierile, primul set de întrebări AI (conversia „cerere trimisă” în GA4: fără obiect, ADR-0015) | capturi din conturi | 23.12–15.01 |
 | M4 | Editorul de conținut | editorul CMS + ghidul editorului; `CONTURI.md` la zi | sesiune de probă cu editorul | 29.01 |

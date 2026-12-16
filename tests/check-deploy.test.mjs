@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { resolveTarget } from '../src/lib/site-stage.js';
 import { TARGET_VARS, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/check-deploy.mjs', import.meta.url));
@@ -72,7 +73,13 @@ function goodPages(escaped = ESCAPED, withSnippet = true) {
   };
 }
 // Preview: dist-ul nu are snippetul de statistici (apare doar pe production); paginile implicite il omit.
-const isPreviewEnv = (env) => ['WORKERS_CI_BRANCH', 'CF_PAGES_BRANCH'].some((name) => env[name] !== undefined && env[name] !== 'main') || env.GITHUB_ACTIONS === 'true';
+const isPreviewEnv = (env) => {
+  try {
+    return resolveTarget(env) === 'preview';
+  } catch {
+    return false;
+  }
+};
 const SCRIPT_SRC = readFileSync(SCRIPT, 'utf8');
 const STAGE_SRC = readFileSync(fileURLToPath(new URL('../src/lib/site-stage.js', import.meta.url)), 'utf8');
 const JSONC_SRC = readFileSync(fileURLToPath(new URL('../src/lib/jsonc.js', import.meta.url)), 'utf8');
