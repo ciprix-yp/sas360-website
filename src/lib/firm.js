@@ -53,7 +53,7 @@ const VALUES = Object.freeze({
  * La schimbarea sediului în VALUES.FIRMA_SEDIU, actualizează și această constantă: tests/firm.test.mjs verifică doar că
  * partea cu strada e aceeași în RO și EN.
  */
-export const FIRMA_SEDIU_EN = 'Str. Gavril Lazăr de Purcăreți nr. 12, Satu Mare, Satu Mare County, Romania';
+export const FIRMA_SEDIU_EN = `${FIRMA_STRADA}, ${FIRMA_LOCALITATE}, ${FIRMA_JUDET} County, Romania`;
 
 /** @type {ReadonlyArray<FirmField>} */
 export const FIRM_FIELDS = Object.freeze(/** @type {FirmField[]} */ (Object.keys(VALUES)));

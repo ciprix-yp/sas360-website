@@ -19,7 +19,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { CONSENT_VERSION, RATE_LIMIT_BINDING, RATE_LIMIT_PERIOD_SECONDS } from '../server/lead.js';
-import { consentProblems, DIST_SCANNED, filesMatching, hasNoindexEverywhere, hasRobotsTag, normalizeForMatch, POLICY_PAGE, POLICY_PAGES, scanPlaceholders, stripHtmlComments, visibleText } from '../src/lib/build-guards.js';
+import { consentProblems, DIST_SCANNED, filesMatching, hasNoindexEverywhere, hasRobotsTag, normalizeForMatch, pagesWithoutSeat, POLICY_PAGE, scanPlaceholders, stripHtmlComments, visibleText } from '../src/lib/build-guards.js';
 import { parseJsonc } from '../src/lib/jsonc.js';
 import { DATA_PUBLICARII, emptyFirmFields, firmFileValues, FIRMA_STRADA_NUME } from '../src/lib/firm.js';
 import { resolveTarget, TEST_SITE_KEY } from '../src/lib/site-stage.js';
@@ -103,9 +103,10 @@ if (target === 'local') {
 // spatii/NBSP stransi): "str.", MAJUSCULE, fara diacritice, &nbsp; etc. nu ocolesc garda. Acul e numele strazii.
 {
   const needle = normalizeForMatch(FIRMA_STRADA_NUME);
-  const leaks = filesMatching(distDir, HTML_FILE)
-    .map((path) => relative(distDir, path).split(sep).join('/'))
-    .filter((page) => !POLICY_PAGES.has(page) && normalizeForMatch(readIfExists(join(distDir, page)) ?? '').includes(needle));
+  // Si pe HTML-ul brut (JSON-LD, atribute), si pe textul vizibil (markup in mijlocul numelui: "Gavril <strong>Lazar</strong>").
+  const mentionsStreet = (html) => [html, visibleText(html)].some((form) => normalizeForMatch(form).includes(needle));
+  const pages = filesMatching(distDir, HTML_FILE).map((path) => relative(distDir, path).split(sep).join('/'));
+  const leaks = pagesWithoutSeat(pages).filter((page) => mentionsStreet(readIfExists(join(distDir, page)) ?? ''));
   if (leaks.length > 0) {
     fail(`adresa sediului (FIRMA_STRADA) apare in paginile de mai jos; ea poate sta doar in politica de confidentialitate (ADR-0016). Scoate-o si reconstruieste (pnpm build):\n  ${leaks.join('\n  ')}`);
   }

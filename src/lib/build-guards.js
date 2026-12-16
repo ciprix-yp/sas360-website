@@ -160,12 +160,22 @@ export const POLICY_PAGE = 'legal/confidentialitate/index.html';
 /** Paginile politicii (RO și, când devine `live`, EN), ca să nu fie tratate ca scurgeri de adresă. */
 export const POLICY_PAGES = new Set([POLICY_PAGE, 'en/legal/privacy/index.html']);
 
-const NAMED_ENTITIES = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
+/** Entitățile cu nume (cheile în litere mici; căutarea ignoră majusculele): uzuale și literele românești. Obiect fără prototip. */
+const NAMED_ENTITIES = Object.assign(Object.create(null), {
+  amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ',
+  abreve: 'ă', acirc: 'â', icirc: 'î', scedil: 'ş', tcedil: 'ţ',
+});
+
+/** Paginile fără politica de confidențialitate: cele în care adresa sediului nu are voie să apară (ADR-0016). Funcție pură. */
+export function pagesWithoutSeat(pages) {
+  return pages.filter((page) => !POLICY_PAGES.has(page));
+}
 
 /**
  * Forma de comparat a unui text, ca o valoare să fie găsită oricum ar fi scrisă: decodează escape-urile `\uXXXX` și
  * entitățile (uzuale, zecimale, hex), aplică NFD și scoate semnele combinate (ă/a, ș și ş/s, ț și ţ/t), trece la litere mici
- * și strânge orice spațiu (și NBSP) la un singur spațiu. Fără regex dinamic.
+ * și strânge orice spațiu (și NBSP) la un singur spațiu. Scoate și caracterele de format invizibile (`\p{Cf}`: cratima
+ * moale U+00AD, ZWSP U+200B). Fără regex dinamic. Limită acceptată: formele abreviate („G. Lazăr…”) nu sunt prinse.
  * @param {string} s
  * @returns {string}
  */
@@ -173,10 +183,11 @@ export function normalizeForMatch(s) {
   const unescaped = s.replace(/\\u([0-9a-fA-F]{4})/g, (_m, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
   const decoded = unescaped.replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]+));/g, (m, dec, hex, name) => {
     if (name !== undefined) return NAMED_ENTITIES[name.toLowerCase()] ?? m;
+    // (NAMED_ENTITIES nu are prototip: `&constructor;` rămâne text)
     const code = dec === undefined ? Number.parseInt(hex, 16) : Number.parseInt(dec, 10);
     return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
   });
-  return decoded.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return decoded.normalize('NFD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 /**

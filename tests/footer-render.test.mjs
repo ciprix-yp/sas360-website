@@ -83,7 +83,7 @@ test('tap-link: fiecare <a> din subsol îl are, în afară de linkul inline al c
   const anchors = [...html.matchAll(/<a\b[^>]*>/gi)].map(([tag]) => tag);
   const without = anchors.filter((tag) => !tag.includes('tap-link'));
   assert.deepEqual(without.map((tag) => attrValues(tag, 'href')[0]), ['https://deeplogic.ro/'], 'doar creditul e fără tap-link');
-  assert.ok(anchors.length > 3 && anchors.length - without.length === anchors.length - 1);
+  assert.ok(anchors.length > 3);
 });
 
 test('rândul cu datele firmei lipsește: nici denumire, sediu, Reg. Com., CUI, capital, nici strada', async () => {

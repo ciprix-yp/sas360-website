@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeEntities } from './html-helpers.mjs';
 import { targetEnv, WORKERS_PREVIEW, WORKERS_PRODUCTION } from './target-env.mjs';
-import { hasNoindexEverywhere, hasRobotsTag, normalizeForMatch, POLICY_PAGES, visibleText } from '../src/lib/build-guards.js';
+import { hasNoindexEverywhere, hasRobotsTag, normalizeForMatch, pagesWithoutSeat, visibleText } from '../src/lib/build-guards.js';
 import { FIRMA_STRADA_NUME } from '../src/lib/firm.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -171,8 +171,10 @@ test('build de producție cu toate câmpurile: nicio urmă de {{FIRMA_*}}; pică
     // Subsolul nu mai are datele firmei (ADR-0016): denumirea apare în bifa formularului, adresa nu apare nicăieri în site.
     assert.ok(read(r.dir, 'index.html').includes(FILLED.FIRMA_DENUMIRE), 'index.html: denumirea firmei (bifa din formular)');
     // (politica de confidențialitate e singura care poate purta sediul: ADR-0016)
-    for (const page of PAGES.filter((p) => !POLICY_PAGES.has(p))) {
-      assert.ok(!normalizeForMatch(read(r.dir, page)).includes(normalizeForMatch(FIRMA_STRADA_NUME)), `${page}: sediul nu apare în site`);
+    for (const page of pagesWithoutSeat(PAGES)) {
+      const seen = normalizeForMatch(read(r.dir, page));
+      assert.ok(!seen.includes(normalizeForMatch(FIRMA_STRADA_NUME)), `${page}: sediul nu apare în site`);
+      assert.ok(!seen.includes(normalizeForMatch(FILLED.FIRMA_SEDIU)), `${page}: valoarea de test a sediului nu apare în site`);
     }
     assert.ok(read(r.dir, 'index.html').includes(`"name":"${FILLED.FIRMA_DENUMIRE}"`), 'JSON-LD parentOrganization');
     assert.ok(!hasRobotsTag(read(r.dir, '_headers')), 'producția nu primește X-Robots-Tag');
@@ -229,7 +231,7 @@ test('build cu valorile REALE din firm.js (producție): paginile afișează denu
     // `\s` include și spațiul fix (U+00A0), deci textul din pagină și valoarea se compară cu spații normalizate.
     const home = decodeEntities(visibleText(read(r.dir, 'index.html'))).replace(/\s+/g, ' ');
     assert.ok(home.includes(v.FIRMA_DENUMIRE.replace(/\s+/g, ' ')), 'index.html: denumirea din bifă');
-    for (const page of PAGES.filter((p) => !POLICY_PAGES.has(p))) {
+    for (const page of pagesWithoutSeat(PAGES)) {
       assert.ok(!normalizeForMatch(read(r.dir, page)).includes(normalizeForMatch(FIRMA_STRADA_NUME)), `${page}: strada nu apare în site`);
     }
   } finally {

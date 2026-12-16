@@ -285,6 +285,10 @@ const LEAKS = [
   ['entitati numerice hex', `<p>${asciiEscape(STREET, (c) => `&#x${c.codePointAt(0).toString(16)};`)}</p>`],
   ['Strada ... 12', '<p>Strada Țării Românești 12</p>'],
   ['virgula inainte de nr.', '<p>Str. Țării Românești, nr. 12</p>'],
+  ['entitati cu nume (abreve, tcedil, acirc, scedil)', '<p>Str. &tcedil;&abreve;rii Rom&acirc;ne&scedil;ti nr. 1</p>'],
+  ['cratima moale U+00AD', '<p>Str. Ță­rii Româ­nești nr. 1</p>'],
+  ['ZWSP U+200B', '<p>Str. Țării​ Românești nr. 1</p>'],
+  ['markup in mijlocul numelui', '<p>Str. Țării <strong>Românești</strong> nr. 1</p>'],
 ];
 test('(b) strada in alta pagina decat politica => esec pe productie si pe preview, numeste pagina, fara strada', () => {
   const targets = [
@@ -316,14 +320,15 @@ test('(b) negativ: text fara numele strazii (altă strada, doar „Str.”) trec
 });
 
 test('mutatie: fara normalizeForMatch, „str.” cu litera mica si celelalte forme trec (testul de mai sus le detecteaza)', () => {
-  const mutant = SCRIPT_SRC.replace('normalizeForMatch(readIfExists(join(distDir, page)) ?? \'\')', '(readIfExists(join(distDir, page)) ?? \'\')').replace('const needle = normalizeForMatch(FIRMA_STRADA_NUME)', 'const needle = FIRMA_STRADA_NUME');
+  const mutant = SCRIPT_SRC.replace('normalizeForMatch(form).includes(needle)', 'form.includes(needle)').replace('const needle = normalizeForMatch(FIRMA_STRADA_NUME)', 'const needle = FIRMA_STRADA_NUME');
   assert.notEqual(mutant, SCRIPT_SRC);
   const r = run({ 'a.js': REAL_KEY }, PAGES_OK, { 'contact/index.html': `<main>${LEAKS[3][1]}</main>${SNIPPET}` }, { script: mutant });
   assert.equal(r.code, 0);
 });
 
-test('(b) strada doar in politica (text) => ok; alte pagini fara strada => ok', () => {
-  const pages = { ...goodPages(), [POLICY]: `<main><p>${POLICY_FIELDS.map((f) => ESCAPED[f]).join(' · ')}</p><p>${STREET}</p></main>${SNIPPET}` };
+test('(b) politica cu sediul complet (text si JSON-LD) => ok; alte pagini fara strada => ok', () => {
+  const ld = `<script type="application/ld+json">{"address":{"streetAddress":"${STREET}"}}</script>`;
+  const pages = { ...goodPages(), [POLICY]: `<main><p>${POLICY_FIELDS.map((f) => ESCAPED[f]).join(' · ')}</p><p>${STREET}</p></main>${ld}${SNIPPET}` };
   assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, {}, { pages }).code, 0);
   assert.equal(run({ 'a.js': REAL_KEY }, PAGES_OK, { 'contact/index.html': `<main>contact@exemplu.ro</main>${SNIPPET}` }).code, 0);
 });

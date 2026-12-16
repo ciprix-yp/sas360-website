@@ -1,7 +1,7 @@
 // Teste unitare pentru `visibleText` și `normalizeForMatch` (src/lib/build-guards.js), folosite de garda adresei.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeForMatch, POLICY_PAGE, POLICY_PAGES, visibleText } from '../src/lib/build-guards.js';
+import { normalizeForMatch, pagesWithoutSeat, POLICY_PAGE, POLICY_PAGES, visibleText } from '../src/lib/build-guards.js';
 
 const words = (s) => s.split(/\s+/).filter(Boolean).join(' ');
 
@@ -43,6 +43,16 @@ test('normalizeForMatch: entități (nume, zecimale, hex) și escape-uri \\uXXXX
   assert.equal(normalizeForMatch('&necunoscut; &#0;'), '&necunoscut; &#0;', 'entitățile necunoscute rămân');
 });
 
-test('POLICY_PAGES conține POLICY_PAGE', () => {
+test('normalizeForMatch: entități românești, caractere invizibile, fără moștenire din prototip', () => {
+  assert.equal(normalizeForMatch('Laz&abreve;r de Purc&abreve;re&tcedil;i'), 'lazar de purcareti');
+  assert.equal(normalizeForMatch('&Abreve;&ICIRC;&Scedil;'), 'ais', 'căutarea ignoră majusculele');
+  assert.equal(normalizeForMatch('Pur­că​re‍ți'), 'purcareti');
+  assert.equal(normalizeForMatch('&constructor; &__proto__; &toString;'), '&constructor; &__proto__; &tostring;');
+});
+
+test('pagesWithoutSeat: politica e exclusă, celelalte pagini rămân', () => {
   assert.ok(POLICY_PAGES.has(POLICY_PAGE));
+  const pages = ['index.html', POLICY_PAGE, 'contact/index.html', 'en/legal/privacy/index.html', '404.html'];
+  assert.deepEqual(pagesWithoutSeat(pages), ['index.html', 'contact/index.html', '404.html']);
+  assert.deepEqual(pagesWithoutSeat([]), []);
 });
