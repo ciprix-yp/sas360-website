@@ -2,7 +2,15 @@
   "ci": {
     "collect": {
       "staticDistDir": "./dist",
-      "url": ["/index.html", "/legal/confidentialitate/index.html", "/legal/cookies/index.html"],
+      "url": [
+        "/index.html",
+        "/legal/confidentialitate/index.html",
+        "/legal/cookies/index.html",
+        "/servicii/index.html",
+        "/servicii/arhitectura/index.html",
+        "/servicii/topografie/index.html",
+        "/contact/index.html"
+      ],
       "numberOfRuns": 3,
       "settings": {
         "chromeFlags": "--no-sandbox --headless=new"
