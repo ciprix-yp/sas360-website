@@ -85,7 +85,7 @@ test('fonturi: exact șase woff2 + OFL.v1.txt în public/fonts, fără Barlow', 
   assert.match(readFileSync(join(FONT_DIR, 'OFL.v1.txt'), 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/);
 });
 
-test('fonturi: tot ce e în public/fonts are versiune în nume (regula /fonts/* e immutable)', () => {
+test('fonturi: tot ce e în public/fonts are versiune în nume (regula /fonts/* are cache de o oră)', () => {
   for (const f of readdirSync(FONT_DIR)) assert.ok(f.includes('.v1.'), `${f}: fără versiune în nume`);
 });
 

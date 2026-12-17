@@ -1,4 +1,4 @@
-// Garda pentru public/_headers: blocul `/*` (paginile publice) ramane neschimbat, iar /_astro/* ramane cache imutabil.
+// Garda pentru public/_headers: blocul `/*` (paginile publice) ramane neschimbat, iar prefixele de resurse au cache scurt (fara immutable).
 // Blocurile editorului CMS nu exista in M0; se readauga in M4, cu editorul si review de securitate.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,18 +42,20 @@ test('blocul /* ramane exact cel de pana acum', () => {
   assert.deepEqual(block('/*').rules, PUBLIC_RULES);
 });
 
-test('/_astro/* ramane cache imutabil', () => {
-  assert.deepEqual(block('/_astro/*').rules, [['Cache-Control', 'public, max-age=31536000, immutable']]);
-});
+// Regulile se aplica si raspunsului 404 pentru o cale inexistenta din prefix; `immutable` / un an ar fi memorat un 404 un an.
+const SHORT_CACHE = [['Cache-Control', 'public, max-age=3600']];
 
-test('/fonts/* are cache imutabil (fisierele au versiune in nume: .v1.woff2)', () => {
-  assert.deepEqual(block('/fonts/*').rules, [['Cache-Control', 'public, max-age=31536000, immutable']]);
-});
+for (const path of ['/_astro/*', '/fonts/*', '/img/og/*']) {
+  test(`${path}: cache scurt, fara immutable (un 404 nu se pastreaza un an)`, () => {
+    assert.deepEqual(block(path).rules, SHORT_CACHE);
+    assert.ok(!/immutable/i.test(block(path).rules[0][1]));
+  });
+}
 
-test('/img/og/* are cache imutabil (imaginea are versiune in nume: .v1.png)', () => {
-  assert.deepEqual(block('/img/og/*').rules, [['Cache-Control', 'public, max-age=31536000, immutable']]);
+test('/llms.txt are Content-Type cu charset utf-8 (fisierul are diacritice)', () => {
+  assert.deepEqual(block('/llms.txt').rules, [['Content-Type', 'text/plain; charset=utf-8']]);
 });
 
 test('doar blocurile cunoscute, in ordine (fara blocuri de CMS pana in M4)', () => {
-  assert.deepEqual(blocks.map((b) => b.path), ['/*', '/_astro/*', '/fonts/*', '/img/og/*']);
+  assert.deepEqual(blocks.map((b) => b.path), ['/*', '/_astro/*', '/fonts/*', '/img/og/*', '/llms.txt']);
 });

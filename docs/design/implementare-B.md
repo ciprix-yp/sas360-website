@@ -113,7 +113,7 @@ Space Grotesk 600 și 700 (titluri), Inter 400 și 500 (text), IBM Plex Mono 400
   se descarcă doar când apare ș, ț sau ă). Total: **șase fișiere** (patru subseturi Space Grotesk / Inter + două Plex),
   ≈ 88 KB. Testul cere ș ț Ș Ț și ghilimelele pe reuniunea fișierelor Plex. Inter și Space Grotesk nu au Reserved Font
   Name și rămân subseturi. Sursele, comenzile și mențiunile de copyright: `public/fonts/OFL.v1.txt`.
-- **Nume cu versiune.** Fișierele se numesc `*.v1.woff2` și se servesc `immutable` (`/fonts/*` în `_headers`); la
+- **Nume cu versiune.** Fișierele se numesc `*.v1.woff2` și se servesc cu cache de o oră (`/fonts/*` în `_headers`; fără `immutable`, ca un 404 să nu fie memorat un an); la
   schimbarea unui fișier se schimbă numele.
 - **Preload** doar pentru Inter 400 și Space Grotesk 700 (textul și titlul din primul ecran), `font-display: swap`.
 - **Fonturi de rezervă cu metrici potrivite** (ca „Barlow Fallback” de azi): „Inter Fallback” = Arial cu
