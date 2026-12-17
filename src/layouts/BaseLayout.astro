@@ -4,12 +4,16 @@ import { t, alternateUrl, type Lang } from '../lib/i18n';
 import { BEACON_SRC, beaconAttribute, parseWebAnalyticsToken } from '../lib/web-analytics';
 import { localBusiness, serializeJsonLd, type JsonLdNode } from '../lib/seo';
 
+// Imaginea de distribuire comună (versionată în nume; se regenerează cu docs/design/og/og-image.mjs). URL absolut: WhatsApp,
+// LinkedIn și Facebook nu rezolvă căi relative.
+const DEFAULT_OG_IMAGE = 'https://sas360.ro/img/og/sas360-og.v1.png';
+
 interface Props {
   /** Limba paginii (atributul `lang` și toate textele din layout). Implicit RO. */
   lang?: Lang;
   title?: string;
   description?: string;
-  /** URL absolut al imaginii Open Graph; fără ea nu se emit meta-urile `og:image` (imaginea vine în M1). */
+  /** URL absolut al imaginii Open Graph (1200 x 630); implicit imaginea comună a site-ului, o pagină o poate înlocui. */
   ogImage?: string;
   /** Pagini care nu trebuie indexate (ex. 404). */
   noindex?: boolean;
@@ -23,7 +27,7 @@ const {
   jsonLd: extraJsonLd = [],
   title = t(lang, 'meta.title'),
   description = t(lang, 'meta.description'),
-  ogImage,
+  ogImage = DEFAULT_OG_IMAGE,
 } = Astro.props;
 
 // og:* și twitter:* sunt ale paginii: aceleași title și description ca <title> și meta description. Fiecare pagină le ia
@@ -88,8 +92,11 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
     <meta name="twitter:description" content={description} />
     {ogImage && <meta name="twitter:image" content={ogImage} />}
 
-    <!-- Fără favicon până la M1: pictograma goală evită o cerere 404 la /favicon.ico -->
-    <link rel="icon" href="data:," />
+    <!-- Pictogramă provizorie, neutră (nu e logo): SVG + PNG 96 px (multiplu de 48, ghidul Google) + apple-touch-icon.
+         /favicon.ico există ca fișier real, doar ca să nu fie 404 la crawlerele care îl cer direct. -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <meta name="theme-color" content="#F5F7FA" />
 
     <!-- Fonturile din primul ecran (textul și titlul): doar Inter 400 și Space Grotesk 700; restul se cer la nevoie.

@@ -1,0 +1,62 @@
+// Generează imaginea de distribuire și pictograma provizorie din șablonul og.html și din public/favicon.svg.
+// Rulare: node docs/design/og/og-image.mjs   (CHROME_PATH = binarul Chrome, implicit Chrome din macOS)
+// puppeteer-core vine tranzitiv (nu e dependență directă); îl găsim în magazinul pnpm. Nu e rulat de build.
+import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const pnpmStore = join(ROOT, 'node_modules', '.pnpm');
+const folder = readdirSync(pnpmStore).find((name) => name.startsWith('puppeteer-core@'));
+if (!folder) throw new Error('puppeteer-core nu e instalat (pnpm install)');
+const pptr = await import(pathToFileURL(join(pnpmStore, folder, 'node_modules', 'puppeteer-core', 'lib', 'puppeteer', 'puppeteer-core.js')).href);
+const puppeteer = pptr.default ?? pptr;
+
+const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const slogan = JSON.parse(readFileSync(join(ROOT, 'src/i18n/ro.json'), 'utf8'))['footer.slogan'];
+const faviconSvg = readFileSync(join(ROOT, 'public/favicon.svg'), 'utf8');
+
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
+try {
+  const page = await browser.newPage();
+
+  // 1. Imaginea de distribuire, 1200 x 630.
+  await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
+  await page.goto(pathToFileURL(join(ROOT, 'docs/design/og/og.html')).href, { waitUntil: 'networkidle0' });
+  await page.evaluate((s) => { document.getElementById('slogan').textContent = s; }, slogan);
+  await page.evaluate(() => document.fonts.ready);
+  mkdirSync(join(ROOT, 'public/img/og'), { recursive: true });
+  const og = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
+  writeFileSync(join(ROOT, 'public/img/og/sas360-og.v1.png'), og);
+
+  // 2. Pictograma: PNG-uri randate din favicon.svg. Pentru apple-touch-icon colțurile rămân pătrate (iOS aplică masca).
+  const icon = async (svg, size) => {
+    await page.setViewport({ width: size, height: size, deviceScaleFactor: 1 });
+    await page.setContent(`<body style="margin:0;background:transparent">${svg.replace('<svg ', `<svg style="display:block;width:${size}px;height:${size}px" `)}</body>`);
+    return page.screenshot({ type: 'png', omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } });
+  };
+  writeFileSync(join(ROOT, 'public/favicon-96x96.png'), await icon(faviconSvg, 96));
+  writeFileSync(join(ROOT, 'public/apple-touch-icon.png'), await icon(faviconSvg.replace(' rx="8"', ''), 180));
+
+  // 3. favicon.ico (PNG-uri de 16, 32, 48 în container ICO): doar ca /favicon.ico să nu fie 404 la crawlerele care îl cer.
+  const sizes = [16, 32, 48];
+  const pngs = [];
+  for (const size of sizes) pngs.push(await icon(faviconSvg, size));
+  const head = Buffer.alloc(6 + 16 * sizes.length);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(sizes.length, 4);
+  let offset = head.length;
+  sizes.forEach((size, i) => {
+    const at = 6 + 16 * i;
+    head.writeUInt8(size, at);
+    head.writeUInt8(size, at + 1);
+    head.writeUInt16LE(1, at + 4);
+    head.writeUInt16LE(32, at + 6);
+    head.writeUInt32LE(pngs[i].length, at + 8);
+    head.writeUInt32LE(offset, at + 12);
+    offset += pngs[i].length;
+  });
+  writeFileSync(join(ROOT, 'public/favicon.ico'), Buffer.concat([head, ...pngs]));
+} finally {
+  await browser.close();
+}
