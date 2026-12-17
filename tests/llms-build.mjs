@@ -3,16 +3,49 @@
 // NU are sufixul .test.mjs: e importat din capture-form.test.mjs, ca build-urile `astro build` să ruleze în serie.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { openBuild } from './legal-build.mjs';
 import { t } from '../src/lib/i18n.ts';
 import { ROUTES } from '../src/i18n/routes.ts';
 
 const ORIGIN = new URL('https://sas360.ro').origin;
 const ITEM = /^- \[(.+)\]\((\S+)\): (.+)$/;
-// Rutele care nu au voie în fișier: 404 (noindex), paginile legale (de-validat până la jurist) și orice rută `planned`.
-const NEVER = new Set(['/404', '/legal/confidentialitate/', '/legal/cookies/']);
+const CONTENT = fileURLToPath(new URL('../src/content/', import.meta.url));
+
+/** Antetul (frontmatter) unei ciorne `*.ro.md`: doar câmpurile simple `cheie: valoare`, fără ghilimele. */
+function frontmatter(file) {
+  const head = /^---\n([\s\S]*?)\n---/.exec(readFileSync(file, 'utf8'));
+  assert.ok(head, `${file}: fără frontmatter`);
+  const out = {};
+  for (const line of head[1].split('\n')) {
+    const m = /^([A-Za-z]+): ?(.*)$/.exec(line);
+    if (m) out[m[1]] = m[2].replace(/^"(.*)"$/, '$1');
+  }
+  return out;
+}
+
+/**
+ * Starea conținutului, citită din repo (nu o listă fixă): ce rute `live` au voie în llms.txt (`stare: aprobat`, fără `noindex`)
+ * și care nu. Când paginile legale trec la `aprobat` (lansare), ele intră în `listed`, iar testul nu pică.
+ */
+function contentState() {
+  const listed = new Set();
+  const excluded = new Set();
+  const decide = (path, fm) => (fm.stare === 'aprobat' && fm.noindex !== 'true' ? listed : excluded).add(path);
+  for (const name of readdirSync(join(CONTENT, 'pages')).filter((n) => n.endsWith('.ro.md'))) {
+    const key = name.slice(0, -'.ro.md'.length);
+    if (Object.hasOwn(ROUTES, key) && ROUTES[key].ro.status === 'live') decide(ROUTES[key].ro.path, frontmatter(join(CONTENT, 'pages', name)));
+  }
+  for (const name of readdirSync(join(CONTENT, 'services')).filter((n) => n.endsWith('.ro.md'))) {
+    const fm = frontmatter(join(CONTENT, 'services', name));
+    decide(`/servicii/${fm.slug}/`, fm);
+  }
+  return { listed, excluded };
+}
+// Rutele care nu au voie în fișier: cele `live` care nu sunt aprobate sau sunt `noindex` (404, ciornele) și orice rută `planned`.
+const NEVER = contentState().excluded;
 
 const llms = () => readFileSync(join(openBuild(), 'llms.txt'), 'utf8');
 
@@ -58,4 +91,14 @@ test('llms.txt: doar rute live aprobate, cu URL canonic absolut pe sas360.ro și
   }
   for (const p of ['/', '/servicii/', '/contact/']) assert.ok(seen.has(p), `${p} lipsește din llms.txt`);
   assert.ok(seen.has('/servicii/arhitectura/') && seen.has('/servicii/topografie/'));
+});
+
+test('llms.txt: lista = exact paginile și serviciile aprobate din conținut (derivată din stare, nu din listă fixă)', { timeout: 300_000 }, () => {
+  const { listed, excluded } = contentState();
+  assert.ok(listed.size >= 5, `prea puține rute aprobate în conținut: ${listed.size}`);
+  assert.ok(excluded.size >= 1, 'conținutul de test are cel puțin o rută neaprobată sau noindex (404)');
+  const inFile = new Set(
+    llms().split('\n').filter((l) => l.startsWith('- ')).map((l) => new URL(/^- \[.+\]\((\S+)\): /.exec(l)?.[1] ?? '').pathname),
+  );
+  assert.deepEqual([...inFile].sort(), [...listed].sort());
 });
