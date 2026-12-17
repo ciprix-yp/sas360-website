@@ -10,7 +10,7 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ## ADR-0017 — Date structurate: afacerea cu `@id` pe fiecare pagină, WebSite pe Acasă, Service și BreadcrumbList pe paginile comerciale
 
-**Data:** 2026-12-17 · **Stare:** acceptat · **Precizează:** ADR-0016 (fără identificare legală în JSON-LD) · **Înlocuiește:** regula „`@id` doar cu EN deschis”
+**Data:** 2026-12-17 · **Stare:** acceptat · **Precizează:** ADR-0016 (fără identificare legală în JSON-LD) · **Schimbă:** comportamentul din `localBusiness()` („`@id` doar cu EN deschis”, care nu fusese niciodată ADR)
 
 ### Context
 Fiecare pagină emitea doar `LocalBusiness`, iar `@id` apărea numai când engleza era deschisă. Constructorii `organization()`,
@@ -28,8 +28,12 @@ nu pot trimite spre afacere.
 - Forma: câte un `<script type="application/ld+json">` pe nod (LocalBusiness din `BaseLayout`, restul prin proprietatea
   `jsonLd`), nu un `@graph`; orice `@id` referit are nodul pe aceeași pagină. Serializarea rămâne `serializeJsonLd`.
 - `organization()` și `ORGANIZATION_ID` se șterg (nefolosite; operatorul juridic rămâne `parentOrganization`, doar cu denumirea).
-- Garda: `tests/jsonld-build.test.mjs` verifică dist-ul (JSON valid, un singur LocalBusiness cu `@id`, referințe rezolvate, chei
+- Garda: `tests/jsonld-build.mjs` (importat din `capture-form.test.mjs`) verifică dist-ul (JSON valid, un singur LocalBusiness cu `@id`, referințe rezolvate, chei
   interzise, Service/BreadcrumbList/WebSite exact pe paginile de mai sus); `tests/seo.test.mjs` verifică constructorii.
+
+### Consecințe
+Fără `streetAddress` și `postalCode`, Rich Results Test dă avertismente pe `LocalBusiness`. E asumat prin ADR-0016 (adresa nu
+apare pe site) și nu se „repară”.
 
 ### Opțiuni respinse
 | Opțiune | De ce nu |
