@@ -13,7 +13,7 @@ interface Props {
   ogImage?: string;
   /** Pagini care nu trebuie indexate (ex. 404). */
   noindex?: boolean;
-  /** Noduri JSON-LD în plus față de LocalBusiness (ex. BreadcrumbList), fiecare într-un <script> propriu. */
+  /** Noduri JSON-LD în plus față de LocalBusiness (WebSite, Service, BreadcrumbList), fiecare într-un <script> propriu. Orice `@id` referit trebuie să aibă nodul pe aceeași pagină (LocalBusiness e mereu emis). */
   jsonLd?: readonly JsonLdNode[];
 }
 

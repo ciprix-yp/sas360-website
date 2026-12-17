@@ -200,9 +200,9 @@ test('og:/twitter: title și description sunt ale paginii pe legal și 404, nu a
   assert.deepEqual(meta(home, 'og:description'), meta(home, 'description'));
 });
 
-test('JSON-LD: un singur limbaj (ro), fără @id comun, în pagina principală', () => {
+test('JSON-LD: un singur limbaj (ro), cu @id-ul afacerii și fără EN, în pagina principală', () => {
   const html = read(openBuild(), 'index.html');
-  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script\b[^>]*>/i)[1]);
   assert.equal(ld.knowsLanguage, 'ro');
-  assert.equal(ld['@id'], undefined);
+  assert.equal(ld['@id'], 'https://sas360.ro/#business');
 });

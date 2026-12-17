@@ -8,6 +8,38 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0017 — Date structurate: afacerea cu `@id` pe fiecare pagină, WebSite pe Acasă, Service și BreadcrumbList pe paginile comerciale
+
+**Data:** 2026-12-17 · **Stare:** acceptat · **Precizează:** ADR-0016 (fără identificare legală în JSON-LD) · **Înlocuiește:** regula „`@id` doar cu EN deschis”
+
+### Context
+Fiecare pagină emitea doar `LocalBusiness`, iar `@id` apărea numai când engleza era deschisă. Constructorii `organization()`,
+`webSite()`, `service()` și `breadcrumbList()` existau, dar nu erau folosiți. Fără `@id` stabil, nodurile din alte scripturi
+nu pot trimite spre afacere.
+
+### Decizie
+- `LocalBusiness` are mereu `@id` (`https://sas360.ro/#business`), exact o dată pe pagină, cu EN deschis sau închis.
+- `WebSite` doar pe Acasă; `publisher` trimite la `{ "@id": … #business }`.
+- `Service` pe `/servicii/arhitectura/` și `/servicii/topografie/`: `name` = H1-ul vizibil, `description` = meta description,
+  `url` = canonicalul, `provider` = afacerea prin `@id`. Aceleași pagini au `BreadcrumbList` Acasă → Servicii → pagina;
+  `/servicii/` și `/contact/` au `BreadcrumbList` Acasă → pagina. Numele sunt etichetele vizibile, adresele canonicele absolute.
+- Fără `taxID`, fără CUI, Reg. Com. sau stradă pe nicio pagină (ADR-0016). `vatID` dispare: firma nu e plătitoare de TVA.
+  `address` rămâne localitate, județ, țară. Fără `areaServed`, `sameAs`, `logo`, `image`, recenzii, certificări, `openingHours`.
+- Forma: câte un `<script type="application/ld+json">` pe nod (LocalBusiness din `BaseLayout`, restul prin proprietatea
+  `jsonLd`), nu un `@graph`; orice `@id` referit are nodul pe aceeași pagină. Serializarea rămâne `serializeJsonLd`.
+- `organization()` și `ORGANIZATION_ID` se șterg (nefolosite; operatorul juridic rămâne `parentOrganization`, doar cu denumirea).
+- Garda: `tests/jsonld-build.test.mjs` verifică dist-ul (JSON valid, un singur LocalBusiness cu `@id`, referințe rezolvate, chei
+  interzise, Service/BreadcrumbList/WebSite exact pe paginile de mai sus); `tests/seo.test.mjs` verifică constructorii.
+
+### Opțiuni respinse
+| Opțiune | De ce nu |
+|---|---|
+| Un `@graph` unic | bloc mare de modificat la fiecare pagină; scripturi separate se compun mai simplu |
+| `Organization` separat cu CUI/`vatID` | identificarea legală apare doar în politica de confidențialitate (ADR-0016) |
+| `@id` doar cu EN deschis | Service și WebSite au nevoie de o țintă stabilă și pe site-ul doar în română |
+
+---
+
 ## ADR-0016 — Subsolul: finanțarea redusă la titlu și cod SMIS, fără adresa sediului, cu creditul Deep Logic
 
 **Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Precizează:** ADR-0012 (pagina `/finantare/`)

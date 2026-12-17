@@ -12,6 +12,7 @@ import { getContent, pageMeta } from '../../lib/content';
 import { GRUPE_SERVICII } from '../../lib/content-schemas';
 import { byOrder, serviceLabels } from '../../lib/service-labels';
 import { parsePage } from '../../lib/md-lite.js';
+import { pageBreadcrumbs } from '../../lib/seo';
 
 // Hub-ul serviciilor (D10). Textul: src/content/pages/services.ro.md (aprobarea paginii, garda D9). Grupările
 // Arhitectură / Topografie vin din colecția `services`, prin poartă (în producție doar intrările aprobate), în ordinea
@@ -38,7 +39,7 @@ const rest = page.sections.filter((s) => !(GRUPE_SERVICII as readonly string[]).
 const unknownHref = interestHref('oferta', where, 'nu-stiu');
 ---
 
-<BaseLayout lang={lang} {...meta}>
+<BaseLayout lang={lang} {...meta} jsonLd={[pageBreadcrumbs(lang, 'services', t(lang, 'nav.menu.services'))]}>
   <NavBar lang={lang} />
   <main id="main-content" tabindex="-1">
     <section class="svc-hero" aria-labelledby="svc-title">

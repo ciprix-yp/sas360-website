@@ -1,14 +1,14 @@
 // Constructori JSON-LD (schema.org): funcții pure care întorc obiecte. Serializarea se face cu `serializeJsonLd`.
 //
 // - Datele firmei vin din firm.js, contactul din contact.ts, textele paginii din i18n; nimic nu e scris de mână în layout.
-// - Doar `localBusiness` e emis azi de BaseLayout; restul constructorilor sunt gata pentru paginile viitoare.
+// - BaseLayout emite pe orice pagină `localBusiness` (cu `@id` stabil); restul nodurilor (WebSite, Service, BreadcrumbList)
+//   le dau paginile prin `jsonLd`. Fără CUI, Reg. Com. sau stradă în JSON-LD (ADR-0016, ADR-0017).
 import { firm, FIRMA_JUDET } from './firm.js';
 import { CONTACT_EMAIL, CONTACT_TELEPHONE_INTL } from './contact.ts';
 import { t, EN_ENABLED, type Lang } from './i18n.ts';
 import { pathFor, type RouteKey } from '../i18n/routes.ts';
 
 export const SITE_ORIGIN = 'https://sas360.ro';
-export const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
 export const BUSINESS_ID = `${SITE_ORIGIN}/#business`;
 const WEBSITE_ID = `${SITE_ORIGIN}/#website`;
 
@@ -31,32 +31,20 @@ function legalOperator(): JsonLdNode {
   return { '@type': 'Organization', name: firm('FIRMA_DENUMIRE') };
 }
 
-/** Operatorul juridic al site-ului, cu `@id` stabil. */
-export function organization(): JsonLdNode {
-  return {
-    '@context': CONTEXT,
-    '@type': 'Organization',
-    '@id': ORGANIZATION_ID,
-    name: firm('FIRMA_DENUMIRE'),
-    legalName: firm('FIRMA_DENUMIRE'),
-    vatID: firm('FIRMA_CUI'),
-  };
-}
-
 export interface LocalBusinessOptions {
-  /** Engleza deschisă? Implicit comutatorul de build. Doar atunci `@id` e comun și limbile sunt ambele. */
+  /** Engleza deschisă? Implicit comutatorul de build. Doar atunci limbile firmei sunt ambele. */
   enEnabled?: boolean;
 }
 
 /**
- * Afacerea (un singur obiect pe pagină). `@id` apare doar când EN e deschis: două pagini descriu aceeași entitate.
- * Operatorul juridic rămâne `parentOrganization`.
+ * Afacerea (un singur obiect pe pagină), mereu cu `@id` stabil: Service și WebSite o referă prin `@id`.
+ * Operatorul juridic rămâne `parentOrganization` (doar denumirea; fără CUI, Reg. Com. sau stradă).
  */
 export function localBusiness(lang: Lang, { enEnabled = EN_ENABLED }: LocalBusinessOptions = {}): JsonLdNode {
   return {
     '@context': CONTEXT,
     '@type': 'LocalBusiness',
-    ...(enEnabled ? { '@id': BUSINESS_ID } : {}),
+    '@id': BUSINESS_ID,
     name: t(lang, 'meta.schemaName'),
     // Descrierea de sine stătătoare a firmei (nu textul din hero, care continuă fraza de deasupra): text simplu, fără marcaje `{…}`.
     description: t(lang, 'meta.schemaDescription'),
@@ -107,7 +95,7 @@ export interface ServiceInput {
   url?: string;
 }
 
-/** Serviciu oferit de operatorul juridic (referit prin `@id`). */
+/** Serviciu oferit de afacere (`provider` referă `@id`-ul din `localBusiness`, emis pe aceeași pagină). */
 export function service({ name, description, url }: ServiceInput): JsonLdNode {
   if (name.trim() === '') throw new Error('service: name nu poate fi gol');
   return {
@@ -116,11 +104,11 @@ export function service({ name, description, url }: ServiceInput): JsonLdNode {
     name,
     description,
     ...(url === undefined ? {} : { url }),
-    provider: { '@id': ORGANIZATION_ID },
+    provider: { '@id': BUSINESS_ID },
   };
 }
 
-/** Site-ul, în limba paginii; editorul e operatorul juridic. */
+/** Site-ul, în limba paginii; editorul e afacerea (referită prin `@id`, emisă pe aceeași pagină). */
 export function webSite(lang: Lang): JsonLdNode {
   return {
     '@context': CONTEXT,
@@ -129,6 +117,6 @@ export function webSite(lang: Lang): JsonLdNode {
     url: homeUrl(lang),
     name: t(lang, 'meta.siteName'),
     inLanguage: lang,
-    publisher: { '@id': ORGANIZATION_ID },
+    publisher: { '@id': BUSINESS_ID },
   };
 }
