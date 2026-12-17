@@ -166,6 +166,14 @@ Pragurile (în `@theme`, cu `--breakpoint-*: initial` ca să nu rămână cele i
 | `lg` | 60rem (960 px) | grila de 12 coloane, hero pe două coloane, subsolul pe patru coloane, etichetele din machetă |
 | `xl` | 70rem (1120 px) | meniul cu 3–7 elemente intră în rând, echipamentele pe 4 coloane |
 
+Praguri locale, în afara tokenilor (fiecare apare într-un singur component, ca `max-width` sau `width <`):
+
+- `22.5rem` (360 px, `max-width`, antetul din `NavBar.astro`): „Discută cu noi” e mai lung decât fostul „Contact”, iar la 320 px
+  sigla, „Servicii” și butonul nu încăpeau pe un rând; sub prag padding-ul și spațiile se strâng la 8 px.
+- `23.4375rem` (375 px, `width <`, exclusiv, subsolul din `Footer.astro`): sub 375 px, două coloane lasă ~100 px
+  pentru Contact, prea puțin pentru e-mail și telefon; sub prag Pagini și Contact stau pe rânduri separate. La 375 px și
+  mai sus aspectul nu se schimbă.
+
 ### 1.5 Mișcare
 
 | Token | Valoare | Folosire |
