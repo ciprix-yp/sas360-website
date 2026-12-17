@@ -352,7 +352,7 @@ corespundă; robots.txt gestionat de Cloudflare oprit, ca sursa să fie una. Se 
 
 ## ADR-0007 — Conturile sunt ale SAS 360 SRL de la început; Deep Logic e administrator
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** operatorul (2026-12-14)
+**Data:** 2026-12-14 · **Stare:** acceptat; la lansare se aplică varianta B (17.12) · **A decis:** operatorul (2026-12-14); varianta B: clientul (2026-12-17)
 
 ### Context
 Site-ul e al SAS 360 SRL, deci și conturile pe care rulează. Azi, zona sas360.ro e în contul Cloudflare al
@@ -381,6 +381,11 @@ Previzualizarea (M2) rulează temporar pe contul operatorului; mutarea pe contul
 **Costuri:** o fereastră de lucru pe DNS înainte de 22.12; spike-ul din M0 se reface pe contul firmei.
 **Câștig:** nimic de mutat după lansare. **Revenim dacă:** zona nu e mutată până pe 18.12 → B, ca publicarea
 să nu alunece.
+
+**Notă de stare, 17.12:** clientul a ales varianta B pentru lansare. Site-ul se publică pe contul Cloudflare al operatorului,
+unde sunt deja zona și Worker-ul; mutarea pe contul firmei (zonă, Worker, Turnstile, Workers Builds) se face în ianuarie,
+după runbook-ul de mai sus. Resend e pe contul firmei încă de la lansare. Decizia de mai sus rămâne ca istoric; până la
+mutare, operatorul rămâne cel care administrează contul Cloudflare.
 
 ---
 
