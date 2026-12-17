@@ -102,3 +102,20 @@ test('llms.txt: lista = exact paginile și serviciile aprobate din conținut (de
   );
   assert.deepEqual([...inFile].sort(), [...listed].sort());
 });
+
+test('llms.txt: serviciile în ordinea `ordine` din conținut (aceeași ca pe /servicii/), paginile în ordinea hărții de rute', { timeout: 300_000 }, () => {
+  const services = readdirSync(join(CONTENT, 'services'))
+    .filter((n) => n.endsWith('.ro.md'))
+    .map((n) => frontmatter(join(CONTENT, 'services', n)))
+    .filter((fm) => fm.stare === 'aprobat' && fm.noindex !== 'true')
+    .sort((a, b) => Number(a.ordine) - Number(b.ordine) || a.slug.localeCompare(b.slug))
+    .map((fm) => `/servicii/${fm.slug}/`);
+  assert.ok(services.length >= 2, 'testul de ordine cere cel puțin două servicii aprobate');
+  const [pagesPart, servicesPart = ''] = llms().split('\n## Servicii\n');
+  const pathsOf = (block) =>
+    block.split('\n').filter((l) => l.startsWith('- ')).map((l) => new URL(/^- \[.+\]\((\S+)\): /.exec(l)?.[1] ?? '').pathname);
+  assert.deepEqual(pathsOf(servicesPart), services);
+  const routeOrder = Object.keys(ROUTES).map((k) => ROUTES[k].ro.path);
+  const pagePaths = pathsOf(pagesPart);
+  assert.deepEqual(pagePaths, [...pagePaths].sort((a, b) => routeOrder.indexOf(a) - routeOrder.indexOf(b)));
+});
