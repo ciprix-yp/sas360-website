@@ -2,15 +2,19 @@
 import '../styles/global.css';
 import { t, alternateUrl, type Lang } from '../lib/i18n';
 import { BEACON_SRC, beaconAttribute, parseWebAnalyticsToken } from '../lib/web-analytics';
-import { localBusiness, serializeJsonLd, type JsonLdNode } from '../lib/seo';
+import { localBusiness, serializeJsonLd, SITE_ORIGIN, type JsonLdNode } from '../lib/seo';
+
+// Imaginea de distribuire comună (versionată în nume; se regenerează cu docs/design/og/og-image.mjs). URL absolut: WhatsApp,
+// LinkedIn și Facebook nu rezolvă căi relative.
+const DEFAULT_OG_IMAGE_SRC = new URL('/img/og/sas360-og.v1.png', SITE_ORIGIN).href;
 
 interface Props {
   /** Limba paginii (atributul `lang` și toate textele din layout). Implicit RO. */
   lang?: Lang;
   title?: string;
   description?: string;
-  /** URL absolut al imaginii Open Graph; fără ea nu se emit meta-urile `og:image` (imaginea vine în M1). */
-  ogImage?: string;
+  /** Imaginea Open Graph: `src` absolut și `alt`; implicit imaginea comună a site-ului. O imagine înlocuitoare trebuie să aibă 1200 × 630 (dimensiunile din meta sunt fixe). */
+  ogImage?: { src: string; alt: string };
   /** Pagini care nu trebuie indexate (ex. 404). */
   noindex?: boolean;
   /** Noduri JSON-LD în plus față de LocalBusiness (WebSite, Service, BreadcrumbList), fiecare într-un <script> propriu. Orice `@id` referit trebuie să aibă nodul pe aceeași pagină (LocalBusiness e mereu emis). */
@@ -23,7 +27,7 @@ const {
   jsonLd: extraJsonLd = [],
   title = t(lang, 'meta.title'),
   description = t(lang, 'meta.description'),
-  ogImage,
+  ogImage = { src: DEFAULT_OG_IMAGE_SRC, alt: t(lang, 'meta.ogImageAlt') },
 } = Astro.props;
 
 // og:* și twitter:* sunt ale paginii: aceleași title și description ca <title> și meta description. Fiecare pagină le ia
@@ -74,22 +78,25 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
     {!noindex && <meta property="og:url" content={canonicalURL} />}
     <meta property="og:title" content={ogTitle} />
     <meta property="og:description" content={ogDescription} />
-    {ogImage && <meta property="og:image" content={ogImage} />}
-    {ogImage && <meta property="og:image:width" content="1200" />}
-    {ogImage && <meta property="og:image:height" content="630" />}
-    {ogImage && <meta property="og:image:alt" content={t(lang, 'meta.ogImageAlt')} />}
+    <meta property="og:image" content={ogImage.src} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImage.alt} />
     <meta property="og:locale" content={t(lang, 'meta.ogLocale')} />
     {altURL && <meta property="og:locale:alternate" content={altLocale} />}
     <meta property="og:site_name" content={t(lang, 'meta.siteName')} />
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    {ogImage && <meta name="twitter:image" content={ogImage} />}
+    <meta name="twitter:image" content={ogImage.src} />
 
-    <!-- Fără favicon până la M1: pictograma goală evită o cerere 404 la /favicon.ico -->
-    <link rel="icon" href="data:," />
+    <!-- Pictogramă provizorie, neutră (nu e logo): SVG + PNG 96 px (multiplu de 48, ghidul Google) + apple-touch-icon.
+         /favicon.ico există ca fișier real, doar ca să nu fie 404 la crawlerele care îl cer direct. -->
+    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <meta name="theme-color" content="#F5F7FA" />
 
     <!-- Fonturile din primul ecran (textul și titlul): doar Inter 400 și Space Grotesk 700; restul se cer la nevoie.

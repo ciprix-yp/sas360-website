@@ -49,6 +49,11 @@ const PUBLIC_EXCEPTIONS = new Map([
     'posterul static al scenei „Macheta” (§4.4): un SVG încărcat prin <img> nu citește variabilele CSS ale paginii; '
       + 'tests/macheta-poster.test.mjs cere ca fiecare culoare să fie un token din @theme',
   ],
+  [
+    'public/favicon.svg',
+    'pictograma provizorie (SEO-04): un SVG de pictogramă nu citește variabilele CSS ale paginii; '
+      + 'culorile sunt --color-surface-inverse (#101820) și --color-surface (#F5F7FA), verificate în tests/og-build.mjs',
+  ],
 ]);
 
 test('src/: există fișiere de cod de verificat (testul nu trece degeaba)', () => {

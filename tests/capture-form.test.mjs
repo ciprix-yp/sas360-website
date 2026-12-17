@@ -143,3 +143,5 @@ import './links-build.mjs';
 import './dist-styles-build.mjs';
 // Date structurate pe dist (ADR-0017): JSON-LD valid, @id rezolvate, Service/BreadcrumbList/WebSite; tot pe același build.
 import './jsonld-build.mjs';
+// Imaginea de distribuire și pictograma pe dist (SEO-04); tot pe același build.
+import './og-build.mjs';
