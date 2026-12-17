@@ -8,6 +8,7 @@ import { join, relative } from 'node:path';
 import { openBuild, textFiles } from './legal-build.mjs';
 import { htmlText } from './html-helpers.mjs';
 import { BUSINESS_ID } from '../src/lib/seo.ts';
+import { firm, FIRMA_STRADA, FIRMA_STRADA_NUME } from '../src/lib/firm.js';
 
 const BLOCK = /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi;
 const H1 = /<h1\b[^>]*>([\s\S]*?)<\/h1\b[^>]*>/i;
@@ -66,6 +67,26 @@ test('JSON-LD pe dist: fiecare pagină are JSON valid, o singură afacere cu @id
     assert.equal(businesses[0]['@id'], BUSINESS_ID, `${path}: LocalBusiness fără @id stabil`);
     for (const obj of walk(page.nodes)) {
       for (const key of Object.keys(obj)) assert.ok(!FORBIDDEN_KEYS.has(key), `${path}: cheia interzisă ${key}`);
+    }
+  }
+});
+
+// QA T31: testul de mai sus verifică doar CHEI interzise. CUI-ul sau Reg. Com. pus ca VALOARE într-un câmp permis
+// (ex. `parentOrganization.name`) ar trece, deși ADR-0016/0017 cer zero apariții ale lor în JSON-LD, pe orice nod.
+test('JSON-LD pe dist: nicio valoare de identificare legală sau stradă în niciun bloc, nicio cheie de promovare pe niciun nod', { timeout: 300_000 }, () => {
+  const secrets = [firm('FIRMA_CUI'), firm('FIRMA_RC'), FIRMA_STRADA, FIRMA_STRADA_NUME].filter((s) => s !== '');
+  assert.ok(secrets.length >= 4, 'valorile firmei trebuie să existe, altfel testul nu verifică nimic');
+  // Si marcajele de substituție: un câmp legal lipit în JSON-LD nu trebuie să apară nici în build-urile cu marcaje.
+  const markers = ['FIRMA_CUI', 'FIRMA_RC', 'FIRMA_SEDIU', 'FIRMA_CAPITAL'];
+  const bannedKeys = new Set(['areaServed', 'sameAs', 'logo', 'image']);
+  for (const [path, page] of pages()) {
+    for (const [i, block] of page.blocks.entries()) {
+      for (const secret of [...secrets, ...markers]) assert.ok(!block.includes(secret), `${path}: blocul ${i + 1} conține o identificare legală sau stradă`);
+      assert.ok(!/\bRO\s?\d{6,10}\b/.test(block), `${path}: blocul ${i + 1} arată a CUI cu prefix RO`);
+      assert.ok(!/\bJ\d{1,2}[/-]\d+[/-]\d{4}\b/.test(block), `${path}: blocul ${i + 1} arată a număr de Reg. Com.`);
+    }
+    for (const obj of walk(page.nodes)) {
+      for (const key of Object.keys(obj)) assert.ok(!bannedKeys.has(key), `${path}: cheia interzisă ${key}`);
     }
   }
 });
