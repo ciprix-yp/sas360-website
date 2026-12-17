@@ -974,6 +974,33 @@ test('dist: la ≤ 360 px sigla din antet nu se îngustează, iar între element
   assert.match(narrowDecls(css, '.nav-cta') ?? '', /(^|;)padding-inline:calc\(var\(--spacing\) \* 2\)(;|$)/, 'butonul „Discută cu noi”: padding de 8 px');
 });
 
+// Subsolul sub 375 px: Pagini și Contact pe rânduri separate (două coloane lasă ~100 px pentru e-mail și telefon). Pragul e
+// exclusiv (`width<23.4375rem`): la 375 px aspectul nu se schimbă. Regula se caută în corpul blocului media din build.
+/** Corpurile blocurilor @media cu `width < 23.4375rem` (sau `max-width` echivalent scris de minificator). */
+export const footerNarrowBodies = (css) => mediaBodies(css, /(?:width\s*<\s*23\.4375rem)/);
+
+test('ajutor: footerNarrowBodies prinde doar pragul exclusiv de 23.4375rem', () => {
+  assert.deepEqual(footerNarrowBodies('@media (width<23.4375rem){.a{x:1}}'), ['.a{x:1}']);
+  assert.deepEqual(footerNarrowBodies('@media (width<=23.4375rem){.a{x:1}}@media (min-width:23.4375rem){.b{y:2}}'), []);
+});
+
+test('dist: sub 375 px (width<23.4375rem) subsolul pune Pagini și Contact pe toată lățimea; telefonul are white-space:nowrap', () => {
+  const css = builtCss(openBuild());
+  const bodies = footerNarrowBodies(css);
+  assert.ok(bodies.length > 0, 'blocul media width<23.4375rem al subsolului lipsește din CSS-ul din build');
+  // Toate declarațiile regulilor care conțin selectorul (grupat cu altul sau singur), unite.
+  const decls = (selector) =>
+    bodies
+      .flatMap((b) => b.split('}'))
+      .map((rule) => declsForSelectors(`${rule}}`, [selector]))
+      .filter((d) => d !== null)
+      .join(';');
+  assert.match(decls('.cell-pages'), /(^|;)grid-column:1\/-1(;|$)/, 'Pagini pe toată lățimea');
+  assert.match(decls('.cell-contact'), /(^|;)grid-column:1\/-1(;|$)/, 'Contact pe toată lățimea');
+  assert.match(decls('.cell-pages'), /(^|;)border-right:0(;|$)/, 'Pagini fără linia din dreapta');
+  assert.match(declsForSelectors(css, ['.cell-phone']) ?? '', /(^|;)white-space:nowrap(;|$)/, 'telefonul nu se rupe');
+});
+
 test('dist: starea de start a machetei (opacity 0, foile ridicate) există doar sub .motion-ok; implicit macheta e în starea finală', () => {
   const dir = openBuild();
   const css = builtCss(dir);

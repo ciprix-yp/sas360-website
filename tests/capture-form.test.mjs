@@ -141,3 +141,5 @@ import './i18n-routes.mjs';
 import './links-build.mjs';
 // Stiluri și fonturi pe dist: niciun <style> (CSP), cinci fonturi, preload, theme-color; tot pe același build.
 import './dist-styles-build.mjs';
+// Date structurate pe dist (ADR-0017): JSON-LD valid, @id rezolvate, Service/BreadcrumbList/WebSite; tot pe același build.
+import './jsonld-build.mjs';

@@ -60,7 +60,7 @@ const legalLinks = [
           </li>
           <li>
             <span class="cell-label">{t(lang, 'footer.contactPhone')}</span>
-            <a href={`tel:${CONTACT_TELEPHONE_INTL}`} class="cell-link tap-link">{CONTACT_TELEPHONE}</a>
+            <a href={`tel:${CONTACT_TELEPHONE_INTL}`} class="cell-link cell-phone tap-link">{CONTACT_TELEPHONE}</a>
           </li>
         </ul>
       </div>
@@ -154,6 +154,20 @@ const legalLinks = [
   }
   .cell-contact {
     overflow-wrap: anywhere;
+  }
+  /* Telefonul nu se rupe niciodată (spațiile din „0744 523 220” rămân obișnuite: testele și parsarea numărului le citesc așa). */
+  .cell-phone {
+    white-space: nowrap;
+  }
+  /* Sub 375 px două coloane sunt prea înguste pentru e-mail și telefon: Pagini și Contact stau pe rânduri separate, pe toată lățimea. */
+  @media (width < 23.4375rem) {
+    .cell-pages,
+    .cell-contact {
+      grid-column: 1 / -1;
+    }
+    .cell-pages {
+      border-right: 0;
+    }
   }
   .cell-link {
     min-width: 44px;

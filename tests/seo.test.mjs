@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import * as seo from '../src/lib/seo.ts';
 import {
-  organization,
   localBusiness,
   breadcrumbList,
   pageBreadcrumbs,
+  absoluteUrl,
   service,
   webSite,
   serializeJsonLd,
-  ORGANIZATION_ID,
   BUSINESS_ID,
   SITE_ORIGIN,
 } from '../src/lib/seo.ts';
@@ -22,20 +22,24 @@ const read = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.ur
 
 test('@id stabili', () => {
   assert.equal(SITE_ORIGIN, 'https://sas360.ro');
-  assert.equal(ORGANIZATION_ID, 'https://sas360.ro/#organization');
   assert.equal(BUSINESS_ID, 'https://sas360.ro/#business');
-  assert.equal(organization()['@id'], ORGANIZATION_ID);
-  assert.equal(localBusiness('ro', { enEnabled: true })['@id'], BUSINESS_ID);
-  assert.equal(localBusiness('en', { enEnabled: true })['@id'], BUSINESS_ID);
+  // Un singur @id al afacerii; `organization()` și `ORGANIZATION_ID` au dispărut (ADR-0017).
+  assert.ok(!('organization' in seo) && !('ORGANIZATION_ID' in seo));
+  for (const enEnabled of [true, false]) {
+    assert.equal(localBusiness('ro', { enEnabled })['@id'], BUSINESS_ID, `ro, EN ${enEnabled}`);
+    assert.equal(localBusiness('en', { enEnabled })['@id'], BUSINESS_ID, `en, EN ${enEnabled}`);
+  }
 });
 
-test('organization: operatorul juridic din firm.js', () => {
-  const o = organization();
-  assert.equal(o['@type'], 'Organization');
-  assert.equal(o.name, firm('FIRMA_DENUMIRE'));
-  assert.equal(o.vatID, firm('FIRMA_CUI'));
-  assert.ok(!('address' in o), 'Organization nu are adresă (ADR-0016)');
-  assert.ok(!('address' in organization()));
+test('JSON-LD: fără CUI, Reg. Com., TVA sau stradă (ADR-0016, ADR-0017)', () => {
+  const all = JSON.stringify([
+    localBusiness('ro', { enEnabled: false }),
+    localBusiness('en', { enEnabled: true }),
+    webSite('ro'),
+    service({ name: 'Serviciu', description: 'Descriere', url: 'https://sas360.ro/servicii/x/' }),
+  ]);
+  for (const key of ['vatID', 'taxID', 'streetAddress', 'postalCode']) assert.ok(!all.includes(`"${key}"`), `cheia ${key}`);
+  for (const secret of [firm('FIRMA_CUI'), firm('FIRMA_RC')]) assert.ok(!all.includes(secret), 'valoare de identificare legală în JSON-LD');
 });
 
 test('JSON-LD: nicio adresă stradală; LocalBusiness păstrează doar localitatea, județul și țara', () => {
@@ -43,7 +47,7 @@ test('JSON-LD: nicio adresă stradală; LocalBusiness păstrează doar localitat
     const b = localBusiness(lang, { enEnabled: true });
     assert.ok(!('streetAddress' in b.address), `${lang}: fără streetAddress`);
     assert.deepEqual(Object.keys(b.address).sort(), ['@type', 'addressCountry', 'addressLocality', 'addressRegion']);
-    assert.ok(!JSON.stringify([organization(), b]).includes(FIRMA_STRADA), `${lang}: fără strada în JSON-LD`);
+    assert.ok(!JSON.stringify(b).includes(FIRMA_STRADA), `${lang}: fără strada în JSON-LD`);
   }
 });
 
@@ -71,14 +75,13 @@ test('localBusiness: descrierea e textul de sine stătător din ro.json (meta.sc
   assert.doesNotMatch(description, /[{}]/);
 });
 
-test('localBusiness: telefon și email din config, parentOrganization, fără @id cu EN închis', () => {
+test('localBusiness: telefon și email din config, parentOrganization, @id și cu EN închis', () => {
   const ro = localBusiness('ro', { enEnabled: false });
   assert.equal(ro['@type'], 'LocalBusiness');
-  assert.equal(ro['@id'], undefined);
+  assert.equal(ro['@id'], BUSINESS_ID);
   assert.equal(ro.knowsLanguage, 'ro');
   assert.equal(ro.name, 'SAS 360', 'numele comercial (marca), nu denumirea juridică');
   assert.equal(ro.parentOrganization.name, firm('FIRMA_DENUMIRE'));
-  assert.equal(organization().legalName, 'SAS 360 S.R.L.');
   assert.equal(ro.telephone, CONTACT_TELEPHONE_INTL);
   assert.equal(ro.telephone, '+40744523220');
   assert.equal(ro.email, CONTACT_EMAIL);
@@ -121,10 +124,27 @@ test('pageBreadcrumbs: Acasă + pagina, cu adresa din harta de rute', () => {
   assert.deepEqual(b.itemListElement.map((i) => i.item), ['https://sas360.ro/', 'https://sas360.ro/legal/confidentialitate/']);
 });
 
-test('service: furnizor prin @id; fără oferte sau prețuri (nu sunt confirmate)', () => {
+test('absoluteUrl și pageBreadcrumbs cu părinte: Acasă → Servicii → pagina, adrese absolute din harta de rute', () => {
+  assert.equal(absoluteUrl('home', 'ro'), 'https://sas360.ro/');
+  assert.equal(absoluteUrl('service', 'ro', { slug: 'arhitectura' }), 'https://sas360.ro/servicii/arhitectura/');
+  const b = pageBreadcrumbs('ro', 'service', 'Arhitectură', { params: { slug: 'arhitectura' }, parent: { key: 'services', name: 'Servicii' } });
+  assert.deepEqual(b.itemListElement.map((i) => [i.position, i.name, i.item]), [
+    [1, 'Acasă', 'https://sas360.ro/'],
+    [2, 'Servicii', 'https://sas360.ro/servicii/'],
+    [3, 'Arhitectură', 'https://sas360.ro/servicii/arhitectura/'],
+  ]);
+});
+
+test('service: furnizor prin @id-ul afacerii, url opțional; fără oferte sau prețuri (nu sunt confirmate)', () => {
   const s = service({ name: 'Serviciu de exemplu', description: 'Descriere' });
   assert.equal(s['@type'], 'Service');
-  assert.deepEqual(s.provider, { '@id': ORGANIZATION_ID });
+  assert.deepEqual(s.provider, { '@id': BUSINESS_ID });
+  assert.ok(!('url' in s));
+  const withUrl = service({ name: 'Serviciu de exemplu', description: 'Descriere', url: 'https://sas360.ro/servicii/x/' });
+  assert.equal(withUrl.url, 'https://sas360.ro/servicii/x/');
+  assert.equal(withUrl.name, 'Serviciu de exemplu');
+  assert.equal(withUrl.description, 'Descriere');
+  for (const forbidden of ['areaServed', 'sameAs', 'logo', 'image', 'review', 'openingHours']) assert.ok(!(forbidden in withUrl), forbidden);
   assert.ok(!('offers' in s));
   assert.throws(() => service({ name: ' ', description: 'x' }), /name/);
 });
@@ -137,7 +157,8 @@ test('webSite: limba paginii, editor prin @id', () => {
   assert.equal(en.url, 'https://sas360.ro/en/');
   assert.equal(en.inLanguage, 'en');
   assert.notEqual(ro['@id'], en['@id']);
-  assert.deepEqual(ro.publisher, { '@id': ORGANIZATION_ID });
+  assert.deepEqual(ro.publisher, { '@id': BUSINESS_ID });
+  assert.ok(!('vatID' in ro) && !('taxID' in ro));
 });
 
 test('serializeJsonLd: escape „<”, JSON valid la round-trip', () => {

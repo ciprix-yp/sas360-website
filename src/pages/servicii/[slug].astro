@@ -13,6 +13,7 @@ import { interestHref } from '../../lib/home-links.js';
 import { getContent } from '../../lib/content';
 import { serviceLabels } from '../../lib/service-labels';
 import { parsePage } from '../../lib/md-lite.js';
+import { absoluteUrl, pageBreadcrumbs, service } from '../../lib/seo';
 
 // Pagina unui serviciu (D10): o intrare din colecția `services`. `getContent` trece prin poarta de aprobare (D9): în
 // producție doar intrările `aprobat` produc rută. Corpul fișierului e textul paginii (h1, secțiunile ciornei); din
@@ -61,9 +62,16 @@ const unlinkBlocks = (blocks: Block[]): Block[] =>
   blocks.map((b) => (b.type === 'p' ? { ...b, inline: unlink(b.inline) } : b.type === 'ul' || b.type === 'ol' ? { ...b, items: b.items.map(unlink) } : b));
 const intro = unlinkBlocks(page.intro);
 for (const s of sections) s.blocks = unlinkBlocks(s.blocks);
+
+// Date structurate (ADR-0017): Service (numele = H1-ul vizibil, descrierea = meta description) și Acasă → Servicii → pagina.
+const params = { slug: entry.data.slug };
+const pageJsonLd = [
+  service({ name: page.h1, description, url: absoluteUrl('service', lang, params) }),
+  pageBreadcrumbs(lang, 'service', page.h1, { params, parent: { key: 'services', name: t(lang, 'nav.menu.services') } }),
+];
 ---
 
-<BaseLayout lang={lang} title={title} description={description}>
+<BaseLayout lang={lang} title={title} description={description} jsonLd={pageJsonLd}>
   <NavBar lang={lang} />
   <main id="main-content" tabindex="-1">
     <section class="svc-hero" aria-labelledby="svc-title">
