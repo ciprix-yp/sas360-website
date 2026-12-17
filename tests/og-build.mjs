@@ -3,7 +3,7 @@
 // NU are sufixul .test.mjs: e importat din capture-form.test.mjs, ca build-urile `astro build` să ruleze în serie.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openBuild, textFiles } from './legal-build.mjs';
 import { decodeEntities } from './html-helpers.mjs';
@@ -66,7 +66,8 @@ test('fiecare pagină: og:image absolut, 1200 x 630, alt fără marcaje, twitter
 test('imaginea de distribuire: fișierul există în dist, PNG 1200 x 630, cel mult 200 KB', { timeout: 300_000 }, () => {
   const { dir } = pages();
   const file = join(dir, ...OG_URL.pathname.split('/').filter(Boolean));
-  assert.ok(statSync(file).size <= OG_MAX_BYTES, `imaginea are ${statSync(file).size} octeți`);
+  const bytes = readFileSync(file).length; // pică dacă fișierul lipsește
+  assert.ok(bytes <= OG_MAX_BYTES, `imaginea are ${bytes} octeți`);
   assert.deepEqual(pngSize(file), { width: 1200, height: 630 });
 });
 
@@ -84,7 +85,7 @@ test('pictograma: etichetele duc la fișiere din dist cu dimensiunile declarate,
     for (const l of [...icons, ...touch]) {
       const path = new URL(l.href, 'https://sas360.ro/').pathname;
       const target = join(dir, ...path.split('/').filter(Boolean));
-      assert.ok(statSync(target).isFile(), `${at}: ${path} lipsește din dist`);
+      // Fără verificare separată a existenței (cursă între verificare și citire): readFileSync pică dacă fișierul lipsește.
       if (l.type === 'image/svg+xml') {
         const svg = readFileSync(target, 'utf8');
         const box = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
