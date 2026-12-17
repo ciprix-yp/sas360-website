@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openBuild, textFiles } from './legal-build.mjs';
 import { decodeEntities } from './html-helpers.mjs';
+import { t } from '../src/lib/i18n.ts';
 
 const OG_URL = new URL('https://sas360.ro/img/og/sas360-og.v1.png');
 const OG_MAX_BYTES = 200 * 1024;
@@ -59,6 +60,7 @@ test('fiecare pagină: og:image absolut, 1200 x 630, alt fără marcaje, twitter
     const alt = metaContent(html, 'og:image:alt');
     assert.ok(alt.trim().length > 0 && alt.length <= 120, `${at}: og:image:alt are 1-120 de caractere`);
     assert.ok(!alt.includes('{{'), `${at}: og:image:alt fără marcaje`);
+    assert.ok(alt.includes(t('ro', 'footer.slogan')), `${at}: og:image:alt conține sloganul`);
     assert.equal(metaContent(html, 'twitter:card'), 'summary_large_image');
   }
 });
@@ -78,7 +80,8 @@ test('pictograma: etichetele duc la fișiere din dist cu dimensiunile declarate,
     const at = file.slice(dir.length);
     const links = tags(html, 'link');
     const icons = links.filter((l) => (l.rel ?? '').split(/\s+/).includes('icon'));
-    assert.ok(icons.length >= 2, `${at}: pictogramă SVG și PNG`);
+    assert.ok(icons.some((l) => l.type === 'image/svg+xml'), `${at}: pictogramă image/svg+xml`);
+    assert.ok(icons.some((l) => l.type === 'image/png'), `${at}: pictogramă PNG`);
     for (const icon of icons) assert.ok(!icon.href.startsWith('data:'), `${at}: pictograma nu e data:`);
     const touch = links.filter((l) => l.rel === 'apple-touch-icon');
     assert.equal(touch.length, 1, `${at}: un apple-touch-icon`);
@@ -91,6 +94,7 @@ test('pictograma: etichetele duc la fișiere din dist cu dimensiunile declarate,
         const box = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
         assert.ok(box && box[1] === box[2] && Number(box[1]) % 48 === 0, `${path}: pătrat, multiplu de 48`);
       } else {
+        assert.ok(l.sizes, `${path}: PNG-ul declară sizes`);
         const [w, h] = l.sizes.split('x').map(Number);
         assert.deepEqual(pngSize(target), { width: w, height: h }, `${path}: dimensiunea declarată`);
         assert.equal(w, h, `${path}: pătrat`);

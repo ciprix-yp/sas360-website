@@ -7,9 +7,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const pnpmStore = join(ROOT, 'node_modules', '.pnpm');
-const folder = readdirSync(pnpmStore).find((name) => name.startsWith('puppeteer-core@'));
-if (!folder) throw new Error('puppeteer-core nu e instalat (pnpm install)');
-const pptr = await import(pathToFileURL(join(pnpmStore, folder, 'node_modules', 'puppeteer-core', 'lib', 'puppeteer', 'puppeteer-core.js')).href);
+const folders = readdirSync(pnpmStore).filter((name) => name.startsWith('puppeteer-core@'));
+if (folders.length !== 1) throw new Error(`se aștepta exact un puppeteer-core în ${pnpmStore}, găsite: ${folders.length} (${folders.join(', ')})`);
+const pkgDir = join(pnpmStore, folders[0], 'node_modules', 'puppeteer-core');
+const pkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'));
+const entry = typeof pkg.exports?.['.'] === 'string' ? pkg.exports['.'] : (pkg.exports?.['.']?.import ?? pkg.main);
+if (typeof entry !== 'string') throw new Error('puppeteer-core: nu găsesc intrarea în package.json (main/exports)');
+const pptr = await import(pathToFileURL(join(pkgDir, entry)).href);
 const puppeteer = pptr.default ?? pptr;
 
 const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -36,7 +40,9 @@ try {
     return page.screenshot({ type: 'png', omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } });
   };
   writeFileSync(join(ROOT, 'public/favicon-96x96.png'), await icon(faviconSvg, 96));
-  writeFileSync(join(ROOT, 'public/apple-touch-icon.png'), await icon(faviconSvg.replace(' rx="8"', ''), 180));
+  const squareSvg = faviconSvg.replace(' rx="8"', '');
+  if (squareSvg === faviconSvg) throw new Error('favicon.svg nu conține rx="8": colțurile pătrate pentru apple-touch-icon nu s-au aplicat');
+  writeFileSync(join(ROOT, 'public/apple-touch-icon.png'), await icon(squareSvg, 180));
 
   // 3. favicon.ico (PNG-uri de 16, 32, 48 în container ICO): doar ca /favicon.ico să nu fie 404 la crawlerele care îl cer.
   const sizes = [16, 32, 48];
