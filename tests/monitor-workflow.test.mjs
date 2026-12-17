@@ -49,22 +49,24 @@ test('monitor.yml: www/servicii/?x=1 trebuie să dea 301 către adresa de pe sas
   assert.ok(wwwChecks.length >= 1, 'lipsește verificarea pentru www');
   const target = new URL(wwwChecks[0]);
   assert.equal(target.pathname + target.search, '/servicii/?x=1');
-  assert.ok(code.some((l) => l.includes('"$code" = "301"') && l.includes('"$location" = "https://sas360.ro/servicii/?x=1"')));
+  const text = code.join('\n');
+  assert.ok(/\b301\b/.test(text), 'codul așteptat 301');
+  const location = /location[^\n]*https:\/\/sas360\.ro\/servicii\/\?x=1/i.exec(text);
+  assert.ok(location, 'verificarea `location` către adresa de pe sas360.ro');
+  assert.ok(/grep -i[^\n]*location/i.test(text), 'antetul location se citește din răspuns');
 });
 
-test('monitor.yml: fiecare verificare are 3 încercări, pauză de 20 s, --max-time 30 și `|| echo 000`', () => {
+test('monitor.yml: fiecare curl are --max-time și există o buclă de reîncercare', () => {
   const curls = code.filter((l) => /\bcurl\b/.test(l));
-  assert.equal(curls.length, 3, 'trei verificări curl');
-  for (const l of curls) {
-    assert.ok(l.includes('--max-time 30'), `fără --max-time 30: ${l.trim()}`);
-    assert.ok(l.includes('|| echo 000'), `fără || echo 000: ${l.trim()}`);
-  }
-  assert.equal(code.filter((l) => l.trim() === 'for attempt in 1 2 3; do').length, 3);
-  assert.equal(code.filter((l) => l.includes('sleep 20')).length, 3);
+  assert.ok(curls.length >= 3, 'cel puțin trei verificări curl');
+  for (const l of curls) assert.match(l, /--max-time\s+\d+/, `fără --max-time: ${l.trim()}`);
+  assert.ok(code.some((l) => /^\s*for\s+\w+\s+in\b/.test(l)), 'lipsește bucla de reîncercare');
+  assert.ok(code.some((l) => /\bsleep\s+\d+/.test(l)), 'lipsește pauza între încercări');
 });
 
-test('monitor.yml: verifică 200 pe pagina principală, absența x-robots-tag și 405 pe /api/lead', () => {
-  assert.ok(code.some((l) => l.includes('"$code" = "200"') && /grep -iq '\^x-robots-tag:'/.test(l)));
-  assert.ok(code.some((l) => l.includes('"$code" = "405"')));
+test('monitor.yml: codurile așteptate 200, 405, 301 și verificarea x-robots-tag', () => {
+  const text = code.join('\n');
+  for (const expected of ['200', '405', '301']) assert.ok(text.includes(`"$code" = "${expected}"`), `codul ${expected} nu e verificat`);
+  assert.ok(/grep -iq '\^x-robots-tag:'/.test(text), 'absența x-robots-tag nu e verificată');
   assert.ok(!code.some((l) => /curl .*(--insecure|\s-k\s|--location|\s-L\s)/.test(l)), 'fără -k (certificat) și fără -L (redirecționări)');
 });

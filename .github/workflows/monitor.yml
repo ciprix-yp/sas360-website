@@ -2,7 +2,8 @@
 # Rulează doar când variabila de repo SITE_LIVE este `true` (se setează la lansare, CLAUDE.md §12).
 # Fără secrete, fără acțiuni terțe (nu e nevoie de checkout: doar `curl`), permisiuni minime.
 # Fiecare verificare: 3 încercări, 20 s pauză, `--max-time 30`; se acceptă primul răspuns corect (o eroare trecătoare nu face alertă).
-# Cel mai rău caz: 3 pași x (3 x 30 s + 2 x 20 s) = 390 s, deci timeout-ul jobului e 10 minute.
+# Cel mai rău caz: 3 pași x (3 x 30 s curl + 2 x 20 s pauze) = 3 x 130 s = 390 s; timeout-ul jobului e 15 minute, cu rezervă
+# pentru pornirea runnerului și pentru pașii care rulează chiar dacă unul anterior a eșuat (`!cancelled()`).
 # Un eșec face job-ul roșu; GitHub trimite emailul de notificare.
 name: monitor
 
@@ -17,14 +18,15 @@ jobs:
   production:
     if: ${{ vars.SITE_LIVE == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Pagina principală răspunde 200, fără x-robots-tag
         run: |
           set -u
           headers="$(mktemp)"
           for attempt in 1 2 3; do
-            code="$(curl --silent --max-time 30 --output /dev/null --dump-header "$headers" --write-out '%{http_code}' https://sas360.ro/ || echo 000)"
+            code="$(curl --silent --max-time 30 --output /dev/null --dump-header "$headers" --write-out '%{http_code}' https://sas360.ro/ || true)"
+            code="${code:-000}"
             if [ "$code" = "200" ] && ! grep -iq '^x-robots-tag:' "$headers"; then
               exit 0
             fi
@@ -34,10 +36,12 @@ jobs:
           echo "::error::GET https://sas360.ro/ nu a răspuns 200 fără x-robots-tag în 3 încercări (ultimul cod: $code)"
           exit 1
       - name: GET /api/lead răspunde 405
+        if: ${{ !cancelled() }}
         run: |
           set -u
           for attempt in 1 2 3; do
-            code="$(curl --silent --max-time 30 --output /dev/null --write-out '%{http_code}' https://sas360.ro/api/lead || echo 000)"
+            code="$(curl --silent --max-time 30 --output /dev/null --write-out '%{http_code}' https://sas360.ro/api/lead || true)"
+            code="${code:-000}"
             if [ "$code" = "405" ]; then
               exit 0
             fi
@@ -47,11 +51,13 @@ jobs:
           echo "::error::GET https://sas360.ro/api/lead nu a răspuns 405 în 3 încercări (ultimul cod: $code)"
           exit 1
       - name: www redirecționează 301 către sas360.ro, cu calea și query string-ul păstrate
+        if: ${{ !cancelled() }}
         run: |
           set -u
           headers="$(mktemp)"
           for attempt in 1 2 3; do
-            code="$(curl --silent --max-time 30 --output /dev/null --dump-header "$headers" --write-out '%{http_code}' 'https://www.sas360.ro/servicii/?x=1' || echo 000)"
+            code="$(curl --silent --max-time 30 --output /dev/null --dump-header "$headers" --write-out '%{http_code}' 'https://www.sas360.ro/servicii/?x=1' || true)"
+            code="${code:-000}"
             location="$(grep -i '^location:' "$headers" | head -n 1 | cut -d' ' -f2- | tr -d '\r' || true)"
             if [ "$code" = "301" ] && [ "$location" = "https://sas360.ro/servicii/?x=1" ]; then
               exit 0
