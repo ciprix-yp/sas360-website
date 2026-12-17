@@ -217,7 +217,9 @@ Merge în `main` → Workers Builds publică.
 **Loguri:** Workers Logs, fără date personale. **Trafic:** Cloudflare Web Analytics, Search Console.
 **Alertă:** `.github/workflows/monitor.yml`, zilnic (cron în Actions) și manual, doar cu `vars.SITE_LIVE == 'true'`:
 `GET https://sas360.ro/` → 200 fără `x-robots-tag`, `GET https://sas360.ro/api/lead` → 405 (certificatul valid e implicit:
-`curl` refuză un certificat invalid); eșecul face job-ul roșu, iar GitHub trimite emailul.
+`curl` refuză un certificat invalid); plus `GET https://www.sas360.ro/servicii/?x=1` → 301 către `https://sas360.ro/servicii/?x=1`; fiecare verificare are 3 încercări
+la 20 s; eșecul face job-ul roșu, iar GitHub trimite emailul. GitHub oprește workflow-urile programate după 60 de zile fără
+activitate în repo: repornirea se face din tab-ul Actions, iar verificarea că monitorul încă rulează intră în controlul lunar.
 **Smoke după publicare:** `/`, `/servicii/`, o pagină de serviciu (dacă e `live`), `/contact/` (trimitere reală, anunțată), subsolul cu titlul proiectului și codul SMIS (ADR-0016),
 `/robots.txt`, `/sitemap-index.xml`, antetele de securitate (`curl -I`).
 **Backup:** sursa de adevăr e git; nu există bază de date. Restaurare = redeploy din `main`.

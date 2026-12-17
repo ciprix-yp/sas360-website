@@ -1,6 +1,8 @@
 # Monitorizare zilnică a producției (CLAUDE.md §13).
 # Rulează doar când variabila de repo SITE_LIVE este `true` (se setează la lansare, CLAUDE.md §12).
 # Fără secrete, fără acțiuni terțe (nu e nevoie de checkout: doar `curl`), permisiuni minime.
+# Fiecare verificare: 3 încercări, 20 s pauză, `--max-time 30`; se acceptă primul răspuns corect (o eroare trecătoare nu face alertă).
+# Cel mai rău caz: 3 pași x (3 x 30 s + 2 x 20 s) = 390 s, deci timeout-ul jobului e 10 minute.
 # Un eșec face job-ul roșu; GitHub trimite emailul de notificare.
 name: monitor
 
@@ -15,26 +17,47 @@ jobs:
   production:
     if: ${{ vars.SITE_LIVE == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Pagina principală răspunde 200, fără x-robots-tag
         run: |
-          set -euo pipefail
+          set -u
           headers="$(mktemp)"
-          code="$(curl --silent --show-error --max-time 30 --retry 2 --output /dev/null --dump-header "$headers" --write-out '%{http_code}' https://sas360.ro/)"
-          if [ "$code" != "200" ]; then
-            echo "::error::GET https://sas360.ro/ a răspuns $code, se aștepta 200"
-            exit 1
-          fi
-          if grep -iq '^x-robots-tag:' "$headers"; then
-            echo "::error::GET https://sas360.ro/ are antetul x-robots-tag (producția nu trebuie să fie noindex)"
-            exit 1
-          fi
+          for attempt in 1 2 3; do
+            code="$(curl --silent --max-time 30 --output /dev/null --dump-header "$headers" --write-out '%{http_code}' https://sas360.ro/ || echo 000)"
+            if [ "$code" = "200" ] && ! grep -iq '^x-robots-tag:' "$headers"; then
+              exit 0
+            fi
+            echo "încercarea $attempt: cod $code (se aștepta 200 fără x-robots-tag)"
+            [ "$attempt" -lt 3 ] && sleep 20
+          done
+          echo "::error::GET https://sas360.ro/ nu a răspuns 200 fără x-robots-tag în 3 încercări (ultimul cod: $code)"
+          exit 1
       - name: GET /api/lead răspunde 405
         run: |
-          set -euo pipefail
-          code="$(curl --silent --show-error --max-time 30 --retry 2 --output /dev/null --write-out '%{http_code}' https://sas360.ro/api/lead)"
-          if [ "$code" != "405" ]; then
-            echo "::error::GET https://sas360.ro/api/lead a răspuns $code, se aștepta 405"
-            exit 1
-          fi
+          set -u
+          for attempt in 1 2 3; do
+            code="$(curl --silent --max-time 30 --output /dev/null --write-out '%{http_code}' https://sas360.ro/api/lead || echo 000)"
+            if [ "$code" = "405" ]; then
+              exit 0
+            fi
+            echo "încercarea $attempt: cod $code (se aștepta 405)"
+            [ "$attempt" -lt 3 ] && sleep 20
+          done
+          echo "::error::GET https://sas360.ro/api/lead nu a răspuns 405 în 3 încercări (ultimul cod: $code)"
+          exit 1
+      - name: www redirecționează 301 către sas360.ro, cu calea și query string-ul păstrate
+        run: |
+          set -u
+          headers="$(mktemp)"
+          for attempt in 1 2 3; do
+            code="$(curl --silent --max-time 30 --output /dev/null --dump-header "$headers" --write-out '%{http_code}' 'https://www.sas360.ro/servicii/?x=1' || echo 000)"
+            location="$(grep -i '^location:' "$headers" | head -n 1 | cut -d' ' -f2- | tr -d '\r' || true)"
+            if [ "$code" = "301" ] && [ "$location" = "https://sas360.ro/servicii/?x=1" ]; then
+              exit 0
+            fi
+            echo "încercarea $attempt: cod $code, location=$location (se aștepta 301 către https://sas360.ro/servicii/?x=1)"
+            [ "$attempt" -lt 3 ] && sleep 20
+          done
+          echo "::error::GET https://www.sas360.ro/servicii/?x=1 nu a dat 301 către https://sas360.ro/servicii/?x=1 în 3 încercări (ultimul cod: $code)"
+          exit 1

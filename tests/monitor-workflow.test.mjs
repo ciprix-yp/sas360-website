@@ -32,20 +32,39 @@ test('monitor.yml: fără secrete, fără acțiuni terțe, fără checkout', () 
   assert.ok(!code.some((l) => /secrets\.|GITHUB_TOKEN|\benv:/.test(l)), 'fără secrete / token / env');
 });
 
-test('monitor.yml: toate adresele verificate sunt https pe sas360.ro (nu preview, nu www)', () => {
+test('monitor.yml: toate adresele verificate sunt https pe sas360.ro sau www.sas360.ro (nu preview)', () => {
   const urls = code.join('\n').match(/https?:\/\/[^\s"'$)]+/g) ?? [];
-  assert.ok(urls.length >= 2, `prea puține adrese: ${urls.length}`);
+  assert.ok(urls.length >= 3, `prea puține adrese: ${urls.length}`);
   for (const u of urls) {
     const url = new URL(u);
     assert.equal(url.protocol, 'https:', u);
-    assert.equal(url.hostname, 'sas360.ro', u);
+    assert.ok(['sas360.ro', 'www.sas360.ro'].includes(url.hostname), u);
   }
   assert.ok(urls.some((u) => new URL(u).pathname === '/api/lead'), 'GET /api/lead lipsește');
 });
 
+test('monitor.yml: www/servicii/?x=1 trebuie să dea 301 către adresa de pe sas360.ro cu calea și query-ul păstrate', () => {
+  const urls = code.join('\n').match(/https?:\/\/[^\s"'$)]+/g) ?? [];
+  const wwwChecks = urls.filter((u) => new URL(u).hostname === 'www.sas360.ro');
+  assert.ok(wwwChecks.length >= 1, 'lipsește verificarea pentru www');
+  const target = new URL(wwwChecks[0]);
+  assert.equal(target.pathname + target.search, '/servicii/?x=1');
+  assert.ok(code.some((l) => l.includes('"$code" = "301"') && l.includes('"$location" = "https://sas360.ro/servicii/?x=1"')));
+});
+
+test('monitor.yml: fiecare verificare are 3 încercări, pauză de 20 s, --max-time 30 și `|| echo 000`', () => {
+  const curls = code.filter((l) => /\bcurl\b/.test(l));
+  assert.equal(curls.length, 3, 'trei verificări curl');
+  for (const l of curls) {
+    assert.ok(l.includes('--max-time 30'), `fără --max-time 30: ${l.trim()}`);
+    assert.ok(l.includes('|| echo 000'), `fără || echo 000: ${l.trim()}`);
+  }
+  assert.equal(code.filter((l) => l.trim() === 'for attempt in 1 2 3; do').length, 3);
+  assert.equal(code.filter((l) => l.includes('sleep 20')).length, 3);
+});
+
 test('monitor.yml: verifică 200 pe pagina principală, absența x-robots-tag și 405 pe /api/lead', () => {
-  assert.ok(code.some((l) => l.includes('"$code" != "200"')));
-  assert.ok(code.some((l) => /grep -iq '\^x-robots-tag:'/.test(l)));
-  assert.ok(code.some((l) => l.includes('"$code" != "405"')));
+  assert.ok(code.some((l) => l.includes('"$code" = "200"') && /grep -iq '\^x-robots-tag:'/.test(l)));
+  assert.ok(code.some((l) => l.includes('"$code" = "405"')));
   assert.ok(!code.some((l) => /curl .*(--insecure|\s-k\s|--location|\s-L\s)/.test(l)), 'fără -k (certificat) și fără -L (redirecționări)');
 });

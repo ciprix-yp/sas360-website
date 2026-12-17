@@ -52,6 +52,10 @@ for (const path of ['/_astro/*', '/fonts/*', '/img/og/*']) {
   });
 }
 
+test('/llms.txt are Content-Type cu charset utf-8 (fisierul are diacritice)', () => {
+  assert.deepEqual(block('/llms.txt').rules, [['Content-Type', 'text/plain; charset=utf-8']]);
+});
+
 test('doar blocurile cunoscute, in ordine (fara blocuri de CMS pana in M4)', () => {
-  assert.deepEqual(blocks.map((b) => b.path), ['/*', '/_astro/*', '/fonts/*', '/img/og/*']);
+  assert.deepEqual(blocks.map((b) => b.path), ['/*', '/_astro/*', '/fonts/*', '/img/og/*', '/llms.txt']);
 });

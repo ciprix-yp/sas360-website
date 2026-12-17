@@ -153,7 +153,7 @@ invocarea Worker-ului. În Worker:
 
 | Mediu | Host | Efect |
 |---|---|---|
-| production | `https://sas360.ro`, `https://www.sas360.ro` (fără port) | secret real Turnstile, email real prin Resend |
+| production | `https://sas360.ro`, `https://www.sas360.ro` (fără port; `www` e acceptat inofensiv, deoarece `www` redirecționează înainte de Worker) | secret real Turnstile, email real prin Resend |
 | preview | `env.SITE_ENV === 'preview'` (doar în `previews.vars` din `wrangler.jsonc`) ȘI `https://<prefix>-sas360-site.<eticheta>.workers.dev` (fără port; exact patru etichete; eticheta contului nu se verifică) | doar secretul de test, nimic nu pleacă pe email (`simulated: true`) |
 | local | `localhost`, `127.0.0.1`, `[::1]` (indiferent de `SITE_ENV`) | ca preview |
 | refuz | orice alt host; `<WORKER>.<cont>.workers.dev` fără prefix; host `workers.dev` fără `SITE_ENV=preview` (de ex. Version URL-urile producției); `SITE_ENV=preview` pe `sas360.ro` | 403 `origin`, înainte de citirea corpului |
@@ -164,7 +164,9 @@ workers.dev primește 403, iar secretul real rămâne obligatoriu. Deci verifica
 `previews.vars`. Previewul merge pe orice cont, deci mutarea pe contul firmei nu cere cod.
 
 **De verificat de operator în dashboard (nu stau în repo):**
-- `sas360.ro` și `www` atașate ca Custom Domains (`workers_dev: false`, fără rute în `wrangler.jsonc`);
+- `sas360.ro` atașat ca Custom Domain (`workers_dev: false`, fără rute în `wrangler.jsonc`); `www` NU e Custom Domain: e o
+  înregistrare DNS proxied plus o Redirect Rule 301 către `https://sas360.ro`, cu calea și query string-ul păstrate (Worker-ul nu
+  redirecționează, deci `www` Custom Domain ar servi conținut duplicat);
 - Workers Builds: build command `pnpm build && pnpm check:deploy`, preview command `npx wrangler preview` (Worker Previews, nu
   `versions upload`), Base config al previews fără secretele producției;
 - aplicația GitHub „Cloudflare Workers and Pages” are acces la repo (pe „Only select repositories”, repo-ul trebuie să fie în listă);
