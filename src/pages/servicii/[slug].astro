@@ -13,7 +13,7 @@ import { interestHref } from '../../lib/home-links.js';
 import { getContent } from '../../lib/content';
 import { serviceLabels } from '../../lib/service-labels';
 import { parsePage } from '../../lib/md-lite.js';
-import { SITE_ORIGIN, breadcrumbList, service } from '../../lib/seo';
+import { absoluteUrl, pageBreadcrumbs, service } from '../../lib/seo';
 
 // Pagina unui serviciu (D10): o intrare din colecția `services`. `getContent` trece prin poarta de aprobare (D9): în
 // producție doar intrările `aprobat` produc rută. Corpul fișierului e textul paginii (h1, secțiunile ciornei); din
@@ -64,14 +64,10 @@ const intro = unlinkBlocks(page.intro);
 for (const s of sections) s.blocks = unlinkBlocks(s.blocks);
 
 // Date structurate (ADR-0017): Service (numele = H1-ul vizibil, descrierea = meta description) și Acasă → Servicii → pagina.
-const pageUrl = `${SITE_ORIGIN}${pathFor('service', lang, { slug: entry.data.slug })}`;
+const params = { slug: entry.data.slug };
 const pageJsonLd = [
-  service({ name: page.h1, description, url: pageUrl }),
-  breadcrumbList([
-    { name: t(lang, 'breadcrumb.home'), url: `${SITE_ORIGIN}${pathFor('home', lang)}` },
-    { name: t(lang, 'nav.menu.services'), url: `${SITE_ORIGIN}${pathFor('services', lang)}` },
-    { name: page.h1, url: pageUrl },
-  ]),
+  service({ name: page.h1, description, url: absoluteUrl('service', lang, params) }),
+  pageBreadcrumbs(lang, 'service', page.h1, { params, parent: { key: 'services', name: t(lang, 'nav.menu.services') } }),
 ];
 ---
 

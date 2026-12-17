@@ -6,7 +6,7 @@
 import { firm, FIRMA_JUDET } from './firm.js';
 import { CONTACT_EMAIL, CONTACT_TELEPHONE_INTL } from './contact.ts';
 import { t, EN_ENABLED, type Lang } from './i18n.ts';
-import { pathFor, type RouteKey } from '../i18n/routes.ts';
+import { pathFor, type RouteKey, type RouteParams } from '../i18n/routes.ts';
 
 export const SITE_ORIGIN = 'https://sas360.ro';
 export const BUSINESS_ID = `${SITE_ORIGIN}/#business`;
@@ -81,11 +81,24 @@ export function breadcrumbList(items: readonly BreadcrumbItem[]): JsonLdNode {
   };
 }
 
-/** Acasă → pagina curentă (`key` din harta de rute, fără `{slug}`), cu adrese absolute în limba paginii. */
-export function pageBreadcrumbs(lang: Lang, key: RouteKey, pageName: string): JsonLdNode {
+/** Adresa canonică absolută a unei rute din harta de rute (`params` pentru `{slug}`), în limba cerută. */
+export function absoluteUrl(key: RouteKey, lang: Lang, params?: RouteParams): string {
+  return `${SITE_ORIGIN}${pathFor(key, lang, params)}`;
+}
+
+export interface PageBreadcrumbOptions {
+  /** Parametrii rutei paginii (`slug` la rutele dinamice). */
+  params?: RouteParams;
+  /** Nivel intermediu între Acasă și pagină (ex. Servicii). */
+  parent?: { key: RouteKey; name: string };
+}
+
+/** Acasă → (părinte opțional) → pagina curentă, cu adrese absolute în limba paginii. */
+export function pageBreadcrumbs(lang: Lang, key: RouteKey, pageName: string, { params, parent }: PageBreadcrumbOptions = {}): JsonLdNode {
   return breadcrumbList([
-    { name: t(lang, 'breadcrumb.home'), url: `${SITE_ORIGIN}${pathFor('home', lang)}` },
-    { name: pageName, url: `${SITE_ORIGIN}${pathFor(key, lang)}` },
+    { name: t(lang, 'breadcrumb.home'), url: absoluteUrl('home', lang) },
+    ...(parent ? [{ name: parent.name, url: absoluteUrl(parent.key, lang) }] : []),
+    { name: pageName, url: absoluteUrl(key, lang, params) },
   ]);
 }
 

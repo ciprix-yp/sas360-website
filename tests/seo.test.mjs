@@ -7,6 +7,7 @@ import {
   localBusiness,
   breadcrumbList,
   pageBreadcrumbs,
+  absoluteUrl,
   service,
   webSite,
   serializeJsonLd,
@@ -121,6 +122,17 @@ test('breadcrumbList: poziții de la 1, respinge lista goală', () => {
 test('pageBreadcrumbs: Acasă + pagina, cu adresa din harta de rute', () => {
   const b = pageBreadcrumbs('ro', 'privacy', 'Confidențialitate');
   assert.deepEqual(b.itemListElement.map((i) => i.item), ['https://sas360.ro/', 'https://sas360.ro/legal/confidentialitate/']);
+});
+
+test('absoluteUrl și pageBreadcrumbs cu părinte: Acasă → Servicii → pagina, adrese absolute din harta de rute', () => {
+  assert.equal(absoluteUrl('home', 'ro'), 'https://sas360.ro/');
+  assert.equal(absoluteUrl('service', 'ro', { slug: 'arhitectura' }), 'https://sas360.ro/servicii/arhitectura/');
+  const b = pageBreadcrumbs('ro', 'service', 'Arhitectură', { params: { slug: 'arhitectura' }, parent: { key: 'services', name: 'Servicii' } });
+  assert.deepEqual(b.itemListElement.map((i) => [i.position, i.name, i.item]), [
+    [1, 'Acasă', 'https://sas360.ro/'],
+    [2, 'Servicii', 'https://sas360.ro/servicii/'],
+    [3, 'Arhitectură', 'https://sas360.ro/servicii/arhitectura/'],
+  ]);
 });
 
 test('service: furnizor prin @id-ul afacerii, url opțional; fără oferte sau prețuri (nu sunt confirmate)', () => {

@@ -46,8 +46,8 @@ const VALUES = Object.freeze({
 });
 
 /**
- * Sediul în forma EN (strada rămâne în română; județul și țara în engleză). Nu e câmp separat în FIRM_FIELDS:
- * se derivă din FIRMA_SEDIU doar cât timp acesta are valoarea din fișier; gol = în EN se afișează FIRMA_SEDIU ca atare.
+ * Sediul în forma EN, compus din aceleași părți ca FIRMA_SEDIU (strada rămâne în română; județul și țara în engleză).
+ * Nu e câmp separat în FIRM_FIELDS. Se folosește doar cât timp FIRMA_SEDIU are valoarea din fișier.
  * Regula la suprascriere din mediu (FIRM_TEST=1) e în `firm(name, lang)`: dacă FIRMA_SEDIU e suprascris și
  * FIRM_FIRMA_SEDIU_EN nu, în EN se afișează valoarea suprascrisă (ca să nu apară în EN o adresă veche lângă una nouă în RO).
  * Constanta e derivată din `FIRMA_STRADA`, `FIRMA_LOCALITATE` și `FIRMA_JUDET` (aceleași ca la FIRMA_SEDIU), deci la

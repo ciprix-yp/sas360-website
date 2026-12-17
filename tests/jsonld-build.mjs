@@ -26,8 +26,16 @@ function pages() {
   const out = new Map();
   for (const file of textFiles(dir).filter((f) => f.endsWith('.html'))) {
     const html = readFileSync(file, 'utf8');
+    const path = relative(dir, file);
     const blocks = [...html.matchAll(BLOCK)].map((m) => m[1]);
-    out.set(relative(dir, file), { html, blocks, nodes: blocks.map((b) => JSON.parse(b)) });
+    const nodes = blocks.map((block, i) => {
+      try {
+        return JSON.parse(block);
+      } catch (error) {
+        throw new Error(`${path}: blocul ${i + 1} nu e JSON valid (${error.message})`, { cause: error });
+      }
+    });
+    out.set(path, { html, blocks, nodes });
   }
   return out;
 }
@@ -61,7 +69,6 @@ test('JSON-LD pe dist: fiecare pagină are JSON valid, o singură afacere cu @id
   assert.ok(all.size >= 6, `prea puține pagini în dist: ${all.size}`);
   for (const [path, page] of all) {
     assert.ok(page.blocks.length >= 1, `${path}: fără JSON-LD`);
-    for (const [i, block] of page.blocks.entries()) assert.doesNotThrow(() => JSON.parse(block), `${path}: blocul ${i + 1} nu e JSON valid`);
     const businesses = ofType(page.nodes, 'LocalBusiness');
     assert.equal(businesses.length, 1, `${path}: exact un LocalBusiness`);
     assert.equal(businesses[0]['@id'], BUSINESS_ID, `${path}: LocalBusiness fără @id stabil`);
@@ -133,9 +140,16 @@ test('JSON-LD pe dist: Service are numele = H1, descrierea = meta description, u
 
 test('JSON-LD pe dist: breadcrumb-urile au pozițiile 1..n, nume din meniu/pagină și adrese canonice ale unor pagini din dist', { timeout: 300_000 }, () => {
   const all = pages();
+  // Numele „Acasă”, „Servicii” și „Contact” se compară cu textul vizibil al linkurilor din subsol (nu cu literale).
+  const footer = /<footer\b[\s\S]*?<\/footer\b[^>]*>/i.exec(all.get(HOME).html)?.[0] ?? '';
+  const linkText = new Map(
+    [...footer.matchAll(/<a\b[^>]*\shref="([^"]*)"[^>]*>([\s\S]*?)<\/a\b[^>]*>/gi)].map((m) => [m[1], clean(htmlText(m[2], ' '))]),
+  );
+  const [home, services, contact] = ['/', '/servicii/', '/contact/'].map((href) => linkText.get(href));
+  assert.deepEqual([home, services, contact], ['Acasă', 'Servicii', 'Contact'], 'subsolul are linkuri spre cele trei pagini');
   const expected = new Map([
-    ['servicii/index.html', [['Acasă', '/'], ['Servicii', '/servicii/']]],
-    ['contact/index.html', [['Acasă', '/'], ['Contact', '/contact/']]],
+    ['servicii/index.html', [[home, '/'], [services, '/servicii/']]],
+    ['contact/index.html', [[home, '/'], [contact, '/contact/']]],
     ...SERVICE_PAGES.map((p) => [p, null]),
   ]);
   for (const [path, want] of expected) {
@@ -145,7 +159,7 @@ test('JSON-LD pe dist: breadcrumb-urile au pozițiile 1..n, nume din meniu/pagin
     assert.deepEqual(list.map((i) => i.position), list.map((_, i) => i + 1), `${path}: poziții`);
     const wanted =
       want ??
-      [['Acasă', '/'], ['Servicii', '/servicii/'], [h1Of(html), `/${path.replace(/index\.html$/, '')}`]];
+      [[home, '/'], [services, '/servicii/'], [h1Of(html), `/${path.replace(/index\.html$/, '')}`]];
     assert.deepEqual(list.map((i) => [i.name, new URL(i.item).pathname]), wanted, `${path}: nume și căi`);
     for (const item of list) {
       const url = new URL(item.item);
