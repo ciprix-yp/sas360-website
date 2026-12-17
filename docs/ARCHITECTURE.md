@@ -260,7 +260,7 @@ Nu se întreține de mână.
 | Configurare și secrete | `wrangler.jsonc` pentru variabile publice; secretele ca secrete ale Worker-ului; local în Keychain (`secret`) |
 | Tratarea erorilor | formularul întoarce coduri JSON clare; la eroare, pagina arată emailul și telefonul firmei |
 | Loguri | Workers Logs; fără nume, email sau mesaj în loguri |
-| Cache | resursele cu hash: `immutable` un an; HTML: cache scurt la margine |
+| Cache | resursele cu hash sau versiune în nume: o oră, fără `immutable` (regulile din `_headers` se aplică și unui 404 din prefix; un 404 nu trebuie memorat un an); HTML: cache scurt la margine |
 | Limitarea abuzului | Turnstile, câmp-capcană, verificarea originii, limită de corp; regula WAF de rată dacă planul gratuit o permite |
 | Lucru în fundal | confirmarea către vizitator prin `waitUntil`, după ce notificarea a reușit |
 | Mișcare și accesibilitate | animații doar pe `transform`/`opacity`; reduced-motion tratat în JS; fără buton de pauză (ADR-0014: nicio animație nu rulează peste 5 s, WCAG 2.2.2) |

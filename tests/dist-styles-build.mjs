@@ -677,7 +677,7 @@ test('dist: exact șase fișiere de font (4 subseturi + Plex latin și latin-ext
   const dir = openBuild();
   const fonts = readdirSync(join(dir, 'fonts')).filter((f) => f.endsWith('.woff2'));
   assert.equal(fonts.length, 6, fonts.join(', '));
-  assert.ok(fonts.every((f) => f.includes('.v1.')), 'nume cu versiune (servite immutable)');
+  assert.ok(fonts.every((f) => f.includes('.v1.')), 'nume cu versiune (cache de o oră)');
   assert.ok(!fonts.some((f) => f.includes('barlow')));
   const total = fonts.reduce((sum, f) => sum + statSync(join(dir, 'fonts', f)).size, 0);
   assert.ok(total <= 110 * 1024, `${total} octeți`);
@@ -976,7 +976,7 @@ test('dist: la ≤ 360 px sigla din antet nu se îngustează, iar între element
 
 // Subsolul sub 375 px: Pagini și Contact pe rânduri separate (două coloane lasă ~100 px pentru e-mail și telefon). Pragul e
 // exclusiv (`width<23.4375rem`): la 375 px aspectul nu se schimbă. Regula se caută în corpul blocului media din build.
-/** Corpurile blocurilor @media cu `width < 23.4375rem` (sau `max-width` echivalent scris de minificator). */
+/** Corpurile blocurilor @media cu `width < 23.4375rem` (forma `width<23.4375rem` din CSS-ul minificat; regexul nu prinde alt `max-width`). */
 export const footerNarrowBodies = (css) => mediaBodies(css, /(?:width\s*<\s*23\.4375rem)/);
 
 test('ajutor: footerNarrowBodies prinde doar pragul exclusiv de 23.4375rem', () => {

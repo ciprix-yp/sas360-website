@@ -192,7 +192,14 @@ Merge în `main` → Workers Builds publică.
 - [ ] Domeniul verificat în Resend; widgetul Turnstile are hostname-urile sas360.ro și www.sas360.ro.
 - [ ] Secretele și variabilele citite de cod există în producție (verificat pe listă).
 - [ ] În producție nu există `SITE_ENV` (nici variabilă, nici secret în dashboard).
-- [ ] `sas360.ro` și `www` atașate ca Custom Domains din dashboard (`workers_dev: false`, fără rute în config).
+- [ ] `sas360.ro` atașat ca Custom Domain din dashboard (`workers_dev: false`, fără rute în config). `www` NU e Custom Domain:
+      e o înregistrare DNS proxied plus o Redirect Rule 301 către `https://sas360.ro`, cu calea și query string-ul păstrate.
+      Motivul: Worker-ul nu redirecționează, deci `www` ca Custom Domain ar servi același conținut pe două adrese (conținut duplicat).
+- [ ] Adresele de preview (`*.workers.dev`) rămân publice și după lansare, cu `noindex`; se revede la mutarea pe contul firmei, în
+      ianuarie (Cloudflare Access).
+- [ ] Monitorizarea e pornită: variabila de repo `SITE_LIVE` = `true` (Settings → Secrets and variables → Actions → Variables),
+      pusă abia după ce `sas360.ro` răspunde; până atunci `monitor.yml` nu rulează verificările. Se pornește o rulare manuală
+      (`workflow_dispatch`) și se verifică că e verde.
 - [ ] Workers Builds verificat: build command `pnpm build && pnpm check:deploy` (fără `guard-build` separat; un `astro build` direct ar sări
       peste `guard-build`: cheia, marcajele din `server/`, consimțământul, finanțarea), preview command `npx wrangler preview` (Worker Previews, NU `versions upload`), Base config al previews fără
       secretele producției.
@@ -208,8 +215,9 @@ Merge în `main` → Workers Builds publică.
 ## 13. Operare
 
 **Loguri:** Workers Logs, fără date personale. **Trafic:** Cloudflare Web Analytics, Search Console.
-**Alertă:** workflow zilnic (cron în Actions): pagina principală 200, `GET /api/lead` → 405,
-certificatul valid; eșecul trimite notificarea GitHub.
+**Alertă:** `.github/workflows/monitor.yml`, zilnic (cron în Actions) și manual, doar cu `vars.SITE_LIVE == 'true'`:
+`GET https://sas360.ro/` → 200 fără `x-robots-tag`, `GET https://sas360.ro/api/lead` → 405 (certificatul valid e implicit:
+`curl` refuză un certificat invalid); eșecul face job-ul roșu, iar GitHub trimite emailul.
 **Smoke după publicare:** `/`, `/servicii/`, o pagină de serviciu (dacă e `live`), `/contact/` (trimitere reală, anunțată), subsolul cu titlul proiectului și codul SMIS (ADR-0016),
 `/robots.txt`, `/sitemap-index.xml`, antetele de securitate (`curl -I`).
 **Backup:** sursa de adevăr e git; nu există bază de date. Restaurare = redeploy din `main`.

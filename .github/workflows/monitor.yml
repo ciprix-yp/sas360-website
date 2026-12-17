@@ -1,0 +1,40 @@
+# Monitorizare zilnică a producției (CLAUDE.md §13).
+# Rulează doar când variabila de repo SITE_LIVE este `true` (se setează la lansare, CLAUDE.md §12).
+# Fără secrete, fără acțiuni terțe (nu e nevoie de checkout: doar `curl`), permisiuni minime.
+# Un eșec face job-ul roșu; GitHub trimite emailul de notificare.
+name: monitor
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  production:
+    if: ${{ vars.SITE_LIVE == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Pagina principală răspunde 200, fără x-robots-tag
+        run: |
+          set -euo pipefail
+          headers="$(mktemp)"
+          code="$(curl --silent --show-error --max-time 30 --retry 2 --output /dev/null --dump-header "$headers" --write-out '%{http_code}' https://sas360.ro/)"
+          if [ "$code" != "200" ]; then
+            echo "::error::GET https://sas360.ro/ a răspuns $code, se aștepta 200"
+            exit 1
+          fi
+          if grep -iq '^x-robots-tag:' "$headers"; then
+            echo "::error::GET https://sas360.ro/ are antetul x-robots-tag (producția nu trebuie să fie noindex)"
+            exit 1
+          fi
+      - name: GET /api/lead răspunde 405
+        run: |
+          set -euo pipefail
+          code="$(curl --silent --show-error --max-time 30 --retry 2 --output /dev/null --write-out '%{http_code}' https://sas360.ro/api/lead)"
+          if [ "$code" != "405" ]; then
+            echo "::error::GET https://sas360.ro/api/lead a răspuns $code, se aștepta 405"
+            exit 1
+          fi

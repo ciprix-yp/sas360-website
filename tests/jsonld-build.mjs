@@ -83,7 +83,8 @@ test('JSON-LD pe dist: fiecare pagină are JSON valid, o singură afacere cu @id
 test('JSON-LD pe dist: nicio valoare de identificare legală sau stradă în niciun bloc, nicio cheie de promovare pe niciun nod', { timeout: 300_000 }, () => {
   const secrets = [firm('FIRMA_CUI'), firm('FIRMA_RC'), FIRMA_STRADA, FIRMA_STRADA_NUME].filter((s) => s !== '');
   assert.ok(secrets.length >= 4, 'valorile firmei trebuie să existe, altfel testul nu verifică nimic');
-  // Si marcajele de substituție: un câmp legal lipit în JSON-LD nu trebuie să apară nici în build-urile cu marcaje.
+  // Si marcajele de substituție: dist-ul de test are marcaje `{{…}}` în loc de valori (câmpurile firmei sunt goale), deci
+  // verificarea efectivă o fac `markers`; valorile reale (`secrets`) prind doar copiile scrise de mână.
   const markers = ['FIRMA_CUI', 'FIRMA_RC', 'FIRMA_SEDIU', 'FIRMA_CAPITAL'];
   const bannedKeys = new Set(['areaServed', 'sameAs', 'logo', 'image']);
   for (const [path, page] of pages()) {

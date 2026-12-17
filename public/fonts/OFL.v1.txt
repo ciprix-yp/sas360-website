@@ -35,7 +35,7 @@ Sursa: pachetele npm Fontsource, la versiunile indicate (fișierele woff2 din `f
    Pachetul Fontsource 5.3.2 omite mențiunea în LICENSE-ul lui și în tabela `name` a fontului, care spun doar
    „Copyright 2017 IBM Corp. All rights reserved.”; mențiunea corectă e cea de la titular, de mai sus.
 
-Fișierele sunt servite cu `Cache-Control: immutable` (public/_headers): la orice schimbare de conținut se schimbă
+Fișierele sunt servite cu `Cache-Control: public, max-age=3600` (public/_headers): la orice schimbare de conținut se schimbă
 numele (.v1 → .v2).
 
 --- Textul licenței (preluat din pachetele Fontsource; liniile de copyright ale fiecărui font sunt cele de mai sus) ---
