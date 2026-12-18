@@ -8,6 +8,46 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0020 — Clădirea „Spirala” și cronologia de 4,5 s: terenul și turnul se construiesc din puncte
+
+**Data:** 2026-12-18 · **Stare:** acceptat · **A decis:** Ciprian (clădirea „Spirala”; norul mai lung, clădirea creată din puncte, apoi rezultatul) · **Schimbă:** ADR-0019 (durata 2,8 s și cutiile)
+
+### Context
+Cele două cutii din ADR-0019 erau prea simple pentru o scenă-semnătură. Ciprian cere o clădire modernă, futuristă, și o
+animație mai lungă în care punctele construiesc clădirea, iar rezultatul apare abia apoi.
+
+### Decizie
+- **Clădirea:** turn de 17 etaje din plăci octogonale albe, fiecare rotită cu 3,4° față de cea de dedesubt (54° în total), cu
+  sticla retrasă, pe un podium de sticlă; specificația (`TOWER`, `towerFaces()`) e în `src/lib/macheta-geometry.js`, iar SVG-ul
+  (`buildingSvg()`, doar la build) în `src/lib/macheta-building.js`. Scena (`<svg class="bld">`) și posterul `macheta.v2.svg`
+  folosesc aceeași funcție, deci ies identice prin construcție. Culorile: clase legate de tokeni; tokeni noi `glass-1…4` (hex fix,
+  formula `mix(a, b, t)` în comentariu, verificată în `tests/macheta-poster.test.mjs`); rama din mijloc = `tint-3`.
+- **Cronologia (END = 4500 ms, o singură rulare):** scanerul 150 ms; raza face o tură și punctele desenează terenul (150–1350);
+  turnul se ridică etaj cu etaj din puncte (1150–~3150, 19 trepte: podium, 17 etaje, coroană; pași 115 → 55 ms); muchiile,
+  montanții și lamelele se îndesesc cu ~0,65 s în urma fiecărui etaj; raza se stinge 3150–3450, norul 3350–3950; apoi foile
+  de la 3300 ms, clădirea SVG la 3450 (+450), etichetele la 3950 și 4030.
+- **Garda:** END ≤ 4800 < 5000 (ADR-0014, WCAG 2.2.2, fără buton de pauză); `macheta-hold` = END = 4500 ms.
+- **Canvas 2D pe 2 canvasuri:** `nor-bake` (punctele așezate, coapte o singură dată) și `nor-live` (cele în mișcare, ≤ ~1,5k, și
+  raza). Curbele de nivel se aplatizează direct din atributul `d` (fără `getPointAtLength`, care forța layout-ul: sarcină lungă
+  de 160–270 ms în prototip).
+- **Plasa de siguranță de 750 ms:** fără `nor-on` (script picat, pornire târzie, eroare) foile apar la k × 50 ms, clădirea la
+  300 + 450 ms, etichetele ~500 ms: totul gata în ≤ 800 ms. Pornirea târzie doar dacă `an.pending || !an.currentTime`; `try/catch`
+  în `frame()`; reduced-motion și fără JS: macheta statică, cu clădirea nouă.
+
+### Opțiuni respinse
+| Opțiune | De ce nu |
+|---|---|
+| „Consola” (bare suprapuse în cruce) | mai puțin memorabilă; siluetă fără ritm vertical, deci construcția etaj cu etaj nu se citește |
+| „Lentila” (turn curb cu diagrid) | seamănă cu Gherkin (Londra) |
+| WebGL | context GPU și bibliotecă pentru un efect de 4,5 s; măsurat cu CPU încetinit de 4×, Canvas 2D are p95 ≤ 1,2 ms pe cadru, fără sarcini lungi |
+| three.js | dependență nouă și bundle mult mai mare, fără câștig față de Canvas 2D pentru puncte plate |
+
+### Consecințe
+Chunk-ul norului: 11.717 B minificat, 5.576 B gzip (plafoane 13.312 / 6.336 în `tests/nor-build.mjs`, formula în comentariu). Posterul:
+14.739 B (plafon 16.384). **Revenim dacă:** o poartă (performanță, CI, accesibilitate) pică pe produs.
+
+---
+
 ## ADR-0019 — Macheta se naște dintr-un nor de puncte: canvas desenat cu rAF, 2,8 s, o singură rulare
 
 **Data:** 2026-12-18 · **Stare:** acceptat · **A decis:** Ciprian (opțiunea „Macheta se naște din nor”, „încercăm până marți, cu plasă”) · **Schimbă:** ADR-0009 (excepție), ADR-0014 (durata)
