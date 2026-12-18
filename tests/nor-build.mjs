@@ -73,6 +73,32 @@ test('nor: chunk-ul e încărcat doar de Acasă (RO, și EN dacă există), ca <
   }
 });
 
+test('nor: codul norului nu ajunge pe nicio altă pagină, nici prin alt chunk care îl importă', { timeout: 300_000 }, () => {
+  const dir = openBuild();
+  const astroDir = join(dir, '_astro');
+  const jsFiles = readdirSync(astroDir).filter((f) => f.endsWith('.js'));
+  const sources = new Map(jsFiles.map((f) => [f, readFileSync(join(astroDir, f), 'utf8')]));
+  // fișierele care poartă scena sau care importă un fișier care o poartă (închidere tranzitivă); amprenta vine din sursă
+  const marker = /querySelector\('([^']*data-scene="macheta"[^']*)'\)/.exec(SCRIPT_SRC)?.[1];
+  assert.ok(marker, 'selectorul scenei nu a fost găsit în sursa scriptului');
+  const carriers = new Set(jsFiles.filter((f) => sources.get(f).includes(marker)));
+  assert.ok(carriers.size >= 1, 'niciun chunk din dist nu poartă codul norului');
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [f, code] of sources) {
+      if (!carriers.has(f) && [...carriers].some((c) => code.includes(c))) { carriers.add(f); grew = true; }
+    }
+  }
+  const pages = textFiles(dir).filter((p) => p.endsWith('.html'));
+  const homes = new Set(['index.html', 'en/index.html']);
+  for (const p of pages) {
+    const rel = p.slice(dir.length + 1);
+    if (homes.has(rel)) continue;
+    const html = readFileSync(p, 'utf8');
+    for (const f of carriers) assert.ok(!html.includes(f), `${rel}: încarcă ${f} (codul norului)`);
+  }
+});
+
 test('nor: în CSS-ul construit nicio regulă cu `animation:` prescurtat nu poartă și `animation-timeline`; macheta nu folosește timeline', { timeout: 300_000 }, () => {
   const rules = cssFiles(openBuild()).flatMap(innermostRules);
   const bad = rules.filter((r) => /(?:^|[;{\s])animation\s*:/.test(r.decls) && /animation-timeline\s*:/.test(r.decls)).map((r) => r.selector);
@@ -86,10 +112,14 @@ test('nor: starea fără JS și reduced-motion: foile, fețele și etichetele as
   const rules = cssFiles(openBuild()).flatMap(innermostRules);
   const hidden = rules.filter((r) => r.selector.includes('data-scene=macheta') && /(?:^|;)opacity:0(?:;|$)/.test(r.decls));
   assert.ok(hidden.length >= 1, 'regula de start a machetei lipsește');
-  for (const r of hidden) {
-    assert.ok(r.selector.includes('.motion-ok '), `fără .motion-ok: ${r.selector}`);
-    assert.ok(r.selector.includes(':not(.is-done)'), `fără :not(.is-done): ${r.selector}`);
+  // fiecare selector din listă (nu lista întreagă): un singur selector fără gardă ascunde macheta și fără JS / la final
+  const parts = hidden.flatMap((r) => r.selector.split(',').map((s) => s.trim()));
+  assert.ok(parts.length >= 3, 'foile, fețele și etichetele au câte un selector de start');
+  for (const part of parts) {
+    assert.ok(part.includes('.motion-ok '), `fără .motion-ok: ${part}`);
+    assert.ok(part.includes(':not(.is-done)'), `fără :not(.is-done): ${part}`);
   }
+  for (const cls of ['.sheet', '.f', '.tag']) assert.ok(parts.some((s) => s.endsWith(cls)), `niciun selector de start pentru ${cls}`);
   const nor = rules.find((r) => /\.nor\b/.test(r.selector));
   assert.ok(nor && /pointer-events:none/.test(nor.decls), 'canvasul nu primește evenimente');
 });

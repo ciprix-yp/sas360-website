@@ -191,6 +191,18 @@ test('nu cere rAF cât tabla nu se vede; cere la întoarcere și nu mai reînnoi
   assert.equal(p.log.rafRequests, requested);
 });
 
+test('pornit înainte de primul raport al observatorului de vizibilitate: raportul „nevăzută” nu cere rAF; „văzută” cere unul singur', () => {
+  const p = setup();
+  p.setClass('is-playing', true);
+  assert.equal(p.log.rafRequests, 0, 'vizibilitatea încă necunoscută: niciun rAF');
+  p.intersect(false);
+  assert.equal(p.log.rafRequests, 0, 'tabla nu se vede: niciun rAF');
+  p.intersect(true);
+  p.intersect(true);
+  assert.equal(p.pending(), 1, 'un singur cadru în coadă, nu două');
+  assert.equal(p.log.rafRequests, 1);
+});
+
 test('culori ilizibile în tokeni: norul nu rulează (nici canvas, nici rAF); CSS-ul face apariția singur', () => {
   for (const bad of ['', 'oklch(0.5 0.1 200)', 'red', '#12', '#ggg', '#12345', 'rgb(300, 0, 0)', 'rgb(1, 2)', 'rgb(10% 20% 30%)', 'color-mix(in srgb, red, blue)']) {
     const p = setup({ tokens: { ...TOKENS, '--color-fg-muted': bad } });
