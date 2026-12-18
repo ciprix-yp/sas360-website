@@ -13,11 +13,14 @@ const SCRIPT_SRC = readFileSync(new URL('../src/scripts/macheta-nor.js', import.
 const CSS_SRC = readFileSync(new URL('../src/styles/macheta.css', import.meta.url), 'utf8');
 const END_MS = Number(/\bEND = (\d+)/.exec(SCRIPT_SRC)?.[1]);
 
-// Buget de mărime al chunk-ului (ADR-0019). Formula: prototipul minificat cu terser avea 5978 B; plafonul minificat e
-// 7 × 1024 = 7168 B (≈ 5978 × 1,2: +20% pentru geometria importată și parsarea de culori). Plafonul gzip e jumătate din
-// cel minificat: 7168 / 2 = 3584 B (JS minificat se comprimă ≈ 2×).
+// Buget de mărime al chunk-ului (ADR-0019). Plafonul minificat: 7 × 1024 = 7168 B (prototipul minificat cu terser avea 5978 B;
+// 5978 × 1,2 ≈ 7174, rotunjit în jos la 7 KB). Plafonul gzip pleacă de la raportul MĂSURAT al chunk-ului: pe f2fd999,
+// M₀ = 6776 B minificat și G₀ = 3571 B gzip (`gzipSync`, nivel 9). MAX_GZIP = ceil(MAX_MIN × G₀ / M₀ / 64) × 64
+// = ceil(7168 × 3571 / 6776 / 64) × 64 = ceil(3777,6 / 64) × 64 = 60 × 64 = 3840 B (≈ 7% peste G₀; marja crește odată cu plafonul minificat).
+const MEASURED_MIN = 6776;
+const MEASURED_GZIP = 3571;
 const MAX_MIN = 7 * 1024;
-const MAX_GZIP = MAX_MIN / 2;
+const MAX_GZIP = Math.ceil((MAX_MIN * MEASURED_GZIP) / MEASURED_MIN / 64) * 64;
 
 const cssFiles = (dir) => {
   const cssDir = join(dir, '_astro');
@@ -122,4 +125,103 @@ test('nor: starea fără JS și reduced-motion: foile, fețele și etichetele as
   for (const cls of ['.sheet', '.f', '.tag']) assert.ok(parts.some((s) => s.endsWith(cls)), `niciun selector de start pentru ${cls}`);
   const nor = rules.find((r) => /\.nor\b/.test(r.selector));
   assert.ok(nor && /pointer-events:none/.test(nor.decls), 'canvasul nu primește evenimente');
+});
+
+// Plasa de siguranță (ADR-0019): fără clasa `nor-on` (norul nu rulează: script picat, culoare ilizibilă, fără Path2D, pornire
+// târzie, schimbare de prag) apariția foilor, fețelor și etichetelor are întârzieri scurte, ca macheta să nu stea goală;
+// sub `.macheta-stage.nor-on` rămân întârzierile coregrafiei. Se citesc din CSS-ul construit, cu un evaluator mic de calc().
+const toMs = (text) => text.replace(/(\d*\.?\d+)(ms|s)\b/g, (_, n, unit) => String(Number(n) * (unit === 's' ? 1000 : 1)));
+/** Evaluează `calc(…)`/expresii cu + − * și paranteze, după ce `var(--k)` e înlocuit cu `k` și timpii sunt în ms. Fără eval. */
+function calcMs(expression, k) {
+  const src = toMs(expression.replace(/var\(--k\)/g, String(k)).replace(/calc\(/g, '(')).replace(/\s+/g, '');
+  let i = 0;
+  const number = () => {
+    if (src[i] === '(') { i++; const v = sum(); i++; return v; }
+    const m = /^\d*\.?\d+/.exec(src.slice(i));
+    assert.ok(m, `expresie neînțeleasă: ${expression}`);
+    i += m[0].length;
+    return Number(m[0]);
+  };
+  const product = () => { let v = number(); while (src[i] === '*') { i++; v *= number(); } return v; };
+  const sum = () => { let v = product(); while (src[i] === '+' || src[i] === '-') { const plus = src[i++] === '+'; const r = product(); v += plus ? r : -r; } return v; };
+  const value = sum();
+  assert.equal(i, src.length, `expresie neînțeleasă: ${expression}`);
+  return value;
+}
+/** Valorile de timp ale shorthand-ului `animation:` (durată, apoi întârziere), în ms; la nivel de paranteze, separate prin spații. */
+function shorthandTimes(value, tBaseMs, k) {
+  const tokens = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of value) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ' ' && depth === 0) { tokens.push(current); current = ''; } else current += ch;
+  }
+  tokens.push(current);
+  const times = tokens.filter((t) => /^(?:\d*\.?\d+m?s|calc\(.*\)|var\(--t-base\))$/.test(t));
+  const ms = (t) => (t === 'var(--t-base)' ? tBaseMs : calcMs(t, k));
+  return { duration: ms(times[0]), delay: times[1] === undefined ? 0 : ms(times[1]) };
+}
+function norTimings() {
+  const css = cssFiles(openBuild()).join('\n');
+  const tBase = /--t-base:\s*(\d*\.?\d+m?s)/.exec(css);
+  assert.ok(tBase, '--t-base lipsește din CSS-ul construit');
+  const tBaseMs = calcMs(tBase[1], 0);
+  const rules = innermostRules(css).filter((r) => r.selector.includes('data-scene=macheta') && r.selector.includes('.is-playing'));
+  const target = (selector) => ['.sheet', '.f', '.tag'].find((t) => selector.endsWith(` ${t}`));
+  const base = {};
+  const norOn = {};
+  for (const r of rules) {
+    const t = target(r.selector);
+    if (!t) continue;
+    if (r.selector.includes('.nor-on')) norOn[t] = /animation-delay:([^;}]+)/.exec(r.decls)?.[1];
+    else base[t] = /(?:^|;)animation:([^;}]+)/.exec(r.decls)?.[1];
+  }
+  for (const t of ['.sheet', '.f', '.tag']) {
+    assert.ok(base[t], `${t}: regula de bază cu animation lipsește`);
+    assert.ok(norOn[t], `${t}: regula .nor-on cu animation-delay lipsește`);
+  }
+  const hold = rules.find((r) => r.selector.endsWith('.bplane'));
+  assert.ok(hold, 'regula .bplane lipsește');
+  // pentru foi, ultima (k = 5) are cea mai mare întârziere în ambele moduri
+  const ends = (mode) => ['.sheet', '.f', '.tag'].map((t) => {
+    const k = 5;
+    const { duration, delay } = shorthandTimes(base[t], tBaseMs, k);
+    const d = mode === 'nor' ? calcMs(norOn[t], k) : delay;
+    return { target: t, delay: d, end: d + duration };
+  });
+  return { plain: ends('plain'), nor: ends('nor'), norFirstSheet: calcMs(norOn['.sheet'], 0) };
+}
+
+test('nor: fără `.nor-on` apariția se termină în ≤ 800 ms (plasa: macheta nu stă goală)', { timeout: 300_000 }, () => {
+  // Formula: foile k = 5 → 5 × 50 + 500 = 750 ms; fețele 300 + 450 = 750 ms; etichetele 500 + --t-base (240) = 740 ms; plafon 800 ms
+  for (const { target, end } of norTimings().plain) assert.ok(end <= 800, `${target}: apare complet la ${end} ms fără nor (> 800)`);
+});
+
+test('nor: sub `.nor-on` întârzierile coregrafiei rămân (foi 1800 → 2100 ms, fețe 2150, etichete 2450)', { timeout: 300_000 }, () => {
+  // Valorile sunt cele din storyboard-B.json / ADR-0019; norul le așteaptă (raza trece de la 150 ms, punctele se sting ~1850–2300 ms)
+  const { nor, norFirstSheet } = norTimings();
+  const delay = (t) => nor.find((x) => x.target === t).delay;
+  assert.equal(norFirstSheet, 1800);
+  assert.equal(delay('.sheet'), 2100);
+  assert.equal(delay('.f'), 2150);
+  assert.equal(delay('.tag'), 2450);
+});
+
+test('nor: în ambele moduri max(întârziere + durată) ≤ END, deci poarta (animationend pe .bplane la END) nu așteaptă după apariție', { timeout: 300_000 }, () => {
+  const { plain, nor } = norTimings();
+  for (const [mode, list] of [['fără nor', plain], ['cu nor', nor]]) {
+    const latest = Math.max(...list.map((x) => x.end));
+    assert.ok(latest <= END_MS, `${mode}: ultima apariție se termină la ${latest} ms > END (${END_MS})`);
+  }
+});
+
+// `infinite` global NU se verifică pe dist: Tailwind generează acolo teme și clase din fixturile testelor (`--animate-spin`,
+// `.animate-[spin_1s_linear_infinite]`) care nu sunt folosite de nicio pagină. Garda globală e pe sursă
+// (tests/motion-system.test.mjs: src/** și public/js/**, WCAG 2.2.2, ADR-0014); aici doar macheta, a cărei animație e a noastră.
+test('nor: regulile machetei din CSS-ul construit nu au `infinite` și rulează o singură dată', { timeout: 300_000 }, () => {
+  const rules = cssFiles(openBuild()).flatMap(innermostRules).filter((r) => r.selector.includes('data-scene=macheta'));
+  assert.ok(rules.length > 10);
+  for (const r of rules) assert.doesNotMatch(r.decls, /infinite/i, r.selector);
 });

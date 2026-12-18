@@ -17,12 +17,13 @@ import { BOXES, BUILDING_LEVEL, EDGE_OFFSET, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHE
   var root = d.documentElement;
   var scene = d.querySelector('[data-scene="macheta"]');
   var stage = scene && scene.querySelector('.macheta-stage');
-  if (!stage || !w.Path2D || !root.classList.contains('motion-ok')) return;
+  var mq = w.matchMedia('(min-width: 60rem)');
+  if (!stage || !w.Path2D || !mq.addEventListener || !root.classList.contains('motion-ok')) return;
 
   // Geometria, în unitățile posterului: lățimea machetei = 1000, înălțimea = 900, 1 cqw = 10
   var RAD = Math.PI / 180;
   var CT = Math.cos(THETA_DEG * RAD), ST = Math.sin(THETA_DEG * RAD), CP = Math.cos(PHI_DEG * RAD), SP = Math.sin(PHI_DEG * RAD);
-  var SIZE = SHEET_BOX.size * 1000, CX = 500, CY = SHEET_BOX.top * 1000 * MODEL_RATIO + SIZE / 2;
+  var SIZE = SHEET_BOX.size * 1000, CX = (SHEET_BOX.left + SHEET_BOX.size / 2) * 1000, CY = SHEET_BOX.top * 1000 * MODEL_RATIO + SIZE / 2;
   var UNIT = SIZE / SHEET_VIEWBOX.size, SHIFT = -SHEET_VIEWBOX.min * UNIT - SIZE / 2;
   var EDGE = [EDGE_OFFSET.x, EDGE_OFFSET.y], LIFT = [LIFT_CQW.mobile * 10, LIFT_CQW.desktop * 10], BLV = BUILDING_LEVEL;
   // Scanerul: pe platou, la dreapta clădirii; raza pornește spre clădire și face o tură în sensul acelor de ceasornic
@@ -35,8 +36,7 @@ import { BOXES, BUILDING_LEVEL, EDGE_OFFSET, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHE
   // Clase: 0 ecoul proaspăt (accent), 1 suprafață (fg-muted), 2 curbă de nivel (accent), 3 muchie de clădire (fg)
   var ALPHA = [0.95, 0.3, 0.9, 0.85];
 
-  var mq = w.matchMedia('(min-width: 60rem)');
-  var canvas, ctx, it, lift, wc, pxu, sc, sz, rgb, slv, sxp, syp, SX, SY, B0;
+  var canvas, ctx, it, lift, wc, pxu, sc, sz, rgb, fills, slv, sxp, syp, SX, SY, B0;
   var N = 0, X, Y, T, C, OX, OY, PX, PY, BK, count = new Uint16Array(32);
   var running = false, visible = !w.IntersectionObserver, raf = 0, t0 = 0, dead = false;
 
@@ -223,7 +223,6 @@ import { BOXES, BUILDING_LEVEL, EDGE_OFFSET, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHE
     if (!N) return;
     ctx.setTransform(sc, 0, 0, sc, 0, 0);
     var acc = rgb[0], i, a, q, e, cl, b;
-    var fills = rgb.map(function (c) { return hx(c, 1); });
     // Raza: o linie fină, pe planul scanerului, care se stinge spre capăt
     var ba = smooth((t - TB0) / 150) * (1 - smooth((t - TB1 + 100) / 250));
     if (ba > 0) {
@@ -297,6 +296,7 @@ import { BOXES, BUILDING_LEVEL, EDGE_OFFSET, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHE
         return;
       }
       rgb = cols;
+      fills = cols.map(function (c) { return hx(c, 1); });
       canvas = d.createElement('canvas');
       canvas.className = 'nor';
       canvas.setAttribute('aria-hidden', 'true');
@@ -322,6 +322,7 @@ import { BOXES, BUILDING_LEVEL, EDGE_OFFSET, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHE
     pxu = 1000 / cw; // unități de machetă pe pixel CSS
     sz = Math.max(1.1, Math.min(1.7, cw / 380)) * pxu; // mărimea punctului: 1,1–1,7 px CSS
     canvas.hidden = false;
+    stage.classList.add('nor-on'); // CSS: apariția cu întârzierile coregrafiei (fără clasă: plasa, apare imediat)
     running = true;
     // CSS-ul a pornit în cadrul în care s-a pus `is-playing`: ceasul norului pornește din același cadru
     t0 = (d.timeline && d.timeline.currentTime != null ? d.timeline.currentTime : performance.now()) - (elapsed || 0);
@@ -330,6 +331,7 @@ import { BOXES, BUILDING_LEVEL, EDGE_OFFSET, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHE
 
   function stop() {
     running = false;
+    stage.classList.remove('nor-on');
     if (raf) w.cancelAnimationFrame(raf);
     raf = 0;
     if (canvas) {
@@ -360,8 +362,8 @@ import { BOXES, BUILDING_LEVEL, EDGE_OFFSET, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHE
   // Pornire târzie: modulul a ajuns după `is-playing`; ceasul se ia de la animația planului clădirii, doar în prima secundă
   if (scene.classList.contains('is-playing')) {
     var bl = scene.querySelector('[data-el="building"]');
-    var an = bl && bl.getAnimations()[0];
-    var el = an && d.timeline.currentTime - an.startTime; // NaN cât animația nu are ceas: nu pornește
-    if (el >= 0 && el < 1000) start(el);
+    var an = bl && bl.getAnimations && bl.getAnimations()[0];
+    var el = an && (an.currentTime == null ? 0 : an.currentTime); // animație încă „pending”: abia a pornit
+    if (an && el < 1000) start(el);
   }
 })(window, document);

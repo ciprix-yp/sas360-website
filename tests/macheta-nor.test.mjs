@@ -21,27 +21,47 @@ const classList = (initial = []) => {
   };
 };
 
-/** Un context 2D fals: orice metodă e un gol; `getImageData` dă un raster gol (nicio suprafață: zero puncte). */
-const fakeContext = () =>
-  new Proxy({}, {
+/**
+ * Un context 2D fals: orice metodă e un gol. `getImageData` dă `image(w, h)` (implicit un raster gol: nicio suprafață, zero
+ * puncte). Cu `draws`, fiecare `fill()` e înregistrat ca { style, alpha, rects } (rect-urile de la ultimul `beginPath`).
+ */
+const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null } = {}) => {
+  let rects = 0;
+  return new Proxy({}, {
     get: (target, prop) => {
       if (prop in target) return target[prop];
-      if (prop === 'getImageData') return (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) });
+      if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
       if (prop === 'createLinearGradient') return () => ({ addColorStop() {} });
+      if (draws && prop === 'beginPath') return () => { rects = 0; };
+      if (draws && prop === 'rect') return () => { rects++; };
+      if (draws && prop === 'fill') return () => draws.push({ style: target.fillStyle, alpha: target.globalAlpha, rects });
       return () => {};
     },
     set: (target, prop, value) => ((target[prop] = value), true),
   });
+};
+
+/** Raster de ID-uri (codarea din script: R = 13·id, G = (37·id) & 255, A = 255): o suprafață (id 2) și un perete de clădire (id 14) peste ea. */
+const idRaster = (w, h) => {
+  const data = new Uint8ClampedArray(w * h * 4);
+  const block = (id, x0, y0, x1, y1) => {
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) data.set([13 * id, (37 * id) & 255, 0, 255], 4 * (y * w + x));
+  };
+  block(2, 50, 60, 250, 200);
+  block(14, 100, 80, 150, 120);
+  return data;
+};
 
 /** Pagina falsă: scena, tabla, observatorii controlabili, rAF cu coadă și ceas, tokenii de culoare. */
-function setup({ motion = true, scene = true, path2d = true, tokens = TOKENS, playing = false, animations = [], desktop = false } = {}) {
-  const log = { rafRequests: 0, cancelled: 0, appended: [], canvases: [] };
+function setup({ motion = true, scene = true, path2d = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true } = {}) {
+  const log = { rafRequests: 0, cancelled: 0, appended: [], canvases: [], draws: [] };
   const queue = new Map();
   let nextId = 1;
   const sceneClasses = classList(playing ? ['is-playing'] : []);
   const mqListeners = [];
   const state = { mo: null, io: null };
-  const stage = { clientWidth: 1000, appendChild: (c) => log.appended.push(c) };
+  const stageClasses = classList();
+  const stage = { clientWidth: 1000, classList: stageClasses, appendChild: (c) => log.appended.push(c) };
   const building = { getAnimations: () => animations };
   const sceneEl = {
     classList: sceneClasses,
@@ -53,13 +73,13 @@ function setup({ motion = true, scene = true, path2d = true, tokens = TOKENS, pl
     timeline: { currentTime: 1000 },
     querySelector: (s) => (s === '[data-scene="macheta"]' && scene ? sceneEl : null),
     createElement: () => {
-      const c = { width: 0, height: 0, hidden: false, className: '', setAttribute() {}, getContext: () => fakeContext() };
+      const c = { width: 0, height: 0, hidden: false, className: '', setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws })) };
       log.canvases.push(c);
       return c;
     },
   };
   const win = {
-    matchMedia: () => ({ matches: desktop, addEventListener: (type, fn) => type === 'change' && mqListeners.push(fn) }),
+    matchMedia: () => ({ matches: desktop, ...(mqListen ? { addEventListener: (type, fn) => type === 'change' && mqListeners.push(fn) } : {}) }),
     getComputedStyle: () => ({ getPropertyValue: (p) => tokens[p] ?? '' }),
     devicePixelRatio: 1,
     MutationObserver: class { constructor(cb) { state.mo = cb; } observe() {} },
@@ -74,6 +94,8 @@ function setup({ motion = true, scene = true, path2d = true, tokens = TOKENS, pl
     log,
     nor,
     pending: () => queue.size,
+    /** Clasa `nor-on` de pe tablă (cea care cere întârzierile coregrafiei în CSS). */
+    norOn: () => stageClasses.contains('nor-on'),
     /** Schimbă o clasă a scenei și anunță MutationObserver-ul, ca poarta. */
     setClass: (name, on) => { sceneClasses[on ? 'add' : 'remove'](name); state.mo?.(); },
     intersect: (isIntersecting, width = 1000) => state.io?.([{ isIntersecting, boundingClientRect: { width } }]),
@@ -225,13 +247,64 @@ test('culori citibile: #rgb, #rgba, #rrggbb, #rrggbbaa, rgb()/rgba() cu virgule 
 });
 
 test('pornire târzie (scriptul ajunge după `is-playing`): intră doar dacă animația planului rulează de sub o secundă', () => {
-  const young = setup({ playing: true, animations: [{ startTime: 800 }] });
+  const young = setup({ playing: true, animations: [{ currentTime: 200 }] });
   young.intersect(true);
   assert.equal(young.log.appended.length, 1, 'animație de 200 ms: pornește');
-  const old = setup({ playing: true, animations: [{ startTime: -500 }] });
+  const pending = setup({ playing: true, animations: [{ startTime: null, currentTime: null }] });
+  assert.equal(pending.log.appended.length, 1, 'animație încă „pending” (fără ceas): abia a pornit, deci pornește');
+  const old = setup({ playing: true, animations: [{ currentTime: 1500 }] });
   assert.equal(old.log.appended.length, 0, 'animație de 1500 ms: lasă CSS-ul să termine');
+  assert.equal(old.norOn(), false, 'fără nor, fără `nor-on`: CSS-ul apare imediat');
   const none = setup({ playing: true, animations: [] });
   assert.equal(none.log.appended.length, 0, 'fără animație cunoscută: nu ghicește');
+});
+
+test('`nor-on` pe tablă: apare la pornire și dispare pe toate căile de oprire; fără nor nu apare niciodată (plasa: CSS-ul apare imediat)', () => {
+  const stops = {
+    END: (p) => p.tick(END),
+    'is-done': (p) => { p.setClass('is-playing', false); p.setClass('is-done', true); },
+    'scoaterea clasei': (p) => p.setClass('is-playing', false),
+    'schimbarea pragului': (p) => p.mqChange(),
+  };
+  for (const [name, stop] of Object.entries(stops)) {
+    const p = setup();
+    assert.equal(p.norOn(), false, `${name}: înainte de pornire`);
+    START(p);
+    assert.equal(p.norOn(), true, `${name}: rulează, deci \`nor-on\``);
+    stop(p);
+    assert.equal(p.norOn(), false, `${name}: oprit, fără \`nor-on\``);
+  }
+  const bad = setup({ tokens: { ...TOKENS, '--color-accent': 'oklch(0.5 0.1 200)' } });
+  START(bad);
+  assert.equal(bad.norOn(), false, 'culoare ilizibilă');
+  const noPath = setup({ path2d: false });
+  START(noPath);
+  assert.equal(noPath.norOn(), false, 'fără Path2D');
+  const noMq = setup({ mqListen: false });
+  START(noMq);
+  assert.equal(noMq.norOn(), false, 'matchMedia fără addEventListener (Safari vechi): nu aruncă, nu face nimic');
+  assert.equal(noMq.hasObservers(), false);
+});
+
+test('desen cu puncte reale: clasă → token, rect-uri pe cadru, suprafețele se sting după ~1850 ms, muchiile rămân', () => {
+  const p = setup({ raster: true });
+  START(p);
+  for (let i = 0; i < 12; i++) p.tick(1500); // generarea pe bucăți (câte una pe cadru), apoi desen
+  const frame = (ms) => { const from = p.log.draws.length; p.tick(ms); return p.log.draws.slice(from); };
+  const TOK = Object.fromEntries(Object.entries(TOKENS).map(([name, value]) => [name, `${value.toLowerCase()}ff`]));
+  const at1500 = frame(1500);
+  const styles = new Set(at1500.map((d) => d.style));
+  assert.ok(at1500.length > 0 && at1500.length <= 24, `cel mult 24 de umpleri pe cadru, sunt ${at1500.length}`);
+  for (const s of styles) assert.ok(Object.values(TOK).includes(s), `culoare din afara tokenilor: ${s}`);
+  assert.ok(styles.has(TOK['--color-fg-muted']), 'suprafețele: fg-muted');
+  assert.ok(styles.has(TOK['--color-fg']), 'muchiile clădirii: fg');
+  assert.ok(styles.has(TOK['--color-accent']), 'ecoul și curbele de nivel: accent');
+  const rects = (list) => list.reduce((s, d) => s + d.rects, 0);
+  assert.ok(rects(at1500) > 100, `puncte desenate la 1500 ms: ${rects(at1500)}`);
+  const at2400 = frame(2400);
+  assert.ok(!at2400.some((d) => d.style === TOK['--color-fg-muted']), 'suprafețele (fg-muted) s-au stins după 1850 ms');
+  assert.ok(at2400.some((d) => d.style === TOK['--color-fg']), 'muchiile clădirii încă se văd');
+  assert.ok(rects(at2400) > 0 && rects(at2400) < rects(at1500), 'mai puține puncte după ce suprafețele s-au stins');
 });
 
 test('nu cere nimic înainte de `is-playing`: nici la încărcare, nici la schimbarea de vizibilitate', () => {

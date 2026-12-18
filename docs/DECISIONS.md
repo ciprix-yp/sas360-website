@@ -16,7 +16,8 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 Demonstrația din scena „Macheta” (foi care se ridică, clădirea care coboară) era corectă, dar generică. Prototipul „Macheta se
 naște din nor” spune ce face SAS 360: un scaner face o tură de 360°, 3.050 de puncte apar pe suprafețele machetei pe măsură ce trece
 raza, apoi apar foile pline, fețele clădirii și etichetele. Starea finală e identică cu cea de azi; animația intră la lansare doar
-dacă trece toate porțile, iar plasa de siguranță e macheta actuală (CSS-ul face singur apariția dacă norul nu rulează).
+dacă trece toate porțile. Plasa de siguranță: dacă norul nu rulează (script picat, culoare ilizibilă, fără `Path2D`, pornire
+târzie, schimbare de prag), macheta apare imediat din CSS, în ≈ 750 ms, ca înainte, nu după 1,8 s.
 
 ### Decizie
 - Norul e un `<canvas class="nor">` desenat cu `requestAnimationFrame`, în `src/scripts/macheta-nor.js` (modul inclus de
@@ -35,7 +36,13 @@ dacă trece toate porțile, iar plasa de siguranță e macheta actuală (CSS-ul 
 - Generarea punctelor (raster de ID-uri 300 × 270, mulberry32 cu seed 360) se face pe 10 bucăți, una pe cadru, nu la încărcarea
   scriptului (fără sarcini lungi). Culorile vin din tokeni (`--color-accent`, `--color-fg-muted`, `--color-fg`), parsate robust
   (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`/`rgba()`); dacă un token nu poate fi citit, norul nu rulează.
-- Fără `motion-ok` (reduced-motion), fără JS sau fără `Path2D`: niciun canvas, foile au opacitate 1.
+- **Cu nor vs fără nor.** Cât rulează norul, scriptul pune clasa `nor-on` pe `.macheta-stage`, iar CSS-ul folosește întârzierile
+  coregrafiei (foi 1800+, fețe 2150, etichete 2450). Fără `nor-on` (norul nu pornește sau s-a oprit) întârzierile sunt scurte
+  (foi `k × 50 ms`, fețe 300 ms, etichete 500 ms; totul gata în ≤ 750 ms): macheta apare imediat. Între moduri se schimbă doar
+  `animation-delay`, niciodată `animation-name` (ar reporni animația). `macheta-hold` rămâne 2800 ms în ambele moduri, deci
+  contractul porții nu se schimbă. Garduri: `tests/nor-build.mjs` (≤ 800 ms fără nor; max(întârziere + durată) ≤ `END` în ambele moduri).
+- Fără `motion-ok` (reduced-motion) sau fără JS: niciun canvas, foile au opacitate 1. Fără `Path2D` (sau `matchMedia` fără
+  `addEventListener`): scriptul nu face nimic, iar macheta apare imediat, în modul fără nor.
 
 ### Opțiuni respinse
 | Opțiune | De ce nu |
@@ -46,11 +53,12 @@ dacă trece toate porțile, iar plasa de siguranță e macheta actuală (CSS-ul 
 | Generarea punctelor la încărcare | sarcină lungă (TBT); pe bucăți, câte una pe cadru, sub 10 ms fiecare cu CPU 4× |
 
 ### Consecințe
-**Costuri:** un chunk JS de ≈ 7 KB (≈ 3,6 KB gzip) doar pe Acasă; plafoane în `tests/nor-build.mjs` (≤ 7.168 B minificat, ≤ 3.584 B
+**Costuri:** un chunk JS de ≈ 7 KB (≈ 3,6 KB gzip) doar pe Acasă; plafoane în `tests/nor-build.mjs` (≤ 7.168 B minificat, ≤ 3.840 B
 gzip). **Garduri:** `tests/macheta-nor.test.mjs` (logica, cu DOM fals), concordanța `END` ↔ `macheta-hold` în `tests/nor-build.mjs`.
 `tests/ill-draw-helpers.mjs` scanează acum doar regulile ilustrațiilor din /tehnologii/, ca o altă regulă `animation:` din
 același chunk CSS (`macheta-hold`) să nu dea fals eșec. **Revenim dacă:** o poartă (performanță, CI, accesibilitate) pică: se scoate
-`import` din `MachetaScene.astro` și CSS-ul rămâne cu apariția din opacitate.
+`import` din `MachetaScene.astro`: fără script nu există `nor-on`, deci CSS-ul rămâne în modul fără nor, adică macheta apare
+imediat (≈ 750 ms), ca înainte de nor. Asta rămâne adevărat și e păzit de testele din `tests/nor-build.mjs`.
 
 ---
 

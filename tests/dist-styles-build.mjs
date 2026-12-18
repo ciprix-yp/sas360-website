@@ -1001,13 +1001,15 @@ test('dist: sub 375 px (width<23.4375rem) subsolul pune Pagini și Contact pe to
   assert.match(declsForSelectors(css, ['.cell-phone']) ?? '', /(^|;)white-space:nowrap(;|$)/, 'telefonul nu se rupe');
 });
 
-test('dist: starea de start a machetei (opacity 0, foile ridicate) există doar sub .motion-ok; implicit macheta e în starea finală', () => {
+test('dist: starea de start a machetei (foi, fețe și etichete cu opacity 0) există doar sub .motion-ok; implicit macheta e în starea finală', () => {
   const dir = openBuild();
   const css = builtCss(dir);
-  const startRules = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta') && (chunk.includes('opacity:0') || chunk.includes('-9cqw')));
-  // ADR-0019: foile, fețele și etichetele ascunse de la început stau într-o singură regulă (minificatorul le unește)
+  const startRules = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta') && chunk.includes('opacity:0'));
+  // ADR-0019: foile, fețele și etichetele ascunse de la început stau într-o singură regulă (minificatorul le unește).
+  // `.f` se caută ca selector întreg (`.f` urmat de virgulă, acoladă sau spațiu), nu ca prefix al lui `.face`.
   assert.ok(startRules.length >= 1, 'regula de start a machetei');
-  assert.ok(startRules.some((chunk) => ['.sheet', '.f', '.tag'].every((part) => chunk.includes(part))), 'foile, fețele și etichetele');
+  const hasSelector = (chunk, selector) => chunk.split(',').some((part) => part.trim().split(/\s+/).pop().split('{')[0] === selector);
+  assert.ok(startRules.some((chunk) => ['.sheet', '.f', '.tag'].every((selector) => hasSelector(chunk, selector))), 'foile, fețele și etichetele');
   for (const chunk of startRules) assert.ok(chunk.includes('.motion-ok '), `regulă de start fără .motion-ok: ${chunk}`);
   // „Reia demonstrația” e ascuns implicit (fără JS / reduced-motion nu are ce reda) și apare doar sub .motion-ok
   const replay = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta] .replay{'));

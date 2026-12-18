@@ -187,21 +187,29 @@
 }
 
 /* Demonstrația (2800 ms, o singură rulare): macheta stă de la început în poza finală; după norul de puncte apar din
-   opacitate foile pline, fețele clădirii și etichetele. Muchiile foilor sunt vizibile de la început. Dacă scriptul norului
-   nu se încarcă, CSS-ul face singur apariția, iar macheta nu rămâne niciodată ascunsă. */
+   opacitate foile pline, fețele clădirii și etichetele (muchiile foilor sunt în `.sheet`, deci apar odată cu ele).
+   Plasa de siguranță: fără clasa `nor-on` (pusă de macheta-nor.js pe `.macheta-stage` cât rulează norul), adică dacă
+   scriptul nu se încarcă, nu poate citi o culoare, nu are `Path2D` sau se oprește mai devreme, întârzierile sunt scurte
+   și macheta apare aproape imediat (cel mai târziu la ≈ 750 ms), ca înainte de nor. Între moduri se schimbă doar
+   `animation-delay`, niciodată `animation-name` (schimbarea numelui ar reporni animația). */
 .motion-ok [data-scene="macheta"]:not(.is-done) .sheet,
 .motion-ok [data-scene="macheta"]:not(.is-done) .f,
 .motion-ok [data-scene="macheta"]:not(.is-done) .tag {
   opacity: 0;
 }
-/* Timpii din storyboard-B.json: foile de la 1800 ms, de jos în sus, cu pași care se strâng (0, 84, 156, 216, 264, 300 ms:
-   un val, nu un metronom); fețele clădirii 2150, etichetele 2450. `will-change` doar cât rulează (`is-playing`). */
+/* Fără nor (plasa): foile de jos în sus la câte 50 ms (ultima: 250 + 500 = 750 ms), fețele la 300 ms (+ 450 = 750),
+   etichetele la 500 ms (+ var(--t-base) = 740). `will-change` doar cât rulează (`is-playing`). */
 [data-scene="macheta"].is-playing .sheet {
   will-change: opacity;
-  animation: macheta-fade 500ms var(--ease-signature) calc(1800ms + var(--k) * (90ms - var(--k) * 6ms)) both;
+  animation: macheta-fade 500ms var(--ease-signature) calc(var(--k) * 50ms) both;
 }
-[data-scene="macheta"].is-playing .f { animation: macheta-fade 450ms var(--ease-signature) 2150ms both; }
-[data-scene="macheta"].is-playing .tag { animation: macheta-fade var(--t-base) var(--ease-signature) 2450ms both; }
+[data-scene="macheta"].is-playing .f { animation: macheta-fade 450ms var(--ease-signature) 300ms both; }
+[data-scene="macheta"].is-playing .tag { animation: macheta-fade var(--t-base) var(--ease-signature) 500ms both; }
+/* Cu nor (`.nor-on`), timpii din storyboard-B.json: foile de la 1800 ms, de jos în sus, cu pași care se strâng (0, 84, 156,
+   216, 264, 300 ms: un val, nu un metronom); fețele clădirii 2150, etichetele 2450. */
+[data-scene="macheta"].is-playing .macheta-stage.nor-on .sheet { animation-delay: calc(1800ms + var(--k) * (90ms - var(--k) * 6ms)); }
+[data-scene="macheta"].is-playing .macheta-stage.nor-on .f { animation-delay: 2150ms; }
+[data-scene="macheta"].is-playing .macheta-stage.nor-on .tag { animation-delay: 2450ms; }
 /* Planul clădirii nu primește opacity (preserve-3d). `macheta-hold` are transform identic la capete și durează cât
    demonstrația (END din macheta-nor.js, verificat în tests/macheta-nor.test.mjs): `animationend` e semnalul de final al porții. */
 [data-scene="macheta"].is-playing .bplane { animation: macheta-hold 2800ms linear both; }
