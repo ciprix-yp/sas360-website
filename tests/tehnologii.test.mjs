@@ -1,6 +1,7 @@
 // Pagina /tehnologii/: împărțirea secțiunilor, fotografiile pregătite (inactive), fișierul de conținut și cheile noi.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { parseFrontmatter } from 'astro/markdown';
 import { PHOTO_SLOTS, activePhoto, splitSection } from '../src/lib/technologies.ts';
@@ -88,6 +89,19 @@ test('activePhoto: activă doar cu imagine și legendă fără marcaje [..]', ()
   };
   assert.deepEqual(activePhoto('ok', slots), { ...photo, alt: 'alt', caption: 'Legendă' });
   for (const id of ['fara', 'marcaj', 'golita']) assert.equal(activePhoto(id, slots), null, id);
+});
+
+// Testul de build compară dist-ul cu fișierul, deci nu prinde o schimbare în fișierul însuși. Textul curățat din ciorna
+// copywriterului (sas360-intern, continut/tehnologii.md, 18.12.2026) e înghețat aici cu amprenta lui. Când Ciprian cere
+// o modificare de text, se actualizează amprenta în același commit (valoarea nouă o arată asertiunea care pică).
+test('textul paginii = textul curățat din ciornă (amprentă); orice cuvânt schimbat în corp pică testul', () => {
+  const sha = createHash('sha256').update(content.replace(/\s+/g, ' ').trim()).digest('hex');
+  assert.equal(sha, '937e2edc08426fbf8f761db43fe935a4edd2ce31a208e304447f08bddb2f76a3');
+  assert.equal(
+    frontmatter.description,
+    'Cu ce lucrăm la SAS 360, în Satu Mare: scaner laser SLAM, receptor GNSS RTK, georadar VIY5-300 și robotul Unitree Go2. Ce face fiecare și ce limite are.',
+  );
+  assert.equal(frontmatter.title.length, 58);
 });
 
 test('parseBlocks acceptă corpul întreg (nicio construcție nesuportată)', () => {
