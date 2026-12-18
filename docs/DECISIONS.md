@@ -274,7 +274,7 @@ B. Dispar componenta `MotionToggle`, `src/lib/motion-pause.js`, clasa `motion-pa
 `sas360:motion-pause` și cheia `pause.label`. Rămân neschimbate `prefers-reduced-motion` (fără animații, macheta
 desenată direct în starea finală), „Reia demonstrația”, starea finală a machetei fără JS, `.hero-enter` și aparițiile la scroll.
 Justificare WCAG 2.2.2: nu mai există animații CSS infinite (`git grep -i infinite -- src public` nu găsește nimic) și macheta
-rulează o singură dată, în 2,8 s (la început 1,8 s; durata a fost actualizată de ADR-0019), sub pragul de 5 s.
+rulează o singură dată, în 4,5 s (ADR-0020; înainte 2,8 s, inițial 1,8 s), sub pragul de 5 s.
 
 ### Consecințe
 **Regulă nouă:** o animație care rulează peste 5 s sau în buclă reintroduce nevoia unui control de pauză; ea se

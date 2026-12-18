@@ -5,11 +5,14 @@
 //   X = x·cos θ − y·sin θ,  Y = cos φ·(x·sin θ + y·cos θ) − z·sin φ,  θ = −40°, φ = 56°,
 // apoi `translateY` al nivelului. Unități: lățimea machetei = 1000, înălțimea = 900 (1 cqw = 10).
 //
-// Ca fișier de sine stătător (`<img>`), SVG-ul nu poate citi variabilele CSS ale paginii: clădirea poartă clase, iar un
-// <style> din SVG le leagă de valorile fixe ale tokenilor (TOKEN_HEX; testul tests/macheta-poster.test.mjs verifică
-// că fiecare valoare e cea a tokenului cu același nume din global.css).
-// Regenerare: `node scripts/macheta-poster.mjs` scrie pe ieșirea standard conținutul lui public/img/macheta.v2.svg;
+// Ca fișier de sine stătător (`<img>`), SVG-ul nu poate citi variabilele CSS ale paginii. Clasele clădirii se transformă
+// în atribute de prezentare (`fill="#…"` / `stroke="#…"`) cu valorile fixe ale tokenilor (TOKEN_HEX; testul
+// tests/macheta-poster.test.mjs verifică că fiecare valoare e cea a tokenului cu același nume din global.css). Fără <style>:
+// CSP-ul `style-src 'self'` din public/_headers poate bloca un <style> din SVG-ul încărcat ca imagine, iar atributele de
+// prezentare nu intră sub CSP.
+// Regenerare: `node scripts/macheta-poster.mjs --write` scrie public/img/macheta.v2.svg (fără argument, pe ieșirea standard);
 // testul pică dacă fișierul din repo diferă de ce produce scriptul.
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BUILDING_PAINT, buildingSvg, rounded, sheetMatrix } from '../src/lib/macheta-building.js';
 import { EDGE_OFFSET, LIFT_CQW, MODEL_RATIO, SHEET_PATHS } from '../src/lib/macheta-geometry.js';
@@ -48,12 +51,23 @@ const matrix = (level, offset) => `matrix(${sheetMatrix(level, lift, offset).map
 /** Conținutul fișierului public/img/macheta.v2.svg. */
 export function posterSvg() {
   const defs = SHEET_PATHS.map((d, k) => `<path id="s${k}" d="${rounded(d)}" vector-effect="non-scaling-stroke"/>`).join('');
-  const style = `<style>${Object.entries(BUILDING_PAINT).map(([cls, [prop, token]]) => `.${cls}{${prop}:${TOKEN_HEX[token]}}`).join('')}</style>`;
   const sheets = SHEET_PATHS.map((_, k) => (
     `<use href="#s${k}" fill="${POSTER_COLORS.edge}" transform="${matrix(k, EDGE_OFFSET)}"/>`
     + `<use href="#s${k}" fill="${POSTER_COLORS.sheets[k]}" stroke="${POSTER_COLORS.outline}" stroke-width="1.25" transform="${matrix(k)}"/>`
   )).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${defs}</defs>${style}${sheets}${buildingSvg(lift)}</svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${defs}</defs>${sheets}${posterBuilding(lift)}</svg>\n`;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.stdout.write(posterSvg());
+/** `buildingSvg()` cu clasele înlocuite de atribute de prezentare (`fill="#…"` / `stroke="#…"`), valorile fixe ale tokenilor. */
+export function posterBuilding(buildingLift = lift) {
+  return buildingSvg(buildingLift).replace(/\bclass="([a-z0-9]+)"/g, (_, cls) => {
+    const [prop, token] = BUILDING_PAINT[cls];
+    return `${prop}="${TOKEN_HEX[token]}"`;
+  });
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // `--write` scrie direct public/img/macheta.v2.svg; fără argument, conținutul iese pe ieșirea standard.
+  if (process.argv[2] === '--write') writeFileSync(new URL('../public/img/macheta.v2.svg', import.meta.url), posterSvg());
+  else process.stdout.write(posterSvg());
+}

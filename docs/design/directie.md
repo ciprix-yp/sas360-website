@@ -74,7 +74,7 @@ Impactul social apare doar ca secțiune generică, cu loc rezervat. PDF-ul manua
 | Fotografie: oameni și contexte reale, lumină naturală | p. 22 | loc rezervat „Fotografie: oameni în activități reale, cu acordul lor de imagine” |
 | Date vizuale: simulările se etichetează explicit | p. 22 | scena poartă eticheta „Ilustrație conceptuală” |
 | Iconuri: grilă de 24 px, contur 1,5–2 px, un singur stil | p. 22 | două iconuri proprii pentru servicii, 24 px, contur 1,5 px |
-| Mișcare: „Trasează, scanează, reconstruiește. Tranziții de 180–300 ms, demonstrații 1–3 s; respectă preferința pentru mișcare redusă.” | p. 22 | tranziții 180–240 ms; demonstrația de 2,8 s (ADR-0019); reduced-motion: starea finală |
+| Mișcare: „Trasează, scanează, reconstruiește. Tranziții de 180–300 ms, demonstrații 1–3 s; respectă preferința pentru mișcare redusă.” | p. 22 | tranziții 180–240 ms; demonstrația de 4,5 s (ADR-0020); reduced-motion: starea finală |
 | Logo: Orbital e concept; wordmark-ul „SAS 360” | p. 14–17 | doar cuvântul „SAS 360” |
 | Vocea: concretă, consultativă, „tu” | p. 12 | titlul de contact e exemplul consultativ din manual; formularul folosește „tu” |
 | Slogan și apeluri la acțiune: „Dincolo de vizibil.”; „Discută cu noi. Descoperă serviciile. Descoperă proiectele (când sunt publicate). Participă la activitățile educaționale.” (v2.2, înlocuiește „Solicită o ofertă”) | p. 11 | H1, „Discută cu noi”; pe site, CTA-ul educațional e „Discută cu noi despre activitățile educaționale” (decizia editorială v2, nu manualul); „Descoperă proiectele” revine când există studii de caz |

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { POSTER_COLORS, TOKEN_HEX, posterSvg } from '../scripts/macheta-poster.mjs';
+import { POSTER_COLORS, TOKEN_HEX, posterBuilding, posterSvg } from '../scripts/macheta-poster.mjs';
 import { BUILDING_PAINT, buildingSvg } from '../src/lib/macheta-building.js';
 import { SHEET_PATHS } from '../src/lib/macheta-geometry.js';
 
@@ -19,9 +19,9 @@ test('poarta de mișcare are sub 2 KB (2048 de octeți)', () => {
 });
 
 // Plafonul posterului: floor(M × 1,2 / 1024) × 1024, cu M = mărimea de referință a prototipului verificat (c2.svg, 14.236 B):
-// floor(14236 × 1,2 / 1024) × 1024 = floor(16,68) × 1024 = 16 × 1024 = 16.384 B. Posterul din repo are în plus un <style> cu
-// clasele legate de tokeni, conturul de decupare propriu și clasele în loc de culori literale: 14.739 B (formula cu mărimea
-// reală: floor(14739 × 1,2 / 1024) × 1024 = 17 × 1024 = 17.408 B). Se ține cel mai strict dintre cele două: 16.384 B.
+// floor(14236 × 1,2 / 1024) × 1024 = floor(16,68) × 1024 = 16 × 1024 = 16.384 B. Posterul din repo are conturul de decupare
+// propriu și atribute de prezentare cu valorile tokenilor (fără <style>): 14.576 B (formula cu mărimea reală:
+// floor(14576 × 1,2 / 1024) × 1024 = 17 × 1024 = 17.408 B). Se ține cel mai strict dintre cele două: 16.384 B.
 const PROTOTYPE_BYTES = 14236;
 const MAX_POSTER = Math.floor((PROTOTYPE_BYTES * 1.2) / 1024) * 1024;
 test('posterul încape în plafonul de 16.384 B (formula din comentariu)', () => {
@@ -45,7 +45,7 @@ test('posterul are câte o foaie pentru fiecare cale și cele șase nivele, plus
 test('structura clădirii: aceeași `buildingSvg()` ca în scenă, ordinea de desen, umbra, 17 etaje de capace, montanți și lamele', () => {
   const svg = readFileSync(file(POSTER), 'utf8');
   const building = buildingSvg();
-  assert.ok(svg.endsWith(`${building}</svg>\n`), 'clădirea din poster = buildingSvg()');
+  assert.ok(svg.endsWith(`${posterBuilding()}</svg>\n`), 'clădirea din poster = buildingSvg(), cu clasele înlocuite de atribute');
   const paths = [...building.matchAll(/<path\b[^>]*>/g)].map((m) => m[0]);
   const withClass = (c) => paths.filter((p) => p.includes(` class="${c}"`));
   assert.equal(withClass('sh').length, 2, 'umbra pe platou și umbra pe podium');
@@ -64,7 +64,7 @@ test('structura clădirii: aceeași `buildingSvg()` ca în scenă, ordinea de de
   assert.ok(!/#[0-9A-Fa-f]{3,8}\b/.test(building), 'clădirea nu poartă culori literale: doar clase');
 });
 
-test('fiecare clasă din clădire are o regulă în macheta.css (legată de token) și una în <style>-ul posterului (valoarea fixă a aceluiași token)', () => {
+test('fiecare clasă din clădire are o regulă în macheta.css (legată de token), iar în poster elementul poartă atributul fill/stroke cu valoarea aceluiași token', () => {
   const css = readFileSync(file('src/styles/macheta.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const poster = readFileSync(file(POSTER), 'utf8');
   const used = new Set([...buildingSvg().matchAll(/\bclass="([a-z0-9]+)"/g)].map((m) => m[1]));
@@ -73,7 +73,23 @@ test('fiecare clasă din clădire are o regulă în macheta.css (legată de toke
     assert.ok(TOKENS.has(token), `tokenul ${token} nu există în global.css`);
     assert.ok(used.has(cls), `clasa ${cls} din BUILDING_PAINT nu e folosită`);
     assert.ok(css.includes(`.bld .${cls} { ${prop}: var(--color-${token}); }`), `macheta.css: .bld .${cls} → ${prop}: var(--color-${token})`);
-    assert.ok(poster.includes(`.${cls}{${prop}:${TOKENS.get(token).hex}}`), `poster: .${cls} → ${prop}: ${TOKENS.get(token).hex}`);
+  }
+  // CSP-ul `style-src 'self'` (public/_headers) poate bloca un <style> dintr-un SVG încărcat ca imagine: posterul nu are
+  // <style> și nici clase, ci atribute de prezentare pe fiecare element al clădirii.
+  assert.equal((poster.match(/<style\b/gi) ?? []).length, 0, 'posterul nu are elemente <style>');
+  assert.ok(!/\sclass=/i.test(poster), 'posterul nu are clase');
+  // fiecare element al clădirii: clasa lui devine `prop="#hex"` al tokenului din global.css (nu din TOKEN_HEX)
+  const expected = buildingSvg().replace(/\bclass="([a-z0-9]+)"/g, (_, cls) => {
+    const [prop, token] = BUILDING_PAINT[cls];
+    return `${prop}="${TOKENS.get(token).hex}"`;
+  });
+  assert.ok(poster.toUpperCase().endsWith(`${expected}</svg>\n`.toUpperCase()), 'atributele clădirii = tokenii din global.css');
+  const elements = [...buildingSvg().matchAll(/<(?:path|g)\b[^>]*\bclass="([a-z0-9]+)"[^>]*>/g)];
+  assert.ok(elements.length > 20);
+  for (const [tag, cls] of elements) {
+    const [prop, token] = BUILDING_PAINT[cls];
+    const painted = tag.replace(`class="${cls}"`, `${prop}="${TOKENS.get(token).hex}"`);
+    assert.ok(poster.toUpperCase().includes(painted.toUpperCase()), `poster: ${cls} → ${prop}="${TOKENS.get(token).hex}"`);
   }
 });
 
