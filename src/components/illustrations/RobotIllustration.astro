@@ -35,12 +35,13 @@ const section = ([x, w, zb, zt, b]: Station): P3[] => [
 ];
 // Cupola LiDAR: o emisferă cu baza pe muchia de jos a nasului, îndreptată înainte și în jos.
 const DOME_C: P3 = [94.5, 0, 55.5];
-const DOME_R = 6;
+const DOME_R = 6.5;
 const DOME_AXIS: P3 = [Math.cos(Math.PI / 4.5), 0, -Math.sin(Math.PI / 4.5)];
 
 // Picioarele: șoldul (X) și laba (X) din spate și din față; coapsa și gamba egale; laba e o sferă pe sol.
-const LEGS = [{ hip: 17, foot: 16 }, { hip: 79, foot: 82 }];
-const HIP_Z = 56;
+// Șoldurile din față stau sub partea plină a corpului (nu sub nas): de acolo coapsa depărtată nu iese peste spate.
+const LEGS = [{ hip: 17, foot: 16 }, { hip: 73, foot: 77 }];
+const HIP_Z = 55;
 const SEGMENT = 31;
 const FOOT_R = 3.8;
 
@@ -129,7 +130,7 @@ function scene(origin: P2, scale: number): Shape[] {
   // Cupola LiDAR: conturul emisferei (înfășurătoarea punctelor ei), apoi inelul ferestrei, pe partea vizibilă.
   const domePts = Array.from({ length: 10 }, (_, a) => Array.from({ length: 36 }, (_, b) => pr(domePoint((a * Math.PI) / 18, (b * Math.PI) / 18).p))).flat();
   shapes.push({ cls: 'f1 a', pts: hull(domePts) });
-  for (const lat of [Math.PI / 9, Math.PI / 3.6]) shapes.push({ cls: 'a thin', pts: domeArc(lat), open: true });
+  shapes.push({ cls: 'a thin', pts: domeArc(Math.PI / 7), open: true });
 
   for (const l of LEGS) leg(l.hip, l.foot, true);
   return shapes;

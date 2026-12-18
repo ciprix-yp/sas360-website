@@ -28,7 +28,7 @@ const FRONT_FILL = ['f2', 'f3', 'f4', 'f5'];
 const SIDE_FILL = ['f3', 'f4', 'f5', 'f5'];
 
 // Căruciorul: centrul unității radar (XC, YC); roți de 12" (rază 15), ampatament 44, ecartament 46.
-const XC = 52;
+const XC = 56;
 const YC = WIDTH - 30;
 const WHEEL_R = 15;
 const TIRE = 5;
@@ -45,7 +45,7 @@ const HANDLE_TOP: P3 = [XC + FRAME_DX + 50, YC, WHEEL_R + 68];
 // Obiectele îngropate și hiperbolele lor: vârful deasupra obiectului, cu un mic spațiu.
 const TARGETS: Array<{ spec: HyperbolaSpec; r: number }> = [
   { spec: { xc: XC, depth: 11, spread: 5, steepness: 8 }, r: 3 },
-  { spec: { xc: 106, depth: 18, spread: 4, steepness: 7 }, r: 2.4 },
+  { spec: { xc: 110, depth: 18, spread: 4, steepness: 7 }, r: 2.4 },
 ];
 const FLOOR = -DEPTH + 3;
 
