@@ -1067,3 +1067,16 @@ test('dist: /contact/ rămâne complet static (hero cu datele de contact și for
   const html = stripHtmlComments(readFileSync(join(openBuild(), 'contact/index.html'), 'utf8'));
   assert.ok(!html.includes('data-reveal'), 'niciun atribut de apariție pe contact');
 });
+
+// DEFECT CUNOSCUT (QA, PR #39): `html:active-view-transition .page-enter` schimbă `animation-name` (pageEnter -> pageEnterShift)
+// doar cât ține tranziția. La sfârșitul ei selectorul nu se mai potrivește, numele revine la `pageEnter`, iar CSS repornește
+// animația de la zero: titlul și textul din paginile legale/404 sunt vizibile (opacity 1), apoi sar la 0 și reapar în 0,6 s.
+// Măsurat în Chrome 158: opacity 1 → 0 la ~264 ms după pornirea tranziției. Testul trece când numele animației rămâne stabil.
+test('dist: pageEnter nu repornește la sfârșitul tranziției (animation-name de pe .page-enter nu depinde de :active-view-transition)',
+  { todo: 'defect deschis: fade dublu pe paginile legale și 404 după tranziție' }, () => {
+    const css = builtCss(openBuild());
+    const vt = mediaBodies(css, /prefers-reduced-motion:\s*no-preference/).find((b) => b.includes('@view-transition')) ?? '';
+    const swapped = declsForSelectors(vt, ['html:active-view-transition .page-enter']);
+    assert.notEqual(swapped, null, 'regula de adaptare există (altfel testul nu mai măsoară nimic)');
+    assert.ok(!/(^|;)animation-name:/.test(swapped), 'animation-name schimbat în timpul tranziției => repornire la final');
+  });
