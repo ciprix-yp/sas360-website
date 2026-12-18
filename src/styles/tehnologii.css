@@ -32,7 +32,7 @@
   max-width: 40em;
   height: auto;
   border: 1px solid var(--color-line);
-  border-radius: 4px;
+  border-radius: var(--radius-field);
 }
 .tech-figure figcaption {
   max-width: 40em;

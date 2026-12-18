@@ -35,7 +35,7 @@ test('tehnologii: textul vizibil din <main> = corpul fișierului + eyebrow, link
   assert.equal(text, bodyText());
 });
 
-test('tehnologii: niciun marcaj de ciornă în dist (paranteze de sursă, DE CONFIRMAT, Supratitlu)', { timeout: 300_000 }, () => {
+test('dist, toate paginile: niciun marcaj de ciornă (paranteze de sursă, DE CONFIRMAT, Supratitlu)', { timeout: 300_000 }, () => {
   const dir = openBuild();
   for (const file of textFiles(dir).filter((p) => p.endsWith('.html'))) {
     const text = htmlText(readFileSync(file, 'utf8'), ' ', ['title', 'style', 'script']);
@@ -75,10 +75,10 @@ test('tehnologii: atributele CTA și linkurile din ciornă, fără poze și făr
   const main = mainOf(html);
   const tag = (label) => [...main.matchAll(/<a\b[^>]*>([^<]*)<\/a\b[^>]*>/gi)].find((m) => m[1] === label)?.[0] ?? '';
   const offer = tag(t('ro', 'cta.discuss'));
-  assert.ok(offer.includes('data-cta-id="solicita_oferta"') && offer.includes('data-cta-loc="tehnologii"'), offer);
+  assert.ok(offer.includes('data-cta-id="solicita_oferta"') && offer.includes('data-cta-loc="final"'), offer);
   assert.ok(offer.includes('/contact/?interes=oferta') && offer.includes('serviciu=nu-stiu'), offer);
   const edu = tag(t('ro', 'impact.educationCta'));
-  assert.ok(edu.includes('data-cta-id="participa_educatie"') && edu.includes('data-cta-loc="tehnologii"') && edu.includes('/contact/?interes=educatie'), edu);
+  assert.ok(edu.includes('data-cta-id="participa_educatie"') && edu.includes('data-cta-loc="impact"') && edu.includes('/contact/?interes=educatie'), edu);
   assert.ok(tag(t('ro', 'services.seeArchitecture')).includes('href="/servicii/arhitectura/"'));
   assert.ok(tag(t('ro', 'home.ctaServices')).includes('href="/servicii/"'));
   assert.equal((main.match(/href="\/servicii\/topografie\/"/g) ?? []).length, 2);

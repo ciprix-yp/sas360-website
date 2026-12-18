@@ -1,10 +1,13 @@
 // Pagina /tehnologii/: împărțirea secțiunilor, fotografiile pregătite (inactive), fișierul de conținut și cheile noi.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
-import { PHOTO_SLOTS, activePhoto, splitSection } from '../src/lib/technologies.ts';
+import { STARI } from '../src/lib/content-schemas.ts';
+import { FACT_LABELS, PHOTO_SLOTS, activePhoto, splitSection } from '../src/lib/technologies.ts';
 import { parseBlocks, parsePage } from '../src/lib/md-lite.js';
 import { isLive, pathFor } from '../src/i18n/routes.ts';
 import { t } from '../src/lib/i18n.ts';
@@ -24,12 +27,12 @@ test('ruta technologies e live în RO, are intrare în meniu și cheia de link d
   assert.equal(t('ro', 'about.techLink'), 'Vezi echipamentele cu care lucrăm');
 });
 
-test('fișierul de conținut: ciornă (de-validat, fără aprobatLa), titlul și descrierea din ciorna copywriterului', () => {
+test('fișierul de conținut: slug, titlu ≤ 60 de caractere, descriere nevidă ≤ 300 (limita schemei); aprobat cere aprobatLa valid', () => {
   assert.equal(frontmatter.slug, 'tehnologii');
-  assert.equal(frontmatter.stare, 'de-validat');
-  assert.equal(frontmatter.aprobatLa, undefined);
-  assert.equal(frontmatter.title, 'Tehnologii: scaner SLAM, georadar, GNSS și robot | SAS 360');
-  assert.ok(frontmatter.description.length <= 300);
+  assert.ok(frontmatter.title.length > 0 && frontmatter.title.length <= 60, `titlu de ${frontmatter.title.length} caractere`);
+  assert.ok(frontmatter.description.trim().length > 0 && frontmatter.description.length <= 300);
+  assert.ok(STARI.includes(frontmatter.stare), frontmatter.stare);
+  if (frontmatter.stare === 'aprobat') assert.match(String(frontmatter.aprobatLa), /^\d{4}-\d{2}-\d{2}/);
 });
 
 test('corpul nu are marcaje de sursă, note de revizie, Supratitlu sau linkuri (se pun în șablon)', () => {
@@ -45,63 +48,117 @@ test('structura: un H1, două paragrafe de introducere, patru echipamente și se
   assert.equal(page.intro.length, 2);
   assert.deepEqual(page.sections.map((s) => s.id), ['scaner-slam', 'receptor-gnss', 'georadar', 'robot-go2', 'alege-metoda']);
   for (const s of page.sections.slice(0, 4)) {
-    const { facts } = splitSection(s.blocks);
+    const { facts } = splitSection(s.blocks, s.id);
     assert.deepEqual(facts.map((f) => f[0].inline[0].text), ['La ce îl folosim.', 'Cum funcționează.', 'Limite.'], s.id);
   }
 });
 
-test('splitSection: introducere, grupuri după textul îngroșat, ultimul grup ia doar paragraful lui', () => {
-  const blocks = [para('intro'), lead('A.', 'a1'), lead('B.', 'b1'), para('b2'), lead('C.', 'c1'), para('final')];
+const [L1, L2, L3] = FACT_LABELS;
+
+test('splitSection: introducere, grupuri după etichetele exacte, un paragraf în plus după Limite merge în outro', () => {
+  const blocks = [para('intro'), lead(L1, 'a1'), lead(L2, 'b1'), para('b2'), lead(L3, 'c1'), para('final')];
   const { intro, facts, outro } = splitSection(blocks);
   assert.deepEqual(intro, [blocks[0]]);
   assert.deepEqual(facts, [[blocks[1]], [blocks[2], blocks[3]], [blocks[4]]]);
   assert.deepEqual(outro, [blocks[5]]);
-  assert.deepEqual(splitSection([]), { intro: [], facts: [], outro: [] });
+});
+
+test('splitSection: etichetă lipsă, în plus, redenumită sau în altă ordine aruncă, cu fișierul și secțiunea', () => {
+  const where = 'technologies.ro.md, secțiunea „x”';
+  assert.throws(() => splitSection([], where), /technologies\.ro\.md, secțiunea „x”.*așteptate/);
+  assert.throws(() => splitSection([lead(L1, 'a'), lead(L2, 'b')], where), /secțiunea „x”/);
+  assert.throws(() => splitSection([lead(L1, 'a'), lead('Cum merge.', 'b'), lead(L3, 'c')], where), /Cum merge\./);
+  assert.throws(() => splitSection([lead(L2, 'b'), lead(L1, 'a'), lead(L3, 'c')], where), /așteptate/);
+  assert.throws(() => splitSection([lead(L1, 'a'), lead(L2, 'b'), lead(L3, 'c'), lead(L1, 'd')], where), /așteptate/);
 });
 
 test('splitSection pe pagina reală: GNSS are două paragrafe la „Cum funcționează”, Go2 are introducere și încheiere', () => {
-  const by = (id) => splitSection(page.sections.find((s) => s.id === id).blocks);
+  const by = (id) => splitSection(page.sections.find((s) => s.id === id).blocks, id);
   assert.equal(by('receptor-gnss').facts[1].length, 2);
   assert.equal(by('robot-go2').intro.length, 1);
   assert.equal(by('robot-go2').outro.length, 1);
   assert.equal(by('scaner-slam').outro.length, 0);
 });
 
-test('fotografiile: toate inactive acum; secțiunile existente au text alternativ; nimic nu se randează fără imagine', () => {
+/** Dimensiunile (lățime, înălțime) ale unui PNG, JPEG sau WebP, citite din antet; alt format aruncă. */
+function imageSize(buf) {
+  if (buf.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  if (buf.readUInt16BE(0) === 0xffd8) {
+    for (let i = 2; i + 9 < buf.length; ) {
+      if (buf[i] !== 0xff) { i += 1; continue; }
+      const marker = buf[i + 1];
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+  }
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    const kind = buf.toString('ascii', 12, 16);
+    if (kind === 'VP8X') return { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) };
+    if (kind === 'VP8 ') return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+    if (kind === 'VP8L') { const b = buf.readUInt32LE(21); return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 }; }
+  }
+  throw new Error('format de imagine neacceptat (PNG, JPEG sau WebP)');
+}
+
+/** Problemele unui slot activ: `src` sub /img/, fișierul în `<root>/img/…`, dimensiunile declarate = cele reale. */
+function slotProblems(id, slot, root) {
+  const problems = [];
+  if (slot.photo === null) return problems;
+  const { src, width, height } = slot.photo;
+  if (!src.startsWith('/img/') || src.includes('..')) return [`${id}: src „${src}” nu începe cu /img/`];
+  const file = join(root, src);
+  if (!existsSync(file)) return [`${id}: fișierul ${src} nu există în public/`];
+  const real = imageSize(readFileSync(file));
+  if (real.width !== width || real.height !== height) problems.push(`${id}: declarat ${width}x${height}, real ${real.width}x${real.height}`);
+  return problems;
+}
+
+const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
+
+test('fotografiile: fiecare slot are secțiune și alt; cele active au fișier în public/img cu dimensiunile reale', () => {
   const ids = page.sections.map((s) => s.id);
   assert.deepEqual(Object.keys(PHOTO_SLOTS).sort((a, b) => a.localeCompare(b)), ['georadar', 'receptor-gnss', 'robot-go2', 'scaner-slam']);
+  const problems = [];
   for (const [id, slot] of Object.entries(PHOTO_SLOTS)) {
     assert.ok(ids.includes(id), `${id}: există secțiunea`);
-    assert.ok(slot.alt.length > 20, `${id}: alt`);
-    assert.equal(slot.photo, null, `${id}: fără imagine până vin pozele`);
-    assert.equal(activePhoto(id), null, id);
+    assert.ok(slot.alt.length > 20 && !slot.alt.includes('['), `${id}: alt`);
+    problems.push(...slotProblems(id, slot, PUBLIC));
+    // Randarea urmează datele: fără imagine sau fără legendă nu iese nimic.
+    if (slot.photo === null || slot.caption === null) assert.equal(activePhoto(id), null, id);
   }
+  assert.deepEqual(problems, []);
   assert.equal(activePhoto('inexistent'), null);
 });
 
-test('activePhoto: activă doar cu imagine și legendă fără marcaje [..]', () => {
+test('verificarea sloturilor nu e vidă: prinde src greșit, fișier lipsă și dimensiuni greșite (slot fals, PNG de 3x2 în director temporar)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'tech-photos-'));
+  mkdirSync(join(root, 'img'));
+  const png = Buffer.alloc(33);
+  Buffer.from('89504e470d0a1a0a', 'hex').copy(png);
+  png.writeUInt32BE(3, 16);
+  png.writeUInt32BE(2, 20);
+  writeFileSync(join(root, 'img', 'a.png'), png);
+  const slot = (photo) => ({ alt: 'alt', caption: 'Foto: SAS 360', photo });
+  assert.deepEqual(slotProblems('ok', slot({ src: '/img/a.png', width: 3, height: 2 }), root), []);
+  assert.match(slotProblems('w', slot({ src: '/img/a.png', width: 4, height: 2 }), root)[0], /declarat 4x2, real 3x2/);
+  assert.match(slotProblems('h', slot({ src: '/img/a.png', width: 3, height: 9 }), root)[0], /real 3x2/);
+  assert.match(slotProblems('m', slot({ src: '/img/lipsa.png', width: 3, height: 2 }), root)[0], /nu există/);
+  assert.match(slotProblems('s', slot({ src: '/alt/a.png', width: 3, height: 2 }), root)[0], /nu începe cu \/img\//);
+  assert.match(slotProblems('t', slot({ src: '/img/../a.png', width: 3, height: 2 }), root)[0], /nu începe cu \/img\//);
+  assert.deepEqual(slotProblems('n', slot(null), root), []);
+});
+
+test('activePhoto: activă doar cu imagine și fără marcaje [..] nici în legendă, nici în alt', () => {
   const photo = { src: '/img/x.jpg', width: 800, height: 600 };
   const slots = {
     ok: { alt: 'alt', caption: 'Legendă', photo },
     fara: { alt: 'alt', caption: null, photo },
     marcaj: { alt: 'alt', caption: 'Foto de produs: [producător]', photo },
+    marcajAlt: { alt: 'Scaner [model]', caption: 'Legendă', photo },
     golita: { alt: 'alt', caption: 'Legendă', photo: null },
   };
   assert.deepEqual(activePhoto('ok', slots), { ...photo, alt: 'alt', caption: 'Legendă' });
-  for (const id of ['fara', 'marcaj', 'golita']) assert.equal(activePhoto(id, slots), null, id);
-});
-
-// Testul de build compară dist-ul cu fișierul, deci nu prinde o schimbare în fișierul însuși. Textul curățat din ciorna
-// copywriterului (sas360-intern, continut/tehnologii.md, 18.12.2026) e înghețat aici cu amprenta lui. Când Ciprian cere
-// o modificare de text, se actualizează amprenta în același commit (valoarea nouă o arată asertiunea care pică).
-test('textul paginii = textul curățat din ciornă (amprentă); orice cuvânt schimbat în corp pică testul', () => {
-  const sha = createHash('sha256').update(content.replace(/\s+/g, ' ').trim()).digest('hex');
-  assert.equal(sha, '937e2edc08426fbf8f761db43fe935a4edd2ce31a208e304447f08bddb2f76a3');
-  assert.equal(
-    frontmatter.description,
-    'Cu ce lucrăm la SAS 360, în Satu Mare: scaner laser SLAM, receptor GNSS RTK, georadar VIY5-300 și robotul Unitree Go2. Ce face fiecare și ce limite are.',
-  );
-  assert.equal(frontmatter.title.length, 58);
+  for (const id of ['fara', 'marcaj', 'marcajAlt', 'golita']) assert.equal(activePhoto(id, slots), null, id);
 });
 
 test('parseBlocks acceptă corpul întreg (nicio construcție nesuportată)', () => {

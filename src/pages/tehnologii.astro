@@ -62,7 +62,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
     </section>
 
     {equipment.map((s) => {
-      const { intro, facts, outro } = splitSection(s.blocks);
+      const { intro, facts, outro } = splitSection(s.blocks, `${doc.entry.filePath}, secțiunea „${s.id}”`);
       const photo = activePhoto(s.id);
       const see = seeLinks[s.id];
       return (
@@ -84,7 +84,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
               {see?.href && <div class="svc-group-links"><a class="link" href={see.href}>{see.label}</a></div>}
               {s.id === 'robot-go2' && (
                 <div class="svc-group-links">
-                  <a class="link" href={educationHref} data-cta-id="participa_educatie" data-cta-loc="tehnologii">{t(lang, 'impact.educationCta')}</a>
+                  <a class="link" href={educationHref} data-cta-id="participa_educatie" data-cta-loc="impact">{t(lang, 'impact.educationCta')}</a>
                 </div>
               )}
             </div>
@@ -100,7 +100,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
           <div class="svc-body">
             <MdBlocks blocks={closing.blocks} />
             <div class="svc-actions">
-              <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="tehnologii">{t(lang, 'cta.discuss')}</a>
+              <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'cta.discuss')}</a>
               {servicesHref && <a class="link" href={servicesHref}>{t(lang, 'home.ctaServices')}</a>}
             </div>
           </div>
