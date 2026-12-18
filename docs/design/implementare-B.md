@@ -182,7 +182,7 @@ Praguri locale, în afara tokenilor (fiecare apare într-un singur component, ca
 | `--t-fast` | 180 ms | apăsare, culoarea chenarului |
 | `--t-base` | 240 ms | hover, apariții scurte, antetul |
 | REVEAL | 650 ms, `power3.out`, y 28 px, stagger 80 ms | secțiunile, prin `src/lib/motion-system.ts` (ADR-0009), neschimbat |
-| Demonstrația | 1,8 s | scena „Macheta” (§4) |
+| Demonstrația | 4,5 s | scena „Macheta” (§4, ADR-0020; sub plafonul de 5 s din ADR-0014) |
 
 Manualul (p. 22) cere tranziții de 180–300 ms și demonstrații de 1–3 s. REVEAL-ul de 650 ms vine din ADR-0009 și nu e
 nici una, nici alta; rămâne așa până la review-ul final al manualului.
@@ -454,24 +454,27 @@ Componentă nouă `src/components/MachetaScene.astro`, cu marcajul din machetă 
 | Etichetele | `.tag` (de la 960 px) | — | `opacity` |
 | Legenda și butonul „Reia demonstrația” | `figcaption` | — | nu |
 
-- Planul cu `preserve-3d` nu primește niciodată `opacity` < 1 (ar turti 3D-ul): opacitatea e pe fețe.
-- Înălțimile corpurilor sunt în `cqw`, deci macheta se scalează cu lățimea fără JS.
-- Numărul de straturi compuse în timpul demonstrației: ≈ 19 (6 foi, planul, 2 corpuri, 10 fețe). Memoria de texturi
-  pe mobil la DPR 2 e de ordinul a 10 MB (estimare, de măsurat în Safari Web Inspector, panoul Layers).
+- Clădirea „Spirala” (ADR-0020) e un strat SVG `.bld` (`buildingSvg()`, aceeași funcție ca posterul `macheta.v2.svg`); `.bplane`
+  rămâne gol și poartă doar `macheta-hold`, deci nu mai există corpuri HTML cu `preserve-3d`.
+- Stratul `.bld` e desenat la ridicarea de desktop; pe mobil coboară cu `(3,5cqw − --lift) × 5` (2,5cqw). Scena se scalează
+  cu lățimea fără JS.
+- Numărul de straturi compuse în timpul demonstrației: ≈ 11 (6 foi, planul gol, stratul `.bld`, 2 canvasuri, etichetele).
 - Doar `transform` și `opacity`; nicio citire de layout în timpul demonstrației.
 
 ### 4.2 Pornirea și `will-change`
 
 - Pornește o singură dată, când macheta e vizibilă 40% (`IntersectionObserver`, `threshold: 0.4`), după două
   `requestAnimationFrame` (ca starea de start să fie desenată înainte de animație).
-- În timpul demonstrației scena are clasa `is-playing`; `will-change: transform` stă doar pe `.is-playing .sheet`.
+- În timpul demonstrației scena are clasa `is-playing`; `will-change: opacity` stă doar pe `.is-playing .sheet`.
   La `animationend` pe planul clădirii (cu `event.target === building`, fețele au și ele `animationend`), clasa
   devine `is-done` și `will-change` dispare.
-- Timpii (din `storyboard-B.json`): foile 300–1550 ms (stagger 50 ms, 1000 ms fiecare), muchiile 650–890 ms, clădirea
-  1350–1800 ms, fețele 1350–1590 ms, etichetele 1560–1800 ms. Total 1,8 s.
+- Timpii (din `storyboard-B.json`, ADR-0020): norul de puncte (2 canvasuri, `src/scripts/macheta-nor.js`) 0–4500 ms: raza
+  de la 150 ms (terenul 150–1350), turnul etaj cu etaj 1150–~3150 ms, norul se stinge 3350–3950; foile pline de la 3300 ms (pași
+  0, 84, 156, 216, 264, 300 ms, 500 ms fiecare), clădirea SVG 3450 ms (+450), etichetele 3950 și 4030 ms. Macheta stă de la
+  început în poza finală; `macheta-hold` (4500 ms) e semnalul de final. Total 4,5 s.
 - „Reia demonstrația” scoate `is-done` și repornește. La revenirea din back/forward cache (`pageshow` cu
   `persisted`) scena rămâne în starea finală.
-- Fără buton de pauză (ADR-0014): demonstrația rulează o singură dată, în aproximativ 1,8 s.
+- Fără buton de pauză (ADR-0014): demonstrația rulează o singură dată, în 4,5 s (END ≤ 4800 < 5000).
 
 ### 4.3 Poarta de mișcare și CSP
 

@@ -74,7 +74,7 @@ Impactul social apare doar ca secțiune generică, cu loc rezervat. PDF-ul manua
 | Fotografie: oameni și contexte reale, lumină naturală | p. 22 | loc rezervat „Fotografie: oameni în activități reale, cu acordul lor de imagine” |
 | Date vizuale: simulările se etichetează explicit | p. 22 | scena poartă eticheta „Ilustrație conceptuală” |
 | Iconuri: grilă de 24 px, contur 1,5–2 px, un singur stil | p. 22 | două iconuri proprii pentru servicii, 24 px, contur 1,5 px |
-| Mișcare: „Trasează, scanează, reconstruiește. Tranziții de 180–300 ms, demonstrații 1–3 s; respectă preferința pentru mișcare redusă.” | p. 22 | tranziții 180–240 ms; demonstrația de 1,8 s; reduced-motion: starea finală |
+| Mișcare: „Trasează, scanează, reconstruiește. Tranziții de 180–300 ms, demonstrații 1–3 s; respectă preferința pentru mișcare redusă.” | p. 22 | tranziții 180–240 ms; demonstrația de 4,5 s (ADR-0020); reduced-motion: starea finală |
 | Logo: Orbital e concept; wordmark-ul „SAS 360” | p. 14–17 | doar cuvântul „SAS 360” |
 | Vocea: concretă, consultativă, „tu” | p. 12 | titlul de contact e exemplul consultativ din manual; formularul folosește „tu” |
 | Slogan și apeluri la acțiune: „Dincolo de vizibil.”; „Discută cu noi. Descoperă serviciile. Descoperă proiectele (când sunt publicate). Participă la activitățile educaționale.” (v2.2, înlocuiește „Solicită o ofertă”) | p. 11 | H1, „Discută cu noi”; pe site, CTA-ul educațional e „Discută cu noi despre activitățile educaționale” (decizia editorială v2, nu manualul); „Descoperă proiectele” revine când există studii de caz |
@@ -125,19 +125,23 @@ din link (`?interes=…&serviciu=…`); macheta arată starea „Ofertă”.
 
 ### Scena-semnătură: „Macheta”
 
-Tehnica: `css`, cu transformări 3D pe elemente HTML (proiecție ortogonală, fără perspectivă), fără canvas și fără
-bibliotecă. O demonstrație de 1,8 s, pornită o singură dată, când macheta e vizibilă 40%; nu e legată de scroll și
+Tehnica: `css`, cu transformări 3D pe elemente HTML (proiecție ortogonală, fără perspectivă), fără bibliotecă; din
+ADR-0019 și ADR-0020, norul de puncte din primele 4,5 s e un canvas 2D (excepție limitată). O demonstrație de 4,5 s (ADR-0020), pornită o singură dată, când macheta e vizibilă 40%; nu e legată de scroll și
 nu se fixează (varianta pe scroll din prima rundă nu respecta „demonstrații 1–3 s” și amâna serviciile).
 
-1. **0–300 ms. Trasează.** Șase foi suprapuse, văzute de sus: o hartă cu curbe de nivel `#006D78` pe nuanțele
-   derivate, platoul alb în mijloc.
-2. **300–1550 ms. Reconstruiește.** Fiecare foaie se înclină în axonometrie (`rotateX` 56°, `rotateZ` −40°) și se
-   ridică la nivelul ei (22 px pe desktop, 10 px pe mobil), cu 50 ms decalaj de la o foaie la alta, 1000 ms
-   fiecare. Grosimea foilor apare la 650–890 ms.
-3. **1350–1800 ms.** Volumul (două corpuri: acoperiș Titanium, fețe Steel și Graphite) coboară pe platou în 450 ms;
-   fețele apar în 240 ms.
-4. **1560–1800 ms.** Etichetele mono „Curbe de nivel” și „Volum reconstruit” apar pe desktop; pe mobil, o legendă
-   sub machetă, mereu vizibilă.
+1. **0–200 ms. Scanează.** Un pătrat cyan (scanerul) apare pe platou, la dreapta clădirii; de la 150 ms o rază fină cu
+   gradient face o tură de 360° în 1,6 s.
+2. **150–1350 ms. Trasează terenul.** Raza face o tură și punctele sclipesc cyan, apoi iau culoarea finală din tokeni
+   (`--color-accent`, `--color-fg-muted`, `--color-fg`): suprafețele foilor și curbele de nivel.
+3. **1150–3150 ms. Ridică turnul „Spirala”.** Raza urcă pe turn; punctele cad și se așază etaj cu etaj (podium, 17 etaje,
+   coroană), iar muchiile, montanții și lamelele se îndesesc în urma fiecărui etaj.
+4. **3300–4270 ms. Rezultatul.** Norul se stinge (3350–3950); foile pline apar de jos în sus (de la 3300 ms, pași care se
+   strâng, 500 ms fiecare), clădirea la 3450 ms; etichetele mono „Curbe de nivel” și „Volum reconstruit” la 3950 și
+   4030 ms, pe desktop; pe mobil, o legendă sub machetă, mereu vizibilă. La 4500 ms canvasurile se golesc și se eliberează.
+   **Fără nor** (script picat, culoare ilizibilă, fără `Path2D`, pornire târzie, schimbare de prag): foile, fețele și
+   etichetele apar din opacitate imediat, cel mult în ≈ 750 ms, ca la macheta de dinainte (ADR-0019). Norul rulează doar
+   dacă modulul ajunge înainte ca apariția CSS să înceapă; orice pornire mai târzie lasă macheta în modul fără nor. Planul tehnic:
+   `implementare-B.md` §4.2.
 5. **Repaus.** Macheta rămâne în axonometrie, cu eticheta „Ilustrație conceptuală” și butonul „Reia
    demonstrația”.
 

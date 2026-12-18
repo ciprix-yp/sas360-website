@@ -30,36 +30,36 @@
     {
       "id": "macheta",
       "title": "Macheta",
-      "message": "Trasează, scanează, reconstruiește: șase foi de curbe de nivel, întâi în plan, se ridică în relief; apoi volumul reconstruit al clădirii se așază pe platou și apar cele două etichete. O singură dată, în 1,8 secunde, când macheta e vizibilă.",
+      "message": "Trasează, scanează, reconstruiește: un scaner face o tură de 360° și macheta se naște dintr-un nor de puncte; apoi apar foile pline ale reliefului, volumul reconstruit al clădirii și cele două etichete. O singură dată, în 4,5 secunde, când macheta e vizibilă.",
       "scroll": { "start": 0.0, "end": 0.088 },
       "technique": "css",
-      "techniqueRationale": "Animații CSS pe transform și opacity, pe straturi HTML cu transform 3D (fără canvas, fără WebGL, fără bibliotecă). Demonstrația e în timp, nu legată de scroll (manual p. 22: demonstrații 1–3 s).",
+      "techniqueRationale": "Norul de puncte e un canvas 2D desenat cu rAF doar în cele 4,5 s ale demonstrației, o singură rulare, pe 2 canvasuri (excepție de la ADR-0009, ADR-0019, ADR-0020; clădirea „Spirala” e un strat SVG); restul e CSS pe opacity, pe straturi HTML cu transform 3D (fără WebGL, fără bibliotecă). Demonstrația e în timp, nu legată de scroll (manual p. 22: demonstrații 1–3 s).",
       "pinned": false,
       "camera": "static",
       "elements": [
         {
           "selector": "[data-scene='macheta'] [data-el='sheet-5']",
           "role": "subject",
-          "from": { "y": -50.8 },
-          "to": { "y": -110 },
+          "from": { "opacity": 0 },
+          "to": { "opacity": 1 },
           "ease": "signature",
-          "notes": "Foaia de sus (platoul). Start: în plan, culcată (rotateX 0, rotateZ 0), ridicată cu 9cqw. Final: rotateX 56°, rotateZ −40°, la nivelul 5 × lift (lift = 22 px de la 960 px, 10 px sub). 550–1550 ms (delay 300 ms + 5 × 50 ms, durată 1000 ms). y = deplasarea pe ecran măsurată de time-verify."
+          "notes": "Foaia de sus (platoul). Stă de la început în poza finală (rotateX 56°, rotateZ −40°, nivelul 5 × lift), cu opacitate 0; apare după norul de puncte, 3600–4100 ms (delay 3300 ms + 300 ms, durată 500 ms; pașii dintre foi se strâng: 0, 84, 156, 216, 264, 300 ms)."
         },
         {
           "selector": "[data-scene='macheta'] [data-el='sheet-0']",
           "role": "support",
-          "from": { "y": -50.8 },
-          "to": { "y": 0 },
+          "from": { "opacity": 0 },
+          "to": { "opacity": 1 },
           "ease": "signature",
-          "notes": "Foaia de jos (baza reliefului), 300–1300 ms. Foile 1–4 urmează cu câte 50 ms întârziere (stagger), aceeași durată. Muchiile foilor (grosimea, Titanium) apar la 650–890 ms."
+          "notes": "Foaia de jos (baza reliefului), 3300–3800 ms. Foile 1–4 urmează cu pașii de mai sus, aceeași durată; muchiile foilor (grosimea, Titanium) sunt în aceeași foaie și apar odată cu ea."
         },
         {
           "selector": "[data-scene='macheta'] [data-el='building']",
           "role": "support",
-          "from": { "y": -220 },
+          "from": { "y": -110 },
           "to": { "y": -110 },
-          "ease": "signature",
-          "notes": "Planul clădirii coboară pe platou cu „drop” (110 px de la 960 px, 48 px sub), 1350–1800 ms. Planul are preserve-3d, deci nu primește opacity: opacitatea e pe fețe."
+          "ease": "linear",
+          "notes": "Planul clădirii stă pe platou de la început. Animația `macheta-hold` (4500 ms, transform identic la capete) nu mișcă nimic: `animationend` e semnalul de final al porții. Planul e gol (preserve-3d, fără opacity); clădirea „Spirala” e stratul SVG `.bld`."
         },
         {
           "selector": "[data-scene='macheta'] [data-el='face']",
@@ -67,7 +67,7 @@
           "from": { "opacity": 0 },
           "to": { "opacity": 1 },
           "ease": "signature",
-          "notes": "Fețele celor două corpuri (Steel, Graphite, acoperiș Titanium), 1350–1590 ms, odată cu coborârea."
+          "notes": "Turnul „Spirala” (stratul SVG `.bld`: sticlă fg…glass-4, plăci tint-5…surface), 3450–3900 ms, după ce punctele au construit turnul etaj cu etaj (1150–3150 ms)."
         },
         {
           "selector": "[data-scene='macheta'] [data-el='tag-volum']",
@@ -75,23 +75,23 @@
           "from": { "opacity": 0 },
           "to": { "opacity": 1 },
           "ease": "signature",
-          "notes": "Etichetele „Volum reconstruit” și „Curbe de nivel” (IBM Plex Mono), 1560–1800 ms: sfârșitul demonstrației. Doar de la 960 px; pe mobil, legenda de sub machetă e statică."
+          "notes": "Etichetele „Volum reconstruit” și „Curbe de nivel” (IBM Plex Mono), 3950 și 4030 ms (+ 240 ms): sfârșitul demonstrației la 4500 ms. Doar de la 960 px; pe mobil, legenda de sub machetă e statică."
         }
       ],
       "mobile": {
         "scroll": { "start": 0.0, "end": 0.094 },
         "technique": "css",
         "pinned": false,
-        "notes": "Aceeași demonstrație, la scara machetei pe 375 px (lift 10 px, drop 48 px). Fără etichete în machetă: legenda de sub ea le înlocuiește.",
+        "notes": "Aceeași demonstrație, la scara machetei pe 375 px (lift 10 px). Fără etichete în machetă: legenda de sub ea le înlocuiește.",
         "elements": [
-          { "selector": "[data-scene='macheta'] [data-el='sheet-5']", "role": "subject", "from": { "y": -30.2 }, "to": { "y": -50 }, "ease": "signature", "notes": "550–1550 ms." },
-          { "selector": "[data-scene='macheta'] [data-el='sheet-0']", "role": "support", "from": { "y": -30.2 }, "to": { "y": 0 }, "ease": "signature", "notes": "300–1300 ms." },
-          { "selector": "[data-scene='macheta'] [data-el='building']", "role": "support", "from": { "y": -98 }, "to": { "y": -50 }, "ease": "signature", "notes": "1350–1800 ms." },
-          { "selector": "[data-scene='macheta'] [data-el='face']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "1350–1590 ms." }
+          { "selector": "[data-scene='macheta'] [data-el='sheet-5']", "role": "subject", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "3600–4100 ms." },
+          { "selector": "[data-scene='macheta'] [data-el='sheet-0']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "3300–3800 ms." },
+          { "selector": "[data-scene='macheta'] [data-el='building']", "role": "support", "from": { "y": -50 }, "to": { "y": -50 }, "ease": "linear", "notes": "Fără mișcare; `macheta-hold`, 4500 ms." },
+          { "selector": "[data-scene='macheta'] [data-el='face']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "3450–3900 ms." }
         ]
       },
       "reducedMotion": "instant",
-      "reducedMotionRationale": "Sub prefers-reduced-motion clasa motion-ok lipsește: macheta se desenează direct în starea finală (relieful ridicat, clădirea pe platou, etichetele vizibile) și butonul „Reia demonstrația” nu apare. Nu există buton global de pauză (ADR-0014): demonstrația rulează o singură dată, în aproximativ 1,8 s."
+      "reducedMotionRationale": "Sub prefers-reduced-motion clasa motion-ok lipsește: macheta se desenează direct în starea finală (relieful ridicat, clădirea pe platou, etichetele vizibile) și butonul „Reia demonstrația” nu apare. Nu există buton global de pauză (ADR-0014): demonstrația rulează o singură dată, în 4,5 s, sub pragul de 5 s din WCAG 2.2.2."
     },
     {
       "id": "servicii",

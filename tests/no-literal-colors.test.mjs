@@ -45,9 +45,9 @@ const publicFiles = walk(PUBLIC).filter((p) => PUBLIC_CODE_FILE.test(p));
 // Excepții documentate pentru public/ (cale relativă la rădăcină → motiv).
 const PUBLIC_EXCEPTIONS = new Map([
   [
-    'public/img/macheta.v1.svg',
-    'posterul static al scenei „Macheta” (§4.4): un SVG încărcat prin <img> nu citește variabilele CSS ale paginii; '
-      + 'tests/macheta-poster.test.mjs cere ca fiecare culoare să fie un token din @theme',
+    'public/img/macheta.v2.svg',
+    'posterul static al scenei „Macheta” cu clădirea „Spirala” (§4.4, ADR-0020): un SVG încărcat prin <img> nu citește variabilele CSS '
+      + 'ale paginii; tests/macheta-poster.test.mjs cere ca fiecare valoare să fie cea a tokenului cu același nume din @theme',
   ],
   [
     'public/favicon.svg',

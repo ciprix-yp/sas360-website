@@ -14,7 +14,7 @@ const CSS = readFileSync(join(ROOT, 'src/styles/global.css'), 'utf8');
 import { COLORS, ratio } from './contrast-helpers.mjs';
 
 test('contrast: toți tokenii de culoare s-au citit din global.css', () => {
-  assert.equal(Object.keys(COLORS).length, 19);
+  assert.equal(Object.keys(COLORS).length, 19 + 4, '19 de bază + 4 tokeni derivați pentru sticla clădirii (glass-1…4, ADR-0020)');
   assert.equal(COLORS.surface, '#F5F7FA');
   assert.equal(COLORS['surface-inverse'], '#101820');
 });

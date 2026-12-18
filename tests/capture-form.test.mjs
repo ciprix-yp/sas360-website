@@ -150,5 +150,8 @@ import './logo-build.mjs';
 // llms.txt pe dist (SEO-23); tot pe același build.
 import './llms-build.mjs';
 
+// Norul de puncte al machetei pe dist (ADR-0019): buget de mărime, concordanța duratei cu CSS-ul, paginile care îl încarcă.
+import './nor-build.mjs';
+
 // Pagina /tehnologii/ pe dist (text = fișierul de conținut, SEO, CTA, mișcare, legături).
 import './tehnologii-build.mjs';

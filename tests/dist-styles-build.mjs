@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { build, openBuild, PAGES, textFiles, read } from './legal-build.mjs';
 import { decodeEntities, htmlText, stripElements, stripHtmlComments } from './html-helpers.mjs';
 import { CTA_IDS, CTA_LOCS } from '../src/lib/cta-track.js';
-import { BOXES } from '../src/lib/macheta-geometry.js';
+import { buildingSvg } from '../src/lib/macheta-building.js';
 import { inlineFromWidth } from '../src/lib/nav-layout.js';
 import { declsForSelectors, mediaBodies, reducedMotionDecls } from './motion-guard-helpers.mjs';
 import { menuItems } from '../src/i18n/menu.ts';
@@ -516,14 +516,19 @@ test('dist producție: cu Topografie ciornă, linkurile din liste (ul, ol) devin
   }
 });
 
-test('dist: poziția și înălțimea corpurilor machetei din HTML sunt cele din BOXES, cu zecimalele lor (fără rotunjire)', () => {
-  const html = readFileSync(join(openBuild(), 'index.html'), 'utf8');
-  const pct = (f) => `${Number((f * 100).toFixed(2))}%`;
-  for (const b of BOXES) {
-    const style = `left:${pct(b.left)};top:${pct(b.top)};width:${pct(b.width)};height:${pct(b.height)};--h:${b.h}cqw`;
-    assert.ok(html.includes(`class="box box-${b.id}" style="${style}"`), `${b.id}: ${style}`);
+test('dist: clădirea „Spirala” din Acasă (stratul `.bld`) e exact `buildingSvg()`; nicio clasă `box-` sau `f-*` în HTML și CSS', () => {
+  const dir = openBuild();
+  const html = readFileSync(join(dir, 'index.html'), 'utf8');
+  const open = '<svg class="bld" viewBox="0 0 1000 900" aria-hidden="true" focusable="false">';
+  const at = html.indexOf(open);
+  assert.ok(at >= 0, 'stratul `.bld` lipsește din HTML-ul Acasă');
+  const inner = html.slice(at + open.length, html.indexOf('</svg>', at));
+  assert.equal(inner, buildingSvg(), 'conținutul `.bld` din dist ≠ buildingSvg()');
+  assert.ok(html.includes('src="/img/macheta.v2.svg"'), 'posterul trece la v2');
+  assert.ok(!html.includes('macheta.v1.svg'), 'posterul v1 nu mai e referit');
+  for (const [label, text] of [['HTML', html], ['CSS', builtCss(dir)]]) {
+    assert.doesNotMatch(text, /\bbox-(?:main|wing)\b|\bclass="f f-|\.f-(?:top|n|e|s|w)\b/, `${label}: rămășițe ale corpurilor vechi`);
   }
-  assert.ok(html.includes('left:35.87%'), 'zecimalele din BOXES.main.left (0,3587) se păstrează');
 });
 
 // Ajutorul de build de producție lucrează pe o copie `.test-build-*` în rădăcina proiectului: copia trebuie ștearsă și
@@ -1001,11 +1006,14 @@ test('dist: sub 375 px (width<23.4375rem) subsolul pune Pagini și Contact pe to
   assert.match(declsForSelectors(css, ['.cell-phone']) ?? '', /(^|;)white-space:nowrap(;|$)/, 'telefonul nu se rupe');
 });
 
-test('dist: starea de start a machetei (opacity 0, foile ridicate) există doar sub .motion-ok; implicit macheta e în starea finală', () => {
+test('dist: starea de start a machetei (foi, fețe și etichete cu opacity 0) există doar sub .motion-ok; implicit macheta e în starea finală', () => {
   const dir = openBuild();
   const css = builtCss(dir);
-  const startRules = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta') && (chunk.includes('opacity:0') || chunk.includes('-9cqw')));
-  assert.ok(startRules.length >= 2, 'regulile de start ale machetei');
+  const startRules = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta') && chunk.includes('opacity:0'));
+  // ADR-0019, ADR-0020: foile, clădirea (`.bld`) și etichetele ascunse de la început stau într-o singură regulă (minificatorul le unește).
+  assert.ok(startRules.length >= 1, 'regula de start a machetei');
+  const hasSelector = (chunk, selector) => chunk.split(',').some((part) => part.trim().split(/\s+/).pop().split('{')[0] === selector);
+  assert.ok(startRules.some((chunk) => ['.sheet', '.bld', '.tag'].every((selector) => hasSelector(chunk, selector))), 'foile, clădirea și etichetele');
   for (const chunk of startRules) assert.ok(chunk.includes('.motion-ok '), `regulă de start fără .motion-ok: ${chunk}`);
   // „Reia demonstrația” e ascuns implicit (fără JS / reduced-motion nu are ce reda) și apare doar sub .motion-ok
   const replay = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta] .replay{'));

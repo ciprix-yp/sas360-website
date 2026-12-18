@@ -1,12 +1,14 @@
 ---
-// Scena-semnătură „Macheta” din primul ecran al paginii Acasă (docs/design/implementare-B.md §4.1): șase foi de curbe de
-// nivel se ridică în relief, apoi volumul reconstruit al clădirii se așază pe platou. Marcaj din macheta B
-// (`figure[data-scene="macheta"]`); stilul și animația: src/styles/macheta.css; poarta de mișcare, în <head>:
-// public/js/macheta.v1.js (pagina cu scena îl pune în slotul `head` din BaseLayout).
-// Geometria (căile foilor, corpurile) vine din src/lib/macheta-geometry.js, aceeași sursă ca posterul static.
+// Scena-semnătură „Macheta” din primul ecran al paginii Acasă (docs/design/implementare-B.md §4.1): un nor de puncte
+// construiește terenul și turnul „Spirala” etaj cu etaj (src/scripts/macheta-nor.js, ADR-0019 și ADR-0020), apoi apar
+// foile pline, clădirea și etichetele. Marcaj din macheta B (`figure[data-scene="macheta"]`); stilul și animația:
+// src/styles/macheta.css; poarta de mișcare, în <head>: public/js/macheta.v1.js (pagina cu scena îl pune în slotul
+// `head` din BaseLayout). Geometria foilor vine din src/lib/macheta-geometry.js, clădirea (SVG) din
+// src/lib/macheta-building.js, aceeași funcție `buildingSvg()` ca în posterul static.
 import '../styles/macheta.css';
 import { t, type Lang } from '../lib/i18n';
-import { BOXES, EDGE_OFFSET, SHEET_PATHS, SHEET_VIEWBOX } from '../lib/macheta-geometry.js';
+import { EDGE_OFFSET, SHEET_PATHS, SHEET_VIEWBOX } from '../lib/macheta-geometry.js';
+import { buildingSvg } from '../lib/macheta-building.js';
 
 interface Props {
   lang?: Lang;
@@ -16,11 +18,7 @@ const { lang = 'ro' } = Astro.props;
 const { min, size } = SHEET_VIEWBOX;
 const viewBox = `${min} ${min} ${size} ${size}`;
 const edgeTransform = `translate(${EDGE_OFFSET.x} ${EDGE_OFFSET.y})`;
-// Poziția și înălțimea corpurilor vin din BOXES (sursa unică); în CSS nu rămâne nicio valoare a lor.
-const pct = (fraction: number) => `${Number((fraction * 100).toFixed(2))}%`;
-const boxStyle = (box: (typeof BOXES)[number]) =>
-  `left:${pct(box.left)};top:${pct(box.top)};width:${pct(box.width)};height:${pct(box.height)};--h:${box.h}cqw`;
-const faceNames = ['n', 'e', 's', 'w'] as const;
+const building = buildingSvg();
 ---
 
 <figure data-scene="macheta">
@@ -35,14 +33,8 @@ const faceNames = ['n', 'e', 's', 'w'] as const;
             </svg>
           </div>
         ))}
-        <div class="bplane" data-el="building">
-          {BOXES.map((box) => (
-            <div class={`box box-${box.id}`} style={boxStyle(box)}>
-              {faceNames.map((side) => <div class={`f f-${side}`} data-el="face" />)}
-              <div class="f f-top" data-el={box.id === 'main' ? 'roof' : 'face'} />
-            </div>
-          ))}
-        </div>
+        <div class="bplane" data-el="building"></div>
+        <svg class="bld" viewBox="0 0 1000 900" aria-hidden="true" focusable="false" set:html={building} />
       </div>
       <div class="tags" aria-hidden="true">
         <span class="tag mono-label tag-volum" data-el="tag-volum">{t(lang, 'scene.tagVolume')}</span>
@@ -51,7 +43,7 @@ const faceNames = ['n', 'e', 's', 'w'] as const;
     </div>
     <img
       class="macheta-poster"
-      src="/img/macheta.v1.svg"
+      src="/img/macheta.v2.svg"
       width="1000"
       height="900"
       alt={t(lang, 'scene.posterAlt')}
@@ -70,3 +62,8 @@ const faceNames = ['n', 'e', 's', 'w'] as const;
     </div>
   </figcaption>
 </figure>
+
+<!-- Norul de puncte (ADR-0019): modul inclus de Astro (fișier extern, CSP `script-src 'self'`); pornește la `is-playing` -->
+<script>
+  import '../scripts/macheta-nor.js';
+</script>
