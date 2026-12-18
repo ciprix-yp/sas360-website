@@ -3,7 +3,10 @@
   var root = d.documentElement;
   if (w.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   root.classList.add('motion-ok');
-  d.addEventListener('DOMContentLoaded', function () {
+  // la document parsat; evenimentul de final de parsare (DOM gata) așteaptă și scripturile module
+  var start = function () {
+    if (d.readyState === 'loading') return;
+    d.removeEventListener('readystatechange', start);
     var scene = d.querySelector('[data-scene="macheta"]');
     var building = scene && scene.querySelector('[data-el="building"]');
     var model = scene && scene.querySelector('[data-model]');
@@ -37,5 +40,7 @@
       }
     }, { threshold: 0.4 });
     io.observe(model);
-  });
+  };
+  if (d.readyState === 'loading') d.addEventListener('readystatechange', start);
+  else start();
 })(window, document);
