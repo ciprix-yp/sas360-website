@@ -280,13 +280,17 @@ import { BOXES, BUILDING_LEVEL, EDGE_OFFSET, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHE
     if (!running) return;
     var t = now - t0;
     if (t >= END) return stop();
-    if (it && it.next().done) it = null; // o bucată de generare pe cadru
-    if (!it) draw(t < 0 ? 0 : t);
+    try {
+      if (it && it.next().done) it = null; // o bucată de generare pe cadru
+      if (!it) draw(t < 0 ? 0 : t);
+    } catch (e) { // orice eroare de generare sau desen: norul se oprește definitiv, CSS-ul trece în modul fără nor (fără `nor-on`)
+      dead = true;
+      return stop();
+    }
     if (visible) raf = w.requestAnimationFrame(frame);
   }
 
-  // `elapsed`: de câte ms rulează deja demonstrația (doar la o pornire târzie, când scriptul ajunge după `is-playing`)
-  function start(elapsed) {
+  function start() {
     if (dead) return;
     if (!canvas) {
       var cs = w.getComputedStyle(root);
@@ -325,7 +329,7 @@ import { BOXES, BUILDING_LEVEL, EDGE_OFFSET, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHE
     stage.classList.add('nor-on'); // CSS: apariția cu întârzierile coregrafiei (fără clasă: plasa, apare imediat)
     running = true;
     // CSS-ul a pornit în cadrul în care s-a pus `is-playing`: ceasul norului pornește din același cadru
-    t0 = (d.timeline && d.timeline.currentTime != null ? d.timeline.currentTime : performance.now()) - (elapsed || 0);
+    t0 = (d.timeline && d.timeline.currentTime != null ? d.timeline.currentTime : performance.now());
     if (visible) raf = w.requestAnimationFrame(frame);
   }
 
@@ -359,11 +363,12 @@ import { BOXES, BUILDING_LEVEL, EDGE_OFFSET, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHE
     }).observe(stage);
   }
 
-  // Pornire târzie: modulul a ajuns după `is-playing`; ceasul se ia de la animația planului clădirii, doar în prima secundă
+  // Pornire târzie: modulul a ajuns după `is-playing`. Norul pornește doar dacă animația planului clădirii n-a avansat deloc
+  // (încă „pending” sau la 0): apariția CSS, în modul fără nor, n-a început. Altfel `nor-on` ar muta întârzierile la 1800+ ms
+  // în mijlocul apariției și macheta ar dispărea și ar reapărea; orice pornire mai târzie lasă macheta în modul fără nor.
   if (scene.classList.contains('is-playing')) {
     var bl = scene.querySelector('[data-el="building"]');
     var an = bl && bl.getAnimations && bl.getAnimations()[0];
-    var el = an && (an.currentTime == null ? 0 : an.currentTime); // animație încă „pending”: abia a pornit
-    if (an && el < 1000) start(el);
+    if (an && (an.pending || !an.currentTime)) start();
   }
 })(window, document);

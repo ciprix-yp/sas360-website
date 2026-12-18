@@ -25,11 +25,12 @@ const classList = (initial = []) => {
  * Un context 2D fals: orice metodă e un gol. `getImageData` dă `image(w, h)` (implicit un raster gol: nicio suprafață, zero
  * puncte). Cu `draws`, fiecare `fill()` e înregistrat ca { style, alpha, rects } (rect-urile de la ultimul `beginPath`).
  */
-const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null } = {}) => {
+const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false } = {}) => {
   let rects = 0;
   return new Proxy({}, {
     get: (target, prop) => {
       if (prop in target) return target[prop];
+      if (throwOnDraw && prop === 'clearRect') return () => { throw new Error('desen eșuat'); };
       if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
       if (prop === 'createLinearGradient') return () => ({ addColorStop() {} });
       if (draws && prop === 'beginPath') return () => { rects = 0; };
@@ -53,7 +54,7 @@ const idRaster = (w, h) => {
 };
 
 /** Pagina falsă: scena, tabla, observatorii controlabili, rAF cu coadă și ceas, tokenii de culoare. */
-function setup({ motion = true, scene = true, path2d = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true } = {}) {
+function setup({ motion = true, scene = true, path2d = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true, throwOnDraw = false } = {}) {
   const log = { rafRequests: 0, cancelled: 0, appended: [], canvases: [], draws: [] };
   const queue = new Map();
   let nextId = 1;
@@ -73,7 +74,7 @@ function setup({ motion = true, scene = true, path2d = true, tokens = TOKENS, pl
     timeline: { currentTime: 1000 },
     querySelector: (s) => (s === '[data-scene="macheta"]' && scene ? sceneEl : null),
     createElement: () => {
-      const c = { width: 0, height: 0, hidden: false, className: '', setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws })) };
+      const c = { width: 0, height: 0, hidden: false, className: '', setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, throwOnDraw })) };
       log.canvases.push(c);
       return c;
     },
@@ -246,17 +247,42 @@ test('culori citibile: #rgb, #rgba, #rrggbb, #rrggbbaa, rgb()/rgba() cu virgule 
   }
 });
 
-test('pornire târzie (scriptul ajunge după `is-playing`): intră doar dacă animația planului rulează de sub o secundă', () => {
-  const young = setup({ playing: true, animations: [{ currentTime: 200 }] });
-  young.intersect(true);
-  assert.equal(young.log.appended.length, 1, 'animație de 200 ms: pornește');
-  const pending = setup({ playing: true, animations: [{ startTime: null, currentTime: null }] });
-  assert.equal(pending.log.appended.length, 1, 'animație încă „pending” (fără ceas): abia a pornit, deci pornește');
-  const old = setup({ playing: true, animations: [{ currentTime: 1500 }] });
-  assert.equal(old.log.appended.length, 0, 'animație de 1500 ms: lasă CSS-ul să termine');
-  assert.equal(old.norOn(), false, 'fără nor, fără `nor-on`: CSS-ul apare imediat');
+test('pornire târzie (scriptul ajunge după `is-playing`): pornește doar dacă animația n-a avansat deloc; altfel plasa își termină treaba (fără `nor-on`, fără pâlpâire)', () => {
+  const starts = {
+    'pending: true': { pending: true, currentTime: 0 },
+    'currentTime: 0': { currentTime: 0 },
+    'pending, fără ceas (startTime și currentTime null)': { startTime: null, currentTime: null },
+  };
+  for (const [name, animation] of Object.entries(starts)) {
+    const p = setup({ playing: true, animations: [animation] });
+    assert.equal(p.log.appended.length, 1, `${name}: pornește`);
+    assert.equal(p.norOn(), true, `${name}: \`nor-on\` din primul cadru`);
+  }
+  for (const currentTime of [16, 200, 400, 900, 1500]) {
+    const p = setup({ playing: true, animations: [{ currentTime }] });
+    p.intersect(true);
+    assert.equal(p.log.appended.length, 0, `currentTime ${currentTime}: nu pornește`);
+    assert.equal(p.norOn(), false, `currentTime ${currentTime}: fără \`nor-on\` (altfel întârzierile ar sări la 1800+ și macheta ar pâlpâi)`);
+    assert.equal(p.log.rafRequests, 0);
+  }
   const none = setup({ playing: true, animations: [] });
   assert.equal(none.log.appended.length, 0, 'fără animație cunoscută: nu ghicește');
+  assert.equal(none.norOn(), false);
+});
+
+test('o excepție la generare sau desen oprește norul definitiv: `nor-on` dispare, canvasul se eliberează, niciun rAF nou', () => {
+  const p = setup({ raster: true, throwOnDraw: true });
+  START(p);
+  assert.equal(p.norOn(), true);
+  for (let i = 0; i < 12 && p.pending(); i++) p.tick(1500); // generarea e netedă; primul desen aruncă
+  assert.equal(p.pending(), 0, 'niciun rAF rămas');
+  assert.equal(p.norOn(), false, '`nor-on` scoasă: CSS-ul trece în modul fără nor');
+  assert.equal(p.nor().width, 0, 'canvas eliberat');
+  const requested = p.log.rafRequests;
+  p.setClass('is-playing', false);
+  p.setClass('is-playing', true);
+  assert.equal(p.log.rafRequests, requested, 'nu repornește după eroare');
+  assert.equal(p.norOn(), false);
 });
 
 test('`nor-on` pe tablă: apare la pornire și dispare pe toate căile de oprire; fără nor nu apare niciodată (plasa: CSS-ul apare imediat)', () => {

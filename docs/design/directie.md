@@ -138,7 +138,8 @@ nu se fixează (varianta pe scroll din prima rundă nu respecta „demonstrații
 4. **2450–2800 ms.** Etichetele mono „Curbe de nivel” și „Volum reconstruit” apar pe desktop; pe mobil, o legendă
    sub machetă, mereu vizibilă. La 2800 ms canvasul se golește și se eliberează.
    **Fără nor** (script picat, culoare ilizibilă, fără `Path2D`, pornire târzie, schimbare de prag): foile, fețele și
-   etichetele apar din opacitate imediat, cel mult în ≈ 750 ms, ca la macheta de dinainte (ADR-0019). Planul tehnic:
+   etichetele apar din opacitate imediat, cel mult în ≈ 750 ms, ca la macheta de dinainte (ADR-0019). Norul rulează doar
+   dacă modulul ajunge înainte ca apariția CSS să înceapă; orice pornire mai târzie lasă macheta în modul fără nor. Planul tehnic:
    `implementare-B.md` §4.2.
 5. **Repaus.** Macheta rămâne în axonometrie, cu eticheta „Ilustrație conceptuală” și butonul „Reia
    demonstrația”.

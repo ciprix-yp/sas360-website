@@ -40,7 +40,10 @@ târzie, schimbare de prag), macheta apare imediat din CSS, în ≈ 750 ms, ca �
   coregrafiei (foi 1800+, fețe 2150, etichete 2450). Fără `nor-on` (norul nu pornește sau s-a oprit) întârzierile sunt scurte
   (foi `k × 50 ms`, fețe 300 ms, etichete 500 ms; totul gata în ≤ 750 ms): macheta apare imediat. Între moduri se schimbă doar
   `animation-delay`, niciodată `animation-name` (ar reporni animația). `macheta-hold` rămâne 2800 ms în ambele moduri, deci
-  contractul porții nu se schimbă. Garduri: `tests/nor-build.mjs` (≤ 800 ms fără nor; max(întârziere + durată) ≤ `END` în ambele moduri).
+  contractul porții nu se schimbă. Norul rulează doar dacă modulul ajunge înainte ca apariția CSS să înceapă (animația planului
+  clădirii încă „pending” sau la 0); orice pornire mai târzie lasă macheta în modul fără nor, altfel `nor-on` ar muta întârzierile
+  la 1800+ ms în mijlocul apariției și macheta ar dispărea și ar reapărea. O excepție în generare sau desen oprește norul definitiv
+  și scoate `nor-on`. Garduri: `tests/nor-build.mjs` (≤ 800 ms fără nor; max(întârziere + durată) ≤ `END` în ambele moduri).
 - Fără `motion-ok` (reduced-motion) sau fără JS: niciun canvas, foile au opacitate 1. Fără `Path2D` (sau `matchMedia` fără
   `addEventListener`): scriptul nu face nimic, iar macheta apare imediat, în modul fără nor.
 
