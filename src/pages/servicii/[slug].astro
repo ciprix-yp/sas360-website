@@ -90,15 +90,15 @@ const pageJsonLd = [
     {sections.map((s) => (
       <section id={s.id} class="svc-section" aria-labelledby={`${s.id}-title`}>
         <div class="section-container">
-          <h2 id={`${s.id}-title`}>{s.title}</h2>
+          <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
           <div class="svc-body">
             {s.id === 'ce-primesti' && <p>{t(lang, 'servicesPage.deliverablesLead')}</p>}
             {s.items.length > 0 && (
-              <ul class="svc-rows svc-rows-plain">
+              <ul class="svc-rows svc-rows-plain" data-reveal-stagger data-reveal-y="16">
                 {s.items.map((item) => <li><span>{item}</span></li>)}
               </ul>
             )}
-            <MdBlocks blocks={s.blocks} />
+            <MdBlocks blocks={s.blocks} reveal />
           </div>
         </div>
       </section>
