@@ -307,6 +307,23 @@ test('desen cu puncte reale: clasă → token, rect-uri pe cadru, suprafețele s
   assert.ok(rects(at2400) > 0 && rects(at2400) < rects(at1500), 'mai puține puncte după ce suprafețele s-au stins');
 });
 
+test('„Reia demonstrația” cu puncte reale: a doua rulare desenează din nou, cu culorile din tokeni, fără excepții', () => {
+  const p = setup({ raster: true });
+  START(p);
+  for (let i = 0; i < 12; i++) p.tick(1500); // generarea pe bucăți
+  p.tick(END);
+  assert.equal(p.pending(), 0, 'prima rulare s-a oprit');
+  p.setClass('is-playing', false);
+  p.setClass('is-playing', true);
+  assert.equal(p.norOn(), true, 'a doua rulare: nor-on');
+  const from = p.log.draws.length;
+  assert.doesNotThrow(() => p.tick(1500), 'desenul la reluare nu aruncă');
+  const second = p.log.draws.slice(from);
+  const tokens = new Set(Object.values(TOKENS).map((value) => `${value.toLowerCase()}ff`));
+  assert.ok(second.length > 0, 'a doua rulare desenează puncte');
+  for (const d of second) assert.ok(tokens.has(d.style), `culoare din afara tokenilor la reluare: ${d.style}`);
+});
+
 test('nu cere nimic înainte de `is-playing`: nici la încărcare, nici la schimbarea de vizibilitate', () => {
   const p = setup();
   p.intersect(true);

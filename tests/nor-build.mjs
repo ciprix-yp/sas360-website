@@ -209,6 +209,15 @@ test('nor: sub `.nor-on` întârzierile coregrafiei rămân (foi 1800 → 2100 m
   assert.equal(delay('.tag'), 2450);
 });
 
+test('nor: sub `.nor-on` se schimbă DOAR `animation-delay` (un `animation-name` nou ar reporni animația, mai ales sub view transition)', { timeout: 300_000 }, () => {
+  const rules = cssFiles(openBuild()).flatMap(innermostRules).filter((r) => r.selector.includes('data-scene=macheta') && r.selector.includes('.nor-on'));
+  assert.ok(rules.length >= 3, 'regulile `.nor-on` (foi, fețe, etichete) lipsesc');
+  for (const r of rules) {
+    const props = r.decls.split(';').map((d) => d.split(':')[0].trim()).filter(Boolean);
+    assert.deepEqual([...new Set(props)], ['animation-delay'], `${r.selector}: sub .nor-on doar animation-delay, găsite: ${props.join(', ')}`);
+  }
+});
+
 test('nor: în ambele moduri max(întârziere + durată) ≤ END, deci poarta (animationend pe .bplane la END) nu așteaptă după apariție', { timeout: 300_000 }, () => {
   const { plain, nor } = norTimings();
   for (const [mode, list] of [['fără nor', plain], ['cu nor', nor]]) {
