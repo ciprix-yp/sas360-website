@@ -77,12 +77,12 @@ export function firmFileValues() {
   return Object.freeze(Object.fromEntries(FIRM_FIELDS.map((name) => [name, VALUES[name].trim()])));
 }
 
-/** Data publicării politicilor, ISO; până la publicare rămâne marcaj și oprește build-ul de producție (check:deploy). */
-export const DATA_PUBLICARII = '{{DATA_PUBLICARII}}';
+/** Data publicării politicilor (v1.2 avizată, varianta fără Google Analytics), ISO; ținută în pas cu CONSENT_VERSION. */
+export const DATA_PUBLICARII = '2026-12-22';
 /** Forma afișată în paginile RO. */
-export const DATA_PUBLICARII_RO = '{{DATA_PUBLICARII}}';
+export const DATA_PUBLICARII_RO = '22 decembrie 2026';
 /** Forma afișată în paginile EN (folosită în faza EN). */
-export const DATA_PUBLICARII_EN = '{{DATA_PUBLICARII}}';
+export const DATA_PUBLICARII_EN = '22 December 2026';
 
 /** @param {string} key numele variabilei FIRM_* fără prefix */
 function envOverride(key) {

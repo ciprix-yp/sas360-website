@@ -98,7 +98,7 @@ doar cu consimțământ. Nu conțin date personale.
 
 | Nume (orientativ) | Al cui | Scop | Categorie | Acord |
 |---|---|---|---|---|
-| cookie-ul bannerului | site | ține minte alegerea, dacă există banner; existența lui o decide juristul, după testul practic de la lansare (ADR-0015) | strict necesar | nu |
+| cookie-ul bannerului | site | ține minte alegerea, dacă există banner; la lansare nu există banner (varianta fără Google Analytics avizată de jurist, ADR-0015), deci nici cookie-ul | strict necesar | nu |
 | `_ga`, `_ga_<id>` | Google | nu există la lansare (fără GA4, ADR-0015) | — | — |
 | Cloudflare Web Analytics | Cloudflare | statistici | de confirmat în testul de la lansare | după Cloudflare, nu folosește cookie-uri sau localStorage |
 | Turnstile | Cloudflare | verificare anti-bot | strict necesar | nu (de confirmat dacă scrie ceva în browser) |
