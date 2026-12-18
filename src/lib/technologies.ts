@@ -1,66 +1,92 @@
 // Pagina /tehnologii/: împărțirea unei secțiuni de echipament în „La ce îl folosim / Cum funcționează / Limite” și
-// fotografiile pregătite pentru fiecare echipament. Pure, ca să se testeze fără Astro.
+// imaginea fiecărui echipament (fotografie sau ilustrație). Pure, ca să se testeze fără Astro.
 import type { Block } from './md-lite.js';
 
-/** O fotografie activă a unui echipament: tot ce are nevoie `<img>` ca să nu producă salt de pagină (CLS). */
-export interface TechPhoto {
+/** Tipul imaginii unui echipament; legenda derivă din el, nu se scrie de mână. */
+export type VisualKind = 'foto' | 'ilustratie';
+
+/** Legenda după tip: fotografia de la workshop = „Foto: SAS 360”; desenul = „Ilustrație: SAS 360”, ca să nu pară poză. */
+export const CAPTIONS: Readonly<Record<VisualKind, string>> = {
+  foto: 'Foto: SAS 360',
+  ilustratie: 'Ilustrație: SAS 360',
+};
+
+/** Un fișier de imagine: `src` începe cu `/img/`, iar `width`/`height` sunt dimensiunile reale (le verifică testul). */
+export interface ImageFile {
   readonly src: string;
-  readonly alt: string;
   readonly width: number;
   readonly height: number;
-  readonly caption: string;
 }
+
+/** Fotografia: fișierul cel mai mare (`src`, dimensiunile declarate pe `<img>`) și variantele pentru `srcset`. */
+export interface PhotoFiles extends ImageFile {
+  readonly variants: readonly ImageFile[];
+}
+
+/** Numele componentelor din `src/components/illustrations/` (fără sufixul `Illustration.astro`). */
+export type IllustrationName = 'Georadar' | 'Robot';
 
 /**
- * Locul unei fotografii. `alt` și `caption` vin din ciorna copywriterului (tabelul „Fotografii”); `photo` rămâne `null`
- * până sosesc imaginile și acordurile producătorilor. Cheia e id-ul secțiunii din `pages/technologies.ro.md`.
- * `caption: null` = legenda nu e încă hotărâtă (lipsește modelul sau marca); fără legendă nu se afișează nicio poză.
+ * Locul imaginii unui echipament, cheia fiind id-ul secțiunii din `pages/technologies.ro.md`.
+ * `foto`: poză reală de la workshopul SAS 360 din 11.12 (acordurile GDPR ale persoanelor din poze sunt semnate);
+ * `ilustratie`: desen tehnic în stilul machetei de pe Acasă, componentă SVG inline cu raport 4:3 ca fotografiile.
  */
-export interface PhotoSlot {
-  readonly alt: string;
-  readonly caption: string | null;
-  readonly photo: { readonly src: string; readonly width: number; readonly height: number } | null;
-}
+export type PhotoSlot =
+  | { readonly kind: 'foto'; readonly alt: string; readonly photo: PhotoFiles | null }
+  | { readonly kind: 'ilustratie'; readonly alt: string; readonly illustration: IllustrationName | null };
 
-// Legenda urmează sursa pozei: poză de la workshop sau proprie = „Foto: SAS 360”; poză de la producător =
-// „Foto de produs: <producător>” (cu acordul lui). Persoanele recognoscibile din poze cer acord. `src` începe cu `/img/`
-// și fișierul stă în `public/img/`; `width`/`height` sunt dimensiunile reale ale fișierului (le verifică testul).
-// Rămâne `<img>` simplu, nu astro:assets. Pozele de pe telefon se exportă rotite fizic, fără tagul EXIF Orientation;
-// altfel width/height declarate ies inversate față de afișare și apare CLS (curățarea EXIF intră în livrarea pozelor).
+// Fotografiile se exportă din telefon fără EXIF/GPS, rotite fizic (fără tagul Orientation) și decupate 4:3; doar WebP,
+// în 640 și 1280 de pixeli lățime, ca `width`/`height` declarate să fie cele afișate și să nu apară CLS. Rămâne `<img>`
+// simplu, nu astro:assets.
+const photo = (name: string): PhotoFiles => {
+  const file = (width: number): ImageFile => ({ src: `/img/tehnologii/${name}.v1.${width}.webp`, width, height: (width * 3) / 4 });
+  return { ...file(1280), variants: [file(640), file(1280)] };
+};
+
 export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
-  // Condiție: acordul scris Unitree (EULA 4.3), cerut pe 18.12; poziția senzorului se verifică pe imaginea aleasă.
+  // Poza din cutia de transport nu se folosește; robotul are ilustrație.
   'robot-go2': {
-    alt: 'Unitree Go2, robot patruped cu patru picioare articulate și senzor LiDAR montat în față.',
-    caption: 'Unitree Go2. Foto de produs: Unitree Robotics',
-    photo: null,
+    kind: 'ilustratie',
+    alt: 'Ilustrație tehnică a robotului patruped Unitree Go2: corp alungit cu fereastra camerei în față și cupola senzorului LiDAR sub ea, un motor la fiecare șold și patru picioare cu genunchii spre spate.',
+    illustration: 'Robot',
   },
-  // Condiție: modelul (S100/S20/S20 SE) și acordul producătorului. Legenda: „SHARE SLAM [model]. Foto de produs: SHARE3DCAM”.
   'scaner-slam': {
-    alt: 'Scaner laser portabil SHARE SLAM, cu mâner, pentru scanarea spațiilor în timp ce operatorul le parcurge.',
-    caption: null,
-    photo: null,
+    kind: 'foto',
+    alt: 'Scanerul laser portabil SHARE SLAM, ținut de mâner, la workshopul SAS 360.',
+    photo: photo('scaner-slam-01'),
   },
-  // Condiție: acordul producătorului.
+  // Georadarul nu apare în nicio fotografie a firmei.
   georadar: {
-    alt: 'Georadarul VIY5-300 montat pe căruciorul pliabil Cart-46, pe care operatorul îl împinge de-a lungul traseului investigat.',
-    caption: 'Georadar VIY5-300 pe căruciorul Cart-46. Foto de produs: Transient Technologies',
-    photo: null,
+    kind: 'ilustratie',
+    alt: 'Ilustrație tehnică a georadarului VIY5-300 pe căruciorul Cart-46, cu patru roți și odometru, deasupra unei secțiuni prin sol: straturi și două hiperbole de reflexie, fiecare deasupra unui obiect îngropat.',
+    illustration: 'Georadar',
   },
-  // Condiție: marca și modelul lipsesc. Legenda: „[Marca, modelul]. Foto de produs: [producător]”; cu poză proprie:
-  // „Receptorul GNSS RTK al SAS 360. Foto: SAS 360”.
   'receptor-gnss': {
-    alt: 'Receptor GNSS RTK montat pe jalon, cu camere și distomat laser pentru măsurarea punctelor greu accesibile.',
-    caption: null,
-    photo: null,
+    kind: 'foto',
+    alt: 'Receptorul GNSS RTK ținut în mână: inelul portocaliu, cele două camere și deschiderea laserului.',
+    photo: photo('receptor-gnss-05'),
   },
 };
 
-/** Fotografia activă a unei secțiuni, sau `null`: fără imagine, fără legendă sau cu un marcaj `[…]` rămas în legendă sau în alt. */
-export function activePhoto(id: string, slots: Readonly<Record<string, PhotoSlot>> = PHOTO_SLOTS): TechPhoto | null {
+/** Imaginea activă a unei secțiuni, gata de randat. */
+export type TechVisual =
+  | { readonly kind: 'foto'; readonly alt: string; readonly caption: string; readonly photo: PhotoFiles }
+  | { readonly kind: 'ilustratie'; readonly alt: string; readonly caption: string; readonly illustration: IllustrationName };
+
+/** Imaginea activă a unei secțiuni, sau `null`: fără fișier/componentă sau cu un marcaj `[…]` rămas în alt. Legenda vine din tip. */
+export function activePhoto(id: string, slots: Readonly<Record<string, PhotoSlot>> = PHOTO_SLOTS): TechVisual | null {
   const slot = slots[id];
-  if (slot?.photo == null || slot.caption === null || slot.caption.includes('[') || slot.alt.includes('[')) return null;
-  return { ...slot.photo, alt: slot.alt, caption: slot.caption };
+  if (slot === undefined || slot.alt.includes('[')) return null;
+  const caption = CAPTIONS[slot.kind];
+  if (slot.kind === 'foto') return slot.photo === null ? null : { kind: 'foto', alt: slot.alt, caption, photo: slot.photo };
+  return slot.illustration === null ? null : { kind: 'ilustratie', alt: slot.alt, caption, illustration: slot.illustration };
 }
+
+/** Atributul `srcset` al unei fotografii: variantele cu lățimea lor în pixeli. */
+export const srcsetOf = (photoFiles: PhotoFiles): string => photoFiles.variants.map((v) => `${v.src} ${v.width}w`).join(', ');
+
+/** `sizes` al fotografiilor: coloana de text are cel mult 40em (`.tech-figure img`), sub 48em ocupă tot ecranul. */
+export const PHOTO_SIZES = '(min-width: 48em) 40em, 100vw';
 
 export interface TechSection {
   /** Paragrafele de dinaintea primului „La ce îl folosim.” */
