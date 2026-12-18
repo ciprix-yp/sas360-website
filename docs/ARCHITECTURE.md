@@ -134,7 +134,7 @@ sursa canonică a clientului: `SAS360_Master_Logo/` din folderul planului (4 SVG
 `Logo.astro` le pune inline în antet (simbol sub 640 px, simbol + cuvânt de la 640 px) și în subsol (varianta negativă vine din
 `text-fg-inverse`). `public/favicon.svg` e scris de mână și ținut sincron cu simbolul de testul din `tests/brand-svg.test.mjs`
 (căi, cerc, scalare). `docs/design/og/og-image.mjs` generează din el PNG-urile și `.ico` (PNG 96, apple-touch-icon 180, 16/32/48), plus sigla
-pătrată 512 × 512 din JSON-LD (`LocalBusiness.logo`, `public/img/brand/`) și imaginea de distribuire `sas360-og.v2.png`.
+pătrată 512 × 512 din JSON-LD (`LocalBusiness.logo`, `public/img/brand/`) și imaginea de distribuire `sas360-og.v3.png`.
 
 **Comunicare:**
 
