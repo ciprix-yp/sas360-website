@@ -9,6 +9,7 @@
         "/servicii/index.html",
         "/servicii/arhitectura/index.html",
         "/servicii/topografie/index.html",
+        "/tehnologii/index.html",
         "/contact/index.html"
       ],
       "numberOfRuns": 3,

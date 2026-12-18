@@ -190,10 +190,10 @@ test('garda, producție: projects live fără intrări aprobate oprește build-u
 
 test('garda pe harta reală: paginile live (acasă, legale, 404, hub-ul servicii) cer fișierul lor din pages, iar serviciile cer o intrare aprobată', () => {
   const problems = gateProblems([], 'production');
-  assert.equal(problems.length, 7);
-  for (const file of ['home', 'privacy', 'cookies', '404', 'services', 'contact']) assert.ok(problems.some((p) => p.startsWith(`pages/${file}.ro.md lipsește`)), file);
+  assert.equal(problems.length, 8);
+  for (const file of ['home', 'privacy', 'cookies', '404', 'services', 'contact', 'technologies']) assert.ok(problems.some((p) => p.startsWith(`pages/${file}.ro.md lipsește`)), file);
   assert.ok(problems.some((p) => p.startsWith('colecția „services”')));
-  const all = [...['home', 'privacy', 'cookies', '404', 'services', 'contact'].map((key) => e('pages', key, 'aprobat')), e('services', 'arhitectura', 'aprobat')];
+  const all = [...['home', 'privacy', 'cookies', '404', 'services', 'contact', 'technologies'].map((key) => e('pages', key, 'aprobat')), e('services', 'arhitectura', 'aprobat')];
   assert.deepEqual(gateProblems(all, 'production'), []);
 });
 
@@ -295,6 +295,7 @@ const OTHER_LIVE = {
   'pages/404.ro.md': '---\nslug: "404"\nstare: aprobat\n---\n',
   'pages/services.ro.md': '---\nslug: servicii\nstare: aprobat\n---\n',
   'pages/contact.ro.md': '---\nslug: contact\nstare: aprobat\n---\n',
+  'pages/technologies.ro.md': '---\nslug: tehnologii\nstare: aprobat\n---\n',
   'services/arhitectura.ro.md': '---\nslug: arhitectura\nstare: aprobat\n---\n',
 };
 

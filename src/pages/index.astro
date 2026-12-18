@@ -33,6 +33,8 @@ if (isLive('service', lang)) {
 }
 const architectureHref = serviceHrefs.get('arhitectura');
 const topographyHref = serviceHrefs.get('topografie');
+// Pagina Tehnologii: linkul de la finalul blocului #tehnologii apare doar când ruta e live.
+const technologiesHref = isLive('technologies', lang) ? pathFor('technologies', lang) : null;
 
 // Cheile se scriu literal, ca testul i18n să le găsească.
 const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.step3'), t(lang, 'about.step4'), t(lang, 'about.step5')];
@@ -117,6 +119,7 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
           <h3 class="font-display text-h3 text-fg">{t(lang, 'about.techTitle')}</h3>
           <p class="tech-body">{t(lang, 'about.techBody')}</p>
           <p class="tech-body">{t(lang, 'about.techBody2')}</p>
+          {technologiesHref && <p class="tech-body"><a class="link" href={technologiesHref}>{t(lang, 'about.techLink')}</a></p>}
         </div>
       </div>
     </section>

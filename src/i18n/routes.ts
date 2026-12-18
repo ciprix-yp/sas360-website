@@ -42,7 +42,7 @@ export const ROUTES = {
   about: { ro: planned('/despre/'), en: planned('/en/about/') },
   services: { ro: live('/servicii/'), en: planned('/en/services/') },
   service: { ro: live('/servicii/{slug}/'), en: planned('/en/services/{slug}/') },
-  technologies: { ro: planned('/tehnologii/'), en: planned('/en/technologies/') },
+  technologies: { ro: live('/tehnologii/'), en: planned('/en/technologies/') },
   projects: { ro: planned('/proiecte/'), en: planned('/en/projects/') },
   project: { ro: planned('/proiecte/{slug}/'), en: planned('/en/projects/{slug}/') },
   socialImpact: { ro: planned('/impact-social/'), en: planned('/en/social-impact/') },
