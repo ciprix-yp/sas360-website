@@ -66,6 +66,21 @@ test('textul din paginile legale = ciorna avizată v1.2, varianta fără Google 
   }
 });
 
+test('îngroșarea din pagini = îngroșarea din ciornă (aceleași fragmente, în aceeași ordine)', { timeout: 300_000 }, () => {
+  const dir = filledBuild();
+  const { privacy, cookies } = fixtureParts();
+  const boldIn = (md) => [...md.matchAll(/\*\*([^*]+)\*\*/g)].map((m) => withTestFirm(m[1]).replace(NO_SPACE, ''));
+  const strongIn = (html) => {
+    const body = html.slice(html.indexOf('<div class="font-sans text-fg-muted text-body space-y-8"'), html.indexOf('<div class="mt-14'));
+    const out = [];
+    for (const part of body.split('<strong').slice(1)) out.push(decodeEntities(part.slice(part.indexOf('>') + 1, part.indexOf('</strong'))).replace(NO_SPACE, ''));
+    return out;
+  };
+  assert.ok(boldIn(privacy).length >= 10, 'fixture-ul are fragmentele îngroșate');
+  assert.deepEqual(strongIn(read(dir, 'legal/confidentialitate/index.html')), boldIn(privacy));
+  assert.deepEqual(strongIn(read(dir, 'legal/cookies/index.html')), boldIn(cookies));
+});
+
 test('paginile legale: fără Google, Analytics, „Setări cookies”, banner; fără banner de cookies în pagină', { timeout: 300_000 }, () => {
   const dir = filledBuild();
   for (const page of ['legal/confidentialitate/index.html', 'legal/cookies/index.html']) {

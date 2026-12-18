@@ -65,3 +65,54 @@ test('mutații: fără verificările noi / fără ancora ^, testele detectează'
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('legal-text: îngroșat **…**: simplu, mai multe pe un rând, `<` și `&` rămân text', () => {
+  assert.deepEqual(parseLegalText('**Cloudflare**, pentru găzduire'), [
+    { type: 'strong', text: 'Cloudflare' },
+    { type: 'text', text: ', pentru găzduire' },
+  ]);
+  assert.deepEqual(parseLegalText('a **b** c **d** {FIRMA_CUI}'), [
+    { type: 'text', text: 'a ' },
+    { type: 'strong', text: 'b' },
+    { type: 'text', text: ' c ' },
+    { type: 'strong', text: 'd' },
+    { type: 'text', text: ' ' },
+    { type: 'firm', name: 'FIRMA_CUI' },
+  ]);
+  assert.deepEqual(parseLegalText('**<b>x</b> & y**'), [{ type: 'strong', text: '<b>x</b> & y' }]);
+});
+
+test('legal-text: `**` neînchis rămâne text literal; marcaj greșit în îngroșat aruncă eroare', () => {
+  assert.deepEqual(parseLegalText('a **b c'), [{ type: 'text', text: 'a **b c' }]);
+  assert.deepEqual(parseLegalText('****'), [{ type: 'text', text: '****' }]);
+  assert.throws(() => parseLegalText('**[x]**'), /legal-text:/);
+  assert.throws(() => parseLegalText('**{firma}**'), /legal-text:/);
+});
+
+test('mutații pe îngroșat: fără ramura strong, fără verificarea textului, cu `*` permis, testele detectează', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'legal-mut-'));
+  const lib = fileURLToPath(new URL('../src/lib/', import.meta.url));
+  try {
+    writeFileSync(join(dir, 'firm.js'), readFileSync(join(lib, 'firm.js')));
+    writeFileSync(join(dir, 'site-stage.js'), readFileSync(join(lib, 'site-stage.js')));
+    const src = readFileSync(join(lib, 'legal-text.js'), 'utf8');
+    const mutants = {
+      'fara-strong': src.replace('if (m[4] !== undefined) {', 'if (false) {'),
+      'strong-fara-verificare': src.replace('text: textSegment(m[4]).text', 'text: m[4]'),
+      'strong-cu-stea': src.replace('\\*\\*([^*]+)\\*\\*', '\\*\\*(.+)\\*\\*'),
+    };
+    const probes = { 'fara-strong': '**a**', 'strong-fara-verificare': '**[x]**', 'strong-cu-stea': '**a** si **b**' };
+    const outcome = (parse, source) => {
+      try { return JSON.stringify(parse(source)); } catch (e) { return `eroare:${e.message}`; }
+    };
+    for (const [name, code] of Object.entries(mutants)) {
+      assert.notEqual(code, src, `mutantul ${name} nu s-a aplicat`);
+      writeFileSync(join(dir, `${name}.mjs`), code);
+      const mod = await import(pathToFileURL(join(dir, `${name}.mjs`)).href);
+      // pe sondă, mutantul se comportă altfel decât parserul real (pe care testele de mai sus îl fixează)
+      assert.notEqual(outcome(mod.parseLegalText, probes[name]), outcome(parseLegalText, probes[name]), `mutantul ${name} nu e detectat`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

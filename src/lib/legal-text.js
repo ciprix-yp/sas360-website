@@ -3,10 +3,11 @@
 import { FIRM_FIELDS } from './firm.js';
 
 /**
- * @typedef {{ type: 'text', text: string } | { type: 'firm', name: string } | { type: 'link', text: string, href: string, external: boolean }} LegalSegment
+ * @typedef {{ type: 'text', text: string } | { type: 'strong', text: string } | { type: 'firm', name: string } | { type: 'link', text: string, href: string, external: boolean }} LegalSegment
  */
 
-const TOKEN = /\{([A-Z_]+)\}|\[([^\]]+)\]\(([^)\s]+)\)/g;
+// `**text**` = îngroșat (grupul 4); un `**` neînchis nu se potrivește și rămâne text literal.
+const TOKEN = /\{([A-Z_]+)\}|\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*/g;
 const ALLOWED_HREF = /^(https:\/\/|mailto:|tel:)/;
 
 /**
@@ -22,7 +23,9 @@ export function parseLegalText(source) {
   for (const m of source.matchAll(TOKEN)) {
     const index = m.index ?? 0;
     if (index > last) out.push(textSegment(source.slice(last, index)));
-    if (m[1] !== undefined) {
+    if (m[4] !== undefined) {
+      out.push({ type: 'strong', text: textSegment(m[4]).text });
+    } else if (m[1] !== undefined) {
       if (!FIRM_FIELDS.includes(/** @type {never} */ (m[1]))) throw new Error(`legal-text: câmp necunoscut „{${m[1]}}”`);
       out.push({ type: 'firm', name: m[1] });
     } else {

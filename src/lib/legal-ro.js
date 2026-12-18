@@ -4,7 +4,7 @@
 // Nu se rescrie nicio propoziție aici: o schimbare de text cere un nou aviz. tests/legal-text-v12.test.mjs compară
 // textul din pagini cu tests/fixtures/legal-v1.2-fara-ga.md.
 //
-// Forma blocurilor (LegalDoc.astro): șir = paragraf, tablou de șiruri = listă, `{ table }` = tabel. Marcajele din
+// `**text**` = îngroșat, exact unde îl are ciorna. Forma blocurilor (LegalDoc.astro): șir = paragraf, tablou de șiruri = listă, `{ table }` = tabel. Marcajele din
 // șiruri (src/lib/legal-text.js): `{FIRMA_*}` pentru datele firmei (src/lib/firm.js), `[text](https://…)` pentru
 // linkuri. Data „Ultima actualizare” vine din DATA_PUBLICARII_RO (src/lib/firm.js), nu de aici.
 
@@ -24,10 +24,10 @@ export const PRIVACY_SECTIONS = [
     heading: '2. Ce date folosim',
     blocks: [
       [
-        'Când completezi formularul: numele, adresa de e-mail, tipul cererii și mesajul. Dacă vrei, și telefonul, compania sau organizația și domeniul proiectului.',
-        'Odată cu formularul: pagina de pe care l-ai trimis, limba, campania din care ai ajuns la noi, dacă există, și momentul în care ți-ai dat acordul.',
-        'Când ne scrii sau ne suni direct: datele pe care ni le dai.',
-        'Când vizitezi site-ul: adresa IP și date tehnice despre browser, prelucrate de furnizorul care găzduiește și protejează site-ul.',
+        '**Când completezi formularul:** numele, adresa de e-mail, tipul cererii și mesajul. Dacă vrei, și telefonul, compania sau organizația și domeniul proiectului.',
+        '**Odată cu formularul:** pagina de pe care l-ai trimis, limba, campania din care ai ajuns la noi, dacă există, și momentul în care ți-ai dat acordul.',
+        '**Când ne scrii sau ne suni direct:** datele pe care ni le dai.',
+        '**Când vizitezi site-ul:** adresa IP și date tehnice despre browser, prelucrate de furnizorul care găzduiește și protejează site-ul.',
       ],
       'Te rugăm să nu trimiți prin formular date despre sănătate, acte de identitate sau date despre copii.',
     ],
@@ -54,10 +54,10 @@ export const PRIVACY_SECTIONS = [
     blocks: [
       'Lucrăm cu furnizori care prelucrează datele în numele nostru:',
       [
-        'Cloudflare, pentru găzduirea site-ului și verificarea anti-robot;',
-        'Resend (Plus Five Five, Inc.), pentru trimiterea e-mailurilor din formular;',
-        'Zoho, pentru căsuța noastră de e-mail;',
-        'Deep Logic S.R.L., pentru administrarea tehnică a site-ului.',
+        '**Cloudflare**, pentru găzduirea site-ului și verificarea anti-robot;',
+        '**Resend** (Plus Five Five, Inc.), pentru trimiterea e-mailurilor din formular;',
+        '**Zoho**, pentru căsuța noastră de e-mail;',
+        '**Deep Logic S.R.L.**, pentru administrarea tehnică a site-ului.',
       ],
       'Dacă lucrarea ta are nevoie de un arhitect sau de un specialist în cadastru, îi transmitem datele necesare doar după ce îți spunem cine este.',
       'Putem transmite date autorităților când legea ne obligă.',
@@ -73,9 +73,9 @@ export const PRIVACY_SECTIONS = [
     heading: '6. Cât timp păstrăm datele',
     blocks: [
       [
-        'Cererile care nu duc la un contract: 12 luni de la ultimul mesaj.',
-        'E-mailurile procesate de Resend: 30 de zile.',
-        'Datele din contracte și facturi: cât timp cere legea.',
+        '**Cererile care nu duc la un contract:** 12 luni de la ultimul mesaj.',
+        '**E-mailurile procesate de Resend:** 30 de zile.',
+        '**Datele din contracte și facturi:** cât timp cere legea.',
       ],
       'Dacă îți retragi acordul mai devreme, ștergem datele pe care nu avem obligația legală să le păstrăm.',
     ],
