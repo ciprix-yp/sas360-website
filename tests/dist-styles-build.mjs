@@ -1005,7 +1005,9 @@ test('dist: starea de start a machetei (opacity 0, foile ridicate) există doar 
   const dir = openBuild();
   const css = builtCss(dir);
   const startRules = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta') && (chunk.includes('opacity:0') || chunk.includes('-9cqw')));
-  assert.ok(startRules.length >= 2, 'regulile de start ale machetei');
+  // ADR-0019: foile, fețele și etichetele ascunse de la început stau într-o singură regulă (minificatorul le unește)
+  assert.ok(startRules.length >= 1, 'regula de start a machetei');
+  assert.ok(startRules.some((chunk) => ['.sheet', '.f', '.tag'].every((part) => chunk.includes(part))), 'foile, fețele și etichetele');
   for (const chunk of startRules) assert.ok(chunk.includes('.motion-ok '), `regulă de start fără .motion-ok: ${chunk}`);
   // „Reia demonstrația” e ascuns implicit (fără JS / reduced-motion nu are ce reda) și apare doar sub .motion-ok
   const replay = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta] .replay{'));

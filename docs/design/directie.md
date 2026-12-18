@@ -125,8 +125,8 @@ din link (`?interes=…&serviciu=…`); macheta arată starea „Ofertă”.
 
 ### Scena-semnătură: „Macheta”
 
-Tehnica: `css`, cu transformări 3D pe elemente HTML (proiecție ortogonală, fără perspectivă), fără canvas și fără
-bibliotecă. O demonstrație de 1,8 s, pornită o singură dată, când macheta e vizibilă 40%; nu e legată de scroll și
+Tehnica: `css`, cu transformări 3D pe elemente HTML (proiecție ortogonală, fără perspectivă), fără bibliotecă; din
+ADR-0019, norul de puncte din primele 2,8 s e un canvas 2D (excepție limitată). O demonstrație de 2,8 s (ADR-0019), pornită o singură dată, când macheta e vizibilă 40%; nu e legată de scroll și
 nu se fixează (varianta pe scroll din prima rundă nu respecta „demonstrații 1–3 s” și amâna serviciile).
 
 1. **0–300 ms. Trasează.** Șase foi suprapuse, văzute de sus: o hartă cu curbe de nivel `#006D78` pe nuanțele

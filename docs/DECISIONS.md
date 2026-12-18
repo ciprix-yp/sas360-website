@@ -8,6 +8,52 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0019 — Macheta se naște dintr-un nor de puncte: canvas desenat cu rAF, 2,8 s, o singură rulare
+
+**Data:** 2026-12-18 · **Stare:** acceptat · **A decis:** Ciprian (opțiunea „Macheta se naște din nor”, „încercăm până marți, cu plasă”) · **Schimbă:** ADR-0009 (excepție), ADR-0014 (durata)
+
+### Context
+Demonstrația din scena „Macheta” (foi care se ridică, clădirea care coboară) era corectă, dar generică. Prototipul „Macheta se
+naște din nor” spune ce face SAS 360: un scaner face o tură de 360°, 3.050 de puncte apar pe suprafețele machetei pe măsură ce trece
+raza, apoi apar foile pline, fețele clădirii și etichetele. Starea finală e identică cu cea de azi; animația intră la lansare doar
+dacă trece toate porțile, iar plasa de siguranță e macheta actuală (CSS-ul face singur apariția dacă norul nu rulează).
+
+### Decizie
+- Norul e un `<canvas class="nor">` desenat cu `requestAnimationFrame`, în `src/scripts/macheta-nor.js` (modul inclus de
+  `MachetaScene.astro`, extern și minificat de Astro; CSP `script-src 'self'` respectat). Constantele vin din
+  `src/lib/macheta-geometry.js` (sursa unică); căile foilor se citesc din DOM și nu intră în bundle.
+- **Excepție de la ADR-0009** („doar transform și opacity”): canvasul rulează doar în cele 2,8 s ale demonstrației, o singură
+  rulare, fără buclă. Nu se cere rAF cât tabla nu se vede și niciunul după final: la 2,8 s canvasul se golește, bitmap-ul se
+  eliberează (`width = 0`) și rAF se oprește. Restul rămâne CSS pe `opacity`.
+- Legătura cu poarta `public/js/macheta.v1.js`, **neschimbată** (inclusiv limita de 2.048 B): ordinea `is-playing` →
+  `animationend` pe planul clădirii → `is-done`. Norul pornește la `is-playing` (MutationObserver, ceasul
+  `document.timeline.currentTime`) și se oprește la `is-done`, la scoaterea clasei, la 2800 ms sau la schimbarea pragului de 960 px.
+  „Reia demonstrația” și `pageshow` persisted merg ca înainte.
+- CSS: foile stau de la început în poza finală, cu opacitate 0 sub `.motion-ok:not(.is-done)`; pe `.bplane`, `macheta-hold`
+  (2800 ms, transform identic la capete) e semnalul de final (`animationend`). Dispar `macheta-assemble` și `macheta-land`,
+  deci și `--drop` și constantele `DROP_CQW` / `START_RISE_CQW`.
+- Generarea punctelor (raster de ID-uri 300 × 270, mulberry32 cu seed 360) se face pe 10 bucăți, una pe cadru, nu la încărcarea
+  scriptului (fără sarcini lungi). Culorile vin din tokeni (`--color-accent`, `--color-fg-muted`, `--color-fg`), parsate robust
+  (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`/`rgba()`); dacă un token nu poate fi citit, norul nu rulează.
+- Fără `motion-ok` (reduced-motion), fără JS sau fără `Path2D`: niciun canvas, foile au opacitate 1.
+
+### Opțiuni respinse
+| Opțiune | De ce nu |
+|---|---|
+| Conul razei (un con de lumină care mătură macheta) | semăna a radar; raza fină cu gradient spune „scaner laser” |
+| WebGL | bibliotecă și context GPU pentru 3.050 de puncte care se desenează 2,8 s; canvas 2D încape în buget |
+| Scriptul în `public/js` | ocolește bundler-ul (fără minificare, fără import din geometrie, sursă dublă); poarta rămâne singurul fișier de acolo |
+| Generarea punctelor la încărcare | sarcină lungă (TBT); pe bucăți, câte una pe cadru, sub 10 ms fiecare cu CPU 4× |
+
+### Consecințe
+**Costuri:** un chunk JS de ≈ 7 KB (≈ 3,6 KB gzip) doar pe Acasă; plafoane în `tests/nor-build.mjs` (≤ 7.168 B minificat, ≤ 3.584 B
+gzip). **Garduri:** `tests/macheta-nor.test.mjs` (logica, cu DOM fals), concordanța `END` ↔ `macheta-hold` în `tests/nor-build.mjs`.
+`tests/ill-draw-helpers.mjs` scanează acum doar regulile ilustrațiilor din /tehnologii/, ca o altă regulă `animation:` din
+același chunk CSS (`macheta-hold`) să nu dea fals eșec. **Revenim dacă:** o poartă (performanță, CI, accesibilitate) pică: se scoate
+`import` din `MachetaScene.astro` și CSS-ul rămâne cu apariția din opacitate.
+
+---
+
 ## ADR-0018 — Sigla „Master Candidate v1.1” pe site: antet, subsol, pictogramă, imagine de distribuire, `LocalBusiness.logo`
 
 **Data:** 2026-12-18 · **Stare:** acceptat · **Schimbă:** ADR-0017 (`logo` în JSON-LD nu mai e interzis pe `LocalBusiness`) și `docs/design/directie.md` („sigla e în lucru”)
@@ -177,7 +223,7 @@ B. Dispar componenta `MotionToggle`, `src/lib/motion-pause.js`, clasa `motion-pa
 `sas360:motion-pause` și cheia `pause.label`. Rămân neschimbate `prefers-reduced-motion` (fără animații, macheta
 desenată direct în starea finală), „Reia demonstrația”, starea finală a machetei fără JS, `.hero-enter` și aparițiile la scroll.
 Justificare WCAG 2.2.2: nu mai există animații CSS infinite (`git grep -i infinite -- src public` nu găsește nimic) și macheta
-rulează o singură dată, în aproximativ 1,8 s, sub pragul de 5 s.
+rulează o singură dată, în 2,8 s (la început 1,8 s; durata a fost actualizată de ADR-0019), sub pragul de 5 s.
 
 ### Consecințe
 **Regulă nouă:** o animație care rulează peste 5 s sau în buclă reintroduce nevoia unui control de pauză; ea se

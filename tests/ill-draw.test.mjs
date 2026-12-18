@@ -28,6 +28,22 @@ test('drawProblems: bug-ul reparat (prescurtarea `animation:` cu timeline) e pri
   assert.match(drawProblems(GOOD.replace('stroke-dasharray:1;', 'stroke-dasharray:1;animation:ill-draw 1s;')).join('|'), /prescurtarea/);
 });
 
+// Sugestia de review din PR #42: scanarea acoperea tot fișierul CSS, deci o altă regulă cu `animation:` din același chunk
+// (ex. `macheta-hold`, ADR-0019) dădea fals eșec. Acum doar regulile ilustrațiilor contează.
+const OTHER = '.bplane{animation:macheta-hold 2.8s}[data-scene=macheta].is-playing .sheet{animation:macheta-fade .5s ease 1.8s both}@keyframes macheta-hold{0%,to{transform:none}}';
+
+test('drawProblems: o altă regulă cu prescurtarea `animation:` în același chunk nu dă fals eșec', () => {
+  assert.deepEqual(drawProblems(OTHER + GOOD), []);
+  assert.deepEqual(drawProblems(GOOD + OTHER), []);
+  assert.deepEqual(drawProblems(`${OTHER}.x{animation-iteration-count:infinite}${GOOD}`), []);
+});
+
+test('drawProblems: mutantul vechi (scanarea întregului fișier) ar pica pe fixtura de mai sus, iar prescurtarea din regulile .ill rămâne prinsă', () => {
+  // Mutantul: gărzile aplicate pe tot CSS-ul. Fixtura îl dovedește: prescurtarea din OTHER e în text.
+  assert.match(OTHER + GOOD, /(?:^|[{;}\s])animation\s*:/);
+  assert.match(drawProblems(OTHER + GOOD.replace(SPLIT, 'animation:ill-draw linear both --tech-ill;')).join('|'), /prescurtarea `animation:`/);
+});
+
 test('drawProblems: animația în afara @supports sau a no-preference, bucla și cheile greșite sunt prinse', () => {
   const noSupports = GOOD.replace('@supports (animation-timeline:view()){', '@supports (color:red){');
   assert.match(drawProblems(noSupports).join('|'), /@supports/);

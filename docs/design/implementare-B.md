@@ -182,7 +182,7 @@ Praguri locale, în afara tokenilor (fiecare apare într-un singur component, ca
 | `--t-fast` | 180 ms | apăsare, culoarea chenarului |
 | `--t-base` | 240 ms | hover, apariții scurte, antetul |
 | REVEAL | 650 ms, `power3.out`, y 28 px, stagger 80 ms | secțiunile, prin `src/lib/motion-system.ts` (ADR-0009), neschimbat |
-| Demonstrația | 1,8 s | scena „Macheta” (§4) |
+| Demonstrația | 2,8 s | scena „Macheta” (§4, ADR-0019) |
 
 Manualul (p. 22) cere tranziții de 180–300 ms și demonstrații de 1–3 s. REVEAL-ul de 650 ms vine din ADR-0009 și nu e
 nici una, nici alta; rămâne așa până la review-ul final al manualului.
@@ -464,14 +464,15 @@ Componentă nouă `src/components/MachetaScene.astro`, cu marcajul din machetă 
 
 - Pornește o singură dată, când macheta e vizibilă 40% (`IntersectionObserver`, `threshold: 0.4`), după două
   `requestAnimationFrame` (ca starea de start să fie desenată înainte de animație).
-- În timpul demonstrației scena are clasa `is-playing`; `will-change: transform` stă doar pe `.is-playing .sheet`.
+- În timpul demonstrației scena are clasa `is-playing`; `will-change: opacity` stă doar pe `.is-playing .sheet`.
   La `animationend` pe planul clădirii (cu `event.target === building`, fețele au și ele `animationend`), clasa
   devine `is-done` și `will-change` dispare.
-- Timpii (din `storyboard-B.json`): foile 300–1550 ms (stagger 50 ms, 1000 ms fiecare), muchiile 650–890 ms, clădirea
-  1350–1800 ms, fețele 1350–1590 ms, etichetele 1560–1800 ms. Total 1,8 s.
+- Timpii (din `storyboard-B.json`, ADR-0019): norul de puncte (canvas, `src/scripts/macheta-nor.js`) 0–2800 ms, cu raza de la
+  150 ms; foile pline de la 1800 ms (pași 0, 84, 156, 216, 264, 300 ms, 500 ms fiecare), fețele clădirii 2150 ms, etichetele
+  2450 ms. Macheta stă de la început în poza finală; `macheta-hold` (2800 ms) e semnalul de final. Total 2,8 s.
 - „Reia demonstrația” scoate `is-done` și repornește. La revenirea din back/forward cache (`pageshow` cu
   `persisted`) scena rămâne în starea finală.
-- Fără buton de pauză (ADR-0014): demonstrația rulează o singură dată, în aproximativ 1,8 s.
+- Fără buton de pauză (ADR-0014): demonstrația rulează o singură dată, în 2,8 s.
 
 ### 4.3 Poarta de mișcare și CSP
 

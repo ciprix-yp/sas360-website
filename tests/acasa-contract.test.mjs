@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BOXES, BUILDING_LEVEL, DROP_CQW, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHEET_BOX, START_RISE_CQW, THETA_DEG } from '../src/lib/macheta-geometry.js';
+import { BOXES, BUILDING_LEVEL, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHEET_BOX, THETA_DEG } from '../src/lib/macheta-geometry.js';
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 const INDEX = read('../src/pages/index.astro');
@@ -44,7 +44,7 @@ test('Acasă: ascultătorul cta_click e importat și legat pe document (fără e
   assert.match(INDEX, /document\.addEventListener\('click', ctaClickHandler\(/);
 });
 
-test('macheta.css: --lift și --drop (mobil, desktop) sunt cele din macheta-geometry.js', () => {
+test('macheta.css: --lift (mobil, desktop) e cel din macheta-geometry.js; --drop nu mai există (clădirea nu coboară)', () => {
   const root = CSS.match(/\[data-scene="macheta"\]\s*\{([^}]*)\}/)?.[1] ?? '';
   const media = CSS.match(/@media \(min-width: 60rem\)\s*\{\s*\[data-scene="macheta"\]\s*\{([^}]*)\}/)?.[1] ?? '';
   const val = (block, name) => {
@@ -52,9 +52,8 @@ test('macheta.css: --lift și --drop (mobil, desktop) sunt cele din macheta-geom
     return Number(line?.slice(name.length + 3).trim().replace('cqw', ''));
   };
   assert.equal(val(root, 'lift'), LIFT_CQW.mobile);
-  assert.equal(val(root, 'drop'), DROP_CQW.mobile);
   assert.equal(val(media, 'lift'), LIFT_CQW.desktop);
-  assert.equal(val(media, 'drop'), DROP_CQW.desktop);
+  assert.doesNotMatch(CSS, /--drop/);
 });
 
 // Valorile din macheta-geometry.js care rămân și în CSS: fiecare apariție e comparată cu constanta (mutație: schimbă
@@ -64,9 +63,9 @@ const all = (re) => [...CSS.matchAll(re)];
 test('macheta.css: fiecare rotație a machetei e (PHI, THETA) din macheta-geometry.js', () => {
   const poses = all(/rotateX\((-?[\d.]+)deg\) rotateZ\((-?[\d.]+)deg\)/g).map((m) => [Number(m[1]), Number(m[2])]);
   const tilted = poses.filter(([x, z]) => x !== 0 || z !== 0);
-  assert.equal(tilted.length, 5, 'foaie, plan, două cadre de animație (land) și cadrul final al foilor');
+  assert.equal(tilted.length, 3, 'foaia, planul și cadrele (identice) ale lui macheta-hold');
   for (const pose of tilted) assert.deepEqual(pose, [PHI_DEG, THETA_DEG]);
-  assert.equal(poses.length - tilted.length, 2, 'starea culcată (0deg) apare de două ori: starea de start și cadrul `from`');
+  assert.equal(poses.length - tilted.length, 0, 'nicio poză culcată (0deg): foile nu se mai ridică din plan, apar din opacitate');
 });
 
 test('macheta.css: foaia și planul clădirii au cutia SHEET_BOX; tabla are raportul MODEL_RATIO', () => {
@@ -79,14 +78,11 @@ test('macheta.css: foaia și planul clădirii au cutia SHEET_BOX; tabla are rapo
   assert.equal(Number(ratio[2]) / Number(ratio[1]), MODEL_RATIO);
 });
 
-test('macheta.css: nivelul clădirii (BUILDING_LEVEL) și ridicarea de start (START_RISE_CQW) sunt cele din geometrie', () => {
+test('macheta.css: nivelul clădirii (BUILDING_LEVEL) e cel din geometrie, la plan și în macheta-hold', () => {
   const levels = all(/calc\((\d+) \* var\(--lift\) \* -1/g).map((m) => Number(m[1]));
-  assert.equal(levels.length, 3, 'planul, cadrul `from` și cadrul `to` din macheta-land');
+  assert.equal(levels.length, 2, 'planul și cadrul `from, to` din macheta-hold');
   for (const level of levels) assert.equal(level, BUILDING_LEVEL);
-  const rises = all(/translateY\(-([\d.]+)cqw\)/g).map((m) => Number(m[1]));
-  assert.equal(rises.length, 2, 'starea de start și cadrul `from` din macheta-assemble');
-  for (const rise of rises) assert.equal(rise, START_RISE_CQW);
-  assert.equal(all(/calc\(\d+ \* var\(--lift\) \* -1 - var\(--drop\)\)/g).length, 1);
+  assert.equal(all(/translateY\(-[\d.]+cqw\)/g).length, 0, 'nicio ridicare de start a foilor');
 });
 
 test('MachetaScene.astro: poziția și înălțimea corpurilor vin din BOXES, nu din CSS', () => {

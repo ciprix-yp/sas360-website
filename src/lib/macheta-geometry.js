@@ -11,11 +11,8 @@ export const SHEET_BOX = { left: 0.025, top: 0.094, size: 0.95 };
 export const MODEL_RATIO = 0.9;
 /** Viewbox-ul SVG-ului fiecărei foi (centrat pe cutie, cu 15 unități de margine). */
 export const SHEET_VIEWBOX = { min: -15, size: 460 };
-/** Ridicarea unui nivel și coborârea clădirii, în cqw (lățimea machetei = 100cqw). */
+/** Ridicarea unui nivel, în cqw (lățimea machetei = 100cqw). */
 export const LIFT_CQW = { mobile: 3, desktop: 3.5 };
-export const DROP_CQW = { mobile: 14.5, desktop: 17.5 };
-/** Stadiul de start al foilor: culcate în plan, ridicate cu 9cqw (storyboard-B.json, `from`). */
-export const START_RISE_CQW = 9;
 
 /** Contururile celor șase foi (k = 0 jos … 5 sus); muchia e același contur, mutat cu EDGE_OFFSET. */
 export const EDGE_OFFSET = { x: -4.5, y: 5.4 };

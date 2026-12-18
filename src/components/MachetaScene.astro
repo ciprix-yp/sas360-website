@@ -1,6 +1,6 @@
 ---
-// Scena-semnătură „Macheta” din primul ecran al paginii Acasă (docs/design/implementare-B.md §4.1): șase foi de curbe de
-// nivel se ridică în relief, apoi volumul reconstruit al clădirii se așază pe platou. Marcaj din macheta B
+// Scena-semnătură „Macheta” din primul ecran al paginii Acasă (docs/design/implementare-B.md §4.1): un nor de puncte se
+// naște pe machetă (src/scripts/macheta-nor.js, ADR-0019), apoi apar foile pline, volumul clădirii și etichetele. Marcaj din macheta B
 // (`figure[data-scene="macheta"]`); stilul și animația: src/styles/macheta.css; poarta de mișcare, în <head>:
 // public/js/macheta.v1.js (pagina cu scena îl pune în slotul `head` din BaseLayout).
 // Geometria (căile foilor, corpurile) vine din src/lib/macheta-geometry.js, aceeași sursă ca posterul static.
@@ -70,3 +70,8 @@ const faceNames = ['n', 'e', 's', 'w'] as const;
     </div>
   </figcaption>
 </figure>
+
+<!-- Norul de puncte (ADR-0019): modul inclus de Astro (fișier extern, CSP `script-src 'self'`); pornește la `is-playing` -->
+<script>
+  import '../scripts/macheta-nor.js';
+</script>
