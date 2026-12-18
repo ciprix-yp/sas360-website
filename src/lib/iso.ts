@@ -58,11 +58,6 @@ export function ring3(center: P3, radius: number, plane: 'x' | 'y' | 'z', steps 
   return out;
 }
 
-/** Un cerc din planul `plane` al lumii (perpendicular pe axa respectivă), eșantionat în `steps` segmente, ca poligon pe ecran. */
-export function circle3(center: P3, radius: number, plane: 'x' | 'y' | 'z', origin: P2, steps = 28, scale = 1): P2[] {
-  return ring3(center, radius, plane, steps).map((p) => project(p, origin, scale));
-}
-
 /** O membră de grosime `width`: dreptunghiul din jurul segmentului de ecran dintre două puncte. */
 export function limb(a: P2, b: P2, width: number): P2[] {
   const dx = b[0] - a[0];

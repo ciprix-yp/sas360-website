@@ -15,6 +15,7 @@ import { pageBreadcrumbs } from '../lib/seo';
 import GeoradarIllustration from '../components/illustrations/GeoradarIllustration.astro';
 import RobotIllustration from '../components/illustrations/RobotIllustration.astro';
 import { PHOTO_SIZES, activePhoto, splitSection, srcsetOf } from '../lib/technologies';
+import type { IllustrationName } from '../lib/technologies';
 
 // Pagina Tehnologii (echipamentele firmei). Textul: src/content/pages/technologies.ro.md (aprobarea paginii, garda D9),
 // adus din ciorna copywriterului fără marcaje; linkurile din ciornă nu stau în fișier, ci se aleg aici din cheile și
@@ -47,6 +48,11 @@ const CLOSING = 'alege-metoda';
 const equipment = page.sections.filter((s) => s.id !== CLOSING);
 const closing = page.sections.find((s) => s.id === CLOSING);
 
+// Exhaustiv: un nume nou în `IllustrationName` fără componentă aici pică la typecheck. Ambele componente au aceleași props.
+const ILLUSTRATIONS: Record<IllustrationName, typeof GeoradarIllustration> = { Georadar: GeoradarIllustration, Robot: RobotIllustration };
+// Prima fotografie a paginii ajunge pe primul ecran (măsurat la 768–1440 px), deci nu e lazy; celelalte sunt.
+const firstPhotoId = equipment.find((s) => activePhoto(s.id)?.kind === 'foto')?.id;
+
 const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.technologies'))];
 ---
 
@@ -63,9 +69,10 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
       </div>
     </section>
 
-    {equipment.map((s, index) => {
+    {equipment.map((s) => {
       const { intro, facts, outro } = splitSection(s.blocks, `${doc.entry.filePath}, secțiunea „${s.id}”`);
       const visual = activePhoto(s.id);
+      const Illustration = visual?.kind === 'ilustratie' ? ILLUSTRATIONS[visual.illustration] : null;
       const see = seeLinks[s.id];
       return (
         <section id={s.id} class="svc-section tech-section" aria-labelledby={`${s.id}-title`}>
@@ -81,15 +88,15 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
                     alt={visual.alt}
                     width={visual.photo.width}
                     height={visual.photo.height}
-                    loading={index === 0 ? 'eager' : 'lazy'}
+                    loading={s.id === firstPhotoId ? 'eager' : 'lazy'}
                     decoding="async"
                   />
                   <figcaption>{visual.caption}</figcaption>
                 </figure>
               )}
-              {visual?.kind === 'ilustratie' && (
+              {visual?.kind === 'ilustratie' && Illustration && (
                 <figure class="tech-figure tech-figure-ill">
-                  {visual.illustration === 'Georadar' ? <GeoradarIllustration label={visual.alt} /> : <RobotIllustration label={visual.alt} />}
+                  <Illustration label={visual.alt} />
                   <figcaption>{visual.caption}</figcaption>
                 </figure>
               )}

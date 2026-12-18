@@ -129,8 +129,8 @@ function scene(origin: P2, scale: number): Shape[] {
 
   // Cupola LiDAR: conturul emisferei (înfășurătoarea punctelor ei), apoi inelul ferestrei, pe partea vizibilă.
   const domePts = Array.from({ length: 10 }, (_, a) => Array.from({ length: 36 }, (_, b) => pr(domePoint((a * Math.PI) / 18, (b * Math.PI) / 18).p))).flat();
-  shapes.push({ cls: 'f1 a', pts: hull(domePts) });
-  shapes.push({ cls: 'a thin', pts: domeArc(Math.PI / 7), open: true });
+  shapes.push({ cls: 'f1 a late', pts: hull(domePts) });
+  shapes.push({ cls: 'a late thin', pts: domeArc(Math.PI / 7), open: true });
 
   for (const l of LEGS) leg(l.hip, l.foot, true);
   return shapes;

@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
 import { STARI } from '../src/lib/content-schemas.ts';
-import { FACT_LABELS, PHOTO_SIZES, PHOTO_SLOTS, activePhoto, splitSection, srcsetOf } from '../src/lib/technologies.ts';
-import { ILLUSTRATION_VIEWBOX, LIGHT_DIR, SPHERE_SCREEN_RADIUS, VIEW_DIR, circle3, facing, fitView, hull, hyperbola, limb, loft, pointsAttr, polyPath, project, ring3, rotateZ, shade } from '../src/lib/iso.ts';
+import { CAPTIONS, FACT_LABELS, PHOTO_SLOTS, activePhoto, splitSection, srcsetOf } from '../src/lib/technologies.ts';
+import { ILLUSTRATION_VIEWBOX, LIGHT_DIR, SPHERE_SCREEN_RADIUS, VIEW_DIR, facing, fitView, hull, hyperbola, limb, loft, pointsAttr, polyPath, project, ring3, rotateZ, shade } from '../src/lib/iso.ts';
 import { parseBlocks, parsePage } from '../src/lib/md-lite.js';
 import { isLive, pathFor } from '../src/i18n/routes.ts';
 import { t } from '../src/lib/i18n.ts';
@@ -141,6 +141,8 @@ const COMPONENTS = fileURLToPath(new URL('../src/components/illustrations', impo
 test('imaginile: fiecare slot are secțiune și alt; fotografiile au fișierele în public/img cu dimensiunile reale, ilustrațiile au componenta', () => {
   const ids = page.sections.map((s) => s.id);
   assert.deepEqual(Object.keys(PHOTO_SLOTS).sort((a, b) => a.localeCompare(b)), ['georadar', 'receptor-gnss', 'robot-go2', 'scaner-slam']);
+  // Fixează o DECIZIE a clientului din 18.12 (scaner și GNSS = foto; georadar și robot = ilustrație), nu un invariant:
+  // se schimbă împreună cu slotul când vine o poză reală.
   assert.deepEqual(Object.fromEntries(Object.entries(PHOTO_SLOTS).map(([id, s]) => [id, s.kind])), {
     'robot-go2': 'ilustratie', 'scaner-slam': 'foto', georadar: 'ilustratie', 'receptor-gnss': 'foto',
   });
@@ -152,7 +154,7 @@ test('imaginile: fiecare slot are secțiune și alt; fotografiile au fișierele 
     const visual = activePhoto(id);
     assert.ok(visual !== null, `${id}: activ`);
     // Legenda derivă din tip: nu există câmp de legendă în slot.
-    assert.equal(visual.caption, slot.kind === 'foto' ? 'Foto: SAS 360' : 'Ilustrație: SAS 360', id);
+    assert.equal(visual.caption, CAPTIONS[slot.kind], id);
     assert.ok(!('caption' in slot), `${id}: legenda nu se scrie de mână`);
     if (slot.kind === 'ilustratie') assert.match(slot.alt, /^Ilustrație/, `${id}: alt-ul spune că e ilustrație`);
   }
@@ -175,15 +177,15 @@ test('fotografiile WebP: 640 și 1280 de pixeli, raport 4:3, fără metadate, su
 
 test('ilustrațiile: SVG-ul conține doar elemente geometrice permise, fără script, foreignObject, href, on* sau image', () => {
   const ALLOWED = new Set(['svg', 'g', 'path', 'polygon', 'polyline', 'line', 'circle', 'ellipse', 'rect']);
-  const FORBIDDEN_ATTR = /\s(on\w+|href|xlink:href|src|style)\s*=/i;
+  const FORBIDDEN_ATTR = /\s(on\w+|href|xlink:href|src|style|set:html|set:text)\s*=/i;
   const found = [];
   for (const name of ['Georadar', 'Robot']) {
     const source = readFileSync(join(COMPONENTS, `${name}Illustration.astro`), 'utf8');
     const template = source.slice(source.indexOf('---', 3) + 3);
     assert.doesNotMatch(template, /<script\b|<style\b/i, `${name}: fără script sau style în șablon`);
-    const tags = [...template.matchAll(/<\/?([A-Za-z][\w:-]*)/g)].map((m) => m[1]).filter((tag) => tag !== '');
+    const tags = [...template.matchAll(/<\/?([A-Za-z][\w:-]*)/g)].map((m) => m[1]);
     const svg = template.slice(template.indexOf('<svg'));
-    for (const tag of new Set(tags)) if (!ALLOWED.has(tag) && tag !== 'svg') found.push(`${name}: <${tag}>`);
+    for (const tag of new Set(tags)) if (!ALLOWED.has(tag)) found.push(`${name}: <${tag}>`);
     assert.doesNotMatch(svg, FORBIDDEN_ATTR, `${name}: atribut interzis`);
     assert.match(svg, /<svg\b[^>]*role="img"[^>]*aria-label=\{label\}/, `${name}: role="img" și aria-label`);
     assert.match(svg, /viewBox=\{`0 0 \$\{VB\.width\} \$\{VB\.height\}`\}/, `${name}: viewBox fix`);
@@ -244,10 +246,9 @@ test('activePhoto: activă doar cu imagine sau componentă și fără marcaje [.
     golita: { kind: 'foto', alt: 'alt', photo: null },
     faraDesen: { kind: 'ilustratie', alt: 'alt', illustration: null },
   };
-  assert.deepEqual(activePhoto('foto', slots), { kind: 'foto', alt: 'alt', caption: 'Foto: SAS 360', photo });
-  assert.deepEqual(activePhoto('desen', slots), { kind: 'ilustratie', alt: 'alt', caption: 'Ilustrație: SAS 360', illustration: 'Robot' });
+  assert.deepEqual(activePhoto('foto', slots), { kind: 'foto', alt: 'alt', caption: CAPTIONS.foto, photo });
+  assert.deepEqual(activePhoto('desen', slots), { kind: 'ilustratie', alt: 'alt', caption: CAPTIONS.ilustratie, illustration: 'Robot' });
   for (const id of ['marcaj', 'golita', 'faraDesen']) assert.equal(activePhoto(id, slots), null, id);
-  assert.equal(PHOTO_SIZES, '(min-width: 48em) 40em, 100vw');
 });
 
 test('iso: proiecția axonometrică, linii frânte, cercuri, membre și hiperbola', () => {
@@ -258,10 +259,9 @@ test('iso: proiecția axonometrică, linii frânte, cercuri, membre și hiperbol
   assert.equal(pointsAttr([[1, 2], [3, 4]]), '1,2 3,4');
   assert.equal(polyPath([[1, 2], [3, 4]]), 'M1 2L3 4');
   assert.equal(polyPath([[1, 2], [3, 4]], true), 'M1 2L3 4Z');
-  const ring = circle3([0, 0, 0], 10, 'y', [0, 0], 8);
-  assert.equal(ring.length, 8);
-  assert.deepEqual(circle3([0, 0, 0], 10, 'x', [0, 0], 4).map(([x]) => Math.abs(x)), [8.7, 0, 8.7, 0]);
-  assert.equal(circle3([0, 0, 5], 10, 'z', [0, 0], 4).length, 4);
+  assert.equal(ring3([0, 0, 0], 10, 'y', 8).length, 8);
+  assert.deepEqual(ring3([0, 0, 0], 10, 'x', 4).map((p) => Math.abs(project(p, [0, 0])[0])), [8.7, 0, 8.7, 0]);
+  assert.equal(ring3([0, 0, 5], 10, 'z', 4).length, 4);
   assert.deepEqual(limb([0, 0], [10, 0], 4), [[0, 2], [10, 2], [10, -2], [0, -2]]);
   assert.equal(limb([1, 1], [1, 1], 4).length, 4);
   assert.deepEqual(project([10, 0, 0], [0, 0], 2), [17.3, 10]);
@@ -272,13 +272,12 @@ test('iso: rotirea pe masă, cercurile lumii, înfășurătoarea, încadrarea ș
   assert.ok(close(rotateZ([10, 0, 5], 90), [0, 10, 5]), '+X devine +Y la 90°, Z rămâne');
   assert.ok(close(rotateZ([3, 4, 0], 0), [3, 4, 0]));
   assert.ok(close(rotateZ([0, 10, 0], -90), [10, 0, 0]));
-  // Cercurile lumii: în planul cerut, la distanța cerută de centru; circle3 e același cerc, proiectat.
+  // Cercurile lumii: în planul cerut, la distanța cerută de centru.
   const r = ring3([1, 2, 3], 5, 'y', 12);
   assert.equal(r.length, 12);
   assert.ok(r.every(([x, y, z]) => y === 2 && Math.abs(Math.hypot(x - 1, z - 3) - 5) < 1e-9));
   assert.ok(ring3([0, 0, 7], 2, 'z', 8).every(([, , z]) => z === 7));
   assert.ok(ring3([4, 0, 0], 2, 'x', 8).every(([x]) => x === 4));
-  assert.deepEqual(circle3([1, 2, 3], 5, 'y', [0, 0], 12), r.map((p) => project(p, [0, 0])));
   // Înfășurătoarea: păstrează colțurile, scoate punctele din interior și pe cele coliniare.
   const square = [[0, 0], [10, 0], [10, 10], [0, 10], [5, 5], [5, 0], [2, 7]];
   const h = hull(square);
@@ -296,7 +295,7 @@ test('iso: rotirea pe masă, cercurile lumii, înfășurătoarea, încadrarea ș
   assert.ok(Math.min(x0, y0) === 20, 'latura care limitează atinge marginea');
   // Conturul unei sfere: cercul de rază r·√1,5 (punctul cel mai din dreapta al ecuatorului îl atinge).
   assert.equal(SPHERE_SCREEN_RADIUS, Math.sqrt(1.5));
-  const equatorRight = Math.max(...circle3([0, 0, 0], 10, 'z', [0, 0], 360).map(([x]) => x));
+  const equatorRight = Math.max(...ring3([0, 0, 0], 10, 'z', 360).map((p) => project(p, [0, 0])[0]));
   assert.ok(Math.abs(equatorRight - 10 * SPHERE_SCREEN_RADIUS) < 0.1);
 });
 

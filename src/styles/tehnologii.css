@@ -38,7 +38,7 @@
 /* Ilustrațiile tehnice (georadar, robot): SVG inline cu raport 4:3 ca fotografiile (fără salt de pagină), în aceeași
    cutie cu rama fotografiei, pe grila de 24 px a machetei. Liniile sunt cele ale machetei: grosime 1,25 (în unități de
    desen), culori doar din tokeni. Clasele: `.o` contur, `.a` accent, `.thin` linie subțire, `.sig` semnal punctat,
-   `.f1`–`.f5` umpluturi tint, `.fs` suprafață, `.fk` grafit, `.late` apare ultimul (hiperbolele). Lumina e aceeași în
+   `.f1`–`.f5` umpluturi tint, `.fs` suprafață, `.fk` grafit, `.late` apare ultimul (hiperbolele, cupola LiDAR). Lumina e aceeași în
    ambele: fața de sus e cea mai deschisă, apoi flancul spre privitor, apoi fața din dreapta. */
 .tech-figure-ill svg {
   display: block;
@@ -76,7 +76,6 @@
 .ill .f5 { fill: var(--color-tint-5); }
 .ill .fs { fill: var(--color-surface); }
 .ill .fk { fill: var(--color-fg); }
-.ill .fx { fill: var(--color-accent); }
 
 /* Desenarea la apariție: o singură dată, fără buclă (WCAG 2.2.2, ADR-0014), doar CSS. Liniile se desenează pe măsură ce
    figura intră în ecran (cronologie de vizibilitate, nu timp: se oprește când utilizatorul nu derulează), hiperbolele și
