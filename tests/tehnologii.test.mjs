@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
 import { STARI } from '../src/lib/content-schemas.ts';
 import { FACT_LABELS, PHOTO_SIZES, PHOTO_SLOTS, activePhoto, splitSection, srcsetOf } from '../src/lib/technologies.ts';
-import { ILLUSTRATION_VIEWBOX, circle3, hyperbola, limb, pointsAttr, polyPath, project } from '../src/lib/iso.ts';
+import { ILLUSTRATION_VIEWBOX, LIGHT_DIR, SPHERE_SCREEN_RADIUS, VIEW_DIR, circle3, facing, fitView, hull, hyperbola, limb, loft, pointsAttr, polyPath, project, ring3, rotateZ, shade } from '../src/lib/iso.ts';
 import { parseBlocks, parsePage } from '../src/lib/md-lite.js';
 import { isLive, pathFor } from '../src/i18n/routes.ts';
 import { t } from '../src/lib/i18n.ts';
@@ -265,10 +265,87 @@ test('iso: proiecția axonometrică, linii frânte, cercuri, membre și hiperbol
   assert.deepEqual(limb([0, 0], [10, 0], 4), [[0, 2], [10, 2], [10, -2], [0, -2]]);
   assert.equal(limb([1, 1], [1, 1], 4).length, 4);
   assert.deepEqual(project([10, 0, 0], [0, 0], 2), [17.3, 10]);
-  const h = hyperbola({ xc: 50, depth: 20, spread: 10, steepness: 10 }, 0, [0, 100], -60, [0, 0]);
-  assert.ok(h.length > 5);
-  const [ax, ay] = project([50, 0, -20], [0, 0]);
-  assert.ok(h.some(([x, y]) => x === ax && y === ay), 'vârful hiperbolei e la adâncimea cerută');
+});
+
+test('iso: rotirea pe masă, cercurile lumii, înfășurătoarea, încadrarea și raza sferei', () => {
+  const close = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  assert.ok(close(rotateZ([10, 0, 5], 90), [0, 10, 5]), '+X devine +Y la 90°, Z rămâne');
+  assert.ok(close(rotateZ([3, 4, 0], 0), [3, 4, 0]));
+  assert.ok(close(rotateZ([0, 10, 0], -90), [10, 0, 0]));
+  // Cercurile lumii: în planul cerut, la distanța cerută de centru; circle3 e același cerc, proiectat.
+  const r = ring3([1, 2, 3], 5, 'y', 12);
+  assert.equal(r.length, 12);
+  assert.ok(r.every(([x, y, z]) => y === 2 && Math.abs(Math.hypot(x - 1, z - 3) - 5) < 1e-9));
+  assert.ok(ring3([0, 0, 7], 2, 'z', 8).every(([, , z]) => z === 7));
+  assert.ok(ring3([4, 0, 0], 2, 'x', 8).every(([x]) => x === 4));
+  assert.deepEqual(circle3([1, 2, 3], 5, 'y', [0, 0], 12), r.map((p) => project(p, [0, 0])));
+  // Înfășurătoarea: păstrează colțurile, scoate punctele din interior și pe cele coliniare.
+  const square = [[0, 0], [10, 0], [10, 10], [0, 10], [5, 5], [5, 0], [2, 7]];
+  const h = hull(square);
+  assert.equal(h.length, 4);
+  assert.deepEqual([...h].sort((a, b) => a[0] - b[0] || a[1] - b[1]), [[0, 0], [0, 10], [10, 0], [10, 10]]);
+  assert.deepEqual(hull([[1, 1], [2, 2]]), [[1, 1], [2, 2]]);
+  // Încadrarea: desenul ajunge în centrul cutiei, cât mai mare, cu marginile opuse egale.
+  const fit = fitView([[-10, -5], [30, 15]], { width: 480, height: 360 }, 20);
+  assert.equal(fit.scale, 11);
+  const [x0, y0] = [fit.origin[0] + -10 * fit.scale, fit.origin[1] + -5 * fit.scale];
+  const [x1, y1] = [fit.origin[0] + 30 * fit.scale, fit.origin[1] + 15 * fit.scale];
+  assert.equal(x0, 480 - x1, 'margini egale stânga-dreapta');
+  assert.equal(y0, 360 - y1, 'margini egale sus-jos');
+  assert.ok(x0 >= 20 && y0 >= 20, 'cel puțin marginea cerută');
+  assert.ok(Math.min(x0, y0) === 20, 'latura care limitează atinge marginea');
+  // Conturul unei sfere: cercul de rază r·√1,5 (punctul cel mai din dreapta al ecuatorului îl atinge).
+  assert.equal(SPHERE_SCREEN_RADIUS, Math.sqrt(1.5));
+  const equatorRight = Math.max(...circle3([0, 0, 0], 10, 'z', [0, 0], 360).map(([x]) => x));
+  assert.ok(Math.abs(equatorRight - 10 * SPHERE_SCREEN_RADIUS) < 0.1);
+});
+
+test('iso: corpul țesut din secțiuni (cub), fețele vizibile și lumina comună', () => {
+  const sq = (z) => [[0, 0, z], [10, 0, z], [10, 10, z], [0, 10, z]];
+  const cube = loft([sq(0), sq(10)]);
+  assert.equal(cube.length, 6, '4 laterale + 2 capete');
+  const dirs = cube.map((f) => f.normal.map((v) => Math.sign(Math.round(v))).join(',')).sort();
+  assert.deepEqual(dirs, ['-1,0,0', '0,-1,0', '0,0,-1', '0,0,1', '0,1,0', '1,0,0'], 'normalele ies în afară');
+  // Secțiuni identice: fețele laterale au arie zero și lipsesc, rămân capetele.
+  assert.equal(loft([sq(5), sq(5)]).length, 2);
+  // Fără rotire, din (1, 1, 1) se văd exact sus, +X și +Y.
+  const seen = cube.filter((f) => facing(f.normal)).map((f) => f.normal.map((v) => Math.sign(Math.round(v))).join(',')).sort();
+  assert.deepEqual(seen, ['0,0,1', '0,1,0', '1,0,0']);
+  assert.ok(!facing([0, 0, -1]) && !facing([1, -1, 0]), 'jos și muchia: nu');
+  // Lumina: sus cel mai deschis, teșitura, flancul spre privitor, fața din dreapta; cu rotirea ilustrațiilor (-20°, -30°).
+  for (const deg of [-20, -30]) {
+    const n = (v) => rotateZ(v, deg);
+    assert.equal(shade(n([0, 0, 1])), 'f1', `sus ${deg}`);
+    assert.equal(shade(n([0, Math.SQRT1_2, Math.SQRT1_2])), 'f2', `teșitura ${deg}`);
+    assert.equal(shade(n([0, 1, 0])), 'f3', `flancul ${deg}`);
+    assert.equal(shade(n([1, 0, 0])), 'f4', `fața ${deg}`);
+  }
+  assert.equal(shade([0, 0, -1]), 'f5');
+  assert.equal(shade(rotateZ([1, 0, 0], -20), 1), 'f5', 'un material mai închis coboară o treaptă');
+  assert.equal(shade([0, 0, -1], 3), 'f5', 'nu trece de f5');
+  assert.ok(Math.abs(Math.hypot(...LIGHT_DIR) - 1) < 1e-12);
+  assert.deepEqual(VIEW_DIR, [1, 1, 1]);
+});
+
+test('iso: hiperbola de reflexie e un ∩ simetric, cu vârful deasupra obiectului, și nu iese din față', () => {
+  const spec = { xc: 50, depth: 20, spread: 10, steepness: 10 };
+  const h = hyperbola(spec, 0, 100, -60, 20);
+  assert.equal(h.length, 41);
+  assert.deepEqual(h[20], [50, -20], 'vârful: la xc, la adâncimea cerută');
+  for (let i = 0; i <= 20; i += 1) {
+    const [ul, zl] = h[20 - i];
+    const [ur, zr] = h[20 + i];
+    assert.ok(Math.abs(ul - 50 - (50 - ur)) < 1e-9 && Math.abs(zl - zr) < 1e-9, `simetrie la ${i}`);
+    if (i > 0) assert.ok(zr < h[20 + i - 1][1], 'ramurile coboară');
+  }
+  assert.ok(Math.abs(h[0][1] - -60) < 1e-9 && Math.abs(h[40][1] - -60) < 1e-9, 'ramurile se opresc la podea');
+  // Lângă margine: ambele ramuri se scurtează la fel, deci rămân în față.
+  const edge = hyperbola({ ...spec, xc: 8 }, 2, 100, -60, 10);
+  assert.ok(Math.abs(edge[0][0] - 2) < 1e-9 && Math.abs(edge[20][0] - 14) < 1e-9);
+  assert.ok(edge.every(([u, z]) => u >= 2 - 1e-9 && u <= 100 && z >= -60 - 1e-9));
+  // Vârful sub podea sau în afara feței: nimic de desenat.
+  assert.deepEqual(hyperbola(spec, 0, 100, -10, 4), []);
+  assert.deepEqual(hyperbola(spec, 60, 100, -60, 4), []);
 });
 
 test('parseBlocks acceptă corpul întreg (nicio construcție nesuportată)', () => {

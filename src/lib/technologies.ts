@@ -47,7 +47,7 @@ export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
   // Poza din cutia de transport nu se folosește; robotul are ilustrație.
   'robot-go2': {
     kind: 'ilustratie',
-    alt: 'Ilustrație tehnică a robotului patruped Unitree Go2: corp alungit, patru picioare cu articulații și cupola senzorului LiDAR sub cap.',
+    alt: 'Ilustrație tehnică a robotului patruped Unitree Go2: corp alungit cu fereastra camerei în față și cupola senzorului LiDAR sub ea, un motor la fiecare șold și patru picioare cu genunchii spre spate.',
     illustration: 'Robot',
   },
   'scaner-slam': {
@@ -58,7 +58,7 @@ export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
   // Georadarul nu apare în nicio fotografie a firmei.
   georadar: {
     kind: 'ilustratie',
-    alt: 'Ilustrație tehnică a georadarului VIY5-300 pe căruciorul Cart-46, cu secțiune prin sol: straturi și două hiperbole de reflexie ale unor obiecte îngropate.',
+    alt: 'Ilustrație tehnică a georadarului VIY5-300 pe căruciorul Cart-46, cu patru roți și odometru, deasupra unei secțiuni prin sol: straturi și două hiperbole de reflexie, fiecare deasupra unui obiect îngropat.',
     illustration: 'Georadar',
   },
   'receptor-gnss': {

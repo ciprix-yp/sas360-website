@@ -1,10 +1,11 @@
 ---
-// Ilustrație tehnică (nu fotografie): robotul patruped Unitree Go2 în picioare, văzut din față-dreapta: corp alungit,
-// cap cu fereastra camerei și cupola LiDAR sub bărbie, patru picioare cu articulații. Desen original, după proporțiile
-// generale ale unui patruped; fără sigle. Aceeași axonometrie, grosime de linie și tokeni ca macheta de pe Acasă;
-// geometria vine din src/lib/iso.ts. Stil și desenare: src/styles/tehnologii.css (`.ill`). Fără culori literale, fără
-// script: liniile se desenează o singură dată la intrarea în ecran, doar în CSS.
-import { ILLUSTRATION_VIEWBOX as VB, limb, pointsAttr, polyPath, project, type P2, type P3 } from '../../lib/iso';
+// Ilustrație tehnică (nu fotografie): robotul patruped Unitree Go2 în picioare, întors puțin spre privitor. Corp alungit
+// (lungimea ≈ 2,4 × lățimea), cu muchiile teșite și fața în pantă: fereastra camerei pe față și cupola LiDAR sub ea; un
+// motor de șold la fiecare colț; picioare cu coapsă și gambă în zig-zag, genunchii spre spate (ca la Go2), labe rotunde.
+// Desen original, după proporțiile generale ale robotului; fără sigle. Aceeași axonometrie, lumină, grosime de linie și
+// tokeni ca georadarul și macheta de pe Acasă; geometria vine din src/lib/iso.ts. Stil și desenare:
+// src/styles/tehnologii.css (`.ill`). Fără culori literale, fără script: liniile se desenează o singură dată, doar în CSS.
+import { ILLUSTRATION_VIEWBOX as VB, SPHERE_SCREEN_RADIUS, facing, fitView, hull, loft, pointsAttr, polyPath, project, ring3, rotateZ, shade, type P2, type P3 } from '../../lib/iso';
 
 interface Props {
   /** Textul alternativ al ilustrației (din PHOTO_SLOTS). */
@@ -12,79 +13,133 @@ interface Props {
 }
 
 const { label } = Astro.props;
-const S = 1.75; // scara lumii față de desen
-const O: P2 = [175, 173];
-const pr = (x: number, y: number, z: number): P2 => project([x, y, z], O, S);
-const face = (pts: P3[]): string => pointsAttr(pts.map(([x, y, z]) => pr(x, y, z)));
 
-// Solul: un romb subțire sub picioare.
-const ground = polyPath([pr(-12, -14, 0), pr(140, -14, 0), pr(140, 56, 0), pr(-12, 56, 0)], true);
+const HEADING = -20; // robotul e rotit pe masă: lungimea lui se citește pe orizontală, fața rămâne vizibilă
+const MARGIN = 30;
 
-// Corpul: X 0..100, Y 0..40, Z 62..90.
-const B = { x1: 100, y1: 40, z0: 62, z1: 90 };
-const bodySide = face([[0, B.y1, B.z1], [B.x1, B.y1, B.z1], [B.x1, B.y1, B.z0], [0, B.y1, B.z0]]);
-const bodyFront = face([[B.x1, B.y1, B.z1], [B.x1, 0, B.z1], [B.x1, 0, B.z0], [B.x1, B.y1, B.z0]]);
-const bodyTop = face([[0, 0, B.z1], [B.x1, 0, B.z1], [B.x1, B.y1, B.z1], [0, B.y1, B.z1]]);
-const stripe = polyPath([pr(10, B.y1, 76), pr(90, B.y1, 76)]);
+// Corpul, în coordonatele robotului (X înainte, Y spre privitor, centrat pe Y = 0, Z în sus): secțiuni transversale
+// teșite sus, de la spate la nas. Lățimea maximă 2 × 20, lungimea 96.
+type Station = readonly [x: number, halfWidth: number, bottom: number, top: number, bevel: number];
+const STATIONS: Station[] = [
+  [0, 17, 57, 73, 5],
+  [5, 20, 54, 77, 6],
+  [70, 20, 54, 77, 6],
+  [86, 18, 54, 72, 6],
+  [96, 15, 54.5, 69, 4],
+];
+const SIDE = 20; // fața laterală a corpului (Y)
+const LOW_BEVEL = 2.5;
+const section = ([x, w, zb, zt, b]: Station): P3[] => [
+  [x, -w + LOW_BEVEL, zb], [x, w - LOW_BEVEL, zb], [x, w, zb + LOW_BEVEL], [x, w, zt - b],
+  [x, w - b, zt], [x, -w + b, zt], [x, -w, zt - b], [x, -w, zb + LOW_BEVEL],
+];
+// Cupola LiDAR: o emisferă cu baza pe muchia de jos a nasului, îndreptată înainte și în jos.
+const DOME_C: P3 = [94.5, 0, 55.5];
+const DOME_R = 6;
+const DOME_AXIS: P3 = [Math.cos(Math.PI / 4.5), 0, -Math.sin(Math.PI / 4.5)];
 
-// Capul: X 100..128, Y 5..35, Z 62..94, cu fereastra camerei pe fața din față.
-const H = { x0: 100, x1: 128, y0: 5, y1: 35, z0: 62, z1: 94 };
-const headFront = face([[H.x1, H.y1, H.z1], [H.x1, H.y0, H.z1], [H.x1, H.y0, H.z0], [H.x1, H.y1, H.z0]]);
-const headSide = face([[H.x0, H.y1, H.z1], [H.x1, H.y1, H.z1], [H.x1, H.y1, H.z0], [H.x0, H.y1, H.z0]]);
-const headTop = face([[H.x0, H.y0, H.z1], [H.x1, H.y0, H.z1], [H.x1, H.y1, H.z1], [H.x0, H.y1, H.z1]]);
-const windowPane = face([[H.x1, 30, 87], [H.x1, 10, 87], [H.x1, 10, 76], [H.x1, 30, 76]]);
+// Picioarele: șoldul (X) și laba (X) din spate și din față; coapsa și gamba egale; laba e o sferă pe sol.
+const LEGS = [{ hip: 17, foot: 16 }, { hip: 79, foot: 82 }];
+const HIP_Z = 56;
+const SEGMENT = 31;
+const FOOT_R = 3.8;
 
-// Cupola LiDAR de sub bărbie: emisfera de jos și marginea ei din față.
-const [cx, cy] = pr(121, 20, 62);
-const R = 10 * S;
-const domeArc = `M${cx - R} ${cy}A${R} ${R} 0 0 0 ${cx + R} ${cy}`;
-const domeRim = `M${cx - R} ${cy}A${R} ${R * 0.5} 0 0 0 ${cx + R} ${cy}`;
+type XZ = readonly [number, number];
+/** Genunchiul dintre șold și labă, cu segmente egale, îndoit spre spate (−X). */
+function knee(hip: XZ, foot: XZ): XZ {
+  const dx = foot[0] - hip[0];
+  const dz = foot[1] - hip[1];
+  const d = Math.hypot(dx, dz);
+  const k = Math.sqrt(Math.max(0, SEGMENT ** 2 - (d / 2) ** 2));
+  return [hip[0] + dx / 2 + (dz / d) * k, hip[1] + dz / 2 - (dx / d) * k];
+}
 
-// Picioarele: șold → genunchi → labă, genunchii spre spate; Y 44 = partea apropiată, Y -4 = cea depărtată.
-interface Leg { thigh: string; calf: string; hip: P2; knee: P2; foot: P2 }
-const leg = (hipX: number, kneeX: number, footX: number, y: number): Leg => {
-  const hip = pr(hipX, y, 72);
-  const knee = pr(kneeX, y, 40);
-  const foot = pr(footX, y, 3);
-  return { thigh: pointsAttr(limb(hip, knee, 20)), calf: pointsAttr(limb(knee, foot, 13)), hip, knee, foot };
-};
-const farLegs = [leg(12, 3, 16, -4), leg(88, 79, 92, -4)];
-const nearLegs = [leg(12, 3, 16, 44), leg(88, 79, 92, 44)];
-const dot = (p: P2, r: number) => ({ cx: p[0], cy: p[1], r });
+interface Shape {
+  cls: string;
+  pts: P2[];
+  open?: boolean;
+}
+const r1 = (n: number): number => Math.round(n * 10) / 10;
+
+/** Desenul, în ordinea de pictare (din spate în față), pentru o origine și o scară date. */
+function scene(origin: P2, scale: number): Shape[] {
+  const pr = (p: P3): P2 => project(rotateZ(p, HEADING), origin, scale);
+  const poly = (cls: string, pts: readonly P3[]): Shape => ({ cls, pts: pts.map(pr) });
+  const line = (cls: string, pts: readonly P3[]): Shape => ({ cls, pts: pts.map(pr), open: true });
+  const solid = (cls: string, ...rings: P3[][]): Shape => ({ cls, pts: hull(rings.flat().map(pr)) });
+  const sphere = (c: P3, r: number): P2[] => {
+    const [cx, cy] = pr(c);
+    const R = r * SPHERE_SCREEN_RADIUS * scale;
+    return Array.from({ length: 36 }, (_, i): P2 => [r1(cx + R * Math.cos((i * Math.PI) / 18)), r1(cy + R * Math.sin((i * Math.PI) / 18))]);
+  };
+  /** Un punct al cupolei: latitudinea `lat` (0 = baza, 90° = vârful) și longitudinea `lon`, în radiani; și normala lui. */
+  const domePoint = (lat: number, lon: number): { p: P3; n: P3 } => {
+    const [ax, , az] = DOME_AXIS;
+    const ring = [-az * Math.sin(lon) * Math.cos(lat), Math.cos(lon) * Math.cos(lat), ax * Math.sin(lon) * Math.cos(lat)];
+    const n: P3 = [ring[0] + ax * Math.sin(lat), ring[1], ring[2] + az * Math.sin(lat)];
+    return { p: [DOME_C[0] + DOME_R * n[0], DOME_C[1] + DOME_R * n[1], DOME_C[2] + DOME_R * n[2]], n };
+  };
+  /** Partea vizibilă (normala spre privitor) a unui cerc de latitudine al cupolei, ca linie continuă. */
+  const domeArc = (lat: number): P2[] => {
+    const ring = Array.from({ length: 48 }, (_, i) => domePoint(lat, (i * Math.PI) / 24));
+    const seen = ring.map((q) => facing(rotateZ(q.n, HEADING)));
+    const start = seen.findIndex((v, i) => v && !seen[(i + ring.length - 1) % ring.length]);
+    const run: P2[] = [];
+    for (let k = 0; k < ring.length && start >= 0 && seen[(start + k) % ring.length]; k += 1) run.push(pr(ring[(start + k) % ring.length].p));
+    return run;
+  };
+  const shapes: Shape[] = [];
+
+  // Umbra pe sol: o elipsă sub corp, fără contur (în locul podelei).
+  shapes.push(poly('f2', Array.from({ length: 40 }, (_, i): P3 => [49 + 48 * Math.cos((i * Math.PI) / 20), 24 * Math.sin((i * Math.PI) / 20), 0])));
+
+  // Un picior: motorul de șold (doar pe partea apropiată; cel depărtat e ascuns de corp), gamba, laba, coapsa.
+  // `near`: partea spre privitor (+Y); fața vizibilă a pieselor e cea cu Y mai mare.
+  const leg = (hipX: number, footX: number, near: boolean): void => {
+    const Y = (offset: number): number => (near ? SIDE + offset : -SIDE - offset);
+    const hip: XZ = [hipX, HIP_Z];
+    const foot: XZ = [footX, FOOT_R];
+    const kn = knee(hip, foot);
+    const disc = (p: XZ, r: number, offset: number): P3[] => ring3([p[0], Y(offset), p[1]], r, 'y');
+    const face = near ? 10 : 5;
+    if (near) {
+      shapes.push(solid('f5 o', disc(hip, 8, -2), disc(hip, 8, 5)));
+      shapes.push(poly('f3 o', disc(hip, 8, 5)));
+    }
+    shapes.push(solid('f4 o', disc(kn, 2.8, 6), disc(kn, 2.8, 9), disc(foot, 2.1, 6), disc(foot, 2.1, 9)));
+    shapes.push({ cls: 'fk o', pts: sphere([foot[0], Y(7.5), foot[1]], FOOT_R) });
+    shapes.push(solid('f5 o', disc(hip, 6, 5), disc(hip, 6, 10), disc(kn, 3.8, 5), disc(kn, 3.8, 10)));
+    shapes.push(solid('f4 o', disc(hip, 6, face), disc(kn, 3.8, face)));
+    shapes.push(poly('fs o thin', disc(kn, 1.7, face)));
+    if (near) shapes.push(poly('f1 o thin', disc(hip, 3, face)));
+  };
+
+  for (const l of LEGS) leg(l.hip, l.foot, false);
+
+  // Corpul: fețele vizibile ale corpului convex, umbrite după orientare (sus deschis, flancul, apoi fața).
+  for (const f of loft(STATIONS.map(section))) {
+    const n = rotateZ(f.normal, HEADING);
+    if (facing(n)) shapes.push(poly(`${shade(n)} o`, f.pts));
+  }
+  // Detaliile carcasei: îmbinările de pe spate, linia de îmbinare de pe flanc, fereastra camerei pe nas.
+  for (const x of [14, 60]) shapes.push(line('o thin', [[x, -14, 77], [x, 14, 77]]));
+  shapes.push(line('o thin', [[6, SIDE, 64], [70, SIDE, 64], [86, 18, 64]]));
+  shapes.push(poly('fk o', section([96.05, 12, 60.5, 67, 2.5])));
+
+  // Cupola LiDAR: conturul emisferei (înfășurătoarea punctelor ei), apoi inelul ferestrei, pe partea vizibilă.
+  const domePts = Array.from({ length: 10 }, (_, a) => Array.from({ length: 36 }, (_, b) => pr(domePoint((a * Math.PI) / 18, (b * Math.PI) / 18).p))).flat();
+  shapes.push({ cls: 'f1 a', pts: hull(domePts) });
+  for (const lat of [Math.PI / 9, Math.PI / 3.6]) shapes.push({ cls: 'a thin', pts: domeArc(lat), open: true });
+
+  for (const l of LEGS) leg(l.hip, l.foot, true);
+  return shapes;
+}
+
+const draft = scene([0, 0], 1);
+const { scale, origin } = fitView(draft.flatMap((s) => s.pts), VB, MARGIN);
+const shapes = scene(origin, scale);
 ---
 
 <svg class="ill" viewBox={`0 0 ${VB.width} ${VB.height}`} width={VB.width} height={VB.height} role="img" aria-label={label} focusable="false">
-  <path class="o thin" d={ground} pathLength="1" />
-
-  {farLegs.map((l) => (
-    <>
-      <polygon class="f4 o" points={l.calf} pathLength="1" />
-      <polygon class="f4 o" points={l.thigh} pathLength="1" />
-      <circle class="fs o" {...dot(l.knee, 4.5)} pathLength="1" />
-      <circle class="fs o" {...dot(l.foot, 5)} pathLength="1" />
-    </>
-  ))}
-
-  <polygon class="f2 o" points={bodySide} pathLength="1" />
-  <polygon class="f3 o" points={bodyFront} pathLength="1" />
-  <polygon class="fs o" points={bodyTop} pathLength="1" />
-  <path class="a" d={stripe} pathLength="1" />
-
-  <polygon class="f2 o" points={headSide} pathLength="1" />
-  <polygon class="f1 o" points={headFront} pathLength="1" />
-  <polygon class="fs o" points={headTop} pathLength="1" />
-  <polygon class="fk o" points={windowPane} pathLength="1" />
-
-  <path class="fk a late" d={domeArc} pathLength="1" />
-  <path class="a late" d={domeRim} pathLength="1" />
-
-  {nearLegs.map((l) => (
-    <>
-      <polygon class="f3 o" points={l.calf} pathLength="1" />
-      <polygon class="f3 o" points={l.thigh} pathLength="1" />
-      <circle class="fs o" {...dot(l.hip, 6)} pathLength="1" />
-      <circle class="fs o" {...dot(l.knee, 4.5)} pathLength="1" />
-      <circle class="fs o" {...dot(l.foot, 5)} pathLength="1" />
-    </>
-  ))}
+  {shapes.map((s) => (s.open ? <path class={s.cls} d={polyPath(s.pts)} pathLength="1" /> : <polygon class={s.cls} points={pointsAttr(s.pts)} pathLength="1" />))}
 </svg>

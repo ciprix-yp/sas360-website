@@ -1,9 +1,11 @@
 ---
-// Ilustrație tehnică (nu fotografie): georadarul VIY5-300 pe căruciorul Cart-46, într-o secțiune prin sol cu straturi și
-// două hiperbole de reflexie (simbolul unui obiect îngropat). Aceeași axonometrie, grosime de linie și tokeni ca macheta
-// de pe Acasă; geometria vine din src/lib/iso.ts. Stil și desenare: src/styles/tehnologii.css (`.ill`). Fără culori
-// literale, fără script: liniile se desenează o singură dată la intrarea în ecran, doar în CSS.
-import { ILLUSTRATION_VIEWBOX as VB, circle3, hyperbola, pointsAttr, polyPath, project, type HyperbolaSpec, type P2, type P3 } from '../../lib/iso';
+// Ilustrație tehnică (nu fotografie): georadarul VIY5-300 pe căruciorul Cart-46, pe un bloc de sol secționat. Căruciorul:
+// patru roți verticale (în planul de mers), una cu odometru la butuc; cadru jos; unitatea radar, o cutie plată între roți;
+// mâner lung cu bară transversală. Pe fața din față a blocului: straturile solului și două hiperbole de reflexie (∩), cu
+// vârful exact deasupra obiectului îngropat; o linie punctată duce semnalul de sub radar la prima. Aceeași axonometrie,
+// lumină, grosime de linie și tokeni ca robotul și macheta de pe Acasă; geometria vine din src/lib/iso.ts. Stil și
+// desenare: src/styles/tehnologii.css (`.ill`). Fără culori literale, fără script: liniile se desenează o singură dată, în CSS.
+import { ILLUSTRATION_VIEWBOX as VB, facing, fitView, hull, hyperbola, limb, loft, pointsAttr, polyPath, project, ring3, rotateZ, shade, type HyperbolaSpec, type P2, type P3 } from '../../lib/iso';
 
 interface Props {
   /** Textul alternativ al ilustrației (din PHOTO_SLOTS). */
@@ -11,109 +13,145 @@ interface Props {
 }
 
 const { label } = Astro.props;
-const S = 1.45; // scara lumii față de desen
-const O: P2 = [190, 32];
-const pr = (x: number, y: number, z: number): P2 => project([x, y, z], O, S);
-const face = (pts: P3[]): string => pointsAttr(pts.map(([x, y, z]) => pr(x, y, z)));
-const ring = (c: P3, r: number, steps = 28): string => pointsAttr(circle3(c, r, 'y', O, steps, S));
 
-const LENGTH = 200; // X
-const WIDTH = 120; // Y
-const DEPTH = 56;
-const STRATA = [0, -16, -32, -46, -DEPTH];
-const LEFT_FILL = ['f2', 'f3', 'f4', 'f5'];
-const RIGHT_FILL = ['f3', 'f4', 'f5', 'f5'];
+// Blocul e rotit pe masă ca fața secționată (de-a lungul drumului) să se vadă aproape din față: hiperbolele rămân ∩
+// simetrice în planul ei, iar proiecția le înclină doar puțin.
+const HEADING = -30;
+const MARGIN = 30;
 
-// Benzile de sol pe cele două fețe vizibile: stânga-față (Y = WIDTH, de-a lungul X) și dreapta-față (X = LENGTH).
-const leftBands = LEFT_FILL.map((fill, i) => ({ fill, points: face([[0, WIDTH, STRATA[i]], [LENGTH, WIDTH, STRATA[i]], [LENGTH, WIDTH, STRATA[i + 1]], [0, WIDTH, STRATA[i + 1]]]) }));
-const rightBands = RIGHT_FILL.map((fill, i) => ({ fill, points: face([[LENGTH, WIDTH, STRATA[i]], [LENGTH, 0, STRATA[i]], [LENGTH, 0, STRATA[i + 1]], [LENGTH, WIDTH, STRATA[i + 1]]]) }));
-const top = face([[0, 0, 0], [LENGTH, 0, 0], [LENGTH, WIDTH, 0], [0, WIDTH, 0]]);
-const strata = STRATA.slice(1, -1).flatMap((z) => [
-  polyPath([pr(0, WIDTH, z), pr(LENGTH, WIDTH, z)]),
-  polyPath([pr(LENGTH, WIDTH, z), pr(LENGTH, 0, z)]),
-]);
-const edges = [
-  polyPath([pr(0, 0, 0), pr(LENGTH, 0, 0), pr(LENGTH, WIDTH, 0), pr(0, WIDTH, 0)], true),
-  polyPath([pr(0, WIDTH, 0), pr(0, WIDTH, -DEPTH), pr(LENGTH, WIDTH, -DEPTH), pr(LENGTH, 0, -DEPTH), pr(LENGTH, 0, 0)]),
-  polyPath([pr(LENGTH, WIDTH, 0), pr(LENGTH, WIDTH, -DEPTH)]),
+// Blocul de sol: X 0..LENGTH (direcția de mers), Y 0..WIDTH (Y = WIDTH e fața din față, secționată), Z −DEPTH..0.
+const LENGTH = 136;
+const WIDTH = 64;
+const DEPTH = 36;
+const STRATA = [0, -8, -17, -27, -DEPTH];
+const FRONT_FILL = ['f2', 'f3', 'f4', 'f5'];
+const SIDE_FILL = ['f3', 'f4', 'f5', 'f5'];
+
+// Căruciorul: centrul unității radar (XC, YC); roți de 12" (rază 15), ampatament 44, ecartament 46.
+const XC = 52;
+const YC = WIDTH - 30;
+const WHEEL_R = 15;
+const TIRE = 5;
+const WHEEL_DX = 22;
+const WHEEL_DY = 23;
+const RAIL_DY = 18.5;
+const FRAME_DX = 31;
+// Unitatea radar (55 × 31 × 17 cm): tava de jos și carcasa teșită deasupra.
+const ANT = { dx: 27.5, dy: 15.5, inset: 4, z0: 2, z1: 9, z2: 17 };
+// Mânerul: din traversa din față, în sus și înainte, cu bara transversală la capăt.
+const HANDLE_BASE: P3 = [XC + FRAME_DX, YC, WHEEL_R];
+const HANDLE_TOP: P3 = [XC + FRAME_DX + 50, YC, WHEEL_R + 68];
+
+// Obiectele îngropate și hiperbolele lor: vârful deasupra obiectului, cu un mic spațiu.
+const TARGETS: Array<{ spec: HyperbolaSpec; r: number }> = [
+  { spec: { xc: XC, depth: 11, spread: 5, steepness: 8 }, r: 3 },
+  { spec: { xc: 106, depth: 18, spread: 4, steepness: 7 }, r: 2.4 },
 ];
+const FLOOR = -DEPTH + 3;
 
-// Hiperbolele de reflexie pe fața din stânga, și obiectul îngropat sub fiecare vârf.
-const targets: HyperbolaSpec[] = [
-  { xc: 88, depth: 18, spread: 16, steepness: 12 },
-  { xc: 156, depth: 32, spread: 14, steepness: 10 },
-];
-const hyperbolas = targets.map((t) => polyPath(hyperbola(t, WIDTH, [4, LENGTH - 4], -DEPTH + 3, O, S)));
-const objects = targets.map((t) => ring([t.xc, WIDTH, -(t.depth + 5)], 3.5, 16));
+interface Shape {
+  cls: string;
+  pts: P2[];
+  open?: boolean;
+  /** Linie punctată: fără `pathLength`, ca liniuțele să aibă lungimea în unități de desen. */
+  dashed?: boolean;
+}
 
-// Căruciorul Cart-46: patru roți (axa pe Y), cadru la nivelul axelor, unitatea radar între roți, mâner lung spre -X.
-const WHEEL_X = [112, 168];
-const WHEEL_Y = [36, 104];
-const R = 14;
-const wheel = (x: number, y: number) => ({
-  rim: ring([x, y, R], R),
-  tire: ring([x, y, R], R - 4),
-  hub: ring([x, y, R], 2.5, 12),
-});
-const farWheels = WHEEL_X.map((x) => wheel(x, WHEEL_Y[0]));
-const nearWheels = WHEEL_X.map((x) => wheel(x, WHEEL_Y[1]));
-const axles = WHEEL_X.map((x) => polyPath([pr(x, WHEEL_Y[0], R), pr(x, WHEEL_Y[1], R)]));
-const frame = polyPath([pr(112, 36, R), pr(168, 36, R), pr(168, 104, R), pr(112, 104, R)], true);
-const crossbar = polyPath([pr(140, 36, R), pr(140, 104, R)]);
+/** Desenul, în ordinea de pictare (din spate în față), pentru o origine și o scară date. */
+function scene(origin: P2, scale: number): Shape[] {
+  const pr = (p: P3): P2 => project(rotateZ(p, HEADING), origin, scale);
+  const poly = (cls: string, pts: readonly P3[]): Shape => ({ cls, pts: pts.map(pr) });
+  const line = (cls: string, pts: readonly P3[]): Shape => ({ cls, pts: pts.map(pr), open: true });
+  const solid = (cls: string, ...rings: P3[][]): Shape => ({ cls, pts: hull(rings.flat().map(pr)) });
+  const tube = (cls: string, a: P3, b: P3, width: number): Shape => ({ cls, pts: limb(pr(a), pr(b), width * scale) });
+  const body = (stations: P3[][], darker = 0): Shape[] =>
+    loft(stations).flatMap((f) => {
+      const n = rotateZ(f.normal, HEADING);
+      return facing(n) ? [poly(`${shade(n, darker)} o`, f.pts)] : [];
+    });
+  const shapes: Shape[] = [];
 
-// Unitatea radar: o cutie plată, jos, între roți.
-const BOX = { x0: 124, x1: 156, y0: 54, y1: 86, z0: 3, z1: 11 };
-const boxTop = face([[BOX.x0, BOX.y0, BOX.z1], [BOX.x1, BOX.y0, BOX.z1], [BOX.x1, BOX.y1, BOX.z1], [BOX.x0, BOX.y1, BOX.z1]]);
-const boxLeft = face([[BOX.x0, BOX.y1, BOX.z1], [BOX.x1, BOX.y1, BOX.z1], [BOX.x1, BOX.y1, BOX.z0], [BOX.x0, BOX.y1, BOX.z0]]);
-const boxRight = face([[BOX.x1, BOX.y1, BOX.z1], [BOX.x1, BOX.y0, BOX.z1], [BOX.x1, BOX.y0, BOX.z0], [BOX.x1, BOX.y1, BOX.z0]]);
+  // Blocul: fața de sus, benzile de sol pe cele două fețe vizibile, muchiile și liniile dintre straturi.
+  shapes.push(poly('f1', [[0, 0, 0], [LENGTH, 0, 0], [LENGTH, WIDTH, 0], [0, WIDTH, 0]]));
+  FRONT_FILL.forEach((fill, i) => shapes.push(poly(fill, [[0, WIDTH, STRATA[i]], [LENGTH, WIDTH, STRATA[i]], [LENGTH, WIDTH, STRATA[i + 1]], [0, WIDTH, STRATA[i + 1]]])));
+  SIDE_FILL.forEach((fill, i) => shapes.push(poly(fill, [[LENGTH, WIDTH, STRATA[i]], [LENGTH, 0, STRATA[i]], [LENGTH, 0, STRATA[i + 1]], [LENGTH, WIDTH, STRATA[i + 1]]])));
+  for (const z of STRATA.slice(1, -1)) shapes.push(line('o thin', [[0, WIDTH, z], [LENGTH, WIDTH, z], [LENGTH, 0, z]]));
+  shapes.push(poly('o', [[0, 0, 0], [LENGTH, 0, 0], [LENGTH, WIDTH, 0], [0, WIDTH, 0]]));
+  shapes.push(line('o', [[0, WIDTH, 0], [0, WIDTH, -DEPTH], [LENGTH, WIDTH, -DEPTH], [LENGTH, 0, -DEPTH], [LENGTH, 0, 0]]));
+  shapes.push(line('o', [[LENGTH, WIDTH, 0], [LENGTH, WIDTH, -DEPTH]]));
 
-// Mânerul: două tije din cadru în sus și spre spate, cu bara de prindere la capăt.
-const handle = [
-  polyPath([pr(112, 50, R), pr(58, 50, 76)]),
-  polyPath([pr(112, 90, R), pr(58, 90, 76)]),
-  polyPath([pr(58, 42, 76), pr(58, 98, 76)]),
-];
+  // Secțiunea: obiectul îngropat (un cerc în planul feței) și hiperbola lui; semnalul, punctat, de sub radar la vârf.
+  const [main] = TARGETS;
+  shapes.push({ ...line('sig', [[XC, YC + ANT.dy, 0], [XC, WIDTH, 0], [XC, WIDTH, -main.spec.depth + 1.5]]), dashed: true });
+  for (const t of TARGETS) {
+    shapes.push(poly('fs a late', ring3([t.spec.xc, WIDTH, -(t.spec.depth + 3.5 + t.r)], t.r, 'y', 20)));
+    shapes.push(line('a late', hyperbola(t.spec, 2, LENGTH - 2, FLOOR).map(([u, z]): P3 => [u, WIDTH, z])));
+  }
+
+  // O roată verticală (axa pe Y): anvelopa, janta cu spițe și butucul; fața vizibilă e cea cu Y mai mare.
+  const wheel = (x: number, y: number, odometer: boolean): void => {
+    const c = (dy: number, r: number, steps = 32): P3[] => ring3([x, y + dy, WHEEL_R], r, 'y', steps);
+    const face = TIRE / 2;
+    shapes.push(solid('f4 o', c(-face, WHEEL_R), c(face, WHEEL_R)));
+    shapes.push(poly('fk o', c(face, WHEEL_R)));
+    shapes.push(poly('f2 o thin', c(face, 9.5)));
+    for (let k = 0; k < 5; k += 1) {
+      const a = (2 * Math.PI * k) / 5 + 0.3;
+      shapes.push(line('o thin', [[x + 3 * Math.cos(a), y + face, WHEEL_R + 3 * Math.sin(a)], [x + 9.5 * Math.cos(a), y + face, WHEEL_R + 9.5 * Math.sin(a)]]));
+    }
+    shapes.push(poly('fs o thin', c(face, 3, 16)));
+    if (odometer) {
+      // Odometrul (codificatorul de distanță): un cilindru mic pe butuc, în afara roții.
+      shapes.push(solid('f3 o', c(face, 4.6, 20), c(face + 4, 4.6, 20)));
+      shapes.push(poly('f1 o', c(face + 4, 4.6, 20)));
+      shapes.push(poly('fk o thin', c(face + 4, 1.4, 12)));
+    }
+  };
+  const axle = (x: number, side: 1 | -1): Shape => tube('f3 o', [x, YC + side * RAIL_DY, WHEEL_R], [x, YC + side * WHEEL_DY, WHEEL_R], 2.6);
+  const rail = (a: P3, b: P3): Shape => tube('f2 o', a, b, 3);
+
+  // Partea depărtată a căruciorului: roțile, osiile, lonjeronul și traversa din spate.
+  for (const dx of [-WHEEL_DX, WHEEL_DX]) wheel(XC + dx, YC - WHEEL_DY, false);
+  for (const dx of [-WHEEL_DX, WHEEL_DX]) shapes.push(axle(XC + dx, -1));
+  shapes.push(rail([XC - FRAME_DX, YC - RAIL_DY, WHEEL_R], [XC + FRAME_DX, YC - RAIL_DY, WHEEL_R]));
+  shapes.push(rail([XC - FRAME_DX, YC - RAIL_DY, WHEEL_R], [XC - FRAME_DX, YC + RAIL_DY, WHEEL_R]));
+
+  // Unitatea radar: tava (mai închisă la culoare), carcasa teșită deasupra și capacul.
+  const { dx, dy, inset, z0, z1, z2 } = ANT;
+  const rect = (ax: number, ay: number, z: number): P3[] => [[XC - ax, YC - ay, z], [XC + ax, YC - ay, z], [XC + ax, YC + ay, z], [XC - ax, YC + ay, z]];
+  shapes.push(...body([rect(dx, dy, z0), rect(dx, dy, z1)], 1));
+  shapes.push(...body([rect(dx, dy, z1), rect(dx - inset, dy - inset, z2)]));
+  shapes.push(poly('o thin', rect(dx - inset - 9, dy - inset - 4, z2)));
+
+  // Partea apropiată: traversa din față, lonjeronul, mânerul cu bara de prindere, osiile și roțile (una cu odometru).
+  shapes.push(rail([XC + FRAME_DX, YC - RAIL_DY, WHEEL_R], [XC + FRAME_DX, YC + RAIL_DY, WHEEL_R]));
+  shapes.push(rail([XC - FRAME_DX, YC + RAIL_DY, WHEEL_R], [XC + FRAME_DX, YC + RAIL_DY, WHEEL_R]));
+  const [hx, , hz] = HANDLE_TOP;
+  shapes.push(tube('f2 o', [hx, YC - 15, hz], [hx, YC + 15, hz], 3.4));
+  shapes.push(tube('fk o', [hx, YC - 16, hz], [hx, YC - 9, hz], 5));
+  shapes.push(tube('f2 o', HANDLE_BASE, HANDLE_TOP, 3.4));
+  shapes.push(tube('fk o', [hx, YC + 9, hz], [hx, YC + 16, hz], 5));
+  for (const d of [-WHEEL_DX, WHEEL_DX]) shapes.push(axle(XC + d, 1));
+  wheel(XC - WHEEL_DX, YC + WHEEL_DY, true);
+  wheel(XC + WHEEL_DX, YC + WHEEL_DY, false);
+  return shapes;
+}
+
+const draft = scene([0, 0], 1);
+const { scale, origin } = fitView(draft.flatMap((s) => s.pts), VB, MARGIN);
+const shapes = scene(origin, scale);
 ---
 
 <svg class="ill" viewBox={`0 0 ${VB.width} ${VB.height}`} width={VB.width} height={VB.height} role="img" aria-label={label} focusable="false">
-  <g class="ill-fills">
-    <polygon class="fs" points={top} />
-    {leftBands.map((b) => <polygon class={b.fill} points={b.points} />)}
-    {rightBands.map((b) => <polygon class={b.fill} points={b.points} />)}
-  </g>
-  <g class="ill-lines">
-    {edges.map((d) => <path class="o" d={d} pathLength="1" />)}
-    {strata.map((d) => <path class="o thin" d={d} pathLength="1" />)}
-  </g>
-
-  <g class="ill-cart">
-    {farWheels.map((w) => (
-      <>
-        <polygon class="fs o" points={w.rim} pathLength="1" />
-        <polygon class="o thin" points={w.tire} pathLength="1" />
-      </>
-    ))}
-    <polygon class="f4" points={boxLeft} />
-    <polygon class="f5" points={boxRight} />
-    <polygon class="f1" points={boxTop} />
-    <polygon class="o" points={boxLeft} pathLength="1" />
-    <polygon class="o" points={boxRight} pathLength="1" />
-    <polygon class="o" points={boxTop} pathLength="1" />
-    {axles.map((d) => <path class="o" d={d} pathLength="1" />)}
-    <path class="o" d={frame} pathLength="1" />
-    <path class="o thin" d={crossbar} pathLength="1" />
-    {nearWheels.map((w) => (
-      <>
-        <polygon class="fs o" points={w.rim} pathLength="1" />
-        <polygon class="o thin" points={w.tire} pathLength="1" />
-        <polygon class="fx o" points={w.hub} pathLength="1" />
-      </>
-    ))}
-    {handle.map((d) => <path class="o" d={d} pathLength="1" />)}
-  </g>
-
-  <g class="ill-signal">
-    {hyperbolas.map((d) => <path class="a late" d={d} pathLength="1" />)}
-    {objects.map((pts) => <polygon class="fs a late" points={pts} pathLength="1" />)}
-  </g>
+  {
+    shapes.map((s) =>
+      s.dashed ? (
+        <path class={s.cls} d={polyPath(s.pts)} />
+      ) : s.open ? (
+        <path class={s.cls} d={polyPath(s.pts)} pathLength="1" />
+      ) : (
+        <polygon class={s.cls} points={pointsAttr(s.pts)} pathLength="1" />
+      ),
+    )
+  }
 </svg>

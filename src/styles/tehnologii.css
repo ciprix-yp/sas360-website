@@ -36,29 +36,39 @@
 }
 
 /* Ilustrațiile tehnice (georadar, robot): SVG inline cu raport 4:3 ca fotografiile (fără salt de pagină), în aceeași
-   cutie cu rama fotografiei. Liniile sunt cele ale machetei: grosime 1,5 (în unități de desen), culori doar din tokeni.
-   Clasele: `.o` contur, `.a` accent, `.thin` linie subțire, `.f1`–`.f5` umpluturi tint, `.fs` suprafață, `.fk` grafit,
-   `.late` apare ultimul (hiperbolele). */
+   cutie cu rama fotografiei, pe grila de 24 px a machetei. Liniile sunt cele ale machetei: grosime 1,25 (în unități de
+   desen), culori doar din tokeni. Clasele: `.o` contur, `.a` accent, `.thin` linie subțire, `.sig` semnal punctat,
+   `.f1`–`.f5` umpluturi tint, `.fs` suprafață, `.fk` grafit, `.late` apare ultimul (hiperbolele). Lumina e aceeași în
+   ambele: fața de sus e cea mai deschisă, apoi flancul spre privitor, apoi fața din dreapta. */
 .tech-figure-ill svg {
   display: block;
   width: 100%;
   max-width: 40em;
   height: auto;
   aspect-ratio: 4 / 3;
-  background: var(--color-surface);
+  background-color: var(--color-surface);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-line-strong) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-line-strong) 6%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-field);
 }
 .ill :where(path, polygon, circle) {
   fill: none;
   stroke: none;
-  stroke-width: 1.5;
+  stroke-width: 1.25;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 .ill .o { stroke: var(--color-fg); }
 .ill .a { stroke: var(--color-accent); }
-.ill .thin { stroke-width: 1; }
+.ill .thin { stroke-width: 0.8; }
+.ill .sig {
+  stroke: var(--color-accent);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 3.5;
+}
 .ill .f1 { fill: var(--color-tint-1); }
 .ill .f2 { fill: var(--color-tint-2); }
 .ill .f3 { fill: var(--color-tint-3); }
@@ -77,14 +87,26 @@
     .tech-figure-ill {
       view-timeline: --tech-ill block;
     }
+    /* Doar proprietăți separate, fără `animation:`: minificatorul ar lipi `animation-timeline` în prescurtare, unde nu e
+       permisă, iar browserul ar ignora toată declarația (animația n-ar mai rula deloc). */
     .ill .o,
     .ill .a {
       stroke-dasharray: 1;
-      animation: ill-draw linear both;
+      animation-name: ill-draw;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: --tech-ill;
       animation-range: entry 0% entry 75%;
     }
     .ill .late {
+      animation-range: entry 45% entry 100%;
+    }
+    /* Linia punctată nu se poate „desena” cu dasharray (îl are deja): apare treptat, odată cu hiperbolele. */
+    .ill .sig {
+      animation-name: ill-show;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --tech-ill;
       animation-range: entry 45% entry 100%;
     }
   }
@@ -92,6 +114,10 @@
 @keyframes ill-draw {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
+}
+@keyframes ill-show {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .tech-figure figcaption {
