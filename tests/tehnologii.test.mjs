@@ -32,7 +32,10 @@ test('fișierul de conținut: slug, titlu ≤ 60 de caractere, descriere nevidă
   assert.ok(frontmatter.title.length > 0 && frontmatter.title.length <= 60, `titlu de ${frontmatter.title.length} caractere`);
   assert.ok(frontmatter.description.trim().length > 0 && frontmatter.description.length <= 300);
   assert.ok(STARI.includes(frontmatter.stare), frontmatter.stare);
-  if (frontmatter.stare === 'aprobat') assert.match(String(frontmatter.aprobatLa), /^\d{4}-\d{2}-\d{2}/);
+  // YAML citește `aprobatLa: 2026-12-18` (fără ghilimele) ca Date, nu ca text: se normalizează la AAAA-LL-ZZ (UTC).
+  const approvedAt = frontmatter.aprobatLa instanceof Date ? frontmatter.aprobatLa.toISOString().slice(0, 10) : String(frontmatter.aprobatLa);
+  if (frontmatter.stare === 'aprobat') assert.match(approvedAt, /^\d{4}-\d{2}-\d{2}$/, 'aprobat cere aprobatLa AAAA-LL-ZZ');
+  else assert.equal(frontmatter.aprobatLa, undefined, 'de-validat nu are aprobatLa');
 });
 
 test('corpul nu are marcaje de sursă, note de revizie, Supratitlu sau linkuri (se pun în șablon)', () => {
