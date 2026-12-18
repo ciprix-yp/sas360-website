@@ -11,8 +11,10 @@
 // se re-măsoară când devine live a doua rută din meniu.
 // La a doua rută live (apare butonul „Meniu”) se re-măsoară și rândul de ≤ 360 px, și intervalul 361–376 px, nu doar
 // pragurile 480/1120: cu 2 elemente, la 320 px rândul are 303 px din 280 disponibili, iar CTA-ul iese cu ~3 px din ecran.
-// Variante găsite la review (necomise): `.menu-button { padding-inline: calc(var(--spacing) * 3) }` în blocul de 22.5rem
-// din NavBar.astro, sau `flex: none` pe `.nav-home` la orice lățime, cu blocul mutat la ~23.5rem.
+// `flex: none` pe `.nav-home` e acum în regula de bază (la orice lățime).
+// Cu sigla „Master Candidate v1.1” (18.12; simbol + cuvânt de la 640 px, 221 px lățime), măsurat la review: cu 6 elemente de meniu
+// la 1120 px rămân ~81 px liberi; cu 7 elemente butonul „Discută cu noi” trece cu ~11 px peste padding-ul containerului. Lățimea
+// se re-măsoară când devine live a 7-a rută (sau se schimbă pragul de 1120 px / se scurtează sigla).
 
 /** Numărul maxim de elemente de meniu: cele 6 din `MENU_KEYS` plus Finanțare, dacă ghidul o cere în meniu. */
 export const NAV_MAX_ITEMS = 7;

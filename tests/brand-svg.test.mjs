@@ -59,13 +59,16 @@ test('self-test: testul de siguranță pică pe un SVG cu <script>, foreignObjec
     '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0" fill="#000000"/></svg>',
     "<svg xmlns='http://www.w3.org/2000/svg'><path d='M0 0' onclick='x()'/></svg>",
     '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://x.example/a.png"/></svg>',
+    '<!DOCTYPE x><svg xmlns="http://www.w3.org/2000/svg"/>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><g transform="url(#a)"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><g id="javascript:alert(1)"/></svg>',
   ];
   for (const svg of evil) assert.notDeepEqual(svgProblems(svg), [], svg);
   // Control: un SVG curat nu are probleme.
   assert.deepEqual(svgProblems('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><title>x</title><path d="M0 0" fill="currentColor"/></svg>'), []);
 });
 
-test('favicon.svg: forma e simbolul din fișierul de brand (aceleași căi, doar scalate)', () => {
+test('favicon.svg: forma e simbolul din fișierul de brand (aceleași căi), scalat uniform și încadrat în pătratul 48 x 48', () => {
   const brand = readFileSync(new URL('sas360-simbol.v1.svg', DIR), 'utf8');
   const favicon = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
   const pathOf = (s) => /<path\b[^>]*\sd="([^"]+)"/.exec(s)?.[1];
@@ -73,4 +76,11 @@ test('favicon.svg: forma e simbolul din fișierul de brand (aceleași căi, doar
   assert.ok(pathOf(brand) && pathOf(brand).length > 500);
   assert.equal(pathOf(favicon), pathOf(brand));
   assert.equal(circleOf(favicon), circleOf(brand));
+  // Scalarea: `translate(tx ty) scale(s)` pe grupul simbolului, cu simbolul (x 3–240, y 3–159 în viewBox-ul 243 x 162) în pătrat.
+  const [, tx, ty, s] = /<g transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)"/.exec(favicon) ?? [];
+  assert.ok(s, 'grupul simbolului are translate + scale');
+  const [x0, x1, y0, y1] = [3 * s + +tx, 240 * s + +tx, 3 * s + +ty, 159 * s + +ty];
+  for (const v of [x0, x1, y0, y1]) assert.ok(v >= 2 && v <= 46, `simbolul iese din pătratul 48 x 48 (${v})`);
+  assert.ok(x1 - x0 >= 34, `simbolul e prea mic pentru 16 px (${x1 - x0} din 48)`);
+  assert.ok(Math.abs((x0 + x1) / 2 - 24) < 1 && Math.abs((y0 + y1) / 2 - 24) < 1, 'simbolul e centrat');
 });

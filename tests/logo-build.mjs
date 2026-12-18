@@ -13,7 +13,9 @@ const home = () => readFileSync(join(openBuild(), 'index.html'), 'utf8');
 const between = (html, open, close) => {
   const start = html.indexOf(open);
   assert.ok(start >= 0, `lipsește ${open}`);
-  return html.slice(start, html.indexOf(close, start));
+  const end = html.indexOf(close, start);
+  assert.ok(end >= 0, `lipsește ${close} după ${open}`);
+  return html.slice(start, end);
 };
 
 test('antet: linkul spre Acasă are numele „SAS 360”, simbolul și sigla întreagă ca SVG decorativ, în currentColor', { timeout: 300_000 }, () => {
@@ -22,7 +24,7 @@ test('antet: linkul spre Acasă are numele „SAS 360”, simbolul și sigla în
   assert.match(link, SR_NAME, 'numele accesibil');
   assert.ok(!/\sid=/.test(link), 'fără id-uri din fișierul de brand (ar fi duplicate)');
   const svgs = [...link.matchAll(/<svg\b[^>]*>/g)].map((m) => m[0]);
-  assert.equal(svgs.length, 2, 'simbolul (sub 30rem) și sigla întreagă');
+  assert.equal(svgs.length, 2, 'simbolul (sub 40rem) și sigla întreagă');
   for (const tag of svgs) {
     assert.match(tag, /aria-hidden="true"/);
     assert.match(tag, /focusable="false"/);

@@ -10,7 +10,7 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ## ADR-0018 — Sigla „Master Candidate v1.1” pe site: antet, subsol, pictogramă, imagine de distribuire, `LocalBusiness.logo`
 
-**Data:** 2026-12-18 · **Stare:** acceptat · **Precizează:** ADR-0017 („fără `logo`” în JSON-LD) și `docs/design/directie.md` („sigla e în lucru”)
+**Data:** 2026-12-18 · **Stare:** acceptat · **Schimbă:** ADR-0017 (`logo` în JSON-LD nu mai e interzis pe `LocalBusiness`) și `docs/design/directie.md` („sigla e în lucru”)
 
 ### Context
 Pe 18.12.2026 operatorul (aprobatorul clientului) a dat logo-ul: „Master Candidate v1.1”, vectorizat, cu simbol, wordmark, variante
@@ -32,9 +32,18 @@ n-a confirmat-o încă ca identitate finală.
 - JSON-LD: `LocalBusiness.logo` = URL absolut spre `public/img/brand/sas360-logo-512.v1.png` (PNG pătrat 512 × 512, simbol grafit pe White),
   cum recomandă Google. `logo` rămâne interzis pe celelalte noduri (`Service` etc.); `areaServed`, `sameAs`, `image` rămân interzise.
 
+### Opțiuni respinse
+- **`<img>` în loc de SVG inline:** un SVG încărcat prin `<img>` nu citește `currentColor` din pagină (ar fi negru fix, deci două fișiere
+  pentru negativ), costă o cerere în plus și apare după HTML, cu risc de salt de aspect. Inline: zero cereri, culoare din text, CLS 0.
+- **Fișier separat pentru varianta negativă:** dublează căile (șase fișiere în loc de trei) și se poate desincroniza; cu `currentColor`
+  negativul e doar `text-fg-inverse` pe părinte.
+- **SVG ca `logo` în JSON-LD:** Google recomandă o imagine raster (PNG, JPG, WebP) pentru `logo`; un SVG poate fi ignorat. De aceea PNG 512 × 512.
+
 ### Consecințe
-Dacă clientul schimbă sigla: fișiere noi `.v2.`, regenerare cu `docs/design/og/og-image.mjs`, versiuni noi în nume (fișierele sunt cache-uite
-imutabil). Cu 3–7 elemente de meniu live, lățimea antetului se re-măsoară (nota din `src/lib/nav-layout.js`): sigla întreagă e cu ~130 px mai
+Dacă clientul schimbă sigla: fișiere noi `.v2.`, regenerare cu `docs/design/og/og-image.mjs` și nume noi (`.v2.`), ca URL-urile din
+`og:image` și JSON-LD să nu rămână la fișierul vechi. `public/_headers` interzice `immutable` (un 404 prins la un deploy ar rămâne un an
+în cache): `/img/og/*` are `max-age=3600`, iar `/img/brand/*` nu are regulă proprie (se aplică implicitul Cloudflare pentru assets). Versiunea
+din nume nu garantează deci invalidarea imediată în cache-urile terților (rețele sociale, Google). Cu 3–7 elemente de meniu live, lățimea antetului se re-măsoară (nota din `src/lib/nav-layout.js`): sigla întreagă e cu ~130 px mai
 lată decât fostul cuvânt scris.
 
 ---

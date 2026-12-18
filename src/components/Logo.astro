@@ -9,17 +9,28 @@ import symbol from '../assets/brand/sas360-simbol.v1.svg?raw';
 interface Props {
   /** `full` = simbol + cuvânt (orizontal); `symbol` = doar simbolul. */
   variant?: 'full' | 'symbol';
-  class?: string;
+  /** Clasele folosite de antet și subsol (stilurile lor sunt în NavBar.astro și Footer.astro). */
+  class?: 'logo-symbol' | 'logo-full';
 }
 
-const { variant = 'full', class: className = '' } = Astro.props;
+const { variant = 'full', class: className = variant === 'symbol' ? 'logo-symbol' : 'logo-full' } = Astro.props;
+const file = variant === 'symbol' ? 'sas360-simbol.v1.svg' : 'sas360-logo-orizontal.v1.svg';
 const source = variant === 'symbol' ? symbol : full;
-// Fișierele de brand rămân autonome (au <title>, role, width/height); inline le scoatem: titlul ar dubla numele linkului.
+
+// Fișierele de brand rămân autonome (au <title>, role, width/height); inline le curățăm. Fiecare pas e verificat: un SVG nou fără
+// `role="img"` ar pierde în tăcere `aria-hidden`, deci build-ul pică, nu produce o siglă citită de cititoarele de ecran.
 const markup = source
-  .replace(/<title>[^<]*<\/title>\s*/, '')
+  .replace(/<title\b[^>]*>[^<]*<\/title\s*>\s*/, '')
   .replace(/ id="[^"]*"/g, '') // aceeași siglă apare de mai multe ori pe pagină: id-urile din fișier ar fi duplicate
   .replace(' role="img"', ` aria-hidden="true" focusable="false" class="${className}"`)
   .replace(/ width="[\d.]+" height="[\d.]+"/, '');
+const root = /^<svg\b[^>]*>/.exec(markup)?.[0] ?? '';
+if (!root.includes('aria-hidden="true"') || !root.includes(`class="${className}"`)) {
+  throw new Error(`Logo.astro: ${file}: rădăcina <svg> nu are role="img" de înlocuit; sigla ar rămâne fără aria-hidden`);
+}
+if (/<title\b/.test(markup) || /\sid=/.test(markup) || /\swidth=/.test(root)) {
+  throw new Error(`Logo.astro: ${file}: după curățare au rămas <title>, id sau width pe rădăcină`);
+}
 ---
 
 <Fragment set:html={markup} />

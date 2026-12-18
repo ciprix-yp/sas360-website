@@ -20,7 +20,7 @@ const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Conte
 const slogan = JSON.parse(readFileSync(join(ROOT, 'src/i18n/ro.json'), 'utf8'))['footer.slogan'];
 const faviconSvg = readFileSync(join(ROOT, 'public/favicon.svg'), 'utf8');
 /** Fișierul de brand fără <title> (decorativ când e inline). */
-const brandSvg = (name) => readFileSync(join(ROOT, 'src/assets/brand', name), 'utf8').replace(/<title>[^<]*<\/title>\s*/, '');
+const brandSvg = (name) => readFileSync(join(ROOT, 'src/assets/brand', name), 'utf8').replace(/<title\b[^>]*>[^<]*<\/title\s*>\s*/, '');
 
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
 try {
