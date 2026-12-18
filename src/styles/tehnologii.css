@@ -1,0 +1,44 @@
+/* Pagina /tehnologii/: peste servicii.css (același sistem B). Fiecare echipament = titlul în stânga, în dreapta
+   (opțional) fotografia și apoi cele trei grupuri „La ce / Cum / Limite”, între rigle. Doar tokeni din global.css. */
+
+.tech-facts {
+  display: grid;
+  border-top: 1px solid var(--color-rule);
+}
+.tech-fact {
+  display: grid;
+  gap: 12px;
+  padding-block: 18px;
+  border-bottom: 1px solid var(--color-line);
+}
+.tech-fact p {
+  max-width: 40em;
+  color: var(--color-fg-muted);
+}
+.tech-fact strong {
+  color: var(--color-fg);
+  font-weight: 600;
+}
+
+/* Fotografia (când există): lățimea coloanei, înălțimea din atributele `width`/`height` (fără salt de pagină). */
+.tech-figure {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.tech-figure img {
+  display: block;
+  width: 100%;
+  max-width: 40em;
+  height: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+}
+.tech-figure figcaption {
+  max-width: 40em;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--text-mono--line-height);
+  letter-spacing: var(--text-mono--letter-spacing);
+  color: var(--color-fg-muted);
+}
