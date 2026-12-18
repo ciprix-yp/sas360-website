@@ -1,7 +1,7 @@
 // Pagina /tehnologii/: împărțirea secțiunilor, fotografiile pregătite (inactive), fișierul de conținut și cheile noi.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -75,12 +75,12 @@ test('splitSection: etichetă lipsă, în plus, redenumită sau în altă ordine
   assert.throws(() => splitSection([lead(L1, 'a'), lead(L2, 'b'), lead(L3, 'c'), lead(L1, 'd')], where), /așteptate/);
 });
 
-test('splitSection pe pagina reală: GNSS are două paragrafe la „Cum funcționează”, Go2 are introducere și încheiere', () => {
-  const by = (id) => splitSection(page.sections.find((s) => s.id === id).blocks, id);
-  assert.equal(by('receptor-gnss').facts[1].length, 2);
-  assert.equal(by('robot-go2').intro.length, 1);
-  assert.equal(by('robot-go2').outro.length, 1);
-  assert.equal(by('scaner-slam').outro.length, 0);
+test('splitSection pe pagina reală: fiecare secțiune de echipament are cele trei etichete, fără să fixeze numărul de paragrafe', () => {
+  for (const s of page.sections.slice(0, 4)) {
+    const { facts, intro, outro } = splitSection(s.blocks, s.id);
+    assert.equal(facts.length, FACT_LABELS.length, s.id);
+    assert.equal(intro.length + outro.length + facts.flat().length, s.blocks.length, `${s.id}: niciun bloc pierdut`);
+  }
 });
 
 /** Dimensiunile (lățime, înălțime) ale unui PNG, JPEG sau WebP, citite din antet; alt format aruncă. */
@@ -108,7 +108,8 @@ function slotProblems(id, slot, root) {
   const problems = [];
   if (slot.photo === null) return problems;
   const { src, width, height } = slot.photo;
-  if (!src.startsWith('/img/') || src.includes('..')) return [`${id}: src „${src}” nu începe cu /img/`];
+  const url = new URL(src, 'https://x.invalid');
+  if (!(url.pathname === src && url.pathname.startsWith('/img/') && !src.includes('..'))) return [`${id}: src „${src}” nu începe cu /img/ sau nu e o cale simplă`];
   const file = join(root, src);
   if (!existsSync(file)) return [`${id}: fișierul ${src} nu există în public/`];
   const real = imageSize(readFileSync(file));
@@ -133,8 +134,9 @@ test('fotografiile: fiecare slot are secțiune și alt; cele active au fișier �
   assert.equal(activePhoto('inexistent'), null);
 });
 
-test('verificarea sloturilor nu e vidă: prinde src greșit, fișier lipsă și dimensiuni greșite (slot fals, PNG de 3x2 în director temporar)', () => {
+test('verificarea sloturilor nu e vidă: prinde src greșit, fișier lipsă și dimensiuni greșite (slot fals, PNG de 3x2 în director temporar)', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'tech-photos-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'img'));
   const png = Buffer.alloc(33);
   Buffer.from('89504e470d0a1a0a', 'hex').copy(png);
@@ -148,6 +150,9 @@ test('verificarea sloturilor nu e vidă: prinde src greșit, fișier lipsă și 
   assert.match(slotProblems('m', slot({ src: '/img/lipsa.png', width: 3, height: 2 }), root)[0], /nu există/);
   assert.match(slotProblems('s', slot({ src: '/alt/a.png', width: 3, height: 2 }), root)[0], /nu începe cu \/img\//);
   assert.match(slotProblems('t', slot({ src: '/img/../a.png', width: 3, height: 2 }), root)[0], /nu începe cu \/img\//);
+  for (const src of ['/img/a.png?x', '/img/a.png#x', '/img/%2e%2e/x.png']) {
+    assert.match(slotProblems('u', slot({ src, width: 3, height: 2 }), root)[0], /nu e o cale simplă/, src);
+  }
   assert.deepEqual(slotProblems('n', slot(null), root), []);
 });
 

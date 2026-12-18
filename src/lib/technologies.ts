@@ -25,7 +25,8 @@ export interface PhotoSlot {
 // Legenda urmează sursa pozei: poză de la workshop sau proprie = „Foto: SAS 360”; poză de la producător =
 // „Foto de produs: <producător>” (cu acordul lui). Persoanele recognoscibile din poze cer acord. `src` începe cu `/img/`
 // și fișierul stă în `public/img/`; `width`/`height` sunt dimensiunile reale ale fișierului (le verifică testul).
-// Rămâne `<img>` simplu, nu astro:assets.
+// Rămâne `<img>` simplu, nu astro:assets. Pozele de pe telefon se exportă rotite fizic, fără tagul EXIF Orientation;
+// altfel width/height declarate ies inversate față de afișare și apare CLS (curățarea EXIF intră în livrarea pozelor).
 export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
   // Condiție: acordul scris Unitree (EULA 4.3), cerut pe 18.12; poziția senzorului se verifică pe imaginea aleasă.
   'robot-go2': {
