@@ -5,13 +5,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { relative } from 'node:path';
 import { openBuild, read, textFiles } from './legal-build.mjs';
-import { attrValues, decodeEntities } from './html-helpers.mjs';
+import { attrValues, htmlText } from './html-helpers.mjs';
 
 const SAL_IMG = '/img/anpc/sal-pictograma.v1.png';
 const SAL_ALT = 'ANPC – Soluționarea Alternativă a Litigiilor (SAL)';
 const ANPC_TEXT = 'ANPC – Autoritatea Națională pentru Protecția Consumatorilor';
 
-/** Pagina `<a …>…</a>` care conține `needle` (primul `<a` înaintea lui); șirul de la `<a` la `</a>`. */
+/** Toate `<a …>…</a>` din subsol, ca șiruri. */
 function anchors(footer) {
   const out = [];
   for (const m of footer.matchAll(/<a\b[^>]*>[\s\S]*?<\/a\b[^>]*>/gi)) out.push(m[0]);
@@ -43,6 +43,6 @@ test('subsolul fiecărei pagini generate: pictograma SAL cu link spre reclamatii
     const anpc = links.filter((l) => hostOf(l.href) === 'www.anpc.ro');
     assert.equal(anpc.length, 1, `${page}: un singur link spre www.anpc.ro`);
     assert.equal(new URL(anpc[0].href).href, 'https://www.anpc.ro/', `${page}: URL-ul ANPC`);
-    assert.equal(decodeEntities(anpc[0].tag.replace(/<[^>]*>/g, '')).trim(), ANPC_TEXT, `${page}: ancora`);
+    assert.equal(htmlText(anpc[0].tag, '').trim(), ANPC_TEXT, `${page}: ancora`);
   }
 });
