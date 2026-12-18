@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
 import { openBuild, textFiles } from './legal-build.mjs';
 import { decodeEntities, htmlText } from './html-helpers.mjs';
+import { drawProblems } from './ill-draw-helpers.mjs';
 import { t } from '../src/lib/i18n.ts';
 import { CAPTIONS, PHOTO_SLOTS, activePhoto } from '../src/lib/technologies.ts';
 
@@ -129,4 +130,13 @@ test('tehnologii: pagina din sitemap; în llms.txt doar dacă fișierul e aproba
   assert.ok(read(dir, 'sitemap-0.xml').includes('/tehnologii/'));
   const listed = read(dir, 'llms.txt').split('\n').some((l) => l.includes('/tehnologii/'));
   assert.equal(listed, frontmatter.stare === 'aprobat');
+});
+
+test('tehnologii: desenarea liniilor, în CSS-ul construit: proprietăți separate (nu `animation:`), sub no-preference și @supports, o singură dată', { timeout: 300_000 }, () => {
+  const dir = openBuild();
+  const html = read(dir, 'tehnologii/index.html');
+  const hrefs = [...html.matchAll(/<link\b[^>]*\bhref="([^"]+\.css)"/g)].map((m) => m[1]);
+  const css = hrefs.map((h) => read(dir, h.replace(/^\//, ''))).filter((c) => c.includes('ill-draw'));
+  assert.equal(css.length, 1, 'un singur fișier CSS cu ill-draw, legat din pagina Tehnologii');
+  assert.deepEqual(drawProblems(css[0]), []);
 });
