@@ -1,0 +1,90 @@
+---
+// Ilustrație tehnică (nu fotografie): robotul patruped Unitree Go2 în picioare, văzut din față-dreapta: corp alungit,
+// cap cu fereastra camerei și cupola LiDAR sub bărbie, patru picioare cu articulații. Desen original, după proporțiile
+// generale ale unui patruped; fără sigle. Aceeași axonometrie, grosime de linie și tokeni ca macheta de pe Acasă;
+// geometria vine din src/lib/iso.ts. Stil și desenare: src/styles/tehnologii.css (`.ill`). Fără culori literale, fără
+// script: liniile se desenează o singură dată la intrarea în ecran, doar în CSS.
+import { ILLUSTRATION_VIEWBOX as VB, limb, pointsAttr, polyPath, project, type P2, type P3 } from '../../lib/iso';
+
+interface Props {
+  /** Textul alternativ al ilustrației (din PHOTO_SLOTS). */
+  label: string;
+}
+
+const { label } = Astro.props;
+const S = 1.75; // scara lumii față de desen
+const O: P2 = [175, 173];
+const pr = (x: number, y: number, z: number): P2 => project([x, y, z], O, S);
+const face = (pts: P3[]): string => pointsAttr(pts.map(([x, y, z]) => pr(x, y, z)));
+
+// Solul: un romb subțire sub picioare.
+const ground = polyPath([pr(-12, -14, 0), pr(140, -14, 0), pr(140, 56, 0), pr(-12, 56, 0)], true);
+
+// Corpul: X 0..100, Y 0..40, Z 62..90.
+const B = { x1: 100, y1: 40, z0: 62, z1: 90 };
+const bodySide = face([[0, B.y1, B.z1], [B.x1, B.y1, B.z1], [B.x1, B.y1, B.z0], [0, B.y1, B.z0]]);
+const bodyFront = face([[B.x1, B.y1, B.z1], [B.x1, 0, B.z1], [B.x1, 0, B.z0], [B.x1, B.y1, B.z0]]);
+const bodyTop = face([[0, 0, B.z1], [B.x1, 0, B.z1], [B.x1, B.y1, B.z1], [0, B.y1, B.z1]]);
+const stripe = polyPath([pr(10, B.y1, 76), pr(90, B.y1, 76)]);
+
+// Capul: X 100..128, Y 5..35, Z 62..94, cu fereastra camerei pe fața din față.
+const H = { x0: 100, x1: 128, y0: 5, y1: 35, z0: 62, z1: 94 };
+const headFront = face([[H.x1, H.y1, H.z1], [H.x1, H.y0, H.z1], [H.x1, H.y0, H.z0], [H.x1, H.y1, H.z0]]);
+const headSide = face([[H.x0, H.y1, H.z1], [H.x1, H.y1, H.z1], [H.x1, H.y1, H.z0], [H.x0, H.y1, H.z0]]);
+const headTop = face([[H.x0, H.y0, H.z1], [H.x1, H.y0, H.z1], [H.x1, H.y1, H.z1], [H.x0, H.y1, H.z1]]);
+const windowPane = face([[H.x1, 30, 87], [H.x1, 10, 87], [H.x1, 10, 76], [H.x1, 30, 76]]);
+
+// Cupola LiDAR de sub bărbie: emisfera de jos și marginea ei din față.
+const [cx, cy] = pr(121, 20, 62);
+const R = 10 * S;
+const domeArc = `M${cx - R} ${cy}A${R} ${R} 0 0 0 ${cx + R} ${cy}`;
+const domeRim = `M${cx - R} ${cy}A${R} ${R * 0.5} 0 0 0 ${cx + R} ${cy}`;
+
+// Picioarele: șold → genunchi → labă, genunchii spre spate; Y 44 = partea apropiată, Y -4 = cea depărtată.
+interface Leg { thigh: string; calf: string; hip: P2; knee: P2; foot: P2 }
+const leg = (hipX: number, kneeX: number, footX: number, y: number): Leg => {
+  const hip = pr(hipX, y, 72);
+  const knee = pr(kneeX, y, 40);
+  const foot = pr(footX, y, 3);
+  return { thigh: pointsAttr(limb(hip, knee, 20)), calf: pointsAttr(limb(knee, foot, 13)), hip, knee, foot };
+};
+const farLegs = [leg(12, 3, 16, -4), leg(88, 79, 92, -4)];
+const nearLegs = [leg(12, 3, 16, 44), leg(88, 79, 92, 44)];
+const dot = (p: P2, r: number) => ({ cx: p[0], cy: p[1], r });
+---
+
+<svg class="ill" viewBox={`0 0 ${VB.width} ${VB.height}`} width={VB.width} height={VB.height} role="img" aria-label={label} focusable="false">
+  <path class="o thin" d={ground} pathLength="1" />
+
+  {farLegs.map((l) => (
+    <>
+      <polygon class="f4 o" points={l.calf} pathLength="1" />
+      <polygon class="f4 o" points={l.thigh} pathLength="1" />
+      <circle class="fs o" {...dot(l.knee, 4.5)} pathLength="1" />
+      <circle class="fs o" {...dot(l.foot, 5)} pathLength="1" />
+    </>
+  ))}
+
+  <polygon class="f2 o" points={bodySide} pathLength="1" />
+  <polygon class="f3 o" points={bodyFront} pathLength="1" />
+  <polygon class="fs o" points={bodyTop} pathLength="1" />
+  <path class="a" d={stripe} pathLength="1" />
+
+  <polygon class="f2 o" points={headSide} pathLength="1" />
+  <polygon class="f1 o" points={headFront} pathLength="1" />
+  <polygon class="fs o" points={headTop} pathLength="1" />
+  <polygon class="fk o" points={windowPane} pathLength="1" />
+
+  <path class="fk a late" d={domeArc} pathLength="1" />
+  <path class="a late" d={domeRim} pathLength="1" />
+
+  {nearLegs.map((l) => (
+    <>
+      <polygon class="f3 o" points={l.calf} pathLength="1" />
+      <polygon class="f3 o" points={l.thigh} pathLength="1" />
+      <circle class="fs o" {...dot(l.hip, 6)} pathLength="1" />
+      <circle class="fs o" {...dot(l.knee, 4.5)} pathLength="1" />
+      <circle class="fs o" {...dot(l.foot, 5)} pathLength="1" />
+    </>
+  ))}
+</svg>

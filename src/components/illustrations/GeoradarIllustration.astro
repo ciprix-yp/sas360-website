@@ -1,0 +1,119 @@
+---
+// Ilustrație tehnică (nu fotografie): georadarul VIY5-300 pe căruciorul Cart-46, într-o secțiune prin sol cu straturi și
+// două hiperbole de reflexie (simbolul unui obiect îngropat). Aceeași axonometrie, grosime de linie și tokeni ca macheta
+// de pe Acasă; geometria vine din src/lib/iso.ts. Stil și desenare: src/styles/tehnologii.css (`.ill`). Fără culori
+// literale, fără script: liniile se desenează o singură dată la intrarea în ecran, doar în CSS.
+import { ILLUSTRATION_VIEWBOX as VB, circle3, hyperbola, pointsAttr, polyPath, project, type HyperbolaSpec, type P2, type P3 } from '../../lib/iso';
+
+interface Props {
+  /** Textul alternativ al ilustrației (din PHOTO_SLOTS). */
+  label: string;
+}
+
+const { label } = Astro.props;
+const S = 1.45; // scara lumii față de desen
+const O: P2 = [190, 32];
+const pr = (x: number, y: number, z: number): P2 => project([x, y, z], O, S);
+const face = (pts: P3[]): string => pointsAttr(pts.map(([x, y, z]) => pr(x, y, z)));
+const ring = (c: P3, r: number, steps = 28): string => pointsAttr(circle3(c, r, 'y', O, steps, S));
+
+const LENGTH = 200; // X
+const WIDTH = 120; // Y
+const DEPTH = 56;
+const STRATA = [0, -16, -32, -46, -DEPTH];
+const LEFT_FILL = ['f2', 'f3', 'f4', 'f5'];
+const RIGHT_FILL = ['f3', 'f4', 'f5', 'f5'];
+
+// Benzile de sol pe cele două fețe vizibile: stânga-față (Y = WIDTH, de-a lungul X) și dreapta-față (X = LENGTH).
+const leftBands = LEFT_FILL.map((fill, i) => ({ fill, points: face([[0, WIDTH, STRATA[i]], [LENGTH, WIDTH, STRATA[i]], [LENGTH, WIDTH, STRATA[i + 1]], [0, WIDTH, STRATA[i + 1]]]) }));
+const rightBands = RIGHT_FILL.map((fill, i) => ({ fill, points: face([[LENGTH, WIDTH, STRATA[i]], [LENGTH, 0, STRATA[i]], [LENGTH, 0, STRATA[i + 1]], [LENGTH, WIDTH, STRATA[i + 1]]]) }));
+const top = face([[0, 0, 0], [LENGTH, 0, 0], [LENGTH, WIDTH, 0], [0, WIDTH, 0]]);
+const strata = STRATA.slice(1, -1).flatMap((z) => [
+  polyPath([pr(0, WIDTH, z), pr(LENGTH, WIDTH, z)]),
+  polyPath([pr(LENGTH, WIDTH, z), pr(LENGTH, 0, z)]),
+]);
+const edges = [
+  polyPath([pr(0, 0, 0), pr(LENGTH, 0, 0), pr(LENGTH, WIDTH, 0), pr(0, WIDTH, 0)], true),
+  polyPath([pr(0, WIDTH, 0), pr(0, WIDTH, -DEPTH), pr(LENGTH, WIDTH, -DEPTH), pr(LENGTH, 0, -DEPTH), pr(LENGTH, 0, 0)]),
+  polyPath([pr(LENGTH, WIDTH, 0), pr(LENGTH, WIDTH, -DEPTH)]),
+];
+
+// Hiperbolele de reflexie pe fața din stânga, și obiectul îngropat sub fiecare vârf.
+const targets: HyperbolaSpec[] = [
+  { xc: 88, depth: 18, spread: 16, steepness: 12 },
+  { xc: 156, depth: 32, spread: 14, steepness: 10 },
+];
+const hyperbolas = targets.map((t) => polyPath(hyperbola(t, WIDTH, [4, LENGTH - 4], -DEPTH + 3, O, S)));
+const objects = targets.map((t) => ring([t.xc, WIDTH, -(t.depth + 5)], 3.5, 16));
+
+// Căruciorul Cart-46: patru roți (axa pe Y), cadru la nivelul axelor, unitatea radar între roți, mâner lung spre -X.
+const WHEEL_X = [112, 168];
+const WHEEL_Y = [36, 104];
+const R = 14;
+const wheel = (x: number, y: number) => ({
+  rim: ring([x, y, R], R),
+  tire: ring([x, y, R], R - 4),
+  hub: ring([x, y, R], 2.5, 12),
+});
+const farWheels = WHEEL_X.map((x) => wheel(x, WHEEL_Y[0]));
+const nearWheels = WHEEL_X.map((x) => wheel(x, WHEEL_Y[1]));
+const axles = WHEEL_X.map((x) => polyPath([pr(x, WHEEL_Y[0], R), pr(x, WHEEL_Y[1], R)]));
+const frame = polyPath([pr(112, 36, R), pr(168, 36, R), pr(168, 104, R), pr(112, 104, R)], true);
+const crossbar = polyPath([pr(140, 36, R), pr(140, 104, R)]);
+
+// Unitatea radar: o cutie plată, jos, între roți.
+const BOX = { x0: 124, x1: 156, y0: 54, y1: 86, z0: 3, z1: 11 };
+const boxTop = face([[BOX.x0, BOX.y0, BOX.z1], [BOX.x1, BOX.y0, BOX.z1], [BOX.x1, BOX.y1, BOX.z1], [BOX.x0, BOX.y1, BOX.z1]]);
+const boxLeft = face([[BOX.x0, BOX.y1, BOX.z1], [BOX.x1, BOX.y1, BOX.z1], [BOX.x1, BOX.y1, BOX.z0], [BOX.x0, BOX.y1, BOX.z0]]);
+const boxRight = face([[BOX.x1, BOX.y1, BOX.z1], [BOX.x1, BOX.y0, BOX.z1], [BOX.x1, BOX.y0, BOX.z0], [BOX.x1, BOX.y1, BOX.z0]]);
+
+// Mânerul: două tije din cadru în sus și spre spate, cu bara de prindere la capăt.
+const handle = [
+  polyPath([pr(112, 50, R), pr(58, 50, 76)]),
+  polyPath([pr(112, 90, R), pr(58, 90, 76)]),
+  polyPath([pr(58, 42, 76), pr(58, 98, 76)]),
+];
+---
+
+<svg class="ill" viewBox={`0 0 ${VB.width} ${VB.height}`} width={VB.width} height={VB.height} role="img" aria-label={label} focusable="false">
+  <g class="ill-fills">
+    <polygon class="fs" points={top} />
+    {leftBands.map((b) => <polygon class={b.fill} points={b.points} />)}
+    {rightBands.map((b) => <polygon class={b.fill} points={b.points} />)}
+  </g>
+  <g class="ill-lines">
+    {edges.map((d) => <path class="o" d={d} pathLength="1" />)}
+    {strata.map((d) => <path class="o thin" d={d} pathLength="1" />)}
+  </g>
+
+  <g class="ill-cart">
+    {farWheels.map((w) => (
+      <>
+        <polygon class="fs o" points={w.rim} pathLength="1" />
+        <polygon class="o thin" points={w.tire} pathLength="1" />
+      </>
+    ))}
+    <polygon class="f4" points={boxLeft} />
+    <polygon class="f5" points={boxRight} />
+    <polygon class="f1" points={boxTop} />
+    <polygon class="o" points={boxLeft} pathLength="1" />
+    <polygon class="o" points={boxRight} pathLength="1" />
+    <polygon class="o" points={boxTop} pathLength="1" />
+    {axles.map((d) => <path class="o" d={d} pathLength="1" />)}
+    <path class="o" d={frame} pathLength="1" />
+    <path class="o thin" d={crossbar} pathLength="1" />
+    {nearWheels.map((w) => (
+      <>
+        <polygon class="fs o" points={w.rim} pathLength="1" />
+        <polygon class="o thin" points={w.tire} pathLength="1" />
+        <polygon class="fx o" points={w.hub} pathLength="1" />
+      </>
+    ))}
+    {handle.map((d) => <path class="o" d={d} pathLength="1" />)}
+  </g>
+
+  <g class="ill-signal">
+    {hyperbolas.map((d) => <path class="a late" d={d} pathLength="1" />)}
+    {objects.map((pts) => <polygon class="fs a late" points={pts} pathLength="1" />)}
+  </g>
+</svg>

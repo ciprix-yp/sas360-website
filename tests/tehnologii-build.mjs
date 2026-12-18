@@ -9,7 +9,7 @@ import { parseFrontmatter } from 'astro/markdown';
 import { openBuild, textFiles } from './legal-build.mjs';
 import { decodeEntities, htmlText } from './html-helpers.mjs';
 import { t } from '../src/lib/i18n.ts';
-import { PHOTO_SLOTS, activePhoto } from '../src/lib/technologies.ts';
+import { CAPTIONS, PHOTO_SLOTS, activePhoto } from '../src/lib/technologies.ts';
 
 const read = (dir, rel) => readFileSync(join(dir, rel), 'utf8');
 const collapse = (s) => s.replace(/\s+/g, ' ').trim();
@@ -27,6 +27,8 @@ test('tehnologii: textul vizibil din <main> = corpul fișierului + eyebrow, link
   const eyebrow = t('ro', 'nav.menu.technologies');
   assert.ok(text.startsWith(`${eyebrow} `), 'începe cu eyebrow');
   text = text.slice(eyebrow.length + 1);
+  // Legendele imaginilor (microtexte din șablon, derivate din tipul imaginii) nu fac parte din corpul aprobat.
+  for (const caption of new Set(Object.values(CAPTIONS))) text = collapse(text.split(caption).join(' '));
   const labels = ['services.seeArchitecture', 'services.seeTopography', 'impact.educationCta', 'cta.discuss', 'home.ctaServices'].map((k) => t('ro', k));
   for (const label of labels) {
     assert.ok(text.includes(label), `link lipsă: ${label}`);
@@ -82,9 +84,29 @@ test('tehnologii: atributele CTA și linkurile din ciornă, fără poze și făr
   assert.ok(tag(t('ro', 'services.seeArchitecture')).includes('href="/servicii/arhitectura/"'));
   assert.ok(tag(t('ro', 'home.ctaServices')).includes('href="/servicii/"'));
   assert.equal((main.match(/href="\/servicii\/topografie\/"/g) ?? []).length, 2);
-  const active = Object.keys(PHOTO_SLOTS).filter((id) => activePhoto(id) !== null).length;
-  assert.equal((main.match(/<figure\b/g) ?? []).length, active);
-  assert.equal((main.match(/<img\b/g) ?? []).length, active);
+});
+
+test('tehnologii: patru imagini, câte una pe echipament: două fotografii cu srcset și două ilustrații SVG cu role="img", fără JS', { timeout: 300_000 }, () => {
+  const main = mainOf(read(openBuild(), 'tehnologii/index.html'));
+  const active = Object.keys(PHOTO_SLOTS).map((id) => activePhoto(id));
+  assert.ok(active.every((v) => v !== null) && active.length === 4);
+  assert.equal((main.match(/<figure\b/g) ?? []).length, 4);
+  const imgs = main.match(/<img\b[^>]*>/g) ?? [];
+  assert.equal(imgs.length, 2);
+  for (const img of imgs) {
+    assert.match(img, /srcset="[^"]*\.640\.webp 640w, [^"]*\.1280\.webp 1280w"/, img);
+    assert.ok(img.includes('sizes="(min-width: 48em) 40em, 100vw"') && img.includes('width="1280"') && img.includes('height="960"'), img);
+    assert.ok(img.includes('decoding="async"'), img);
+  }
+  // Prima imagine a paginii ajunge pe primul ecran la 768–1440 px (măsurat), deci nu e lazy; următoarele sunt.
+  assert.ok(imgs[0].includes('loading="eager"') && !imgs[0].includes('lazy'), imgs[0]);
+  assert.ok(imgs[1].includes('loading="lazy"'), imgs[1]);
+  const svgs = main.match(/<svg\b[^>]*>/g) ?? [];
+  assert.equal(svgs.length, 2);
+  for (const svg of svgs) assert.ok(svg.includes('role="img"') && svg.includes('aria-label="Ilustrație tehnică') && svg.includes('viewBox="0 0 480 360"'), svg);
+  assert.equal((main.match(/<figcaption>Foto: SAS 360<\/figcaption>/g) ?? []).length, 2);
+  assert.equal((main.match(/<figcaption>Ilustrație: SAS 360<\/figcaption>/g) ?? []).length, 2);
+  for (const fig of main.match(/<figure\b[\s\S]*?<\/figure>/g) ?? []) assert.ok(!/<script\b|<foreignObject\b|\son\w+=|href=/i.test(fig), 'figura nu are script, foreignObject, on* sau href');
 });
 
 test('tehnologii: meniul și Acasă duc la pagină; Acasă are linkul la finalul blocului #tehnologii', { timeout: 300_000 }, () => {

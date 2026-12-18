@@ -34,6 +34,66 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-field);
 }
+
+/* Ilustrațiile tehnice (georadar, robot): SVG inline cu raport 4:3 ca fotografiile (fără salt de pagină), în aceeași
+   cutie cu rama fotografiei. Liniile sunt cele ale machetei: grosime 1,5 (în unități de desen), culori doar din tokeni.
+   Clasele: `.o` contur, `.a` accent, `.thin` linie subțire, `.f1`–`.f5` umpluturi tint, `.fs` suprafață, `.fk` grafit,
+   `.late` apare ultimul (hiperbolele). */
+.tech-figure-ill svg {
+  display: block;
+  width: 100%;
+  max-width: 40em;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-field);
+}
+.ill :where(path, polygon, circle) {
+  fill: none;
+  stroke: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ill .o { stroke: var(--color-fg); }
+.ill .a { stroke: var(--color-accent); }
+.ill .thin { stroke-width: 1; }
+.ill .f1 { fill: var(--color-tint-1); }
+.ill .f2 { fill: var(--color-tint-2); }
+.ill .f3 { fill: var(--color-tint-3); }
+.ill .f4 { fill: var(--color-tint-4); }
+.ill .f5 { fill: var(--color-tint-5); }
+.ill .fs { fill: var(--color-surface); }
+.ill .fk { fill: var(--color-fg); }
+.ill .fx { fill: var(--color-accent); }
+
+/* Desenarea la apariție: o singură dată, fără buclă (WCAG 2.2.2, ADR-0014), doar CSS. Liniile se desenează pe măsură ce
+   figura intră în ecran (cronologie de vizibilitate, nu timp: se oprește când utilizatorul nu derulează), hiperbolele și
+   cupola LiDAR ultimele. Fără suport pentru `animation-timeline`, cu prefers-reduced-motion sau fără CSS, desenul stă
+   gata, complet. Nimic nu schimbă dimensiunile: fără CLS. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tech-figure-ill {
+      view-timeline: --tech-ill block;
+    }
+    .ill .o,
+    .ill .a {
+      stroke-dasharray: 1;
+      animation: ill-draw linear both;
+      animation-timeline: --tech-ill;
+      animation-range: entry 0% entry 75%;
+    }
+    .ill .late {
+      animation-range: entry 45% entry 100%;
+    }
+  }
+}
+@keyframes ill-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
 .tech-figure figcaption {
   max-width: 40em;
   font-family: var(--font-mono);

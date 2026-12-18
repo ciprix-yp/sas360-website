@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
 import { STARI } from '../src/lib/content-schemas.ts';
-import { FACT_LABELS, PHOTO_SLOTS, activePhoto, splitSection } from '../src/lib/technologies.ts';
+import { FACT_LABELS, PHOTO_SIZES, PHOTO_SLOTS, activePhoto, splitSection, srcsetOf } from '../src/lib/technologies.ts';
+import { ILLUSTRATION_VIEWBOX, circle3, hyperbola, limb, pointsAttr, polyPath, project } from '../src/lib/iso.ts';
 import { parseBlocks, parsePage } from '../src/lib/md-lite.js';
 import { isLive, pathFor } from '../src/i18n/routes.ts';
 import { t } from '../src/lib/i18n.ts';
@@ -103,35 +104,113 @@ function imageSize(buf) {
   throw new Error('format de imagine neacceptat (PNG, JPEG sau WebP)');
 }
 
-/** Problemele unui slot activ: `src` sub /img/, fișierul în `<root>/img/…`, dimensiunile declarate = cele reale. */
-function slotProblems(id, slot, root) {
-  const problems = [];
-  if (slot.photo === null) return problems;
-  const { src, width, height } = slot.photo;
+/** Un fișier de imagine: `src` sub /img/ (cale simplă), fișierul în `<root>/img/…`, dimensiunile declarate = cele reale. */
+function fileProblems(id, file, root) {
+  const { src, width, height } = file;
   const url = new URL(src, 'https://x.invalid');
   if (!(url.pathname === src && url.pathname.startsWith('/img/') && !src.includes('..'))) return [`${id}: src „${src}” nu începe cu /img/ sau nu e o cale simplă`];
-  const file = join(root, src);
-  if (!existsSync(file)) return [`${id}: fișierul ${src} nu există în public/`];
-  const real = imageSize(readFileSync(file));
-  if (real.width !== width || real.height !== height) problems.push(`${id}: declarat ${width}x${height}, real ${real.width}x${real.height}`);
+  const path = join(root, src);
+  if (!existsSync(path)) return [`${id}: fișierul ${src} nu există în public/`];
+  const real = imageSize(readFileSync(path));
+  return real.width === width && real.height === height ? [] : [`${id}: declarat ${width}x${height}, real ${real.width}x${real.height}`];
+}
+
+/** Problemele unui slot: la `foto` fișierele (cel mare + variantele), la `ilustratie` existența componentei. */
+function slotProblems(id, slot, root, componentsRoot = COMPONENTS) {
+  if (slot.kind === 'ilustratie') {
+    if (slot.illustration === null) return [];
+    return existsSync(join(componentsRoot, `${slot.illustration}Illustration.astro`)) ? [] : [`${id}: componenta ${slot.illustration}Illustration.astro lipsește`];
+  }
+  if (slot.photo === null) return [];
+  const problems = [...fileProblems(id, slot.photo, root)];
+  for (const v of slot.photo.variants) problems.push(...fileProblems(id, v, root));
+  if (!slot.photo.variants.some((v) => v.src === slot.photo.src)) problems.push(`${id}: varianta cea mare lipsește din srcset`);
   return problems;
 }
 
-const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
+/** Un WebP fără metadate: doar chunk-ul `VP8 ` (fără EXIF, XMP, ICCP sau VP8X) și lungimea RIFF corectă. */
+function webpMetadata(buf) {
+  const chunks = [];
+  for (let i = 12; i + 8 <= buf.length; i += 8 + buf.readUInt32LE(i + 4) + (buf.readUInt32LE(i + 4) % 2)) chunks.push(buf.toString('ascii', i, i + 4));
+  return chunks.filter((c) => c !== 'VP8 ');
+}
 
-test('fotografiile: fiecare slot are secțiune și alt; cele active au fișier în public/img cu dimensiunile reale', () => {
+const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
+const COMPONENTS = fileURLToPath(new URL('../src/components/illustrations', import.meta.url));
+
+test('imaginile: fiecare slot are secțiune și alt; fotografiile au fișierele în public/img cu dimensiunile reale, ilustrațiile au componenta', () => {
   const ids = page.sections.map((s) => s.id);
   assert.deepEqual(Object.keys(PHOTO_SLOTS).sort((a, b) => a.localeCompare(b)), ['georadar', 'receptor-gnss', 'robot-go2', 'scaner-slam']);
+  assert.deepEqual(Object.fromEntries(Object.entries(PHOTO_SLOTS).map(([id, s]) => [id, s.kind])), {
+    'robot-go2': 'ilustratie', 'scaner-slam': 'foto', georadar: 'ilustratie', 'receptor-gnss': 'foto',
+  });
   const problems = [];
   for (const [id, slot] of Object.entries(PHOTO_SLOTS)) {
     assert.ok(ids.includes(id), `${id}: există secțiunea`);
     assert.ok(slot.alt.length > 20 && !slot.alt.includes('['), `${id}: alt`);
     problems.push(...slotProblems(id, slot, PUBLIC));
-    // Randarea urmează datele: fără imagine sau fără legendă nu iese nimic.
-    if (slot.photo === null || slot.caption === null) assert.equal(activePhoto(id), null, id);
+    const visual = activePhoto(id);
+    assert.ok(visual !== null, `${id}: activ`);
+    // Legenda derivă din tip: nu există câmp de legendă în slot.
+    assert.equal(visual.caption, slot.kind === 'foto' ? 'Foto: SAS 360' : 'Ilustrație: SAS 360', id);
+    assert.ok(!('caption' in slot), `${id}: legenda nu se scrie de mână`);
+    if (slot.kind === 'ilustratie') assert.match(slot.alt, /^Ilustrație/, `${id}: alt-ul spune că e ilustrație`);
   }
   assert.deepEqual(problems, []);
   assert.equal(activePhoto('inexistent'), null);
+});
+
+test('fotografiile WebP: 640 și 1280 de pixeli, raport 4:3, fără metadate, sub 60 KB la 1280, srcset potrivit', () => {
+  for (const [id, slot] of Object.entries(PHOTO_SLOTS).filter(([, s]) => s.kind === 'foto')) {
+    assert.deepEqual(slot.photo.variants.map((v) => [v.width, v.height]), [[640, 480], [1280, 960]], id);
+    for (const v of slot.photo.variants) {
+      const buf = readFileSync(join(PUBLIC, v.src));
+      assert.deepEqual(webpMetadata(buf), [], `${id} ${v.width}: chunk-uri în afară de VP8`);
+      assert.equal(buf.readUInt32LE(4) + 8, buf.length, `${id} ${v.width}: lungime RIFF`);
+      if (v.width === 1280) assert.ok(buf.length < 60 * 1024, `${id}: ${buf.length} B`);
+    }
+    assert.match(srcsetOf(slot.photo), /^\S+\.640\.webp 640w, \S+\.1280\.webp 1280w$/);
+  }
+});
+
+test('ilustrațiile: SVG-ul conține doar elemente geometrice permise, fără script, foreignObject, href, on* sau image', () => {
+  const ALLOWED = new Set(['svg', 'g', 'path', 'polygon', 'polyline', 'line', 'circle', 'ellipse', 'rect']);
+  const FORBIDDEN_ATTR = /\s(on\w+|href|xlink:href|src|style)\s*=/i;
+  const found = [];
+  for (const name of ['Georadar', 'Robot']) {
+    const source = readFileSync(join(COMPONENTS, `${name}Illustration.astro`), 'utf8');
+    const template = source.slice(source.indexOf('---', 3) + 3);
+    assert.doesNotMatch(template, /<script\b|<style\b/i, `${name}: fără script sau style în șablon`);
+    const tags = [...template.matchAll(/<\/?([A-Za-z][\w:-]*)/g)].map((m) => m[1]).filter((tag) => tag !== '');
+    const svg = template.slice(template.indexOf('<svg'));
+    for (const tag of new Set(tags)) if (!ALLOWED.has(tag) && tag !== 'svg') found.push(`${name}: <${tag}>`);
+    assert.doesNotMatch(svg, FORBIDDEN_ATTR, `${name}: atribut interzis`);
+    assert.match(svg, /<svg\b[^>]*role="img"[^>]*aria-label=\{label\}/, `${name}: role="img" și aria-label`);
+    assert.match(svg, /viewBox=\{`0 0 \$\{VB\.width\} \$\{VB\.height\}`\}/, `${name}: viewBox fix`);
+    assert.doesNotMatch(source, /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/, `${name}: fără culori literale`);
+  }
+  assert.deepEqual(found, []);
+  assert.deepEqual(ILLUSTRATION_VIEWBOX, { width: 480, height: 360 });
+  assert.equal(ILLUSTRATION_VIEWBOX.width / ILLUSTRATION_VIEWBOX.height, 4 / 3);
+});
+
+test('verificarea ilustrațiilor nu e goală: o componentă lipsă e prinsă (slot fals)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'tech-ill-'));
+  try {
+    writeFileSync(join(root, 'XIllustration.astro'), '');
+    assert.deepEqual(slotProblems('a', { kind: 'ilustratie', alt: 'alt', illustration: 'X' }, PUBLIC, root), []);
+    assert.match(slotProblems('b', { kind: 'ilustratie', alt: 'alt', illustration: 'Y' }, PUBLIC, root)[0], /YIllustration\.astro lipsește/);
+    assert.deepEqual(slotProblems('c', { kind: 'ilustratie', alt: 'alt', illustration: null }, PUBLIC, root), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('webpMetadata: prinde EXIF, XMP, ICCP și VP8X (WebP fals construit în memorie)', () => {
+  const chunk = (name, size = 4) => Buffer.concat([Buffer.from(name, 'ascii'), Buffer.from([size, 0, 0, 0]), Buffer.alloc(size)]);
+  const webp = (...chunks) => Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBP', 'ascii'), ...chunks]);
+  assert.deepEqual(webpMetadata(webp(chunk('VP8 '))), []);
+  assert.deepEqual(webpMetadata(webp(chunk('VP8X', 10), chunk('ICCP'), chunk('VP8 '), chunk('EXIF'), chunk('XMP '))), ['VP8X', 'ICCP', 'EXIF', 'XMP ']);
 });
 
 test('verificarea sloturilor nu e vidă: prinde src greșit, fișier lipsă și dimensiuni greșite (slot fals, PNG de 3x2 în director temporar)', (t) => {
@@ -143,7 +222,7 @@ test('verificarea sloturilor nu e vidă: prinde src greșit, fișier lipsă și 
   png.writeUInt32BE(3, 16);
   png.writeUInt32BE(2, 20);
   writeFileSync(join(root, 'img', 'a.png'), png);
-  const slot = (photo) => ({ alt: 'alt', caption: 'Foto: SAS 360', photo });
+  const slot = (photo) => ({ kind: 'foto', alt: 'alt', photo: photo && { ...photo, variants: [photo] } });
   assert.deepEqual(slotProblems('ok', slot({ src: '/img/a.png', width: 3, height: 2 }), root), []);
   assert.match(slotProblems('w', slot({ src: '/img/a.png', width: 4, height: 2 }), root)[0], /declarat 4x2, real 3x2/);
   assert.match(slotProblems('h', slot({ src: '/img/a.png', width: 3, height: 9 }), root)[0], /real 3x2/);
@@ -156,17 +235,40 @@ test('verificarea sloturilor nu e vidă: prinde src greșit, fișier lipsă și 
   assert.deepEqual(slotProblems('n', slot(null), root), []);
 });
 
-test('activePhoto: activă doar cu imagine și fără marcaje [..] nici în legendă, nici în alt', () => {
-  const photo = { src: '/img/x.jpg', width: 800, height: 600 };
+test('activePhoto: activă doar cu imagine sau componentă și fără marcaje [..] în alt; legenda vine din tip', () => {
+  const photo = { src: '/img/x.webp', width: 800, height: 600, variants: [] };
   const slots = {
-    ok: { alt: 'alt', caption: 'Legendă', photo },
-    fara: { alt: 'alt', caption: null, photo },
-    marcaj: { alt: 'alt', caption: 'Foto de produs: [producător]', photo },
-    marcajAlt: { alt: 'Scaner [model]', caption: 'Legendă', photo },
-    golita: { alt: 'alt', caption: 'Legendă', photo: null },
+    foto: { kind: 'foto', alt: 'alt', photo },
+    desen: { kind: 'ilustratie', alt: 'alt', illustration: 'Robot' },
+    marcaj: { kind: 'foto', alt: 'Scaner [model]', photo },
+    golita: { kind: 'foto', alt: 'alt', photo: null },
+    faraDesen: { kind: 'ilustratie', alt: 'alt', illustration: null },
   };
-  assert.deepEqual(activePhoto('ok', slots), { ...photo, alt: 'alt', caption: 'Legendă' });
-  for (const id of ['fara', 'marcaj', 'marcajAlt', 'golita']) assert.equal(activePhoto(id, slots), null, id);
+  assert.deepEqual(activePhoto('foto', slots), { kind: 'foto', alt: 'alt', caption: 'Foto: SAS 360', photo });
+  assert.deepEqual(activePhoto('desen', slots), { kind: 'ilustratie', alt: 'alt', caption: 'Ilustrație: SAS 360', illustration: 'Robot' });
+  for (const id of ['marcaj', 'golita', 'faraDesen']) assert.equal(activePhoto(id, slots), null, id);
+  assert.equal(PHOTO_SIZES, '(min-width: 48em) 40em, 100vw');
+});
+
+test('iso: proiecția axonometrică, linii frânte, cercuri, membre și hiperbola', () => {
+  assert.deepEqual(project([0, 0, 0], [10, 20]), [10, 20]);
+  assert.deepEqual(project([10, 0, 0], [0, 0]), [8.7, 5]);
+  assert.deepEqual(project([0, 10, 0], [0, 0]), [-8.7, 5]);
+  assert.deepEqual(project([0, 0, 10], [0, 0]), [0, -10]);
+  assert.equal(pointsAttr([[1, 2], [3, 4]]), '1,2 3,4');
+  assert.equal(polyPath([[1, 2], [3, 4]]), 'M1 2L3 4');
+  assert.equal(polyPath([[1, 2], [3, 4]], true), 'M1 2L3 4Z');
+  const ring = circle3([0, 0, 0], 10, 'y', [0, 0], 8);
+  assert.equal(ring.length, 8);
+  assert.deepEqual(circle3([0, 0, 0], 10, 'x', [0, 0], 4).map(([x]) => Math.abs(x)), [8.7, 0, 8.7, 0]);
+  assert.equal(circle3([0, 0, 5], 10, 'z', [0, 0], 4).length, 4);
+  assert.deepEqual(limb([0, 0], [10, 0], 4), [[0, 2], [10, 2], [10, -2], [0, -2]]);
+  assert.equal(limb([1, 1], [1, 1], 4).length, 4);
+  assert.deepEqual(project([10, 0, 0], [0, 0], 2), [17.3, 10]);
+  const h = hyperbola({ xc: 50, depth: 20, spread: 10, steepness: 10 }, 0, [0, 100], -60, [0, 0]);
+  assert.ok(h.length > 5);
+  const [ax, ay] = project([50, 0, -20], [0, 0]);
+  assert.ok(h.some(([x, y]) => x === ax && y === ay), 'vârful hiperbolei e la adâncimea cerută');
 });
 
 test('parseBlocks acceptă corpul întreg (nicio construcție nesuportată)', () => {

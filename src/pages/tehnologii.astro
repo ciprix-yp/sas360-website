@@ -12,12 +12,14 @@ import { interestHref } from '../lib/home-links.js';
 import { getContent, pageMeta } from '../lib/content';
 import { parsePage } from '../lib/md-lite.js';
 import { pageBreadcrumbs } from '../lib/seo';
-import { activePhoto, splitSection } from '../lib/technologies';
+import GeoradarIllustration from '../components/illustrations/GeoradarIllustration.astro';
+import RobotIllustration from '../components/illustrations/RobotIllustration.astro';
+import { PHOTO_SIZES, activePhoto, splitSection, srcsetOf } from '../lib/technologies';
 
 // Pagina Tehnologii (echipamentele firmei). Textul: src/content/pages/technologies.ro.md (aprobarea paginii, garda D9),
 // adus din ciorna copywriterului fără marcaje; linkurile din ciornă nu stau în fișier, ci se aleg aici din cheile și
-// din rutele existente (ca pe Acasă). Fiecare secțiune de echipament are loc pentru o fotografie, activă doar când
-// `PHOTO_SLOTS` (src/lib/technologies.ts) are imaginea și legenda; altfel nu se randează nimic.
+// din rutele existente (ca pe Acasă). Fiecare secțiune de echipament are o imagine din `PHOTO_SLOTS`
+// (src/lib/technologies.ts): fotografie (`foto`) sau ilustrație SVG (`ilustratie`); legenda derivă din tip.
 const lang = 'ro';
 const meta = await pageMeta('technologies', lang);
 const doc = (await getContent('pages', lang)).find((p) => p.key === 'technologies');
@@ -61,19 +63,34 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
       </div>
     </section>
 
-    {equipment.map((s) => {
+    {equipment.map((s, index) => {
       const { intro, facts, outro } = splitSection(s.blocks, `${doc.entry.filePath}, secțiunea „${s.id}”`);
-      const photo = activePhoto(s.id);
+      const visual = activePhoto(s.id);
       const see = seeLinks[s.id];
       return (
         <section id={s.id} class="svc-section tech-section" aria-labelledby={`${s.id}-title`}>
           <div class="section-container">
             <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
             <div class="svc-body">
-              {photo && (
+              {visual?.kind === 'foto' && (
                 <figure class="tech-figure">
-                  <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" />
-                  <figcaption>{photo.caption}</figcaption>
+                  <img
+                    src={visual.photo.src}
+                    srcset={srcsetOf(visual.photo)}
+                    sizes={PHOTO_SIZES}
+                    alt={visual.alt}
+                    width={visual.photo.width}
+                    height={visual.photo.height}
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                  <figcaption>{visual.caption}</figcaption>
+                </figure>
+              )}
+              {visual?.kind === 'ilustratie' && (
+                <figure class="tech-figure tech-figure-ill">
+                  {visual.illustration === 'Georadar' ? <GeoradarIllustration label={visual.alt} /> : <RobotIllustration label={visual.alt} />}
+                  <figcaption>{visual.caption}</figcaption>
                 </figure>
               )}
               <MdBlocks blocks={intro} />
