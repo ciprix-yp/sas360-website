@@ -42,6 +42,8 @@ export const TOWER = {
   floorHeight: 21,
   twist: { start: -12, step: 3.4 },
   crown: { scale: 0.56, height: 15 },
+  /** Cât se oprește un montant al sticlei etajelor sub placa de deasupra (unități de plan); aceeași valoare în SVG și în nor. */
+  mullionCut: 2.5,
 };
 
 /** Înălțimea totală a turnului (podium + etaje + coroană). */
@@ -114,7 +116,7 @@ export function towerFaces() {
   prism(podiumPoly, podium.glassHeight, base, 1, 0, pod, {}, pod);
   for (let i = 0; i < TOWER.floors; i++) {
     const z = base + i * fh;
-    prism(scalePoly(plateOutline(i), plate.glassScale, c), z, z + plate.glassHeight, 0, i + 1, glass, { mull: 21, cut: 2.5 }, tops);
+    prism(scalePoly(plateOutline(i), plate.glassScale, c), z, z + plate.glassHeight, 0, i + 1, glass, { mull: 21, cut: TOWER.mullionCut }, tops);
     prism(plateOutline(i), z + plate.glassHeight, z + fh, 1, i + 1, frame, {}, tops);
   }
   const zr = base + TOWER.floors * fh;

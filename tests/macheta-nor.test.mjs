@@ -27,15 +27,25 @@ const classList = (initial = []) => {
  * Un context 2D fals: orice metodă e un gol. `getImageData` dă `image(w, h)` (implicit un raster gol: nicio suprafață, zero
  * puncte). Cu `draws`, fiecare `fillRect()` e înregistrat ca { style, alpha } (punctele, raza și scanerul se pictează cu fillRect).
  */
-const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false } = {}) => new Proxy({}, {
+const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false, calls = null } = {}) => new Proxy({}, {
   get: (target, prop) => {
     if (prop in target) return target[prop];
     if (throwOnDraw && prop === 'clearRect') return () => { throw new Error('desen eșuat'); };
     if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
-    if (draws && prop === 'fillRect') return () => draws.push({ style: target.fillStyle, alpha: target.globalAlpha });
-    return () => {};
+    if (prop === 'fillRect') {
+      return () => {
+        calls?.push('fillRect');
+        draws?.push({ style: target.fillStyle, alpha: target.globalAlpha });
+      };
+    }
+    return () => { calls?.push(String(prop)); };
   },
-  set: (target, prop, value) => ((target[prop] = value), true),
+  // `calls` ține minte și fiecare atribuire de `fillStyle` (o „umplere” = o schimbare de găleată de culoare)
+  set: (target, prop, value) => {
+    if (prop === 'fillStyle') calls?.push(draws ? 'fillStyle=live' : 'fillStyle=bake');
+    target[prop] = value;
+    return true;
+  },
 });
 
 /**
@@ -68,7 +78,7 @@ const idRaster = (w, h) => {
 
 /** Pagina falsă: scena, tabla, observatorii controlabili, rAF cu coadă și ceas, tokenii de culoare. */
 function setup({ motion = true, scene = true, path2d = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true, throwOnDraw = false } = {}) {
-  const log = { rafRequests: 0, cancelled: 0, appended: [], canvases: [], draws: [] };
+  const log = { rafRequests: 0, cancelled: 0, appended: [], canvases: [], draws: [], calls: [] };
   const queue = new Map();
   let nextId = 1;
   const sceneClasses = classList(playing ? ['is-playing'] : []);
@@ -88,7 +98,7 @@ function setup({ motion = true, scene = true, path2d = true, tokens = TOKENS, pl
     timeline: { currentTime: 1000 },
     querySelector: (s) => (s === '[data-scene="macheta"]' && scene ? sceneEl : null),
     createElement: () => {
-      const c = { width: 0, height: 0, hidden: false, className: '', style: {}, setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, throwOnDraw })) };
+      const c = { width: 0, height: 0, hidden: false, className: '', style: {}, setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined, calls: log.calls }) : fakeContext({ draws: log.draws, throwOnDraw, calls: log.calls })) };
       log.canvases.push(c);
       return c;
     },
@@ -283,7 +293,7 @@ test('pornire târzie (scriptul ajunge după `is-playing`): pornește doar dacă
     const p = setup({ playing: true, animations: [{ currentTime }] });
     p.intersect(true);
     assert.equal(p.log.appended.length, 0, `currentTime ${currentTime}: nu pornește`);
-    assert.equal(p.norOn(), false, `currentTime ${currentTime}: fără \`nor-on\` (altfel întârzierile ar sări la 1800+ și macheta ar pâlpâi)`);
+    assert.equal(p.norOn(), false, `currentTime ${currentTime}: fără \`nor-on\` (altfel întârzierile ar sări la 3300+ și macheta ar pâlpâi)`);
     assert.equal(p.log.rafRequests, 0);
   }
   const none = setup({ playing: true, animations: [] });
@@ -339,8 +349,30 @@ test('desen cu puncte reale: culorile sunt tokeni, punctele așezate trec în st
   const [bake, live] = p.canvases();
   for (let i = 0; i < 14; i++) p.tick(1500); // generarea pe bucăți (câte una pe cadru), apoi desen
   const TOK = new Set(Object.values(TOKENS).map((value) => `${value.toLowerCase()}ff`));
-  const frame = (ms) => { const from = p.log.draws.length; p.tick(ms); return p.log.draws.slice(from); };
+  let lastCalls = [];
+  const frame = (ms) => { const from = p.log.draws.length; const c0 = p.log.calls.length; p.tick(ms); lastCalls = p.log.calls.slice(c0); return p.log.draws.slice(from); };
+  // Plafonul de umpleri (atribuiri de `fillStyle`) pe cadru, derivat din motor: fiecare canvas atribuie o dată culoarea fiecărei
+  // găleți (BUCKETS = 3: fg-muted, accent, fg) și încă cel mult tot atâtea ori pentru trecerile proprii (aura punctelor, raza,
+  // corpul scanerului; la stratul de jos, trecerile între găleți ale punctelor coapte). Deci: BUCKETS × 2 × CANVASES = 3 × 2 × 2 = 12.
+  // Cel mai încărcat cadru măsurat (16 ms, seed fix) are exact 12; un cadru cu mai multe ar însemna o trecere nouă pe cadru.
+  const BUCKETS = Number(/for \(c = 0; c < (\d+); c\+\+\)/.exec(SOURCE)?.[1]);
+  const CANVASES = p.canvases().length;
+  const MAX_FILLS = BUCKETS * 2 * CANVASES;
+  assert.deepEqual([BUCKETS, CANVASES, MAX_FILLS], [3, 2, 12], 'găleți × 2 × canvasuri');
+  const fillsPerFrame = () => lastCalls.filter((c) => c.startsWith('fillStyle=')).length;
   const at1500 = frame(1500);
+  assert.ok(fillsPerFrame() >= 1 && fillsPerFrame() <= MAX_FILLS, `cadrul de la 1500 ms: ${fillsPerFrame()} umpleri (cel mult ${MAX_FILLS})`);
+  // pe toată rularea, cadru cu cadru (16 ms): niciun cadru nu depășește plafonul (cadrele sărite ar coace odată sute de puncte)
+  const q = setup({ raster: true });
+  START(q);
+  for (let i = 0; i < 14; i++) q.tick(1500);
+  let worst = 0;
+  for (let ms = 1516; ms < END; ms += 16) {
+    const from = q.log.calls.length;
+    q.tick(ms);
+    worst = Math.max(worst, q.log.calls.slice(from).filter((c) => c.startsWith('fillStyle=')).length);
+  }
+  assert.ok(worst >= 1 && worst <= MAX_FILLS, `cel mai încărcat cadru: ${worst} umpleri (cel mult ${MAX_FILLS})`);
   assert.ok(at1500.length > 100, `dreptunghiuri desenate la 1500 ms: ${at1500.length}`);
   for (const d of at1500) assert.ok(TOK.has(d.style), `culoare din afara tokenilor: ${d.style}`);
   assert.equal(live.style.opacity, '1', 'norul e opac până la 3350 ms');
@@ -355,7 +387,29 @@ test('desen cu puncte reale: culorile sunt tokeni, punctele așezate trec în st
   frame(4000);
   assert.equal(Number(live.style.opacity), 0, 'norul e stins la 3950 ms');
   const at4400 = frame(4400);
-  for (const d of at4400) assert.ok(TOK.has(d.style), `culoare din afara tokenilor: ${d.style}`);
+  assert.equal(at4400.length, 0, 'după fade nu se mai desenează puncte');
+});
+
+test('după fade (3950 ms) nu se mai desenează nimic, dar `stop()` vine abia la END: `nor-on` rămâne (altfel `.tag-teren` ar apărea brusc)', () => {
+  const FADE_END = Number(/T_FADE0 = (\d+)/.exec(SOURCE)?.[1]) + Number(/T_FADE = (\d+)/.exec(SOURCE)?.[1]);
+  assert.ok(FADE_END < END, `fade ${FADE_END} < END ${END}`);
+  const p = setup({ raster: true });
+  START(p);
+  for (let i = 0; i < 14; i++) p.tick(1500);
+  p.tick(FADE_END - 16); // ultimul cadru desenat, încă în fade
+  const before = p.log.calls.length;
+  assert.ok(before > 0);
+  for (const ms of [FADE_END, FADE_END + 100, 4200, END - 16]) {
+    const from = p.log.calls.length;
+    p.tick(ms);
+    assert.equal(p.log.calls.length, from, `la ${ms} ms: niciun apel de desen`);
+    assert.equal(p.norOn(), true, `la ${ms} ms: \`nor-on\` rămâne`);
+    assert.equal(p.pending(), 1, `la ${ms} ms: rAF rămâne, ca să oprească la END`);
+  }
+  for (const c of p.canvases()) assert.equal(Number(c.style.opacity), 0, 'canvasurile sunt transparente');
+  p.tick(END);
+  assert.equal(p.norOn(), false, '`stop()` la END');
+  assert.equal(p.pending(), 0);
 });
 
 test('desen cu puncte reale: terenul și turnul își au clasele de culoare (fg-muted, accent, fg) din tokeni', () => {

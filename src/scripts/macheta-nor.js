@@ -365,7 +365,12 @@ import {
     if (t >= END) return stop();
     try {
       if (it && it.next().done) it = null; // o bucată de generare pe cadru
-      if (!it) render(t < 0 ? 0 : t);
+      if (!it) {
+        // după fade canvasurile sunt transparente: nu se mai desenează nimic; rAF rămâne doar ca să oprească la END
+        // (`stop()` mai devreme ar scoate `nor-on`, iar `.tag-teren` ar apărea brusc)
+        if (t < T_FADE0 + T_FADE) render(t < 0 ? 0 : t);
+        else opacity('0');
+      }
     } catch (e) { // orice eroare de generare sau desen: norul se oprește definitiv, CSS-ul trece în modul fără nor (fără `nor-on`)
       dead = true;
       return stop();

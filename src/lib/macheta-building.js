@@ -136,7 +136,7 @@ function shadow(casters, planeZ, clip) {
 }
 
 /** Scena turnului, în ordinea de desen (aceeași ca a fețelor din `towerFaces`). */
-function towerScene() {
+export function towerScene() {
   const c = TOWER.center;
   const { podium, plate, floors, floorHeight: fh, crown } = TOWER;
   const base = podium.height;
@@ -157,7 +157,7 @@ function towerScene() {
   });
   // Turnul în straturi, nu etaj cu etaj (SVG mai mic): capacele plăcilor, fațadele de sticlă, cantul plăcilor, montanții.
   // Ordinea e corectă fiindcă în același strat nimic nu se suprapune: sticla etajului i+1 acoperă capacul plăcii i, iar
-  // cantul plăcii i stă în fața sticlei i (montanții se opresc cu 2,5 unități sub placă).
+  // cantul plăcii i stă în fața sticlei i (montanții se opresc cu TOWER.mullionCut sub placă).
   const all = parts.flatMap((o) => o.faces);
   const byClass = (a, b) => (a.cls < b.cls ? -1 : a.cls > b.cls ? 1 : 0);
   const tops = all.filter((f) => f.kind === 'roof');
@@ -166,7 +166,7 @@ function towerScene() {
   items.push({ faces: tops.slice(-1), lines: [] });
   items.push({ faces: all.filter((f) => f.kind === 'glass').sort(byClass), lines: [] });
   items.push({ faces: all.filter((f) => f.kind === 'frame').sort(byClass), lines: [] });
-  items.push({ faces: [], lines: parts.flatMap((o) => o.lines).map((l) => ({ ...l, b: [l.b[0], l.b[1], l.b[2] - 2.5] })) });
+  items.push({ faces: [], lines: parts.flatMap((o) => o.lines).map((l) => ({ ...l, b: [l.b[0], l.b[1], l.b[2] - TOWER.mullionCut] })) });
   const zr = base + floors * fh;
   items.push(prism(scalePoly(plates[floors - 1], crown.scale, c), zr, zr + crown.height, { mat: 'glass', louver: 3.6, parapet: 0.9 }));
   return items;
@@ -196,9 +196,9 @@ function renderItems(items, lift) {
   for (const itm of items) {
     if (itm.shadow) {
       if (!itm.shadow.length) continue;
-      let clip = 'pl';
+      let clip = 'bld-pl';
       if (itm.clip !== 'plateau') {
-        clip = `c${clipN++}`;
+        clip = `bld-c${clipN++}`;
         defs.push(`<clipPath id="${clip}"><path d="${dPoly(itm.clip.map(([x, y]) => [x, y, itm.clipZ]))}"/></clipPath>`);
       }
       body.push(`<path clip-path="url(#${clip})" class="sh" fill-opacity=".11" stroke="none" d="${itm.shadow.map(dPoly).join('')}"/>`);
@@ -219,7 +219,7 @@ function renderItems(items, lift) {
     for (const l of itm.lines) (byCls[l.cls] ||= []).push(compact([l.a, l.b]));
     for (const [cls, ds] of Object.entries(byCls)) body.push(`<path fill="none" class="${cls}"${LINE_STYLE[cls]} d="${ds.join('')}"/>`);
   }
-  const plateau = `<clipPath id="pl"><path d="${rounded(SHEET_PATHS[SHEET_PATHS.length - 1])}" transform="matrix(${sheetMatrix(BUILDING_LEVEL, lift).map((v) => Number(v.toFixed(4))).join(' ')})"/></clipPath>`;
+  const plateau = `<clipPath id="bld-pl"><path d="${rounded(SHEET_PATHS[SHEET_PATHS.length - 1])}" transform="matrix(${sheetMatrix(BUILDING_LEVEL, lift).map((v) => Number(v.toFixed(4))).join(' ')})"/></clipPath>`;
   return `<defs>${plateau}${defs.join('')}</defs><g class="ol" stroke-width=".9" stroke-linejoin="round">${body.join('')}</g>`;
 }
 
