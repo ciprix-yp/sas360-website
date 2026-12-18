@@ -25,11 +25,101 @@ export const SHEET_PATHS = [
   'M275.3 190C276.5 201.2 271.6 215.5 264.5 225C257.5 234.5 244.2 242 233 247.2C221.8 252.3 209.2 254.5 197.5 255.8C185.8 257.2 173.7 257.5 162.7 255.2C151.7 252.9 139.9 248.5 131.5 242.3C123.2 236 116.6 226.6 112.8 217.9C109 209.1 108.2 199.1 108.7 190C109.3 180.9 111.6 171.5 116 163.5C120.5 155.5 127.3 147.2 135.4 141.9C143.5 136.7 154.7 133.3 164.6 131.9C174.5 130.5 184.9 131.9 195 133.4C205.2 134.9 215.2 136.8 225.6 140.9C235.9 145 248.9 149.9 257.2 158C265.4 166.2 274 178.8 275.3 190Z',
 ];
 
-/** Cele două corpuri ale clădirii: poziția și dimensiunile în fracții din cutia planului, înălțimea în cqw. */
-export const BOXES = [
-  { id: 'main', left: 0.3587, top: 0.3804, width: 0.1413, height: 0.087, h: 9.5 },
-  { id: 'wing', left: 0.4348, top: 0.4674, width: 0.0652, height: 0.0609, h: 5.4 },
-];
-
 /** Numărul de nivele de ridicare al planului clădirii (la nivelul foii de sus). */
 export const BUILDING_LEVEL = 5;
+
+/**
+ * Clădirea „Spirala” (ADR-0020): un turn de 17 etaje din plăci octogonale, fiecare rotită cu `twistStep` față de cea de
+ * dedesubt, cu sticla retrasă, pe un podium de sticlă. Coordonatele sunt în unități de plan (cele ale posterului: lățimea
+ * machetei = 1000), față de centrul foii de sus; `z` urcă de la planul foii. Sursa unică pentru SVG-ul clădirii
+ * (src/lib/macheta-building.js, doar la build) și pentru fețele norului de puncte (`towerFaces`, în bundle).
+ */
+export const TOWER = {
+  center: [-45, -40],
+  podium: { halfWidth: 90, halfDepth: 68, glassHeight: 21, height: 26 },
+  plate: { size: 112, chamfer: 19, glassScale: 0.9, glassHeight: 16 },
+  floors: 17,
+  floorHeight: 21,
+  twist: { start: -12, step: 3.4 },
+  crown: { scale: 0.56, height: 15 },
+};
+
+/** Înălțimea totală a turnului (podium + etaje + coroană). */
+export const TOWER_TOP = TOWER.podium.height + TOWER.floors * TOWER.floorHeight + TOWER.crown.height;
+
+/** Poligonul (în planul xy) rotit cu `degrees` în jurul punctului `c`. */
+export function rotatePoly(poly, degrees, c) {
+  const a = (degrees * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  return poly.map(([x, y]) => [c[0] + (x - c[0]) * cos - (y - c[1]) * sin, c[1] + (x - c[0]) * sin + (y - c[1]) * cos]);
+}
+
+/** Poligonul scalat cu `s` față de punctul `c`. */
+export function scalePoly(poly, s, c) {
+  return poly.map(([x, y]) => [c[0] + (x - c[0]) * s, c[1] + (y - c[1]) * s]);
+}
+
+/** Podiumul: dreptunghiul din jurul axei turnului. */
+export function podiumOutline() {
+  const [cx, cy] = TOWER.center;
+  const { halfWidth: w, halfDepth: d } = TOWER.podium;
+  return [[cx - w, cy - d], [cx + w, cy - d], [cx + w, cy + d], [cx - w, cy + d]];
+}
+
+/** Placa etajului `i` (0 jos): un octogon rotit cu `start + i · step` grade. */
+export function plateOutline(i) {
+  const { size, chamfer: ch } = TOWER.plate;
+  const c = TOWER.center;
+  const h = size / 2;
+  const oct = [[-h + ch, -h], [h - ch, -h], [h, -h + ch], [h, h - ch], [h - ch, h], [-h + ch, h], [-h, h - ch], [-h, -h + ch]];
+  return rotatePoly(oct.map(([x, y]) => [x + c[0], y + c[1]]), TOWER.twist.start + i * TOWER.twist.step, c);
+}
+
+/**
+ * Fețele vizibile ale turnului, în ordinea de desen a SVG-ului: podium, capacele plăcilor, sticla, cantul plăcilor,
+ * coroana. Fiecare față: `pts` (x, y, z), `kind` (0 sticlă, 1 cant sau capac), `fl` (treapta construcției: 0 podium,
+ * 1–17 etajele, 18 coroana), `o` (montanți `mull` la câte `mull` unități, `cut` = cât se oprește montantul sub placă,
+ * `louver` = pasul lamelelor). Vizibilitatea vine din direcția spre cameră a proiecției machetei.
+ */
+export function towerFaces() {
+  const c = TOWER.center;
+  const rad = (deg) => (deg * Math.PI) / 180;
+  const vx = Math.sin(rad(THETA_DEG)) * Math.sin(rad(PHI_DEG));
+  const vy = Math.cos(rad(THETA_DEG)) * Math.sin(rad(PHI_DEG));
+  const pod = [];
+  const tops = [];
+  const glass = [];
+  const frame = [];
+  const crown = [];
+  const prism = (poly, z0, z1, kind, fl, list, o, top) => {
+    const n = poly.length;
+    const cx = poly.reduce((s, q) => s + q[0] / n, 0);
+    const cy = poly.reduce((s, q) => s + q[1] / n, 0);
+    for (let j = 0; j < n; j++) {
+      const a = poly[j];
+      const b = poly[(j + 1) % n];
+      let nx = b[1] - a[1];
+      let ny = a[0] - b[0];
+      if (nx * ((a[0] + b[0]) / 2 - cx) + ny * ((a[1] + b[1]) / 2 - cy) < 0) { nx = -nx; ny = -ny; }
+      if (nx * vx + ny * vy <= 1e-6) continue;
+      list.push({ pts: [[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], kind, fl, o });
+    }
+    if (top) top.push({ pts: poly.map((q) => [q[0], q[1], z1]), kind: 1, fl, o: {} });
+  };
+  const { podium, plate, floorHeight: fh } = TOWER;
+  const base = podium.height;
+  const podiumPoly = podiumOutline();
+  prism(podiumPoly, 0, podium.glassHeight, 0, 0, pod, { mull: 10 }, null);
+  prism(podiumPoly, podium.glassHeight, base, 1, 0, pod, {}, pod);
+  for (let i = 0; i < TOWER.floors; i++) {
+    const z = base + i * fh;
+    prism(scalePoly(plateOutline(i), plate.glassScale, c), z, z + plate.glassHeight, 0, i + 1, glass, { mull: 21, cut: 2.5 }, tops);
+    prism(plateOutline(i), z + plate.glassHeight, z + fh, 1, i + 1, frame, {}, tops);
+  }
+  const zr = base + TOWER.floors * fh;
+  prism(scalePoly(plateOutline(TOWER.floors - 1), TOWER.crown.scale, c), zr, zr + TOWER.crown.height, 0, TOWER.floors + 1, crown, { louver: 3.6 }, crown);
+  const faces = pod.concat(tops, glass, frame, crown);
+  faces.forEach((f, j) => { f.id = j + 1; });
+  return faces;
+}

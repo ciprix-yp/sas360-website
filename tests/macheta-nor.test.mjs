@@ -1,7 +1,8 @@
-// Norul de puncte al scenei „Macheta” (src/scripts/macheta-nor.js, ADR-0019), rulat în node:vm cu obiecte false, după modelul
-// tests/macheta-gate.test.mjs: fără browser și fără dependențe. Scriptul e modul ES: singura linie `import` din el e
-// înlocuită cu geometria reală (src/lib/macheta-geometry.js), restul rulează neschimbat. Mărimea chunk-ului din dist și
-// concordanța cu CSS-ul sunt în tests/nor-build.mjs (au nevoie de build).
+// Norul de puncte al scenei „Macheta” (src/scripts/macheta-nor.js, ADR-0019 și ADR-0020), rulat în node:vm cu obiecte false,
+// după modelul tests/macheta-gate.test.mjs: fără browser și fără dependențe. Scriptul e modul ES: singura instrucțiune
+// `import` din el e înlocuită cu geometria reală (src/lib/macheta-geometry.js), restul rulează neschimbat. Mărimea
+// chunk-ului din dist și concordanța cu CSS-ul sunt în tests/nor-build.mjs (au nevoie de build). Norul are DOUĂ canvasuri
+// (`nor-bake` și `nor-live`); ciclul de viață (oprirea, reluarea, vizibilitatea, pornirea târzie, eroarea) se verifică pe ambele.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,6 +11,7 @@ import * as geo from '../src/lib/macheta-geometry.js';
 
 const SOURCE = readFileSync(new URL('../src/scripts/macheta-nor.js', import.meta.url), 'utf8');
 const CODE = SOURCE.replace(/^import \{([^}]*)\} from '[^']*';$/m, 'const {$1} = geo;');
+assert.notEqual(CODE, SOURCE, 'importul din geometrie nu a fost găsit în sursă');
 const TOKENS = { '--color-accent': '#006D78', '--color-fg-muted': '#263746', '--color-fg': '#101820' };
 
 const classList = (initial = []) => {
@@ -23,33 +25,44 @@ const classList = (initial = []) => {
 
 /**
  * Un context 2D fals: orice metodă e un gol. `getImageData` dă `image(w, h)` (implicit un raster gol: nicio suprafață, zero
- * puncte). Cu `draws`, fiecare `fill()` e înregistrat ca { style, alpha, rects } (rect-urile de la ultimul `beginPath`).
+ * puncte). Cu `draws`, fiecare `fillRect()` e înregistrat ca { style, alpha } (punctele, raza și scanerul se pictează cu fillRect).
  */
-const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false } = {}) => {
-  let rects = 0;
-  return new Proxy({}, {
-    get: (target, prop) => {
-      if (prop in target) return target[prop];
-      if (throwOnDraw && prop === 'clearRect') return () => { throw new Error('desen eșuat'); };
-      if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
-      if (prop === 'createLinearGradient') return () => ({ addColorStop() {} });
-      if (draws && prop === 'beginPath') return () => { rects = 0; };
-      if (draws && prop === 'rect') return () => { rects++; };
-      if (draws && prop === 'fill') return () => draws.push({ style: target.fillStyle, alpha: target.globalAlpha, rects });
-      return () => {};
-    },
-    set: (target, prop, value) => ((target[prop] = value), true),
-  });
-};
+const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false } = {}) => new Proxy({}, {
+  get: (target, prop) => {
+    if (prop in target) return target[prop];
+    if (throwOnDraw && prop === 'clearRect') return () => { throw new Error('desen eșuat'); };
+    if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
+    if (draws && prop === 'fillRect') return () => draws.push({ style: target.fillStyle, alpha: target.globalAlpha });
+    return () => {};
+  },
+  set: (target, prop, value) => ((target[prop] = value), true),
+});
 
-/** Raster de ID-uri (codarea din script: R = 13·id, G = (37·id) & 255, A = 255): o suprafață (id 2) și un perete de clădire (id 14) peste ea. */
+/**
+ * Raster de ID-uri (codarea din script: R = id & 255, G = id >> 8, A = 255): fața foii 0 (id 60001) pe un dreptunghi mare și, peste
+ * ea, cutia ecranului unui perete real al turnului (etajul 5, `towerFaces()`, la ridicarea de mobil), cu ID-ul lui. Așa generarea
+ * găsește puncte de teren și de turn fără un canvas real.
+ */
+const wallBox = (lift = geo.LIFT_CQW.mobile * 10) => {
+  const rad = (v) => (v * Math.PI) / 180;
+  const ct = Math.cos(rad(geo.THETA_DEG)), st = Math.sin(rad(geo.THETA_DEG)), cp = Math.cos(rad(geo.PHI_DEG)), sp = Math.sin(rad(geo.PHI_DEG));
+  const cx = (geo.SHEET_BOX.left + geo.SHEET_BOX.size / 2) * 1000;
+  const cy = geo.SHEET_BOX.top * 1000 * geo.MODEL_RATIO + geo.SHEET_BOX.size * 500;
+  const face = geo.towerFaces().find((f) => f.kind === 0 && f.fl === 5);
+  const pts = face.pts.map(([x, y, z]) => [cx + ct * x - st * y, cy - geo.BUILDING_LEVEL * lift + cp * (st * x + ct * y) - z * sp]);
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return { id: face.id, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+};
 const idRaster = (w, h) => {
   const data = new Uint8ClampedArray(w * h * 4);
   const block = (id, x0, y0, x1, y1) => {
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) data.set([13 * id, (37 * id) & 255, 0, 255], 4 * (y * w + x));
+    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(h, Math.ceil(y1)); y++) {
+      for (let x = Math.max(0, Math.floor(x0)); x < Math.min(w, Math.ceil(x1)); x++) data.set([id & 255, id >> 8, 0, 255], 4 * (y * w + x));
+    }
   };
-  block(2, 50, 60, 250, 200);
-  block(14, 100, 80, 150, 120);
+  block(60001, 20, 20, 480, 400);
+  const wall = wallBox();
+  block(wall.id, wall.x0 * 0.5, wall.y0 * 0.5, wall.x1 * 0.5, wall.y1 * 0.5);
   return data;
 };
 
@@ -67,14 +80,15 @@ function setup({ motion = true, scene = true, path2d = true, tokens = TOKENS, pl
   const sceneEl = {
     classList: sceneClasses,
     querySelector: (s) => ({ '.macheta-stage': stage, '[data-el="building"]': building })[s] ?? null,
-    querySelectorAll: () => [],
+    // `.sheet .face`: căile reale ale foilor (scriptul le citește din atributul `d`, nu din bundle)
+    querySelectorAll: (s) => (s === '.sheet .face' ? geo.SHEET_PATHS.map((d) => ({ getAttribute: () => d })) : []),
   };
   const doc = {
     documentElement: { classList: classList(motion ? ['motion-ok'] : []) },
     timeline: { currentTime: 1000 },
     querySelector: (s) => (s === '[data-scene="macheta"]' && scene ? sceneEl : null),
     createElement: () => {
-      const c = { width: 0, height: 0, hidden: false, className: '', setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, throwOnDraw })) };
+      const c = { width: 0, height: 0, hidden: false, className: '', style: {}, setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, throwOnDraw })) };
       log.canvases.push(c);
       return c;
     },
@@ -94,6 +108,8 @@ function setup({ motion = true, scene = true, path2d = true, tokens = TOKENS, pl
   return {
     log,
     nor,
+    /** Ambele canvasuri ale norului: `nor-bake` (punctele așezate) și `nor-live` (punctele în mișcare și raza). */
+    canvases: () => log.appended,
     pending: () => queue.size,
     /** Clasa `nor-on` de pe tablă (cea care cere întârzierile coregrafiei în CSS). */
     norOn: () => stageClasses.contains('nor-on'),
@@ -113,9 +129,10 @@ const run = (p, until) => { let n = 0; for (let ms = 16; ms <= until && p.pendin
 
 const END = Number(/\bEND = (\d+)/.exec(SOURCE)?.[1]);
 
-test('END e un număr, sub plafonul gardei ADR-0014 (4000 ms), și e durata declarată în sursă', () => {
+test('END e un număr, sub plafonul gardei (4800 ms) care e sub cel de 5 s din ADR-0014 (WCAG 2.2.2), și e durata declarată în sursă', () => {
   assert.ok(Number.isFinite(END), 'END nu a fost găsit în sursă');
-  assert.ok(END <= 4000, `END = ${END} depășește garda de 4000 ms`);
+  assert.equal(END, 4500, 'cronologia aprobată (ADR-0020)');
+  assert.ok(END <= 4800, `END = ${END} depășește garda de 4800 ms`);
 });
 
 test('fără `motion-ok` (reduced-motion) nu face nimic: niciun observator, niciun canvas, niciun rAF', () => {
@@ -135,7 +152,7 @@ test('fără scenă sau fără Path2D nu aruncă și nu face nimic', () => {
   }
 });
 
-test('pornește doar la `is-playing`: alte clase nu pornesc nimic, `is-playing` pune canvasul și cere rAF', () => {
+test('pornește doar la `is-playing`: alte clase nu pornesc nimic, `is-playing` pune cele două canvasuri și cere rAF', () => {
   const p = setup();
   p.intersect(true);
   p.setClass('is-done', true);
@@ -143,13 +160,13 @@ test('pornește doar la `is-playing`: alte clase nu pornesc nimic, `is-playing` 
   assert.equal(p.log.appended.length, 0);
   assert.equal(p.log.rafRequests, 0);
   p.setClass('is-playing', true);
-  assert.equal(p.log.appended.length, 1);
-  assert.equal(p.nor().className, 'nor');
-  assert.ok(p.nor().width > 0 && p.nor().hidden === false);
+  assert.equal(p.canvases().length, 2, 'două canvasuri: punctele așezate și cele în mișcare');
+  assert.deepEqual(p.canvases().map((c) => c.className), ['nor nor-bake', 'nor nor-live']);
+  for (const c of p.canvases()) assert.ok(c.width > 0 && c.hidden === false);
   assert.equal(p.pending(), 1);
 });
 
-test('se oprește la `is-done`, la scoaterea clasei `is-playing` și la schimbarea pragului de 960 px; eliberează canvasul', () => {
+test('se oprește la `is-done`, la scoaterea clasei `is-playing` și la schimbarea pragului de 960 px; eliberează ambele canvasuri', () => {
   const stops = {
     'is-done': (p) => { p.setClass('is-playing', false); p.setClass('is-done', true); },
     'scoaterea clasei': (p) => p.setClass('is-playing', false),
@@ -162,9 +179,11 @@ test('se oprește la `is-done`, la scoaterea clasei `is-playing` și la schimbar
     assert.equal(p.pending(), 1, `${name}: rulează`);
     stop(p);
     assert.equal(p.pending(), 0, `${name}: niciun rAF rămas`);
-    assert.equal(p.nor().width, 0, `${name}: bitmap eliberat`);
-    assert.equal(p.nor().height, 0);
-    assert.equal(p.nor().hidden, true);
+    for (const c of p.canvases()) {
+      assert.equal(c.width, 0, `${name}: bitmap eliberat`);
+      assert.equal(c.height, 0);
+      assert.equal(c.hidden, true);
+    }
     const requested = p.log.rafRequests;
     p.tick(300);
     assert.equal(p.log.rafRequests, requested, `${name}: după oprire nu mai cere rAF`);
@@ -176,17 +195,19 @@ test('cu ceas fals: la END se oprește singur, golește canvasul și nu mai cere
   START(p);
   run(p, END - 20);
   assert.equal(p.pending(), 1, 'încă rulează înainte de END');
-  assert.ok(p.nor().width > 0);
+  assert.ok(p.canvases().every((c) => c.width > 0));
   p.tick(END);
   assert.equal(p.pending(), 0);
-  assert.equal(p.nor().width, 0);
-  assert.equal(p.nor().hidden, true);
+  for (const c of p.canvases()) {
+    assert.equal(c.width, 0);
+    assert.equal(c.hidden, true);
+  }
   const requested = p.log.rafRequests;
   for (let ms = END; ms < END + 3000; ms += 16) p.tick(ms);
   assert.equal(p.log.rafRequests, requested, 'după END nu mai apare niciun rAF');
 });
 
-test('„Reia demonstrația”: după final, un nou `is-playing` repornește norul și realocă bitmap-ul', () => {
+test('„Reia demonstrația”: după final, un nou `is-playing` repornește norul și realocă bitmap-urile', () => {
   const p = setup();
   START(p);
   p.tick(END);
@@ -194,9 +215,9 @@ test('„Reia demonstrația”: după final, un nou `is-playing` repornește nor
   p.setClass('is-playing', false);
   p.setClass('is-done', false);
   p.setClass('is-playing', true);
-  assert.ok(p.nor().width > 0 && !p.nor().hidden);
+  for (const c of p.canvases()) assert.ok(c.width > 0 && !c.hidden);
   assert.equal(p.pending(), 1);
-  assert.equal(p.log.appended.length, 1, 'același canvas, nu unul nou');
+  assert.equal(p.log.appended.length, 2, 'aceleași două canvasuri, nu altele noi');
 });
 
 test('nu cere rAF cât tabla nu se vede; cere la întoarcere și nu mai reînnoiește cadrul după ce tabla iese din vedere', () => {
@@ -242,7 +263,7 @@ test('culori citibile: #rgb, #rgba, #rrggbb, #rrggbbaa, rgb()/rgba() cu virgule 
   for (const ok of ['#abc', '#abcd', '#AABBCC', '#aabbccdd', 'rgb(1, 2, 3)', 'rgba(1,2,3,0.5)', 'rgb(1 2 3 / 50%)', 'rgb(0.5 2.5 255)']) {
     const p = setup({ tokens: { ...TOKENS, '--color-accent': ok } });
     START(p);
-    assert.equal(p.log.appended.length, 1, `„${ok}”: rulează`);
+    assert.equal(p.log.appended.length, 2, `„${ok}”: rulează`);
     assert.equal(p.pending(), 1);
   }
 });
@@ -255,7 +276,7 @@ test('pornire târzie (scriptul ajunge după `is-playing`): pornește doar dacă
   };
   for (const [name, animation] of Object.entries(starts)) {
     const p = setup({ playing: true, animations: [animation] });
-    assert.equal(p.log.appended.length, 1, `${name}: pornește`);
+    assert.equal(p.log.appended.length, 2, `${name}: pornește`);
     assert.equal(p.norOn(), true, `${name}: \`nor-on\` din primul cadru`);
   }
   for (const currentTime of [16, 200, 400, 900, 1500]) {
@@ -274,10 +295,10 @@ test('o excepție la generare sau desen oprește norul definitiv: `nor-on` dispa
   const p = setup({ raster: true, throwOnDraw: true });
   START(p);
   assert.equal(p.norOn(), true);
-  for (let i = 0; i < 12 && p.pending(); i++) p.tick(1500); // generarea e netedă; primul desen aruncă
+  for (let i = 0; i < 14 && p.pending(); i++) p.tick(1500); // generarea e netedă; primul desen aruncă
   assert.equal(p.pending(), 0, 'niciun rAF rămas');
   assert.equal(p.norOn(), false, '`nor-on` scoasă: CSS-ul trece în modul fără nor');
-  assert.equal(p.nor().width, 0, 'canvas eliberat');
+  for (const c of p.canvases()) assert.equal(c.width, 0, 'canvasuri eliberate');
   const requested = p.log.rafRequests;
   p.setClass('is-playing', false);
   p.setClass('is-playing', true);
@@ -312,31 +333,46 @@ test('`nor-on` pe tablă: apare la pornire și dispare pe toate căile de oprire
   assert.equal(noMq.hasObservers(), false);
 });
 
-test('desen cu puncte reale: clasă → token, rect-uri pe cadru, suprafețele se sting după ~1850 ms, muchiile rămân', () => {
+test('desen cu puncte reale: culorile sunt tokeni, punctele așezate trec în stratul de jos, norul se stinge între 3350 și 3950 ms', () => {
   const p = setup({ raster: true });
   START(p);
-  for (let i = 0; i < 12; i++) p.tick(1500); // generarea pe bucăți (câte una pe cadru), apoi desen
+  const [bake, live] = p.canvases();
+  for (let i = 0; i < 14; i++) p.tick(1500); // generarea pe bucăți (câte una pe cadru), apoi desen
+  const TOK = new Set(Object.values(TOKENS).map((value) => `${value.toLowerCase()}ff`));
   const frame = (ms) => { const from = p.log.draws.length; p.tick(ms); return p.log.draws.slice(from); };
-  const TOK = Object.fromEntries(Object.entries(TOKENS).map(([name, value]) => [name, `${value.toLowerCase()}ff`]));
   const at1500 = frame(1500);
-  const styles = new Set(at1500.map((d) => d.style));
-  assert.ok(at1500.length > 0 && at1500.length <= 24, `cel mult 24 de umpleri pe cadru, sunt ${at1500.length}`);
-  for (const s of styles) assert.ok(Object.values(TOK).includes(s), `culoare din afara tokenilor: ${s}`);
-  assert.ok(styles.has(TOK['--color-fg-muted']), 'suprafețele: fg-muted');
-  assert.ok(styles.has(TOK['--color-fg']), 'muchiile clădirii: fg');
-  assert.ok(styles.has(TOK['--color-accent']), 'ecoul și curbele de nivel: accent');
-  const rects = (list) => list.reduce((s, d) => s + d.rects, 0);
-  assert.ok(rects(at1500) > 100, `puncte desenate la 1500 ms: ${rects(at1500)}`);
-  const at2400 = frame(2400);
-  assert.ok(!at2400.some((d) => d.style === TOK['--color-fg-muted']), 'suprafețele (fg-muted) s-au stins după 1850 ms');
-  assert.ok(at2400.some((d) => d.style === TOK['--color-fg']), 'muchiile clădirii încă se văd');
-  assert.ok(rects(at2400) > 0 && rects(at2400) < rects(at1500), 'mai puține puncte după ce suprafețele s-au stins');
+  assert.ok(at1500.length > 100, `dreptunghiuri desenate la 1500 ms: ${at1500.length}`);
+  for (const d of at1500) assert.ok(TOK.has(d.style), `culoare din afara tokenilor: ${d.style}`);
+  assert.equal(live.style.opacity, '1', 'norul e opac până la 3350 ms');
+  assert.equal(bake.style.opacity, '1');
+  // desenele din stratul de sus pe un cadru nu cresc nesfârșit: după ce punctele se așază, ele ies din lista celor în mișcare
+  const at3200 = frame(3200);
+  assert.ok(at3200.length < at1500.length * 3, `cadrul de la 3200 ms: ${at3200.length} dreptunghiuri (la 1500 ms: ${at1500.length})`);
+  frame(3650);
+  const half = Number(live.style.opacity);
+  assert.ok(half > 0 && half < 1, `norul se stinge la 3650 ms: opacitate ${live.style.opacity}`);
+  assert.equal(bake.style.opacity, live.style.opacity, 'ambele canvasuri se sting împreună');
+  frame(4000);
+  assert.equal(Number(live.style.opacity), 0, 'norul e stins la 3950 ms');
+  const at4400 = frame(4400);
+  for (const d of at4400) assert.ok(TOK.has(d.style), `culoare din afara tokenilor: ${d.style}`);
+});
+
+test('desen cu puncte reale: terenul și turnul își au clasele de culoare (fg-muted, accent, fg) din tokeni', () => {
+  const p = setup({ raster: true });
+  START(p);
+  for (let i = 0; i < 14; i++) p.tick(1500);
+  const from = p.log.draws.length;
+  p.tick(2000);
+  p.tick(2400);
+  const styles = new Set(p.log.draws.slice(from).map((d) => d.style));
+  for (const [name, value] of Object.entries(TOKENS)) assert.ok(styles.has(`${value.toLowerCase()}ff`), `${name} nu apare în desen`);
 });
 
 test('„Reia demonstrația” cu puncte reale: a doua rulare desenează din nou, cu culorile din tokeni, fără excepții', () => {
   const p = setup({ raster: true });
   START(p);
-  for (let i = 0; i < 12; i++) p.tick(1500); // generarea pe bucăți
+  for (let i = 0; i < 14; i++) p.tick(1500); // generarea pe bucăți
   p.tick(END);
   assert.equal(p.pending(), 0, 'prima rulare s-a oprit');
   p.setClass('is-playing', false);

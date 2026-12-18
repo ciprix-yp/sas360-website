@@ -128,6 +128,12 @@
   --color-tint-3: #D5DCE2;
   --color-tint-4: #CCD5DC;
   --color-tint-5: #C4CED7;
+  /* Sticla clădirii „Spirala” (ADR-0020): hex fix; mix(a, b, t) = rotunjirea lui a + (b − a) · t, pe fiecare canal sRGB.
+     Testul tests/macheta-poster.test.mjs recalculează fiecare token din formula lui, pe tokenii de bază. */
+  --color-glass-4: #1B4755; /* mix(fg-muted, accent, .30) */
+  --color-glass-3: #183B48; /* mix(fg, glass-4, .75) */
+  --color-glass-2: #16303B; /* mix(fg, glass-4, .50) */
+  --color-glass-1: #13242D; /* mix(fg, glass-4, .25) */
   --color-danger: #B42318; /* erori de formular; nu e în manual, de confirmat la review-ul final */
 
   /* Fonturi (§1.3) */

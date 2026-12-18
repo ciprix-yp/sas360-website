@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BOXES, BUILDING_LEVEL, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHEET_BOX, THETA_DEG } from '../src/lib/macheta-geometry.js';
+import * as geometry from '../src/lib/macheta-geometry.js';
+
+const { BUILDING_LEVEL, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHEET_BOX, THETA_DEG } = geometry;
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 const INDEX = read('../src/pages/index.astro');
@@ -85,10 +87,23 @@ test('macheta.css: nivelul clădirii (BUILDING_LEVEL) e cel din geometrie, la pl
   assert.equal(all(/translateY\(-[\d.]+cqw\)/g).length, 0, 'nicio ridicare de start a foilor');
 });
 
-test('MachetaScene.astro: poziția și înălțimea corpurilor vin din BOXES, nu din CSS', () => {
+test('macheta.css: stratul `.bld` coboară cu (LIFT desktop − --lift) × BUILDING_LEVEL: 0 de la 60rem în sus, 2,5cqw pe mobil', () => {
+  const block = CSS.match(/\[data-scene="macheta"\] \.bld \{([^}]*)\}/)?.[1] ?? '';
+  const m = /transform:\s*translateY\(calc\(\((-?[\d.]+)cqw - var\(--lift\)\) \* (\d+)\)\)/.exec(block);
+  assert.ok(m, '`.bld` are translateY(calc((Xcqw - var(--lift)) * N))');
+  assert.equal(Number(m[1]), LIFT_CQW.desktop, 'clădirea e desenată la ridicarea de desktop');
+  assert.equal(Number(m[2]), BUILDING_LEVEL, 'factorul = nivelul clădirii');
+  assert.equal((LIFT_CQW.desktop - LIFT_CQW.desktop) * BUILDING_LEVEL, 0, 'desktop: fără deplasare');
+  assert.equal((LIFT_CQW.desktop - LIFT_CQW.mobile) * BUILDING_LEVEL, 2.5, 'mobil: 2,5cqw');
+  assert.match(block, /position:\s*absolute;\s*inset:\s*0;/);
+});
+
+test('MachetaScene.astro: clădirea e stratul SVG `.bld` din buildingSvg(); fără corpurile `.box`/`.f-*` și fără BOXES; `.bplane` rămâne gol', () => {
   const scene = read('../src/components/MachetaScene.astro');
-  assert.match(scene, /style=\{boxStyle\(box\)\}/);
-  assert.match(scene, /left:\$\{pct\(box\.left\)\};top:\$\{pct\(box\.top\)\};width:\$\{pct\(box\.width\)\};height:\$\{pct\(box\.height\)\};--h:\$\{box\.h\}cqw/);
-  assert.doesNotMatch(CSS, /\.box-(main|wing)|--h:\s*[\d.]+cqw/);
-  for (const b of BOXES) assert.ok(b.left + b.width <= 1 && b.top + b.height <= 1 && b.h > 0, b.id);
+  assert.match(scene, /<svg class="bld" viewBox="0 0 1000 900" aria-hidden="true" focusable="false" set:html=\{building\} \/>/);
+  assert.match(scene, /const building = buildingSvg\(\);/);
+  assert.match(scene, /<div class="bplane" data-el="building"><\/div>/);
+  assert.doesNotMatch(scene, /BOXES|boxStyle|class=\{?[`"']?f f-|\bbox-/);
+  assert.doesNotMatch(CSS, /\.box\b|\.f-(top|s|n|w|e)\b|--h:/);
+  assert.equal(Object.keys(geometry).includes('BOXES'), false, 'BOXES a fost scos din geometrie');
 });
