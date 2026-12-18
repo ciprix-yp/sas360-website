@@ -495,3 +495,39 @@ section[id] {
     transition: none;
   }
 }
+
+/* Tranziții între pagini (View Transitions cross-document, doar CSS, fără JS și fără ClientRouter). Doar fără
+   prefers-reduced-motion; browserele fără suport ignoră regula și navighează ca până acum. Pagina veche iese cu opacity
+   în 160 ms (ease-exit), cea nouă intră în 240 ms (ease-signature); antetul are nume propriu și stă pe loc (un antet
+   ascuns glisează în loc la noua pagină, în 240 ms). Fără bfcache afectat: nu există ascultători unload. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  #navbar {
+    view-transition-name: site-header;
+  }
+  @keyframes vt-fade-out {
+    to { opacity: 0; }
+  }
+  @keyframes vt-fade-in {
+    from { opacity: 0; }
+  }
+  ::view-transition-old(root) {
+    animation: vt-fade-out 160ms var(--ease-exit) both;
+  }
+  ::view-transition-new(root) {
+    animation: vt-fade-in 240ms var(--ease-signature) both;
+  }
+  ::view-transition-group(site-header) {
+    animation-duration: 240ms;
+    animation-timing-function: var(--ease-signature);
+  }
+  /* `pageEnter` (paginile legale și 404) își face intrarea cu opacity + urcare de 0,6 s: peste fade-ul de pagină ar
+     fi o animație dublă. Pagina care își face singură intrarea nu mai face fade de rădăcină; `.page-enter` își
+     păstrează animația neschimbată (nicio regulă nu-i schimbă `animation-name`, altfel ar reporni la sfârșitul
+     tranziției). */
+  html:has(.page-enter)::view-transition-new(root) {
+    animation: none;
+  }
+}

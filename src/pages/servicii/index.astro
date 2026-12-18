@@ -55,9 +55,9 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
     {groups.map((g) => (
       <section id={g.id} class="svc-section" aria-labelledby={`${g.id}-title`}>
         <div class="section-container">
-          <h2 id={`${g.id}-title`}>{g.section.title}</h2>
+          <h2 id={`${g.id}-title`} data-reveal>{g.section.title}</h2>
           <div class="svc-body">
-            <MdBlocks blocks={g.section.blocks} />
+            <MdBlocks blocks={g.section.blocks} reveal />
             <div class="svc-group-links">
               <a class="link" href={g.href}>{g.labels.see}</a>
             </div>
@@ -69,9 +69,9 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
     {rest.map((s) => (
       <section id={s.id} class="svc-section" aria-labelledby={`${s.id}-title`}>
         <div class="section-container">
-          <h2 id={`${s.id}-title`}>{s.title}</h2>
+          <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
           <div class="svc-body">
-            <MdBlocks blocks={s.blocks} />
+            <MdBlocks blocks={s.blocks} reveal />
           </div>
         </div>
       </section>
