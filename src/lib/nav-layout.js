@@ -46,12 +46,30 @@ export function isMenuInline(count, width) {
 /** De la câți px de scroll se poate ascunde antetul (la scroll în jos). */
 export const HIDE_AFTER_PX = 80;
 
+/** Variațiile de scroll mai mici de atât (px) se ignoră: sunt coada easing-ului Lenis, nu o intenție a cititorului. */
+export const HEADER_NOISE_PX = 4;
+/** Cât (px, cumulat) trebuie să meargă cititorul într-o direcție ca antetul să-și schimbe starea. */
+export const HEADER_TRAVEL_PX = 8;
+
+/** Starea inițială a antetului, pentru `nextHeaderState`. @returns {{ hidden: boolean, ref: number, travel: number }} */
+export const initialHeaderState = (/** @type {number} */ scrollY = 0) => ({ hidden: false, ref: scrollY, travel: 0 });
+
 /**
- * Se ascunde antetul fix? Doar la scroll în jos (`diff` > 0) și după 80 px de la început; la scroll în sus revine.
- * @param {number} scrollY poziția curentă
- * @param {number} diff diferența față de poziția anterioară (pozitivă = în jos)
+ * Starea antetului cu histerezis: variațiile `|diff| < 4 px` nu schimbă starea și nu mută referința (se adună față de
+ * ea până trec pragul); antetul se ascunde după ≥ 8 px cumulați în jos (peste 80 px de la început) și reapare după
+ * ≥ 8 px cumulați în sus, sau oricând sub 80 px. O inversare de direcție reia cumulul de la zero.
+ * @param {{ hidden: boolean, ref: number, travel: number }} state
+ * @param {number} scrollY
  */
-export const shouldHideHeader = (scrollY, diff) => scrollY > HIDE_AFTER_PX && diff > 0;
+export function nextHeaderState(state, scrollY) {
+  const diff = scrollY - state.ref;
+  if (Math.abs(diff) < HEADER_NOISE_PX) return state;
+  const travel = Math.sign(diff) === Math.sign(state.travel) ? state.travel + diff : diff;
+  let hidden = state.hidden;
+  if (scrollY <= HIDE_AFTER_PX || travel <= -HEADER_TRAVEL_PX) hidden = false;
+  else if (travel >= HEADER_TRAVEL_PX) hidden = true;
+  return { hidden, ref: scrollY, travel };
+}
 
 /** Există butonul „Meniu” în pagină? Doar cu cel puțin 2 elemente (cu 1 element meniul stă mereu în rând). */
 export const hasMenuButton = (/** @type {number} */ count) => inlineFromWidth(count) !== null && count >= 2;
