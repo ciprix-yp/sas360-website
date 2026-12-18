@@ -5,13 +5,17 @@ import type { Block } from '../lib/md-lite.js';
 
 interface Props {
   blocks: readonly Block[];
+  /** Listele apar la scroll (atributele sistemului de mișcare: stagger, urcare 16 px). Nu se pune în hero. */
+  reveal?: boolean;
 }
 
-const { blocks } = Astro.props;
+const { blocks, reveal = false } = Astro.props;
+// Fără valoare pentru `data-reveal-stagger` (decalajul implicit al sistemului); atributele lipsesc când `reveal` e fals.
+const motion = reveal ? { 'data-reveal-stagger': '', 'data-reveal-y': '16' } : {};
 ---
 {blocks.map((b) => {
   if (b.type === 'p') return <p><MdInline segments={b.inline} /></p>;
-  if (b.type === 'ol') return <ol class="svc-rows">{b.items.map((item) => <li><span><MdInline segments={item} /></span></li>)}</ol>;
-  if (b.type === 'ul') return <ul class="svc-rows svc-rows-plain">{b.items.map((item) => <li><span><MdInline segments={item} /></span></li>)}</ul>;
+  if (b.type === 'ol') return <ol class="svc-rows" {...motion}>{b.items.map((item) => <li><span><MdInline segments={item} /></span></li>)}</ol>;
+  if (b.type === 'ul') return <ul class="svc-rows svc-rows-plain" {...motion}>{b.items.map((item) => <li><span><MdInline segments={item} /></span></li>)}</ul>;
   return null;
 })}

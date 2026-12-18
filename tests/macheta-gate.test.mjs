@@ -22,13 +22,14 @@ function emitter() {
   const handlers = new Map();
   return {
     addEventListener: (type, fn) => handlers.set(type, [...(handlers.get(type) ?? []), fn]),
+    removeEventListener: (type, fn) => handlers.set(type, (handlers.get(type) ?? []).filter((h) => h !== fn)),
     emit: (type, event = {}) => (handlers.get(type) ?? []).forEach((fn) => fn(event)),
     count: (type) => (handlers.get(type) ?? []).length,
   };
 }
 
 /** Un document și o fereastră false, cu scena (clădire, tablă, buton) și un IntersectionObserver controlabil. */
-function setup({ reduce = false, withObserver = true, withReplay = true, withScene = true } = {}) {
+function setup({ reduce = false, withObserver = true, withReplay = true, withScene = true, readyState = 'loading' } = {}) {
   const frames = [];
   const root = { classList: classList() };
   const building = {};
@@ -44,6 +45,7 @@ function setup({ reduce = false, withObserver = true, withReplay = true, withSce
   });
   const doc = Object.assign(emitter(), {
     documentElement: root,
+    readyState,
     querySelector: (selector) => (selector === '[data-scene="macheta"]' && withScene ? scene : null),
   });
   const observers = [];
@@ -66,7 +68,8 @@ function setup({ reduce = false, withObserver = true, withReplay = true, withSce
   vm.runInNewContext(SOURCE, { window: win, document: doc });
   return {
     root, scene, building, model, replay, doc, win, observers,
-    ready: () => doc.emit('DOMContentLoaded'),
+    // documentul parsat: readyState trece la „interactive” (înaintea scripturilor module și a lui DOMContentLoaded)
+    ready: () => { doc.readyState = 'interactive'; doc.emit('readystatechange'); },
     /** Rulează cadrele puse în coadă (un `requestAnimationFrame` poate pune altul). */
     flush: () => { while (frames.length > 0) frames.shift()(); },
     pendingFrames: () => frames.length,
@@ -75,15 +78,38 @@ function setup({ reduce = false, withObserver = true, withReplay = true, withSce
   };
 }
 
-test('fără reduce: motion-ok pe <html> înainte de DOMContentLoaded', () => {
+test('fără reduce: motion-ok pe <html> înainte ca documentul să fie parsat', () => {
   const { root } = setup();
   assert.equal(root.classList.contains('motion-ok'), true);
+});
+
+test('poarta pornește pe readyState/readystatechange, nu pe DOMContentLoaded (acela așteaptă pachetul JS)', () => {
+  const code = SOURCE.replace(/\/\/.*$/gm, ''); // comentariile pot numi evenimentul; codul nu
+  assert.doesNotMatch(code, /DOMContentLoaded/);
+  assert.match(code, /readyState/);
+  assert.match(code, /readystatechange/);
+  const t = setup();
+  assert.equal(t.observers.length, 0, 'documentul încă se parsează: nu leagă nimic');
+  t.doc.emit('readystatechange');
+  assert.equal(t.observers.length, 0, 'readystatechange cu readyState „loading” nu pornește');
+  t.doc.emit('DOMContentLoaded');
+  assert.equal(t.observers.length, 0, 'DOMContentLoaded nu mai e declanșatorul');
+  t.ready();
+  assert.equal(t.observers.length, 1);
+  t.doc.emit('readystatechange');
+  assert.equal(t.observers.length, 1, 'ascultătorul se scoate: a doua schimbare (complete) nu leagă a doua oară');
+});
+
+test('document deja parsat la încărcarea poartei: pornește imediat', () => {
+  const t = setup({ readyState: 'interactive' });
+  assert.equal(t.observers.length, 1);
+  assert.equal(t.doc.count('readystatechange'), 0);
 });
 
 test('prefers-reduced-motion: reduce NU pune motion-ok și nu leagă nimic', () => {
   const { root, doc, observers } = setup({ reduce: true });
   assert.equal(root.classList.contains('motion-ok'), false);
-  assert.equal(doc.count('DOMContentLoaded'), 0);
+  assert.equal(doc.count('readystatechange'), 0);
   assert.equal(observers.length, 0);
 });
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { HIDE_AFTER_PX, shouldHideHeader, BREAKPOINT_XL, BREAKPOINT_XS, NAV_MAX_ITEMS, hasMenuButton, inlineFromWidth, isMenuButtonVisible, isMenuInline } from '../src/lib/nav-layout.js';
+import { HIDE_AFTER_PX, HEADER_NOISE_PX, HEADER_TRAVEL_PX, initialHeaderState, nextHeaderState, BREAKPOINT_XL, BREAKPOINT_XS, NAV_MAX_ITEMS, hasMenuButton, inlineFromWidth, isMenuButtonVisible, isMenuInline } from '../src/lib/nav-layout.js';
 import { PANEL_CLOSED, panelNext } from '../src/lib/nav-panel.js';
 import { MENU_KEYS } from '../src/i18n/menu.ts';
 
@@ -45,13 +45,47 @@ test('pragurile din CSS-ul antetului (rem) sunt cele din nav-layout.js', () => {
   assert.ok(NAVBAR.includes('data-nav-count={items.length}'));
 });
 
-test('shouldHideHeader: doar la scroll în jos și peste 80 px (limite 80/81, diff 0/pozitiv/negativ)', () => {
-  assert.equal(shouldHideHeader(80, 10), false, '80 nu e > 80');
-  assert.equal(shouldHideHeader(81, 1), true);
-  assert.equal(shouldHideHeader(81, 0), false, 'diff 0');
-  assert.equal(shouldHideHeader(500, -5), false, 'scroll în sus');
-  assert.equal(shouldHideHeader(0, 10), false);
+/** Rulează o secvență de poziții și întoarce, pe rând, starea `hidden`. */
+function run(ys, from = 0) {
+  let state = initialHeaderState(from);
+  return ys.map((y) => (state = nextHeaderState(state, y)).hidden);
+}
+const toggles = (seq, start = false) => seq.reduce((n, h, i) => n + (h !== (i === 0 ? start : seq[i - 1]) ? 1 : 0), 0);
+
+test('antet: coada easing-ului (același y repetat) nu comută nimic, nici arătat -> ascuns', () => {
+  const seq = run([100, 140, 190, 230, 260, 280, 290, 294, 296, 297, 297, 297, 297, 297]);
+  assert.equal(toggles(seq), 1, 'o singură comutare (ascundere), fără tresărire la sfârșit');
+  assert.equal(seq.at(-1), true);
+  assert.equal(toggles(run([500, 500, 500, 500], 500)), 0, 'același y de la început: fără comutări');
+  assert.equal(toggles(run([300, 400, 400, 400, 400, 401, 400, 401])), 1, 'cu 1 px de tremur la coadă, tot o singură comutare');
+});
+
+test('antet: pragurile de 8 px, în ambele direcții, și zgomotul de < 4 px', () => {
+  assert.equal(HEADER_NOISE_PX, 4);
+  assert.equal(HEADER_TRAVEL_PX, 8);
+  assert.deepEqual(run([103, 106, 109, 112], 100), [false, false, false, true], '3 px/cadru se adună față de referință, până trec 8 px');
+  assert.deepEqual(run([200, 204, 208], 196), [false, true, true], '4 + 4 = 8 px în jos ascunde');
+  assert.equal(run([207], 200)[0], false, '7 px nu ajung');
+  assert.equal(run([208], 200)[0], true, '8 px ajung');
+  // ascuns la 300; 7 px în sus nu arată antetul, 8 px îl arată
+  assert.equal(run([208, 201], 200).at(-1), true);
+  assert.equal(run([208, 200], 200).at(-1), false);
+  assert.equal(run([300, 400, 393], 0).at(-1), true, '7 px în sus: rămâne ascuns');
+  assert.equal(run([300, 400, 392], 0).at(-1), false, '8 px în sus: reapare');
+});
+
+test('antet: o inversare reia cumulul; sub 80 px nu se ascunde; la revenirea sub 80 px apare', () => {
+  assert.equal(run([106, 101, 107], 100).at(-1), false, 'jos 6, sus 5, jos 6: nu se strâng 8 px în aceeași direcție');
+  assert.deepEqual(run([40, 79, 80], 0), [false, false, false], 'nu se ascunde până la 80 px inclusiv');
+  assert.equal(run([81], 70)[0], true, 'peste 80 px, cu 11 px în jos, se ascunde');
+  assert.equal(run([200, 300, 60], 0).at(-1), false);
   assert.equal(HIDE_AFTER_PX, 80);
+});
+
+test('antet: la scrollY <= 80 nu rămâne ascuns, nici când ultima variație e zgomot (< 4 px)', () => {
+  assert.equal(run([75, 83, 80], 70).at(-1), false, '75 → 83 → 80');
+  for (const y of [78, 79, 80]) assert.equal(run([90, y], 82).at(-1), false, `de la o referință de 90 la ${y}`);
+  assert.equal(run([83, 82], 81).at(-1), false);
 });
 
 test('panoul: toggle deschide cu focus în panou, apoi închide cu focus pe buton', () => {
