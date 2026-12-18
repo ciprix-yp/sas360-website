@@ -82,6 +82,12 @@ test('antet: o inversare reia cumulul; sub 80 px nu se ascunde; la revenirea sub
   assert.equal(HIDE_AFTER_PX, 80);
 });
 
+test('antet: la scrollY <= 80 nu rămâne ascuns, nici când ultima variație e zgomot (< 4 px)', () => {
+  assert.equal(run([75, 83, 80], 70).at(-1), false, '75 → 83 → 80');
+  for (const y of [78, 79, 80]) assert.equal(run([90, y], 82).at(-1), false, `de la o referință de 90 la ${y}`);
+  assert.equal(run([83, 82], 81).at(-1), false);
+});
+
 test('panoul: toggle deschide cu focus în panou, apoi închide cu focus pe buton', () => {
   const opened = panelNext(PANEL_CLOSED, 'toggle');
   assert.deepEqual(opened, { open: true, focus: 'panel' });

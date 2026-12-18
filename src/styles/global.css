@@ -524,12 +524,10 @@ section[id] {
     animation-timing-function: var(--ease-signature);
   }
   /* `pageEnter` (paginile legale și 404) își face intrarea cu opacity + urcare de 0,6 s: peste fade-ul de pagină ar
-     fi o animație dublă. În timpul unei tranziții rămâne doar urcarea, fără opacity; la o încărcare directă
-     (fără tranziție) intrarea rămâne cea originală. */
-  @keyframes pageEnterShift {
-    from { transform: translateY(var(--enter-y, 16px)); }
-  }
-  html:active-view-transition .page-enter {
-    animation-name: pageEnterShift;
+     fi o animație dublă. Pagina care își face singură intrarea nu mai face fade de rădăcină; `.page-enter` își
+     păstrează animația neschimbată (nicio regulă nu-i schimbă `animation-name`, altfel ar reporni la sfârșitul
+     tranziției). */
+  html:has(.page-enter)::view-transition-new(root) {
+    animation: none;
   }
 }

@@ -1032,11 +1032,10 @@ test('dist: @view-transition doar în prefers-reduced-motion: no-preference, cu 
   // minificatorul scrie 160ms ca .16s
   assert.match(declsForSelectors(withVt[0], ['::view-transition-old(root)']) ?? '', /(?:160ms|\.16s)/);
   assert.match(declsForSelectors(withVt[0], ['::view-transition-new(root)']) ?? '', /(?:240ms|\.24s)/);
-  // pageEnter: în timpul tranziției rămâne doar urcarea, fără opacity
-  assert.ok(withVt[0].includes('active-view-transition'), 'pageEnter e adaptat pentru tranziție');
-  const shift = /@keyframes pageEnterShift\{([^@]*?\})\}/.exec(withVt[0]);
-  assert.ok(shift, 'keyframes pageEnterShift există');
-  assert.ok(!shift[1].includes('opacity'), 'pageEnterShift nu schimbă opacity');
+  // pageEnter: pagina care își face singură intrarea nu mai face fade de rădăcină (fără animație dublă)
+  const own = declsForSelectors(withVt[0], ['html:has(.page-enter)::view-transition-new(root)']);
+  assert.notEqual(own, null, 'regula ::view-transition-new(root) cu :has(.page-enter) în blocul no-preference');
+  assert.match(own, /(^|;)animation:none(;|$)/, 'fără fade de rădăcină pe paginile cu .page-enter');
 });
 
 test('dist: paginile de servicii au apariții la scroll pe titluri și liste; hero-ul, H1 și formularul de contact rămân statice', () => {
@@ -1068,15 +1067,14 @@ test('dist: /contact/ rămâne complet static (hero cu datele de contact și for
   assert.ok(!html.includes('data-reveal'), 'niciun atribut de apariție pe contact');
 });
 
-// DEFECT CUNOSCUT (QA, PR #39): `html:active-view-transition .page-enter` schimbă `animation-name` (pageEnter -> pageEnterShift)
-// doar cât ține tranziția. La sfârșitul ei selectorul nu se mai potrivește, numele revine la `pageEnter`, iar CSS repornește
-// animația de la zero: titlul și textul din paginile legale/404 sunt vizibile (opacity 1), apoi sar la 0 și reapar în 0,6 s.
-// Măsurat în Chrome 158: opacity 1 → 0 la ~264 ms după pornirea tranziției. Testul trece când numele animației rămâne stabil.
-test('dist: pageEnter nu repornește la sfârșitul tranziției (animation-name de pe .page-enter nu depinde de :active-view-transition)',
-  { todo: 'defect deschis: fade dublu pe paginile legale și 404 după tranziție' }, () => {
-    const css = builtCss(openBuild());
-    const vt = mediaBodies(css, /prefers-reduced-motion:\s*no-preference/).find((b) => b.includes('@view-transition')) ?? '';
-    const swapped = declsForSelectors(vt, ['html:active-view-transition .page-enter']);
-    assert.notEqual(swapped, null, 'regula de adaptare există (altfel testul nu mai măsoară nimic)');
-    assert.ok(!/(^|;)animation-name:/.test(swapped), 'animation-name schimbat în timpul tranziției => repornire la final');
-  });
+// Gardă (QA, PR #39): `html:active-view-transition .page-enter` care schimbă `animation-name` repornea `pageEnter` de la 0%
+// la sfârșitul tranziției (opacity 1 -> 0 -> 1, fade dublu pe paginile legale și 404). Numele animației de pe .page-enter
+// nu trebuie să depindă de :active-view-transition.
+test('dist: pageEnter nu repornește la sfârșitul tranziției (nicio regulă :active-view-transition nu schimbă animația de pe .page-enter)', () => {
+  const css = builtCss(openBuild());
+  assert.ok(!css.includes('pageEnterShift'), 'keyframes-ul pageEnterShift a fost scos');
+  for (const body of mediaBodies(css, /prefers-reduced-motion:\s*no-preference/)) {
+    const swapped = declsForSelectors(body, ['html:active-view-transition .page-enter']);
+    assert.ok(swapped === null || !/(^|;)animation(-name)?:/.test(swapped), 'animația de pe .page-enter schimbată în timpul tranziției');
+  }
+});

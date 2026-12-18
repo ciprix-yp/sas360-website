@@ -63,7 +63,8 @@ export const initialHeaderState = (/** @type {number} */ scrollY = 0) => ({ hidd
  */
 export function nextHeaderState(state, scrollY) {
   const diff = scrollY - state.ref;
-  if (Math.abs(diff) < HEADER_NOISE_PX) return state;
+  // Zgomotul nu schimbă referința și cumulul, dar sub pragul de 80 px antetul nu poate rămâne ascuns.
+  if (Math.abs(diff) < HEADER_NOISE_PX) return state.hidden && scrollY <= HIDE_AFTER_PX ? { ...state, hidden: false } : state;
   const travel = Math.sign(diff) === Math.sign(state.travel) ? state.travel + diff : diff;
   let hidden = state.hidden;
   if (scrollY <= HIDE_AFTER_PX || travel <= -HEADER_TRAVEL_PX) hidden = false;

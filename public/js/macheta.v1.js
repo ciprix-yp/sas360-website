@@ -3,7 +3,7 @@
   var root = d.documentElement;
   if (w.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   root.classList.add('motion-ok');
-  // la document parsat; evenimentul de final de parsare (DOM gata) așteaptă și scripturile module
+  // la DOM parsat (DOMContentLoaded asteapta modulele)
   var start = function () {
     if (d.readyState === 'loading') return;
     d.removeEventListener('readystatechange', start);

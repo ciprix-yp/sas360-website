@@ -84,9 +84,10 @@ test('fără reduce: motion-ok pe <html> înainte ca documentul să fie parsat',
 });
 
 test('poarta pornește pe readyState/readystatechange, nu pe DOMContentLoaded (acela așteaptă pachetul JS)', () => {
-  assert.doesNotMatch(SOURCE, /DOMContentLoaded/);
-  assert.match(SOURCE, /readyState/);
-  assert.match(SOURCE, /readystatechange/);
+  const code = SOURCE.replace(/\/\/.*$/gm, ''); // comentariile pot numi evenimentul; codul nu
+  assert.doesNotMatch(code, /DOMContentLoaded/);
+  assert.match(code, /readyState/);
+  assert.match(code, /readystatechange/);
   const t = setup();
   assert.equal(t.observers.length, 0, 'documentul încă se parsează: nu leagă nimic');
   t.doc.emit('readystatechange');
