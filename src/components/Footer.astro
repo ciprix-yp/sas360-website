@@ -1,6 +1,7 @@
 ---
 import EmailText from './EmailText.astro';
 import RichText from './RichText.astro';
+import Logo from './Logo.astro';
 import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
 import { fundingForFooter, type Funding } from '../lib/funding.js';
 import { t, homePath, legalLink, type Lang } from '../lib/i18n';
@@ -38,7 +39,11 @@ const legalLinks = [
   <div class="section-container">
     <div class="cartus">
       <div class="cell cell-brand">
-        <a href={homePath(lang)} class="tap-link font-display text-wordmark text-fg-inverse">{t(lang, 'nav.logoAlt')}</a>
+        {/* Sigla în `currentColor` = text-fg-inverse (varianta negativă, pe grafit); numele accesibil: textul ascuns vizual. */}
+        <a href={homePath(lang)} class="logo-link tap-link text-fg-inverse">
+          <span class="sr-only">{t(lang, 'nav.logoAlt')}</span>
+          <Logo variant="full" class="logo-full" />
+        </a>
         <p class="text-fg-inverse-muted">{t(lang, 'footer.slogan')}</p>
       </div>
 
@@ -130,6 +135,17 @@ const legalLinks = [
   }
   .cell-credit :global(a:hover) {
     color: var(--color-fg-inverse);
+  }
+  /* Sigla: înălțime fixă + aspect-ratio din viewBox; `justify-self: start` ca linkul să nu se întindă pe toată celula. */
+  .logo-link {
+    justify-self: start;
+    display: block;
+  }
+  .logo-link :global(.logo-full) {
+    display: block;
+    height: 2.75rem;
+    width: auto;
+    aspect-ratio: 649.5463 / 129.0309;
   }
   .cell-brand {
     display: grid;

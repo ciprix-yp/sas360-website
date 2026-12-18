@@ -6,7 +6,7 @@ import { localBusiness, serializeJsonLd, SITE_ORIGIN, type JsonLdNode } from '..
 
 // Imaginea de distribuire comună (versionată în nume; se regenerează cu docs/design/og/og-image.mjs). URL absolut: WhatsApp,
 // LinkedIn și Facebook nu rezolvă căi relative.
-const DEFAULT_OG_IMAGE_SRC = new URL('/img/og/sas360-og.v1.png', SITE_ORIGIN).href;
+const DEFAULT_OG_IMAGE_SRC = new URL('/img/og/sas360-og.v2.png', SITE_ORIGIN).href;
 
 interface Props {
   /** Limba paginii (atributul `lang` și toate textele din layout). Implicit RO. */
@@ -92,7 +92,7 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage.src} />
 
-    <!-- Pictogramă provizorie, neutră (nu e logo): SVG + PNG 96 px (multiplu de 48, ghidul Google) + apple-touch-icon.
+    <!-- Pictograma din simbolul siglei (Master Candidate v1.1): SVG + PNG 96 px (multiplu de 48, ghidul Google) + apple-touch-icon.
          /favicon.ico există ca fișier real, doar ca să nu fie 404 la crawlerele care îl cer direct. -->
     <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />

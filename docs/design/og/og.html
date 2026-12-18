@@ -13,7 +13,11 @@
   .fade { position: absolute; inset: 0; background: linear-gradient(90deg, #101820 0, #101820 36%, rgba(16, 24, 32, 0) 62%); }
   .text { position: absolute; left: 60px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
   .rule { width: 96px; height: 6px; background: #00D4E8; margin-bottom: 36px; }
-  .name { margin: 0; font-weight: 700; font-size: 152px; line-height: 1; letter-spacing: -0.02em; color: #F5F7FA; }
+  /* Sigla orizontală (simbol + cuvânt), inline din src/assets/brand/, în `currentColor` = White pe grafit. Fișierul are 8 unități
+     de margine, iar simbolul începe la ~10 px de marginea fișierului (la 640 px lățime): `margin-left` negativ ca marginea
+     vizibilă să stea la 60 px. */
+  .logo { width: 640px; margin-left: -10px; color: #F5F7FA; }
+  .logo svg { display: block; width: 100%; height: auto; }
   .slogan { margin: 28px 0 0; font-weight: 600; font-size: 56px; line-height: 1.1; color: #00D4E8; }
 </style>
 </head>
@@ -23,7 +27,7 @@
   <div class="fade"></div>
   <div class="text">
     <div class="rule"></div>
-    <p class="name" id="name">SAS 360</p>
+    <div class="logo" id="logo" role="img" aria-label="SAS 360"></div>
     <p class="slogan" id="slogan"></p>
   </div>
 </div>

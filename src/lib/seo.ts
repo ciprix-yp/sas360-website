@@ -11,6 +11,8 @@ import { pathFor, type RouteKey, type RouteParams } from '../i18n/routes.ts';
 export const SITE_ORIGIN = 'https://sas360.ro';
 export const BUSINESS_ID = `${SITE_ORIGIN}/#business`;
 const WEBSITE_ID = `${SITE_ORIGIN}/#website`;
+/** Sigla pătrată (simbolul pe White), generată de docs/design/og/og-image.mjs; versionată în nume. */
+export const LOGO_URL = `${SITE_ORIGIN}/img/brand/sas360-logo-512.v1.png`;
 
 export type JsonLdValue = string | number | boolean | null | JsonLdValue[] | { [key: string]: JsonLdValue };
 export type JsonLdNode = { [key: string]: JsonLdValue };
@@ -49,6 +51,8 @@ export function localBusiness(lang: Lang, { enEnabled = EN_ENABLED }: LocalBusin
     // Descrierea de sine stătătoare a firmei (nu textul din hero, care continuă fraza de deasupra): text simplu, fără marcaje `{…}`.
     description: t(lang, 'meta.schemaDescription'),
     url: homeUrl(lang),
+    // Sigla (ADR-0018): URL absolut spre un PNG pătrat 512 x 512 din public/, cum cere Google pentru `logo`.
+    logo: LOGO_URL,
     // Limbile firmei, nu ale paginii: ambele când EN e deschis, doar româna când e închis.
     knowsLanguage: enEnabled ? ['ro', 'en'] : 'ro',
     telephone: CONTACT_TELEPHONE_INTL,

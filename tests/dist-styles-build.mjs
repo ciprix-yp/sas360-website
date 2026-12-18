@@ -966,10 +966,10 @@ test('ajutor: narrowMediaBodies și narrowDecls citesc blocurile media chiar res
   assert.deepEqual(narrowMediaBodies('@media (min-width:22.5rem){.a{gap:1px}}'), []);
 });
 
-test('dist: la ≤ 360 px sigla din antet nu se îngustează, iar între elemente și în butonul „Discută cu noi” rămân 8 px (2 × --spacing)', () => {
+test('dist: sigla din antet nu se îngustează la nicio lățime (regula de bază), iar la ≤ 360 px între elemente și în butonul „Discută cu noi” rămân 8 px (2 × --spacing)', () => {
   const css = builtCss(openBuild());
   assert.ok(narrowMediaBodies(css).length > 0, 'blocul media de 22.5rem al antetului lipsește din CSS-ul din build');
-  assert.match(narrowDecls(css, '.nav-home') ?? '', /(^|;)flex:none(;|$)/, 'sigla trebuie să aibă flex:none');
+  assert.match(declsForSelectors(css, ['.nav-home']) ?? '', /(^|;)flex:none(;|$)/, 'sigla trebuie să aibă flex:none la orice lățime');
   assert.match(narrowDecls(css, '.nav-row') ?? '', /(^|;)column-gap:calc\(var\(--spacing\) \* 2\)(;|$)/, 'spațiu de 8 px între elemente');
   assert.match(narrowDecls(css, '.nav-cta') ?? '', /(^|;)padding-inline:calc\(var\(--spacing\) \* 2\)(;|$)/, 'butonul „Discută cu noi”: padding de 8 px');
 });
