@@ -145,6 +145,8 @@ import './dist-styles-build.mjs';
 import './jsonld-build.mjs';
 // Imaginea de distribuire și pictograma pe dist (SEO-04); tot pe același build.
 import './og-build.mjs';
+// Sigla în antet și subsol pe dist; tot pe același build.
+import './logo-build.mjs';
 // llms.txt pe dist (SEO-23); tot pe același build.
 import './llms-build.mjs';
 

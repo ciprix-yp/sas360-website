@@ -129,7 +129,7 @@ Scara (în `@theme`, cu `--text-*--line-height`, `--text-*--letter-spacing`, `--
 | `text-h2` | Space Grotesk 600 | `clamp(1.875rem, 1.4rem + 2vw, 2.75rem)` 30 → 44 px | 1.1 | −0.015em | titlurile secțiunilor (contactul: 700) |
 | `text-h3` | Space Grotesk 600 | `clamp(1.25rem, 1rem + 1vw, 1.75rem)` 20 → 28 px | 1.2 | 0 | serviciile, Academy, Impact (1.5rem) |
 | `text-title-s` | Space Grotesk 600 | 1.125rem (18 px) | 1.3 | 0 | pașii riglei, meniul din panou; echipamentele 1.0625rem |
-| `text-wordmark` | Space Grotesk 700 | 1.375rem (22 px) | 1 | 0.01em | „SAS 360” (până la sigla finală) |
+| `text-wordmark` | Space Grotesk 700 | 1.375rem (22 px) | 1 | 0.01em | neutilizat din 18.12 (sigla „Master Candidate v1.1” înlocuiește cuvântul scris, ADR-0018) |
 | `text-lead` | Inter 400 | `clamp(1.0625rem, 1rem + 0.25vw, 1.125rem)` 17 → 18 px | 1.5 | 0 | textul de sub h1 |
 | `text-body` | Inter 400 | `clamp(1rem, 0.95rem + 0.25vw, 1.125rem)` 16 → 18 px | 1.5 | 0 | textul curent |
 | `text-ui` | Inter 500 | 0.9375rem (15 px) | 1.4 | 0 | meniu, etichete de câmp, butonul mic |
@@ -287,7 +287,9 @@ Structura (macheta: `header.site-header`):
 - **Antetul fix:** păstrează comportamentul de azi (se ascunde la scroll în jos după 80 px, revine la scroll în sus),
   doar cu `transform`, 240 ms (`ease-exit` la ascundere, `ease-signature` la revenire). Fundalul la scroll devine
   `surface` plin cu linia `line`, fără `backdrop-filter` (costă pe mobil și nu adaugă nimic pe fundal deschis).
-- **Etichete accesibile:** azi sigla are `aria-label="Acasă"`, care nu conține textul vizibil „SAS 360” (WCAG 2.5.3,
+- **Sigla în antet (18.12):** linkul spre Acasă conține textul „SAS 360” ascuns vizual (`sr-only`) și SVG-uri `aria-hidden`;
+  sub 640 px doar simbolul (40 px înălțime), de la 640 px simbol + cuvânt (44 px). Înălțime fixă și `aspect-ratio`, deci fără CLS.
+- **Etichete accesibile (istoric, 14.12):** azi sigla are `aria-label="Acasă"`, care nu conține textul vizibil „SAS 360” (WCAG 2.5.3,
   Label in Name), iar butonul are „Mergi la formularul de contact”, cu textul vizibil la final. În M1 numele
   accesibil începe cu textul vizibil („SAS 360, Acasă”) sau nu există `aria-label`. Butonul „Discută cu noi” (`cta.discuss`) nu are `aria-label`: numele
   accesibil e textul vizibil.

@@ -8,6 +8,37 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0018 — Sigla „Master Candidate v1.1” pe site: antet, subsol, pictogramă, imagine de distribuire, `LocalBusiness.logo`
+
+**Data:** 2026-12-18 · **Stare:** acceptat · **Precizează:** ADR-0017 („fără `logo`” în JSON-LD) și `docs/design/directie.md` („sigla e în lucru”)
+
+### Context
+Pe 18.12.2026 operatorul (aprobatorul clientului) a dat logo-ul: „Master Candidate v1.1”, vectorizat, cu simbol, wordmark, variante
+orizontală și verticală, monocrom, cu variantă negativă. Sursa canonică: `SAS360_Master_Logo/` din folderul planului (5 fișiere).
+Până atunci site-ul avea doar cuvântul „SAS 360” și o pictogramă „360” provizorie. Sigla e „candidat pentru validare”: clientul
+n-a confirmat-o încă ca identitate finală.
+
+### Decizie
+- SVG-urile stau în `src/assets/brand/` cu nume `.v1.`, fără `<desc>` de lucru, cu `fill="currentColor"` (culoarea o dă textul
+  părintelui: `text-fg` în antet, `text-fg-inverse` în subsol, deci varianta negativă fără fișier separat). Doar `svg`, `g`, `path`,
+  `circle`, `title`; garda: `tests/brand-svg.test.mjs` (cu self-test pe SVG-uri rele).
+- Inline, prin `Logo.astro`, cu `aria-hidden`, fără `<title>` și fără `id`-uri duplicate; numele accesibil al linkului spre Acasă rămâne
+  „SAS 360” (text `sr-only`). Înălțime fixă + `aspect-ratio`: fără CLS. Sub 640 px doar simbolul (sigla întreagă nu încape lângă
+  meniu și buton), de la 640 px simbol + cuvânt.
+- Pictograma (`favicon.svg`, `.ico`, PNG 96, apple-touch-icon) vine din simbol, alb pe pătrat grafit (fundal plin: rămâne vizibilă pe
+  teme deschise și închise, deci fără `@media (prefers-color-scheme)` în SVG și fără `<style>`).
+- Imaginea de distribuire `sas360-og.v2.png` (1200 × 630, ≤ 200 KB) are sigla în locul numelui scris; v1 nu mai e folosită. Operatorul
+  o vede înainte de publicare (v1 fusese aprobată pe 17.12).
+- JSON-LD: `LocalBusiness.logo` = URL absolut spre `public/img/brand/sas360-logo-512.v1.png` (PNG pătrat 512 × 512, simbol grafit pe White),
+  cum recomandă Google. `logo` rămâne interzis pe celelalte noduri (`Service` etc.); `areaServed`, `sameAs`, `image` rămân interzise.
+
+### Consecințe
+Dacă clientul schimbă sigla: fișiere noi `.v2.`, regenerare cu `docs/design/og/og-image.mjs`, versiuni noi în nume (fișierele sunt cache-uite
+imutabil). Cu 3–7 elemente de meniu live, lățimea antetului se re-măsoară (nota din `src/lib/nav-layout.js`): sigla întreagă e cu ~130 px mai
+lată decât fostul cuvânt scris.
+
+---
+
 ## ADR-0017 — Date structurate: afacerea cu `@id` pe fiecare pagină, WebSite pe Acasă, Service și BreadcrumbList pe paginile comerciale
 
 **Data:** 2026-12-17 · **Stare:** acceptat · **Precizează:** ADR-0016 (fără identificare legală în JSON-LD) · **Schimbă:** comportamentul din `localBusiness()` („`@id` doar cu EN deschis”, care nu fusese niciodată ADR)

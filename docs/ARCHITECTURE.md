@@ -128,6 +128,13 @@ graph TB
 | CI | GitHub Actions | porțile de merge | merge blocat cât CI-ul nu e verde |
 | Editor Decap | SPA pe mediu separat (M4) | editare fără cod | dacă pică, conținutul se editează prin PR |
 
+**Sigla (ADR-0018).** Logo „Master Candidate v1.1”, primit de la operator pe 18.12.2026. Sursele SVG sunt în
+`src/assets/brand/` (nume `.v1.`, doar `svg`/`g`/`path`/`circle`/`title`, culoare `currentColor`; testul: `tests/brand-svg.test.mjs`);
+sursa canonică a clientului: `SAS360_Master_Logo/` din folderul planului, cu aceleași 5 fișiere. `Logo.astro` le pune inline în antet
+(simbol sub 640 px, simbol + cuvânt de la 640 px) și în subsol (varianta negativă vine din `text-fg-inverse`). Din simbol se generează
+(`docs/design/og/og-image.mjs`) pictograma (`public/favicon.svg`, `.ico`, PNG 96, apple-touch-icon 180), sigla pătrată 512 × 512 din
+JSON-LD (`LocalBusiness.logo`, `public/img/brand/`) și imaginea de distribuire `sas360-og.v2.png`.
+
 **Comunicare:**
 
 | De la | La | Protocol | Sincron | Reîncercare |

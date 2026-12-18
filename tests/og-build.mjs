@@ -9,7 +9,7 @@ import { openBuild, textFiles } from './legal-build.mjs';
 import { decodeEntities } from './html-helpers.mjs';
 import { t } from '../src/lib/i18n.ts';
 
-const OG_URL = new URL('https://sas360.ro/img/og/sas360-og.v1.png');
+const OG_URL = new URL('https://sas360.ro/img/og/sas360-og.v2.png');
 const OG_MAX_BYTES = 200 * 1024;
 const TAG = /<(meta|link)\b[^>]*>/gi;
 const ATTR = /([a-z][a-z0-9:-]*)="([^"]*)"/gi; // Astro emite atributele cu ghilimele duble

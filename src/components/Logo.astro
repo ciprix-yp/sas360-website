@@ -1,0 +1,25 @@
+---
+// Sigla SAS 360 (Master Candidate v1.1, primită de la operator pe 18.12.2026), inline, în `currentColor`: culoarea vine din
+// textul părintelui (`text-fg` în antet, `text-fg-inverse` în subsol), deci nu există negru fix și nici variantă negativă separată.
+// SVG-ul e decorativ (`aria-hidden`): numele accesibil îl dă linkul, nu imaginea. Dimensiunea o fixează CSS-ul părintelui
+// (înălțime + `aspect-ratio`), deci fără salt de aspect la încărcare.
+import full from '../assets/brand/sas360-logo-orizontal.v1.svg?raw';
+import symbol from '../assets/brand/sas360-simbol.v1.svg?raw';
+
+interface Props {
+  /** `full` = simbol + cuvânt (orizontal); `symbol` = doar simbolul. */
+  variant?: 'full' | 'symbol';
+  class?: string;
+}
+
+const { variant = 'full', class: className = '' } = Astro.props;
+const source = variant === 'symbol' ? symbol : full;
+// Fișierele de brand rămân autonome (au <title>, role, width/height); inline le scoatem: titlul ar dubla numele linkului.
+const markup = source
+  .replace(/<title>[^<]*<\/title>\s*/, '')
+  .replace(/ id="[^"]*"/g, '') // aceeași siglă apare de mai multe ori pe pagină: id-urile din fișier ar fi duplicate
+  .replace(' role="img"', ` aria-hidden="true" focusable="false" class="${className}"`)
+  .replace(/ width="[\d.]+" height="[\d.]+"/, '');
+---
+
+<Fragment set:html={markup} />

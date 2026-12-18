@@ -3,6 +3,7 @@ import { t, homePath, type Lang } from '../lib/i18n';
 import { contactHref, menuItems } from '../i18n/menu';
 import { menuLabels } from '../i18n/menu-labels';
 import { hasMenuButton } from '../lib/nav-layout.js';
+import Logo from './Logo.astro';
 
 interface Props {
   lang?: Lang;
@@ -24,8 +25,13 @@ const labels = menuLabels(lang);
 <header id="navbar" class="fixed top-0 left-0 right-0 z-50" data-nav-count={items.length}>
   <nav class="nav-row section-container" aria-label={t(lang, 'nav.mainAria')}>
 
-    <!-- Numele accesibil e textul vizibil (fără aria-label): WCAG 2.5.3. Logo-ul grafic vine mai târziu. -->
-    <a href={homePath(lang)} class="nav-home tap-link font-display text-wordmark text-fg">{t(lang, 'nav.logoAlt')}</a>
+    <!-- Sigla grafică (Logo.astro, aria-hidden); numele accesibil e textul „SAS 360” ascuns vizual, la fel de scurt ca textul
+         de dinainte de siglă. Sub 40rem încape doar simbolul lângă meniu și buton; de la 40rem simbol + cuvânt. -->
+    <a href={homePath(lang)} class="nav-home tap-link text-fg">
+      <span class="sr-only">{t(lang, 'nav.logoAlt')}</span>
+      <Logo variant="symbol" class="logo-symbol" />
+      <Logo variant="full" class="logo-full" />
+    </a>
 
     {/* Butonul are `hidden` până pornește scriptul: fără JS n-ar face nimic, iar linkurile rămân în lista „Pagini” din subsol. */}
     {hasMenuButton(items.length) && (
@@ -103,9 +109,41 @@ const labels = menuLabels(lang);
     }
   }
   .nav-home {
+    display: flex;
+    flex: none;
+    align-items: center;
     margin-inline-end: auto;
-    min-width: 0;
     white-space: nowrap;
+  }
+  /* Sigla: înălțime fixă + `aspect-ratio` din viewBox (fără CLS). Fișierul orizontal are 8 unități de margine în jur, deci
+     la 40 px înălțime cuvântul are ~31 px. Sub 40rem (640 px) stă doar simbolul: sigla întreagă (201 px) nu încape lângă
+     meniul în rând (de la 480 px, cu 2 elemente) și butonul „Discută cu noi”. De la 40rem simbol + cuvânt, 44 px înălțime.
+     Cu 3–7 elemente de meniu (în rând de la 1120 px) lățimea se re-măsoară (nota din src/lib/nav-layout.js). */
+  .nav-home :global(.logo-symbol),
+  .nav-home :global(.logo-full) {
+    display: block;
+    flex: none;
+    height: 2.5rem;
+    width: auto;
+  }
+  .nav-home :global(.logo-symbol) {
+    aspect-ratio: 243 / 162;
+  }
+  .nav-home :global(.logo-full) {
+    display: none;
+    aspect-ratio: 649.5463 / 129.0309;
+  }
+  @media (min-width: 40rem) {
+    .nav-home :global(.logo-symbol) {
+      display: none;
+    }
+    .nav-home :global(.logo-full) {
+      display: block;
+    }
+    .nav-home :global(.logo-symbol),
+    .nav-home :global(.logo-full) {
+      height: 2.75rem;
+    }
   }
   /* Sub 360 px, „Discută cu noi” (mai lung decât fostul „Contact”) are padding și spațiu mai mici, ca sigla, „Servicii”
      și butonul să stea pe un rând la 320 px. Sigla nu se mai îngustează (`flex: none`): înainte `min-width: 0` o lăsa

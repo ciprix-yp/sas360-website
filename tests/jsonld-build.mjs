@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { openBuild, textFiles } from './legal-build.mjs';
 import { htmlText } from './html-helpers.mjs';
-import { BUSINESS_ID } from '../src/lib/seo.ts';
+import { BUSINESS_ID, LOGO_URL } from '../src/lib/seo.ts';
 import { firm, FIRMA_STRADA, FIRMA_STRADA_NUME } from '../src/lib/firm.js';
 
 const BLOCK = /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi;
@@ -59,6 +59,20 @@ const metaDescription = (html) => {
 const h1Of = (html) => clean(htmlText(H1.exec(html)?.[1] ?? '', ' '));
 const descriptionOf = (html) => clean(htmlText(metaDescription(html) ?? '', ' '));
 
+test('JSON-LD pe dist: logo doar pe LocalBusiness, URL absolut spre un PNG 512 x 512 care există în dist (ADR-0018)', { timeout: 300_000 }, () => {
+  const dir = openBuild();
+  for (const [path, page] of pages()) {
+    const [business] = ofType(page.nodes, 'LocalBusiness');
+    assert.equal(business.logo, LOGO_URL, `${path}: logo`);
+    for (const obj of walk(page.nodes)) {
+      if (obj !== business) assert.ok(!('logo' in obj), `${path}: logo doar pe LocalBusiness`);
+    }
+  }
+  const bytes = readFileSync(join(dir, ...new URL(LOGO_URL).pathname.split('/').filter(Boolean))); // pică dacă lipsește
+  assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [512, 512]);
+});
+
 test('JSON-LD pe dist: control, regexul extrage blocurile și tolerează un tag de final cu spații', () => {
   const sample = '<script type="application/ld+json">{"a":1}</script >x<SCRIPT type="application/ld+json">{"b":2}</SCRIPT\t>';
   assert.deepEqual([...sample.matchAll(BLOCK)].map((m) => m[1]), ['{"a":1}', '{"b":2}']);
@@ -86,7 +100,7 @@ test('JSON-LD pe dist: nicio valoare de identificare legală sau stradă în nic
   // Si marcajele de substituție: dist-ul de test are marcaje `{{…}}` în loc de valori (câmpurile firmei sunt goale), deci
   // verificarea efectivă o fac `markers`; valorile reale (`secrets`) prind doar copiile scrise de mână.
   const markers = ['FIRMA_CUI', 'FIRMA_RC', 'FIRMA_SEDIU', 'FIRMA_CAPITAL'];
-  const bannedKeys = new Set(['areaServed', 'sameAs', 'logo', 'image']);
+  const bannedKeys = new Set(['areaServed', 'sameAs', 'image']);
   for (const [path, page] of pages()) {
     for (const [i, block] of page.blocks.entries()) {
       for (const secret of [...secrets, ...markers]) assert.ok(!block.includes(secret), `${path}: blocul ${i + 1} conține o identificare legală sau stradă`);

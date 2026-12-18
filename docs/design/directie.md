@@ -45,8 +45,9 @@ proiectul a stabilit (14.12.2026):
   Servicii, cele două servicii înlocuiesc cele patru direcții de activitate din manual (p. 5, p. 23). Robotica
   stă la Tehnologii; educația și comunitatea au secțiunea „Tehnologie pentru oameni” (Educație și acces la tehnologie; Oameni și comunitate).
 - **Sloganul „Dincolo de vizibil.” e confirmat** (p. 11).
-- **Sigla e în lucru.** Orbital (p. 14–17) nu se folosește; apare doar cuvântul „SAS 360” în Space Grotesk 700,
-  fără simbol, nici provizoriu.
+- **Sigla (actualizat 18.12.2026).** Orbital (p. 14–17) nu se folosește. Operatorul a dat logo-ul „Master Candidate v1.1”
+  (simbol + wordmark, monocrom, cu variantă negativă); intră în antet, subsol, pictogramă și imaginea de distribuire
+  (ADR-0018). Până atunci (14–17.12) a apărut doar cuvântul „SAS 360” în Space Grotesk 700, fără simbol.
 
 **Datele reale din machetă.** Activitățile și echipamentele vin de la firmă (decembrie 2026): scanare 3D și
 documentarea unui spațiu cu un scaner portabil SLAM; investigarea subsolului prin geoscanare, cu un sistem montat

@@ -93,9 +93,21 @@ test('localBusiness: telefon și email din config, parentOrganization, @id și c
   assert.deepEqual(Object.keys(en), Object.keys(localBusiness('ro', { enEnabled: true })));
 });
 
-test('localBusiness: fără câmpuri neconfirmate (premii, imagine, sigla, alte nume, domenii de expertiză)', () => {
+test('localBusiness: logo = URL absolut spre PNG-ul pătrat 512 x 512 care există în public/ (ADR-0018)', () => {
+  for (const lang of ['ro', 'en']) {
+    const { logo } = localBusiness(lang, { enEnabled: true });
+    assert.equal(logo, seo.LOGO_URL);
+    const url = new URL(logo);
+    assert.equal(url.origin, 'https://sas360.ro');
+    const bytes = readFileSync(new URL(`../public${url.pathname}`, import.meta.url));
+    assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'PNG');
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [512, 512]);
+  }
+});
+
+test('localBusiness: fără câmpuri neconfirmate (premii, imagine, alte nume, domenii de expertiză)', () => {
   const ld = localBusiness('ro', { enEnabled: true });
-  for (const forbidden of ['award', 'image', 'logo', 'alternateName', 'knowsAbout', 'areaServed', 'sameAs', 'geo', 'openingHours', 'makesOffer']) {
+  for (const forbidden of ['award', 'image', 'alternateName', 'knowsAbout', 'areaServed', 'sameAs', 'geo', 'openingHours', 'makesOffer']) {
     assert.ok(!(forbidden in ld), `${forbidden} nu e confirmat`);
   }
 });

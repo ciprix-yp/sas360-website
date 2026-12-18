@@ -51,7 +51,7 @@ const PUBLIC_EXCEPTIONS = new Map([
   ],
   [
     'public/favicon.svg',
-    'pictograma provizorie (SEO-04): un SVG de pictogramă nu citește variabilele CSS ale paginii; '
+    'pictograma din simbolul siglei (SEO-04): un SVG de pictogramă nu citește variabilele CSS ale paginii; '
       + 'culorile sunt --color-surface-inverse (#101820) și --color-surface (#F5F7FA), verificate în tests/og-build.mjs',
   ],
 ]);

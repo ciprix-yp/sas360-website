@@ -77,7 +77,8 @@ src/lib/          seo.ts (JSON-LD), firm.js (datele firmei), contact.ts, i18n
 server/           logica formularului, fără dependențe, testabilă în Node
 worker/           intrarea Worker-ului (worker/index.js): /api/lead (POST) → server/, alte metode 405, restul /api/* 404, restul → ASSETS
 wrangler.jsonc    configurația Worker-ului `sas360-site` (assets, vars, blocul `previews` cu variabilele de preview)
-public/           _headers, robots.txt, llms.txt, fonturi, favicon
+public/           _headers, robots.txt, llms.txt, fonturi, favicon (din simbolul siglei), img/ (OG v2, sigla pătrată 512)
+src/assets/brand/ sigla (SVG-uri `.v1.`, `currentColor`), inline prin src/components/Logo.astro
 scripts/          gărzile de build și deploy, verificarea conținutului, verificarea SEO
 tests/            node:test (logică), teste de build, teste în browser
 docs/             arhitectură, ADR, date, ghiduri de produs (docs/produs/)
@@ -260,7 +261,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 
 | Presupunere | Se validează prin | Stare |
 |---|---|---|
-| Linia de design e manualul de brand v2.2 (PDF-ul nu e în repo); apelul la acțiune e „Discută cu noi”, pe parcursul consultativ (înțelegem proiectul, definim soluția și propunerea comercială, măsurăm și prelucrăm, verificăm, livrăm și explicăm); structura, serviciile și textul de prezentare sunt aprobate de client; direcția aleasă e B „Macheta” (`docs/design/directie.md`); sloganul e confirmat; sigla e în lucru (până atunci doar cuvântul „SAS 360”) | confirmarea clientului pentru siglă | parțial închisă (sigla deschisă) |
+| Linia de design e manualul de brand v2.2 (PDF-ul nu e în repo); apelul la acțiune e „Discută cu noi”, pe parcursul consultativ (înțelegem proiectul, definim soluția și propunerea comercială, măsurăm și prelucrăm, verificăm, livrăm și explicăm); structura, serviciile și textul de prezentare sunt aprobate de client; direcția aleasă e B „Macheta” (`docs/design/directie.md`); sloganul e confirmat; sigla e logo „Master Candidate v1.1”, primit de la operator pe 18.12.2026 (ADR-0018; sursa clientului: `SAS360_Master_Logo/` din folderul planului; în repo: `src/assets/brand/`) | confirmarea clientului pentru siglă (varianta finală, dacă diferă) | închisă pentru M2; „candidat”, nu identitate finală |
 | Există studii de caz publicabile, cu permisiune | confirmarea clientului | deschisă |
 | Finanțarea cere o pagină de descriere a proiectului | ghidul de vizibilitate | închisă: nu (ADR-0016, doar titlul și codul SMIS în subsol) |
 | Inboxul firmei e pe Zoho (MX-ul e Zoho); adresa e contact@sas360.ro (clientul, 14.12) | clientul | adresa închisă; Zoho rămâne de confirmat |
@@ -276,7 +277,7 @@ Prima felie (M0) trece prin toate straturile: build → Worker → Turnstile de 
 - [ ] Tokenul Cloudflare Web Analytics (`PUBLIC_CF_WEB_ANALYTICS_TOKEN`, din contul Cloudflare al firmei) — blochează: GL (garda de build).
 - [ ] Elementele de afișat cerute de o finanțare, dacă există (le dă operatorul); pictogramele ANPC — de verificat juridic.
 - [x] Ghidul de vizibilitate al finanțării — rezolvat prin ADR-0016 (decizia clientului: în subsol doar titlul proiectului și codul SMIS; `/finantare/` nu mai e cerută).
-- [ ] Sigla finală (sloganul e confirmat) — nu blochează M1: până atunci apare doar cuvântul „SAS 360”.
+- [ ] Confirmarea clientului că „Master Candidate v1.1” e sigla finală (în site din 18.12.2026, ADR-0018) — nu blochează; imaginea de distribuire v2 (cu sigla) se arată operatorului înainte de publicare.
 
 <!-- Context intern: există doar pe mașina operatorului; în alte clone importul lipsește. -->
 @../sas360-intern/CLAUDE.intern.md
