@@ -59,7 +59,7 @@ const updated = lang === 'en' ? DATA_PUBLICARII_EN : DATA_PUBLICARII_RO;
                       <thead>
                         <tr>
                           {block.table.head.map((cell) => (
-                            <th scope="col" class="font-display text-fg py-2 pr-4 border-b border-line align-top">{cell}</th>
+                            <th scope="col" class="font-display text-fg py-2 pr-4 border-b border-line align-top"><LegalInline text={cell} lang={lang} /></th>
                           ))}
                         </tr>
                       </thead>

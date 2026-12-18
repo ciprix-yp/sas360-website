@@ -82,14 +82,25 @@ test('legal-text: îngroșat **…**: simplu, mai multe pe un rând, `<` și `&`
   assert.deepEqual(parseLegalText('**<b>x</b> & y**'), [{ type: 'strong', text: '<b>x</b> & y' }]);
 });
 
-test('legal-text: `**` neînchis rămâne text literal; marcaj greșit în îngroșat aruncă eroare', () => {
-  assert.deepEqual(parseLegalText('a **b c'), [{ type: 'text', text: 'a **b c' }]);
-  assert.deepEqual(parseLegalText('****'), [{ type: 'text', text: '****' }]);
+test('legal-text: `**` rătăcit aruncă eroare (ca `{ } [ ]`), un `*` singur rămâne text; marcaj greșit în îngroșat sau în link aruncă eroare', () => {
+  for (const source of ['a **b c', '****', '**a** **b', 'a ** b', '**a**b**']) assert.throws(() => parseLegalText(source), /legal-text:/, source);
+  assert.deepEqual(parseLegalText('a * b'), [{ type: 'text', text: 'a * b' }]);
+  assert.deepEqual(parseLegalText('2 * 3 = 6 **x**'), [{ type: 'text', text: '2 * 3 = 6 ' }, { type: 'strong', text: 'x' }]);
+  assert.throws(() => parseLegalText('[**x**](https://a.ro/)'), /îngroșat în textul unui link/);
+  assert.throws(() => parseLegalText('[a **x](https://a.ro/)'), /îngroșat în textul unui link/);
   assert.throws(() => parseLegalText('**[x]**'), /legal-text:/);
   assert.throws(() => parseLegalText('**{firma}**'), /legal-text:/);
 });
 
-test('mutații pe îngroșat: fără ramura strong, fără verificarea textului, cu `*` permis, testele detectează', async () => {
+/** Aserțiunile despre îngroșat, rulate pe un `parse` dat (parserul real trece, fiecare mutant pică). */
+function boldChecks(parse) {
+  assert.deepEqual(parse('**a**'), [{ type: 'strong', text: 'a' }]);
+  assert.deepEqual(parse('**a** si **b**'), [{ type: 'strong', text: 'a' }, { type: 'text', text: ' si ' }, { type: 'strong', text: 'b' }]);
+  assert.throws(() => parse('**[x]**'), /legal-text:/);
+  assert.throws(() => parse('a **b c'), /legal-text:/);
+}
+
+test('mutații pe îngroșat: fiecare mutant pică aserțiunile despre îngroșat, parserul real le trece', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'legal-mut-'));
   const lib = fileURLToPath(new URL('../src/lib/', import.meta.url));
   try {
@@ -100,17 +111,14 @@ test('mutații pe îngroșat: fără ramura strong, fără verificarea textului,
       'fara-strong': src.replace('if (m[4] !== undefined) {', 'if (false) {'),
       'strong-fara-verificare': src.replace('text: textSegment(m[4]).text', 'text: m[4]'),
       'strong-cu-stea': src.replace('\\*\\*([^*]+)\\*\\*', '\\*\\*(.+)\\*\\*'),
+      'fara-stea-dubla-rataciti': src.replace('/[{}[\\]]|\\*\\*/', '/[{}[\\]]/'),
     };
-    const probes = { 'fara-strong': '**a**', 'strong-fara-verificare': '**[x]**', 'strong-cu-stea': '**a** si **b**' };
-    const outcome = (parse, source) => {
-      try { return JSON.stringify(parse(source)); } catch (e) { return `eroare:${e.message}`; }
-    };
+    assert.doesNotThrow(() => boldChecks(parseLegalText), 'parserul real trece aserțiunile');
     for (const [name, code] of Object.entries(mutants)) {
       assert.notEqual(code, src, `mutantul ${name} nu s-a aplicat`);
       writeFileSync(join(dir, `${name}.mjs`), code);
       const mod = await import(pathToFileURL(join(dir, `${name}.mjs`)).href);
-      // pe sondă, mutantul se comportă altfel decât parserul real (pe care testele de mai sus îl fixează)
-      assert.notEqual(outcome(mod.parseLegalText, probes[name]), outcome(parseLegalText, probes[name]), `mutantul ${name} nu e detectat`);
+      assert.throws(() => boldChecks(mod.parseLegalText), `mutantul ${name} nu e detectat`);
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

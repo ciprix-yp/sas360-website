@@ -31,6 +31,7 @@ export function parseLegalText(source) {
     } else {
       const href = m[3] ?? '';
       if (!ALLOWED_HREF.test(href)) throw new Error(`legal-text: href nepermis „${href}”`);
+      if ((m[2] ?? '').includes('**')) throw new Error(`legal-text: îngroșat în textul unui link „${m[0]}”`);
       if (href === '' || /[()\s]/.test(href)) throw new Error(`legal-text: href invalid „${m[0]}”`);
       out.push({ type: 'link', text: m[2] ?? '', href, external: href.startsWith('https://') });
     }
@@ -41,13 +42,13 @@ export function parseLegalText(source) {
 }
 
 /**
- * Un segment de text nu are voie să conțină resturi de marcaj (`{`, `}`, `[`, `]`): înseamnă un marcaj greșit
+ * Un segment de text nu are voie să conțină resturi de marcaj (`{`, `}`, `[`, `]`, `**`; un `*` singur e permis): înseamnă un marcaj greșit
  * (ex. `{firma_cui}`, `[x]()`, `[x]( https://…)`), care altfel ar apărea tăcut ca text literal în pagină.
  * @param {string} text
  * @returns {LegalSegment}
  */
 function textSegment(text) {
-  const stray = text.match(/[{}[\]]/);
+  const stray = text.match(/[{}[\]]|\*\*/);
   if (stray) {
     const at = stray.index ?? 0;
     throw new Error(`legal-text: marcaj greșit lângă „${text.slice(Math.max(0, at - 20), at + 30)}”`);
