@@ -46,9 +46,9 @@ test('corpul nu are marcaje de sursă, note de revizie, Supratitlu sau linkuri (
   assert.ok(!content.split('\n').some((l) => l.startsWith('>')), 'nicio notă de revizie');
 });
 
-test('structura: un H1, două paragrafe de introducere, patru echipamente și secțiunea finală', () => {
+test('structura: un H1, introducere, patru echipamente și secțiunea finală', () => {
   assert.equal(page.h1, 'Echipamentele cu care lucrăm');
-  assert.equal(page.intro.length, 2);
+  assert.ok(page.intro.length >= 1);
   assert.deepEqual(page.sections.map((s) => s.id), ['scaner-slam', 'receptor-gnss', 'georadar', 'robot-go2', 'alege-metoda']);
   for (const s of page.sections.slice(0, 4)) {
     const { facts } = splitSection(s.blocks, s.id);

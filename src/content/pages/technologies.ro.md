@@ -3,7 +3,8 @@ title: "Tehnologii: scaner SLAM, georadar, GNSS și robot | SAS 360"
 description: "Cu ce lucrăm la SAS 360, în Satu Mare: scaner laser SLAM, receptor GNSS RTK, georadar VIY5-300 și robotul Unitree Go2. Ce face fiecare și ce limite are."
 slug: "tehnologii"
 sursa: derivat
-stare: de-validat
+stare: aprobat
+aprobatLa: 2026-12-18
 ---
 
 # Echipamentele cu care lucrăm
