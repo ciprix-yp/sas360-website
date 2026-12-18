@@ -1017,3 +1017,53 @@ test('dist: starea de start a machetei (opacity 0, foile ridicate) există doar 
     assert.ok(!stripElements(home, ['script', 'style']).includes(`class="${cls}`), `${cls} nu e în HTML-ul static`);
   }
 });
+
+test('dist: @view-transition doar în prefers-reduced-motion: no-preference, cu antetul numit și fără animație dublă pe pageEnter', () => {
+  const css = builtCss(openBuild());
+  const bodies = mediaBodies(css, /prefers-reduced-motion:\s*no-preference/);
+  const withVt = bodies.filter((b) => b.includes('@view-transition'));
+  assert.equal(withVt.length, 1, '@view-transition în exact un bloc no-preference');
+  assert.match(withVt[0], /@view-transition\s*\{[^}]*navigation:\s*auto/, 'navigation: auto în corpul regulii');
+  // nicio apariție în afara blocului: scoțând corpurile no-preference, nu mai rămâne niciuna
+  const outside = bodies.reduce((text, b) => text.split(b).join(''), css);
+  assert.ok(!outside.includes('@view-transition'), '@view-transition în afara blocului no-preference');
+  assert.match(declsForSelectors(withVt[0], ['#navbar']) ?? '', /(^|;)view-transition-name:\s*site-header(;|$)/, 'antetul are view-transition-name');
+  assert.ok(withVt[0].includes('::view-transition-old(root)') && withVt[0].includes('::view-transition-new(root)'));
+  // minificatorul scrie 160ms ca .16s
+  assert.match(declsForSelectors(withVt[0], ['::view-transition-old(root)']) ?? '', /(?:160ms|\.16s)/);
+  assert.match(declsForSelectors(withVt[0], ['::view-transition-new(root)']) ?? '', /(?:240ms|\.24s)/);
+  // pageEnter: în timpul tranziției rămâne doar urcarea, fără opacity
+  assert.ok(withVt[0].includes('active-view-transition'), 'pageEnter e adaptat pentru tranziție');
+  const shift = /@keyframes pageEnterShift\{([^@]*?\})\}/.exec(withVt[0]);
+  assert.ok(shift, 'keyframes pageEnterShift există');
+  assert.ok(!shift[1].includes('opacity'), 'pageEnterShift nu schimbă opacity');
+});
+
+test('dist: paginile de servicii au apariții la scroll pe titluri și liste; hero-ul, H1 și formularul de contact rămân statice', () => {
+  const dir = openBuild();
+  const pages = ['servicii/index.html', ...readdirSync(join(dir, 'servicii'), { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(join(dir, 'servicii', e.name, 'index.html')))
+    .map((e) => `servicii/${e.name}/index.html`)];
+  assert.ok(pages.length >= 2, `hub + cel puțin un serviciu: ${pages.join(', ')}`);
+  for (const page of pages) {
+    const full = stripHtmlComments(readFileSync(join(dir, page), 'utf8'));
+    const html = /<main\b[\s\S]*<\/main\b[^>]*>/i.exec(full)?.[0] ?? '';
+    assert.ok(html.length > 0, `${page}: <main>`);
+    const hero = /<section[^>]*svc-hero[^>]*>[\s\S]*?<\/section\b[^>]*>/i.exec(html);
+    assert.ok(hero, `${page}: hero`);
+    assert.ok(!hero[0].includes('data-reveal'), `${page}: hero-ul rămâne static (LCP)`);
+    for (const h1 of html.matchAll(/<h1\b[^>]*>/gi)) assert.ok(!h1[0].includes('data-reveal'), `${page}: H1 static`);
+    const rest = html.replace(hero[0], '');
+    const h2s = [...rest.matchAll(/<h2\b[^>]*>/gi)].map((m) => m[0]);
+    assert.ok(h2s.length > 0, `${page}: titluri de secțiune`);
+    for (const tag of h2s) assert.ok(/\sdata-reveal(?=[\s>])/.test(tag), `${page}: ${tag} cu data-reveal`);
+    const lists = [...rest.matchAll(/<(?:ul|ol)\b[^>]*svc-rows[^>]*>/gi)].map((m) => m[0]);
+    assert.ok(lists.length > 0, `${page}: liste .svc-rows`);
+    for (const tag of lists) assert.ok(tag.includes('data-reveal-stagger') && tag.includes('data-reveal-y="16"'), `${page}: ${tag} cu stagger și y=16`);
+  }
+});
+
+test('dist: /contact/ rămâne complet static (hero cu datele de contact și formularul, folosibile imediat)', () => {
+  const html = stripHtmlComments(readFileSync(join(openBuild(), 'contact/index.html'), 'utf8'));
+  assert.ok(!html.includes('data-reveal'), 'niciun atribut de apariție pe contact');
+});
