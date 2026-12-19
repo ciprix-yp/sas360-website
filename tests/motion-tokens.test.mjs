@@ -28,16 +28,30 @@ const px = (name) => {
   return Number(m[1]);
 };
 
-test('paritate CSS <-> TS: duratele (ms în CSS = secunde × 1000 în MOTION)', () => {
-  assert.equal(ms('--t-enter'), MOTION.enter * 1000);
-  assert.equal(ms('--t-media'), MOTION.media * 1000);
-  assert.equal(ms('--beat'), Math.round(MOTION.beat * 1000));
-  MOTION.beatList.forEach((gap, i) => assert.equal(ms(`--beat-list-${i + 1}`), Math.round(gap * 1000)));
+// Tabelul cheie MOTION -> token(i) CSS. Paritatea e structurală: o cheie nouă în MOTION fără rând aici (sau invers) pică testul.
+const PARITY = {
+  enter: { unit: 'ms', tokens: ['--t-enter'] },
+  media: { unit: 'ms', tokens: ['--t-media'] },
+  beat: { unit: 'ms', tokens: ['--beat'] },
+  beatList: { unit: 'ms', tokens: ['--beat-list-1', '--beat-list-2', '--beat-list-3'] },
+  riseLead: { unit: 'px', tokens: ['--rise-lead'] },
+  riseSupport: { unit: 'px', tokens: ['--rise-support'] },
+};
+
+test('paritate CSS <-> TS: cheile MOTION (fără ease) = cheile tabelului de paritate', () => {
+  assert.deepEqual(Object.keys(MOTION).filter((k) => k !== 'ease').sort(), Object.keys(PARITY).sort());
 });
 
-test('paritate CSS <-> TS: distanțele de urcare', () => {
-  assert.equal(px('--rise-lead'), MOTION.riseLead);
-  assert.equal(px('--rise-support'), MOTION.riseSupport);
+test('paritate CSS <-> TS: duratele (ms în CSS = secunde × 1000 în MOTION) și distanțele (px)', () => {
+  for (const [key, { unit, tokens }] of Object.entries(PARITY)) {
+    const values = [MOTION[key]].flat();
+    assert.equal(values.length, tokens.length, `${key}: ${values.length} valori în MOTION, ${tokens.length} tokeni`);
+    tokens.forEach((name, i) => {
+      const css = unit === 'ms' ? ms(name) : px(name);
+      const ts = unit === 'ms' ? Math.round(values[i] * 1000) : Math.round(values[i] * 1000) / 1000;
+      assert.equal(css, unit === 'ms' ? ts : values[i], `${key} <-> ${name}`);
+    });
+  }
 });
 
 test('paritate CSS <-> TS: curba de intrare --ease-signature = power4.out', () => {

@@ -144,7 +144,42 @@ test('v2 (fixture): cubic-bezier( și duratele literale se prind; tokenii, 0s, @
   assert.deepEqual(literalMotionOffenders('a.css', '*{animation-duration:0.01ms!important}'), []);
   assert.deepEqual(literalMotionOffenders('a.css', '@theme{--ease-x:cubic-bezier(0,0,1,1);--t-base:240ms}.a{x:y}'), []);
   assert.deepEqual(literalMotionOffenders('a.css', '/* transition: all 3s cubic-bezier(0,0,1,1) */.a{x:y}'), []);
-  assert.deepEqual(literalMotionOffenders('a.css', '.a{animation:draw 1s linear both;animation-timeline:view()}'), []);
+  // `animation-timeline` nu mai e excepție (nimic din src/ nu o folosește): durata literală se prinde și lângă ea
+  assert.equal(literalMotionOffenders('a.css', '.a{animation:draw 1s linear both;animation-timeline:view()}').length, 1);
+});
+
+test('v2 (fixture, lot 3): durată literală într-o proprietate custom, în afara @theme', () => {
+  assert.equal(literalMotionOffenders('a.css', '.p{--menu-in:380ms;transition:transform var(--menu-in)}').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.p{--lead: 20ms; --step: 40ms}').length, 2);
+  assert.deepEqual(literalMotionOffenders('a.css', '@theme{--t-sheet-lead:20ms}.p{--lead:var(--t-sheet-lead);--n:0ms;--k:1.5}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '.p{--d:calc(var(--lead) + var(--step) * 2)}'), []);
+});
+
+test('v2 (fixture, lot 3): comentariile HTML și // din .astro nu se scanează; codul real din același fișier da', () => {
+  assert.deepEqual(literalMotionOffenders('a.astro', '<!-- .a{transition:opacity .3s} -->\n<p>x</p>'), []);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<style>\n// .a{transition:opacity .3s}\n.b{color:red}\n</style>'), []);
+  assert.equal(literalMotionOffenders('a.astro', '<!-- ok -->\n<style>.a{transition:opacity .3s}</style>').length, 1);
+  assert.equal(literalMotionOffenders('a.astro', '<style>@import "https://x.test/a.css";.a{transition:opacity .3s}</style>').length, 1);
+});
+
+test('v2 (fixture, lot 3): curbele-cuvânt (ease, ease-in, ease-out, ease-in-out) se prind; tokenii și linear nu', () => {
+  for (const curve of ['ease', 'ease-in', 'ease-out', 'ease-in-out']) {
+    assert.equal(literalMotionOffenders('a.css', `.a{transition:opacity var(--t-base) ${curve}}`).length, 1, curve);
+    assert.equal(literalMotionOffenders('a.css', `.a{animation:x var(--t-base) ${curve} both}`).length, 1, curve);
+    assert.equal(literalMotionOffenders('a.css', `.a{transition-timing-function:${curve}}`).length, 1, curve);
+  }
+  assert.deepEqual(literalMotionOffenders('a.css', '.a{transition:opacity var(--t-base) var(--ease-signature)}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '.a{transition:opacity var(--t-base) var(--ease-exit),transform var(--t-base) linear}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '.a{transition-timing-function:var(--ease-signature)}'), []);
+});
+
+test('v2 (fixture, lot 3): clasele Tailwind duration-N, delay-N, ease-in|out|in-out din class se prind; ease-signature și textul nu', () => {
+  for (const cls of ['duration-300', 'delay-150', 'ease-in', 'ease-out', 'ease-in-out', 'md:duration-500', '!delay-75']) {
+    assert.equal(literalMotionOffenders('a.astro', `<div class="p-2 ${cls} text-fg"></div>`).length, 1, cls);
+  }
+  assert.equal(literalMotionOffenders('a.astro', "<div class:list={['p-2', 'duration-300']}></div>").length, 1);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<div class="ease-signature duration-fast p-2"></div>'), []);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<p>Livrăm cu duration-300 în text, delay-150 și ease-in.</p>'), []);
 });
 
 function sourceFiles(dir, ext) {

@@ -123,8 +123,11 @@ export function mediaBodies(css, headPattern) {
 
 /**
  * Sistemul de mișcare v2: în afara lui `@theme`, CSS-ul nu are `cubic-bezier(` și nicio durată/întârziere literală în
- * `transition` / `animation` (nici `*-duration`, `*-delay`); se folosesc tokenii (`var(--t-base)`, `var(--ease-signature)`).
- * Acceptat: `0s` / `0ms`, `0.01ms` (reduced-motion), valori `var(...)` și blocurile legate de scroll (`animation-timeline`).
+ * `transition` / `animation` (nici `*-duration`, `*-delay`, `*-timing-function`), nicio durată nenulă într-o proprietate custom
+ * (`--x: 380ms`) și nicio curbă-cuvânt (`ease`, `ease-in`, `ease-out`, `ease-in-out`); în .astro, nici clasele Tailwind
+ * `duration-N`, `delay-N`, `ease-in|out|in-out`. Se folosesc tokenii (`var(--t-base)`, `var(--ease-signature)`).
+ * Acceptat: `0s` / `0ms`, `0.01ms` (reduced-motion), `linear` și valori `var(...)`. Fără excepție pentru `animation-timeline`
+ * (nimic din src/ nu o folosește).
  * `css` e CSS pur sau sursa .astro (se verifică tot textul fără comentarii: textul paginii nu conține proprietăți CSS).
  * @param {string} where  eticheta fișierului, pentru mesaj
  * @param {string} css
@@ -132,6 +135,9 @@ export function mediaBodies(css, headPattern) {
  */
 export function literalMotionOffenders(where, css) {
   let text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const isAstro = where.endsWith('.astro');
+  // În .astro: comentariile HTML și cele `//` (JS din frontmatter / <script>) nu sunt cod; `(?<!:)` lasă în pace `https://`.
+  if (isAstro) text = text.replace(/<!--[\s\S]*?-->/g, '').replace(/(?<!:)\/\/.*/g, '');
   // scoate blocurile @theme (sursa tokenilor)
   for (let at = text.indexOf('@theme'); at !== -1; at = text.indexOf('@theme')) {
     const open = text.indexOf('{', at);
@@ -140,15 +146,29 @@ export function literalMotionOffenders(where, css) {
   }
   const found = [];
   const TIME = /(?<![\w.-])(?:\d+\.?\d*|\.\d+)m?s(?![\w-])/g;
-  for (const m of text.matchAll(/(?<![\w-])(transition|animation)(-duration|-delay)?\s*:\s*([^;}]+)/g)) {
+  const nonZeroTimes = (value) => (value.match(TIME) ?? []).filter((t) => !/^0*\.?0+m?s$/.test(t) && t !== '0.01ms' && t !== '.01ms');
+  // Curbele-cuvânt (`ease`, `ease-in`, …) sunt curbe literale: se folosește `var(--ease-signature)` / `var(--ease-exit)`.
+  // `--ease-signature` nu se prinde (precedat de `-`); `linear` și `steps()` rămân permise.
+  const KEYWORD_CURVE = /(?<![\w-])ease(?:-in-out|-in|-out)?(?![\w-])/;
+  for (const m of text.matchAll(/(?<![\w-])(transition|animation)(-duration|-delay|-timing-function)?\s*:\s*([^;}]+)/g)) {
     const value = m[3];
-    const open = text.lastIndexOf('{', m.index);
-    const block = text.slice(open, text.indexOf('}', m.index));
-    if (block.includes('animation-timeline')) continue; // legat de scroll: durata vine din derulare
-    const times = (value.match(TIME) ?? []).filter((t) => !/^0*\.?0+m?s$/.test(t) && t !== '0.01ms' && t !== '.01ms');
-    if (times.length > 0) found.push(`${where}: ${m[0].trim()}`);
+    if (m[2] !== '-timing-function' && nonZeroTimes(value).length > 0) found.push(`${where}: ${m[0].trim()}`);
+    else if (m[2] !== '-duration' && m[2] !== '-delay' && KEYWORD_CURVE.test(value)) found.push(`${where}: ${m[0].trim()}`);
+  }
+  // Durate literale puse în proprietăți custom (`.p{--menu-in: 380ms; transition: transform var(--menu-in)}`): tokenii stau în @theme.
+  for (const m of text.matchAll(/(?<![\w-])--[\w-]+\s*:\s*([^;}]+)/g)) {
+    if (nonZeroTimes(m[1]).length > 0) found.push(`${where}: ${m[0].trim()}`);
   }
   for (const m of text.matchAll(/cubic-bezier\(/g)) found.push(`${where}: cubic-bezier( literal la ${m.index}`);
+  // Clasele Tailwind de mișcare din atributele `class` (`duration-300`, `delay-150`, `ease-in-out`, cu variante `md:`/`!`).
+  if (isAstro) {
+    for (const attr of text.matchAll(/\sclass(?::list)?\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g)) {
+      for (const raw of (attr[1] ?? attr[2] ?? attr[3]).split(/\s+/)) {
+        const tok = raw.replace(/^[\s'"`[{,]+|[\s'"`\]},]+$/g, '');
+        if (/^!?(?:duration-\d+|delay-\d+|ease-(?:in|out|in-out))$/.test(tok.slice(tok.lastIndexOf(':') + 1))) found.push(`${where}: class ${tok}`);
+      }
+    }
+  }
   return found;
 }
 

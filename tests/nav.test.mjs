@@ -153,8 +153,10 @@ test('panoul „Meniu”: închis e ascuns cu visibility (fără focus), deschid
   const GLOBAL_CSS = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
   const menuIn = Number(/--t-sheet-open: (\d+)ms;/.exec(GLOBAL_CSS)?.[1]);
   const menuOut = Number(/--t-sheet-close: (\d+)ms;/.exec(GLOBAL_CSS)?.[1]);
-  const lead = Number(/--lead: (\d+)ms;/.exec(NAV_CSS)?.[1]);
-  const step = Number(/--step: (\d+)ms;/.exec(NAV_CSS)?.[1]);
+  assert.match(NAV_CSS, /--lead: var\(--t-sheet-lead\);/);
+  assert.match(NAV_CSS, /--step: var\(--t-sheet-step\);/);
+  const lead = Number(/--t-sheet-lead: (\d+)ms;/.exec(GLOBAL_CSS)?.[1]);
+  const step = Number(/--t-sheet-step: (\d+)ms;/.exec(GLOBAL_CSS)?.[1]);
   assert.ok(menuIn <= 450, `deschiderea: ${menuIn} ms`);
   assert.ok(menuOut < menuIn, `închiderea (${menuOut}) mai scurtă decât deschiderea (${menuIn})`);
   // ultimul link (al 6-lea sau al 7-lea: decalajul `--lead + --step × 2.9`) termină în 260 ms, tot în cele 450 ms
@@ -163,7 +165,7 @@ test('panoul „Meniu”: închis e ascuns cu visibility (fără focus), deschid
 
 test('panoul „Meniu”: mișcarea redusă îl face să apară doar din opacitate, fără deplasări', () => {
   const reduced = NAV_CSS.split('@media (prefers-reduced-motion: reduce)')[1];
-  assert.match(reduced, /\.nav-panel\.is-sheet \{\s*opacity: 0;\s*transition: opacity var\(--t-sheet-item-out\) linear, visibility 0s linear var\(--t-sheet-item-out\);/);
+  assert.match(reduced, /\.nav-panel\.is-sheet \{\s*opacity: 0;\s*transition: opacity var\(--t-sheet-fade\) linear, visibility 0s linear var\(--t-sheet-fade\);/);
   assert.match(reduced, /\.is-sheet li \{\s*transform: none !important;\s*transition: none !important;/);
 });
 

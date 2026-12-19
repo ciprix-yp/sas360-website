@@ -267,8 +267,8 @@ const labels = menuLabels(lang);
   .nav-panel.is-sheet {
     --menu-in: var(--t-sheet-open);
     --menu-out: var(--t-sheet-close);
-    --lead: 20ms;
-    --step: 40ms;
+    --lead: var(--t-sheet-lead);
+    --step: var(--t-sheet-step);
     display: flex;
     flex-direction: column;
     position: absolute;
@@ -409,11 +409,11 @@ const labels = menuLabels(lang);
     }
     .nav-panel.is-sheet {
       opacity: 0;
-      transition: opacity var(--t-sheet-item-out) linear, visibility 0s linear var(--t-sheet-item-out);
+      transition: opacity var(--t-sheet-fade) linear, visibility 0s linear var(--t-sheet-fade);
     }
     .nav-panel.is-sheet.is-open {
       opacity: 1;
-      transition: opacity var(--t-sheet-item-out) linear;
+      transition: opacity var(--t-sheet-fade) linear;
     }
     .is-sheet > .nav-fx,
     .is-sheet > .nav-scan,

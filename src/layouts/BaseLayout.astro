@@ -151,6 +151,8 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
         gsap.registerPlugin(ScrollTrigger);
         lenis.on('scroll', ScrollTrigger.update);
         gsap.ticker.add((time: number) => lenis.raf(time * 1000));
+        // lagSmoothing(0) oprește „netezirea” GSAP după un cadru blocat: tween-urile `once` (aparițiile) sar la timpul real, nu
+        // continuă de unde au rămas, iar Lenis primește timpul real al ticker-ului.
         gsap.ticker.lagSmoothing(0);
 
         // Expune lenis global pentru componente GSAP

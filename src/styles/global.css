@@ -227,7 +227,10 @@
   --t-sheet-open: 380ms;
   --t-sheet-close: 200ms;
   --t-sheet-item: 260ms; /* linkurile care intră */
-  --t-sheet-item-out: 120ms; /* linkurile și planșa la ieșire / mișcare redusă */
+  --t-sheet-item-out: 120ms; /* linkurile la ieșire */
+  --t-sheet-fade: 120ms; /* planșa în mișcare redusă: doar fade (aceeași valoare ca --t-sheet-item-out) */
+  --t-sheet-lead: 20ms; /* decalajul de pornire al primului link */
+  --t-sheet-step: 40ms; /* pasul dintre linkuri */
 }
 
 /* Înălțimea antetului fix (NavBar.astro), sursa unică pentru tot ce trebuie să stea sub el (padding-ul de sus al
