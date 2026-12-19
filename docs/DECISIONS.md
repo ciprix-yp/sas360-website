@@ -55,6 +55,34 @@ de piatră lângă ruine.
 
 ---
 
+## ADR-0024 — Meniul de pe mobil: cortina pe tot ecranul; „Discută cu noi” doar în hero sub prag
+
+**Data:** 2026-12-19 · **Stare:** acceptat · **A decis:** operatorul („A, Cortina”; „Rămân doar la hero!”) · **Completează:** ADR-0014 (durata mișcării), ADR-0022 (linia de scanare)
+
+### Context
+Pe mobil, antetul avea sigla, butonul „Meniu” și „Discută cu noi”, înghesuite la 320 px, iar panoul se urca peste hero fără o direcție clară.
+Din prototipul `proto/meniu` (commit `7b6c40f`) s-au comparat trei variante de deschidere.
+
+### Decizie
+- **Antet pe mobil:** sub pragul la care apare butonul „Meniu” (480 px cu 2 elemente, 1120 px cu 3–7), „Discută cu noi” (`.nav-cta`)
+  dispare din antet. Apelul rămâne doar în hero-ul paginilor; nu se mută în panou. Desktopul nu se schimbă.
+- **Deschiderea, varianta A „Cortina”:** o planșă `surface` coboară din muchia de jos a antetului pe tot ecranul (380 ms), cu o linie de
+  scanare `accent` de 1 px pe muchia ei, care se stinge la capăt. Linkurile intră de sus în jos, cu decalaje descrescătoare; la
+  închidere pleacă toate odată (200 ms). Doar `transform` și `opacity`; întreruptibilă (tranziții CSS, fără stare de animație în JS).
+- **Focus:** cortina acoperă pagina, deci când focusul iese din antet (Tab după ultimul link) panoul se închide.
+
+### Alternative respinse
+- **B „Sertarul”:** panou din dreapta, cu pagina din spate estompată; cere un strat de clic pentru închidere și atinge Layout la start.
+- **C „Din buton”:** planșă grafit care crește din buton; cere măsurarea butonului în JS și are sarcini lungi mai mari (6,5 ms față de 0,1 ms la A).
+
+### Consecințe
+- Paginile fără CTA în hero (legale, 404) nu au apel în primul ecran pe mobil.
+- Cu 2 elemente planșa are mult spațiu gol; rămâne sobră (opțional, ulterior: e-mailul și telefonul din subsol, nu CTA).
+- De verificat pe iPhone: View Transitions la navigare (panoul e în `#navbar`, cu `view-transition-name`), derularea sub planșă, `100dvh` (iOS 15.4+).
+- Safari < 16.4 ignoră `width <`: CTA-ul rămâne în antet (degradare sigură).
+
+---
+
 ## ADR-0022 — Fotografii generice de atmosferă: decorative, fără mențiune pe site, cu două tipare de mișcare
 
 **Data:** 2026-12-19 · **Stare:** acceptat · **A decis:** operatorul („Aprob, integrează”) · **Completează:** ADR-0014 (durata mișcării)

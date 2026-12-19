@@ -714,10 +714,10 @@ test('dist: cortina animă doar `transform` și `opacity` (visibility comută di
     const value = /transition:([^;}]*)/.exec(r.body)[1];
     // corpul are spațiile scoase („transformvar(--t-base)…”), deci proprietatea se recunoaște după prefix
     const props = value.split(/,(?![^(]*\))/);
-    assert.deepEqual(props.filter((p) => !/^(transform|opacity|visibility)(?![a-z-]{4})|^none$/.test(p)), [], `${r.selector}: ${value}`);
+    assert.deepEqual(props.filter((p) => !/^(transform|opacity|visibility)(?![a-z-]{4})|^none(!important)?$/.test(p)), [], `${r.selector}: ${value}`);
   }
   // linia de scanare: animația `nav-scan` mișcă doar opacitatea
-  const frames = /@keyframes nav-scan\{([^]*?\})\}/.exec(css.replace(/\s+/g, ''));
+  const frames = /@keyframes\s*nav-scan\s*\{([^]*?\})\s*\}/.exec(css);
   assert.ok(frames, 'keyframes nav-scan');
   assert.deepEqual([...new Set([...frames[1].matchAll(/([\w-]+):[^;}]+/g)].map((m) => m[1]))], ['opacity']);
 });
