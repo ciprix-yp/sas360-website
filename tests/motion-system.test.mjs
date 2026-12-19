@@ -254,8 +254,12 @@ test('foto C: rulează la încărcare când e în primul ecran (media din hero e
   // pornește după js-motion (cortina e deja la scaleY 1), fără decalaj, nu printr-un ScrollTrigger
   assert.match(LIB, /heroPlay\.forEach\(\(el\) => revealMediaGroup\(el\)\)/);
   assert.ok(LIB.indexOf('classList.add(MOTION_CLASS)') < LIB.indexOf('heroPlay.forEach'));
-  // C14: decizia plasei se ia ÎNAINTE de js-motion (care oprește animația plasei)
-  assert.ok(LIB.indexOf('curtainFailsafeStarted(el)') < LIB.indexOf('classList.add(MOTION_CLASS)'));
+  // C14/C19: decizia plasei se ia ÎNAINTE de js-motion (care oprește animația plasei), din animație, nu din performance.now() singur;
+  // dacă fade-ul e în curs, js-motion și is-revealed așteaptă `finished`
+  assert.ok(LIB.indexOf('curtainFailsafe(el)') < LIB.indexOf('classList.add(MOTION_CLASS)'));
+  assert.match(LIB, /getComputedTiming\(\)\.progress/);
+  assert.doesNotMatch(LIB, /\.phase\b/);
+  assert.match(LIB, /Promise\.allSettled\(fading\)\.then\(start\)/);
   assert.match(read('src/pages/tehnologii.astro'), /data-reveal-media-group data-reveal-hero/);
   // ultimul panou: decalaj 0,19 s + 0,9 s = 1,09 s <= 1,2 s
   assert.ok(MEDIA.triptych.delays.at(-1) + MEDIA.triptych.curtain <= 1.2);

@@ -1,14 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHOREO, MOTION, failsafeStarted, parseTimeMs, planSection, riseFor, sectionSplit } from '../src/lib/motion-system.ts';
+import { CHOREO, MOTION, failsafeState, parseTimeMs, planBatch, planSection, riseFor, sectionSplit } from '../src/lib/motion-system.ts';
 
-test('C14 failsafeStarted: pornită după întârziere (--t-media) sau cu animația activă/terminată; „before” nu contează', () => {
-  assert.equal(failsafeStarted(300, 900, []), false);
-  assert.equal(failsafeStarted(300, 900, ['before']), false);
-  assert.equal(failsafeStarted(900, 900, []), true);
-  assert.equal(failsafeStarted(1500, 900, []), true);
-  assert.equal(failsafeStarted(300, 900, ['before', 'active']), true);
-  assert.equal(failsafeStarted(300, 900, ['after']), true);
+const A = (progress, currentTime) => ({ progress, currentTime });
+
+test('C19 failsafeState: decizia vine din ceasul animației, nu din performance.now()', () => {
+  // TTFB 1000, modul imediat: ceasul paginii (1050) > 900, dar animația abia a pornit (în întârziere) => idle (se animă)
+  assert.equal(failsafeState([A(null, 50), A(null, 50)], 1050, 900), 'idle');
+  assert.equal(failsafeState([A(null, 0)], 5000, 900), 'idle');
+  // fade în curs
+  assert.equal(failsafeState([A(0.5, 1020)], 1500, 900), 'running');
+  assert.equal(failsafeState([A(null, 900)], 1500, 900), 'running');
+  assert.equal(failsafeState([A(0, 900), A(1, 1140)], 1500, 900), 'running');
+  // terminată (fill forwards): progress 1
+  assert.equal(failsafeState([A(1, 1140), A(1, 1140)], 2000, 900), 'done');
+  // fără animație (poarta nu a pus motion-ok): rezerva pe timp
+  assert.equal(failsafeState([], 300, 900), 'idle');
+  assert.equal(failsafeState([], 900, 900), 'done');
+  assert.equal(failsafeState([], 1500, 900), 'done');
   assert.equal(parseTimeMs('900ms'), 900);
   assert.equal(parseTimeMs(' 0.9s '), 900);
   assert.ok(Number.isNaN(parseTimeMs('var(--x)')));
@@ -34,6 +43,21 @@ test('C15 sectionSplit: declanșatorul e blocul cu `at` minim din primul ecran (
   assert.equal(sectionSplit([lead, b('text', 200)], 300).trigger, lead);
   assert.equal(sectionSplit([b('text', 50), b('item', 60)], 300).trigger.at, 50);
   assert.equal(sectionSplit([], 300), null);
+});
+
+test('C20 planBatch: lotul urmează planul secțiunii pornit de la 0, total ≤ 310 ms la orice lungime', () => {
+  const steps = planBatch(blocks('lead', 'text', ...Array(6).fill('item')));
+  assert.deepEqual(delays(steps), [0, 0.08, 0.16, 0.22, 0.27, 0.31, 0.31, 0.31]);
+  for (const n of [1, 4, 10, 40]) {
+    for (const head of [[], ['lead'], ['text'], ['lead', 'text', 'media']]) {
+      const d = delays(planBatch(blocks(...head, ...Array(n).fill('item'))));
+      assert.ok(Math.max(...d) <= 0.31 + 1e-9, `${head.join()}+${n} rânduri: ${Math.max(...d)}`);
+      assert.equal(Math.min(...d), 0, 'pornește de la 0');
+    }
+  }
+  assert.deepEqual(planBatch([]), []);
+  // un lot de text fără titlu nu așteaptă degeaba
+  assert.deepEqual(delays(planBatch(blocks('text', 'text'))), [0, 0]);
 });
 
 test('C15 batch: într-un lot, titlul (lead) are decalajul cel mai mic chiar dacă textul e primul în lot', () => {

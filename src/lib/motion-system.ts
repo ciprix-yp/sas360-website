@@ -10,7 +10,7 @@
 //   data-reveal-media-group     tripticul de fotografii (tiparul C), un singur declanșator pe container.
 //   data-reveal-hero            doar pe un `data-reveal-media-group` (tripticul): rulează la încărcare, în loc de „deja în ecran:
 //                               fără animație”; dacă plasa CSS `curtain-failsafe` a pornit deja (modul sosit târziu), grupul
-//                               e marcat `is-revealed` direct, fără animație (vezi `curtainFailsafeStarted`).
+//                               e marcat `is-revealed` direct, fără animație (vezi `failsafeState`).
 //   data-reveal-y="px"          suprascrie urcarea din plan (de regulă nu se folosește).
 //
 // O secțiune = un declanșator (capul ei, „top 96%”); vezi `planSection` și `CHOREO`: ce e în primul ecran al secțiunii intră
@@ -50,7 +50,7 @@ export const REVEAL = {
   duration: MOTION.enter,
   ease: MOTION.ease,
   /**
-   * 96%, nu 85%: cu ~500 px/s, banda 85-100% înseamnă ~270 ms în care titlul stă în ecran, ascuns, înainte de declanșator
+   * 96%, nu 88% (valoarea veche): cu ~500 px/s, banda 88-100% înseamnă ~215 ms (la 900 px înălțime) în care titlul stă în ecran, ascuns, înainte de declanșator
    * (golul „în ecran, dar invizibil”); banda 96-100% îl reduce la ~70 ms, deci decalajul planului (cel mult 160 ms până la
    * primul rând al listei) nu mai împinge golul peste 300 ms. La 92% primul rând al unei liste lipite de titlu ajungea la 367 ms.
    */
@@ -90,7 +90,7 @@ export const CHOREO = {
   itemGaps: MOTION.beatList,
   /** Primul ecran al secțiunii: cât din înălțimea viewportului sub vârful capului. Cu ~500 px/s, 35% e conținutul care ajunge în ecran cât rulează planul. */
   firstScreen: 0.35,
-  /** Lotul de sub primul ecran: cel mult două decalaje (0 și 1 bătaie). */
+  /** Lotul de sub primul ecran: urmează planul secțiunii (titlu 0, text +80, listă +160 ... +310 ms), pornit de la 0; total ≤ 310 ms (`planBatch`). */
   batchStart: REVEAL.start,
   /** Fereastra de adunare a lotului (implicit GSAP: 0,1 s, care se adună la golul „în ecran, dar invizibil”). */
   batchInterval: 0.04,
@@ -122,13 +122,32 @@ export function sectionSplit<T extends { role: Role; at: number }>(blocks: reado
   return { first, rest, trigger };
 }
 
+/** Starea unei animații `curtain-failsafe`: `progress` din `getComputedTiming()` (null cât timp e în întârziere, fără fill înapoi) și `currentTime` local. */
+export interface FailsafeAnim {
+  progress: number | null;
+  currentTime: number | null;
+}
+/** `idle` = plasa n-a început (modulul animă tripticul); `running` = fade-ul ei e în curs (se așteaptă sfârșitul); `done` = terminată. */
+export type FailsafeState = 'idle' | 'running' | 'done';
+
 /**
- * Plasa CSS `curtain-failsafe` (global.css) a pornit? Decizie pură. `delayMs` = întârzierea ei (`--t-media`), `phases` = faza
- * (`getComputedTiming().phase`) animațiilor `curtain-failsafe` de pe cortinele grupului. Pornită = timpul paginii a depășit
- * întârzierea SAU o animație e „active”/„after”. Faza „before” (încă în întârziere) nu contează: animația există din primul cadru.
+ * Plasa CSS `curtain-failsafe` (global.css): decizie pură, din ceasul ANIMAȚIEI, nu din `performance.now()` (care curge de la
+ * începutul navigării, deci include TTFB-ul și parsarea; animația CSS pornește abia la prima stilizare). „Pornită” = `progress`
+ * nenul-null sau `currentTime >= delayMs` (`--t-media`); „terminată” = toate la `progress === 1` (fill forwards).
+ * Doar dacă nu există nicio animație (poarta `motion-ok` n-a pus-o) se folosește timpul paginii, ca rezervă.
  */
-export function failsafeStarted(nowMs: number, delayMs: number, phases: readonly string[]): boolean {
-  return nowMs >= delayMs || phases.some((p) => p === 'active' || p === 'after');
+export function failsafeState(anims: readonly FailsafeAnim[], nowMs: number, delayMs: number): FailsafeState {
+  if (anims.length === 0) return nowMs >= delayMs ? 'done' : 'idle';
+  if (anims.every((a) => a.progress === 1)) return 'done';
+  if (anims.some((a) => a.progress !== null || (a.currentTime !== null && a.currentTime >= delayMs))) return 'running';
+  return 'idle';
+}
+
+/** Lotul de sub primul ecran: același plan ca în primul ecran, pornit de la 0 (se scade cel mai mic decalaj). Total ≤ 310 ms (0 / 80 / 160 / 220 / 270 / 310). */
+export function planBatch(blocks: readonly PlanBlock[]): PlanStep[] {
+  const steps = planSection(blocks);
+  const base = Math.min(...steps.map((s) => s.delay));
+  return steps.map((s) => ({ ...s, delay: ms(Math.max(0, s.delay - base)) }));
 }
 
 /** `900ms` / `0.9s` -> milisecunde; `NaN` dacă nu se poate citi. */
@@ -139,15 +158,15 @@ export function parseTimeMs(value: string): number {
   return v.endsWith('s') ? n * 1000 : Number.NaN;
 }
 
-function curtainFailsafeStarted(group: HTMLElement): boolean {
+/** Starea plasei pe cortinele grupului și animațiile ei (pentru a le aștepta, dacă fade-ul e în curs). */
+function curtainFailsafe(group: HTMLElement): { state: FailsafeState; anims: Animation[] } {
   const delayMs = parseTimeMs(getComputedStyle(document.documentElement).getPropertyValue('--t-media'));
-  if (!Number.isFinite(delayMs)) return false;
-  const phases = Array.from(group.querySelectorAll<HTMLElement>('.photo-curtain'))
+  const anims = Array.from(group.querySelectorAll<HTMLElement>('.photo-curtain'))
     .flatMap((c) => c.getAnimations())
-    .filter((a) => (a as CSSAnimation).animationName === 'curtain-failsafe')
-    // `phase` există în Web Animations (Level 1), dar lipsește din tipurile DOM ale TypeScript.
-    .map((a) => (a.effect?.getComputedTiming() as { phase?: string } | undefined)?.phase ?? 'before');
-  return failsafeStarted(performance.now(), delayMs, phases);
+    .filter((a) => (a as CSSAnimation).animationName === 'curtain-failsafe');
+  if (!Number.isFinite(delayMs)) return { state: 'idle', anims };
+  const timing = anims.map((a) => ({ progress: a.effect?.getComputedTiming().progress ?? null, currentTime: a.currentTime === null ? null : Number(a.currentTime) }));
+  return { state: failsafeState(timing, performance.now(), delayMs), anims };
 }
 
 export function planSection(blocks: readonly PlanBlock[]): PlanStep[] {
@@ -315,7 +334,7 @@ export function initMotion(): void {
     });
   });
 
-  // Secțiunile lungi: ce e sub primul ecran intră pe loturi (cel mult două decalaje: 0 și o bătaie), cu aceiași tokeni.
+  // Secțiunile lungi: ce e sub primul ecran intră pe loturi, care urmează planul secțiunii (`planBatch`, total ≤ 310 ms), cu aceiași tokeni.
   const restOf = new Map(rest.map((b) => [b.el, b]));
   if (rest.length > 0) {
     ScrollTrigger.batch(
@@ -328,23 +347,35 @@ export function initMotion(): void {
           // Aceeași coregrafie ca în primul ecran (`planSection`): titlul primul, oricare ar fi ordinea în lot; lotul pornește
           // de la 0 (se scade cel mai mic decalaj), deci un lot fără titlu nu așteaptă degeaba.
           const inBatch = (batch as HTMLElement[]).map((el) => restOf.get(el)).filter((b): b is Pending => b !== undefined);
-          const steps = planSection(inBatch);
-          const base = Math.min(...steps.map((s) => s.delay));
-          inBatch.forEach((b, i) => play(b, ms(Math.max(0, (steps[i]?.delay ?? 0) - base)), steps[i]?.y ?? riseFor(b.role)));
+          const steps = planBatch(inBatch);
+          inBatch.forEach((b, i) => play(b, steps[i]?.delay ?? 0, steps[i]?.y ?? riseFor(b.role)));
         },
       },
     );
   }
 
-  // Tripticul din hero: dacă plasa `curtain-failsafe` a pornit deja (modul sosit târziu, rețea lentă), cortina s-a retras și
-  // imaginile se văd; a o acoperi din nou ar da „vizibil, acoperit, descoperit”. Se decide ÎNAINTE de `js-motion` (care oprește plasa).
-  const heroPlay = heroNow.filter((el) => {
-    if (!curtainFailsafeStarted(el)) return true;
-    el.classList.add(REVEALED_CLASS);
-    return false;
+  // Tripticul din hero: dacă plasa `curtain-failsafe` a pornit deja (modul sosit târziu, rețea lentă), cortina se retrage și
+  // imaginile se văd; a o acoperi din nou ar da „vizibil, acoperit, descoperit”. Se decide ÎNAINTE de `js-motion` (care oprește
+  // plasa), din ceasul animației (`failsafeState`). Dacă fade-ul plasei e în curs, `is-revealed` și `js-motion` se pun abia la
+  // sfârșitul lui (`finished`), ca opacitatea să nu sară de la ~0,5 la 0 (sau la 1, sub `js-motion`).
+  const heroPlay: HTMLElement[] = [];
+  const settled: HTMLElement[] = [];
+  const fading: Promise<unknown>[] = [];
+  heroNow.forEach((el) => {
+    const { state, anims } = curtainFailsafe(el);
+    if (state === 'idle') heroPlay.push(el);
+    else {
+      settled.push(el);
+      if (state === 'running') fading.push(...anims.map((a) => a.finished));
+    }
   });
-  document.documentElement.classList.add(MOTION_CLASS);
-  heroPlay.forEach((el) => revealMediaGroup(el));
+  const start = (): void => {
+    settled.forEach((el) => el.classList.add(REVEALED_CLASS));
+    document.documentElement.classList.add(MOTION_CLASS);
+    heroPlay.forEach((el) => revealMediaGroup(el));
+  };
+  if (fading.length > 0) void Promise.allSettled(fading).then(start);
+  else start();
 }
 
 type Kind = 'text' | 'frame' | 'group';
