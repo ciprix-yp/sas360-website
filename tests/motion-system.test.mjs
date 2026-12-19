@@ -114,22 +114,23 @@ test('paginile nu opresc mișcarea: niciun motion={false} și BaseLayout fără 
   assert.doesNotMatch(read('src/pages/index.astro'), /<BaseLayout motion/);
 });
 
-test('pe fiecare tip de pagină există mișcare comună (data-reveal*, page-enter) și fără transition-all', () => {
+test('pe fiecare tip de pagină există mișcare comună (data-reveal*; intrarea paginii e fade-ul View Transition) și fără transition-all', () => {
   for (const [name, files] of Object.entries(PAGES)) {
     const src = files.map(read).join('\n');
-    assert.match(src, /data-reveal|page-enter/, name);
+    if (name !== '404') assert.match(src, /data-reveal/, name);
+    assert.doesNotMatch(src, /page-enter/, `${name}: hero-ul e static, fără page-enter`);
     assert.doesNotMatch(src, /transition-all|transition: *all/, name);
   }
 });
 
-test('textul de intrare (page-enter) are mereu și hero-enter (intrarea textului, o singură rulare)', () => {
+test('hero-ul e static pe toate paginile: nicio clasă page-enter, niciun pageEnter în CSS; hero-enter / enter-* rămân etichete', () => {
   for (const files of Object.values(PAGES)) {
-    for (const f of files) {
-      for (const m of read(f).matchAll(/class="[^"]*\bpage-enter\b[^"]*"/g)) assert.match(m[0], /\bhero-enter\b/, `${f}: ${m[0]}`);
-    }
+    for (const f of files) assert.doesNotMatch(read(f), /page-enter/, f);
   }
-  assert.match(CSS, /\.page-enter \{\s*animation: pageEnter [^;]*var\(--ease-signature\)[^;]*backwards;/);
-  assert.match(CSS, /prefers-reduced-motion: reduce\), print \{\s*\.page-enter \{\s*animation: none;\s*opacity: 1;/);
+  assert.doesNotMatch(CSS.replace(/\/\*[\s\S]*?\*\//g, ''), /page-enter|pageEnter/);
+  // etichetele semantice rămân în marcaj (LegalDoc, NotFoundPage), fără stil
+  for (const f of ['src/components/LegalDoc.astro', 'src/components/NotFoundPage.astro']) assert.match(read(f), /\bhero-enter\b/, f);
+  assert.doesNotMatch(CSS, /\.(hero-enter|enter-[a-z]+) \{/);
 });
 
 test('paragrafele legale nu se animă individual: data-reveal doar pe secțiuni și pe blocul final', () => {
@@ -143,16 +144,9 @@ test('alreadyReached: tot ce e în viewport (inclusiv banda 88-100%) rămâne vi
   assert.doesNotMatch(LIB, /innerHeight \* REVEAL\.startRatio/);
 });
 
-test('page-enter: estompare + alunecare, fără întârziere, aceeași mișcare pentru toate elementele', () => {
-  const kf = CSS.match(/@keyframes pageEnter \{([\s\S]*?)\n  \}/)[1];
-  assert.match(kf, /from \{ opacity: 0; transform: translateY\(var\(--enter-y, 16px\)\); \}/);
-  assert.doesNotMatch(kf, /\bto\b/);
-  const rules = CSS.match(/\.page-enter \{[^}]*\}|\.enter-[a-z]+ \{[^}]*\}/g).join('\n');
-  assert.doesNotMatch(rules, /delay/);
-  assert.match(rules, /animation: pageEnter var\(--enter-dur, var\(--t-enter\)\) var\(--ease-signature\) backwards/);
-  // enter-* sunt etichete fără stil
-  assert.doesNotMatch(CSS, /\.enter-[a-z]+ \{/);
-  assert.match(CSS, /prefers-reduced-motion: reduce\), print \{\s*\.page-enter \{\s*animation: none;\s*opacity: 1;/);
+test('intrarea paginii e doar fade-ul View Transition (--t-base, --ease-signature), pe toate paginile, fără excepție pentru hero', () => {
+  assert.match(CSS, /::view-transition-new\(root\) \{\s*animation: vt-fade-in var\(--t-base\) var\(--ease-signature\) both;/);
+  assert.doesNotMatch(CSS, /html:has\([^)]*\)::view-transition-new\(root\)/);
 });
 
 test('fără linia infinită moștenită: nici în sistemul de mișcare, nici în antet, nici în CSS', () => {

@@ -440,25 +440,9 @@ section[id] {
     background-color: var(--color-accent-inverse);
   }
 
-  /* Intrarea textului pe paginile simple (legale, 404): estompare + alunecare (opacity 0 → 1, translateY 16 px → 0,
-     0,6 s). FĂRĂ întârziere: animația pornește la prima randare (LCP măsurat, neschimbat). Animație CSS: rulează fără
-     JS. Fill-mode `backwards` (nu `both`): după animație elementul revine la starea naturală, deci un :hover cu
-     transform (ex. .btn:active) nu e bătut de keyframe. Se folosește împreună cu `hero-enter`, marcajul semantic al
-     intrării din hero (o singură rulare, sub 1 s; nicio regulă nu îl mai exclude). `enter-eyebrow`, `enter-title`, `enter-body`, `enter-cta` sunt etichete
-     semantice în markup, fără stil. */
-  @keyframes pageEnter {
-    from { opacity: 0; transform: translateY(var(--enter-y, 16px)); }
-  }
-  .page-enter {
-    animation: pageEnter var(--enter-dur, var(--t-enter)) var(--ease-signature) backwards;
-  }
-  @media (prefers-reduced-motion: reduce), print {
-    .page-enter {
-      animation: none;
-      opacity: 1;
-      transform: none;
-    }
-  }
+  /* Hero-ul (toate paginile, sistemul de mișcare v2): textul e STATIC, deci LCP = FCP; intrarea paginii e fade-ul View
+     Transition de mai jos. `hero-enter` și `enter-eyebrow` / `enter-title` / `enter-body` / `enter-cta` sunt doar
+     etichete semantice în markup, fără stil (rezervate pentru o eventuală intrare pe roluri, doar cu transform). */
 
   /* Eyebrow: IBM Plex Mono în sentence case, ca în machetă (nu mai e cu majuscule) */
   .eyebrow {
@@ -614,12 +598,5 @@ section[id] {
   ::view-transition-group(site-header) {
     animation-duration: var(--t-base);
     animation-timing-function: var(--ease-signature);
-  }
-  /* `pageEnter` (paginile legale și 404) își face intrarea cu opacity + urcare de 0,6 s: peste fade-ul de pagină ar
-     fi o animație dublă. Pagina care își face singură intrarea nu mai face fade de rădăcină; `.page-enter` își
-     păstrează animația neschimbată (nicio regulă nu-i schimbă `animation-name`, altfel ar reporni la sfârșitul
-     tranziției). */
-  html:has(.page-enter)::view-transition-new(root) {
-    animation: none;
   }
 }
