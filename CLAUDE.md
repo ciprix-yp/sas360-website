@@ -43,7 +43,7 @@ Măsurăm: cererile din formular, paginile indexate, Core Web Vitals și apariț
 |---|---|---|
 | Runtime | Node 22.23.4 + pnpm 12.4.1 | `mise exec node@22.23.4 pnpm@12.4.1 -- <cmd>` (versiuni fixate, ca în proiectul-sursă intern) |
 | Framework | Astro 7 static, Tailwind 4, TypeScript | pornit dintr-un cod intern existent, fără istoria lui (ADR-0001) |
-| Mișcare | GSAP 3 + ScrollTrigger, Lenis, View Transitions native | ADR-0009 |
+| Mișcare | GSAP 3 + ScrollTrigger, Lenis, View Transitions native; sistem v2: jetoane `--t-*` / `--rise-*` / `--beat*` în `@theme`, oglindite în `MOTION` (`src/lib/motion-system.ts`), un declanșator pe secțiune (`planSection`, `top 96%`), hero static, fără durate sau curbe literale (garda `tests/motion-guard*`); poarta locală `pnpm build && pnpm test:motion` | ADR-0009, ADR-0025 |
 | Găzduire | Cloudflare Workers cu static assets + Worker pe `/api/*` | ADR-0002, spike în M0 |
 | Formular | Turnstile → Worker → Resend → inboxul firmei (Zoho) | ADR-0003 |
 | Măsurare | Cloudflare Web Analytics (snippet manual, doar pe producție, `PUBLIC_CF_WEB_ANALYTICS_TOKEN`), fără GA4 | ADR-0015 (înlocuiește ADR-0004) |
