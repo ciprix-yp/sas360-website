@@ -9,7 +9,7 @@ const evt = (type, props = {}) => {
   return e;
 };
 
-function setup(count = 3) {
+function setup(count = 3, inline = false, extra = {}) {
   const doc = Object.assign(new EventTarget(), { activeElement: null });
   const link = { focus: () => { doc.activeElement = link; } };
   const button = Object.assign(new EventTarget(), {
@@ -20,16 +20,90 @@ function setup(count = 3) {
   });
   const panel = Object.assign(new EventTarget(), {
     open: false,
-    classList: { toggle: (name, force) => { if (name === 'is-open') panel.open = force; } },
+    sheet: undefined,
+    classList: { toggle: (name, force) => { if (name === 'is-open') panel.open = force; if (name === 'is-sheet') panel.sheet = force; } },
     querySelector: (sel) => (sel === 'a' ? link : null),
     contains: (n) => n === link || n === panel,
   });
-  const navbar = { contains: (n) => n === button || n === panel || n === link };
-  const mq = Object.assign(new EventTarget(), { query: '' });
+  const navbar = Object.assign(new EventTarget(), { contains: (n) => n === button || n === panel || n === link });
+  const mq = Object.assign(new EventTarget(), { query: '', matches: inline });
   const win = { matchMedia: (query) => { mq.query = query; return mq; } };
-  const api = initNavPanel({ navbar, button, panel, doc, win, count });
-  return { api, doc, link, button, panel, mq };
+  const api = initNavPanel({ navbar, button, panel, doc, win, count, ...extra });
+  return { api, doc, link, button, panel, mq, navbar };
 }
+
+test('modul „sheet”: sub prag panoul îl primește la pornire, peste prag nu; trecerea pragului îl comută', () => {
+  assert.equal(setup().panel.sheet, true, 'sub prag');
+  assert.equal(setup(3, true).panel.sheet, false, 'peste prag');
+  const s = setup();
+  s.button.dispatchEvent(evt('click'));
+  s.mq.dispatchEvent(evt('change', { matches: true }));
+  assert.deepEqual([s.panel.open, s.panel.sheet], [false, false], 'peste prag: închis și în rând');
+  s.mq.dispatchEvent(evt('change', { matches: false }));
+  assert.deepEqual([s.panel.open, s.panel.sheet], [false, true], 'înapoi sub prag: „sheet”, închis');
+  s.api.destroy();
+  assert.equal(s.panel.sheet, false, 'destroy scoate modul');
+});
+
+test('focusout din antet spre un element din afara lui (Tab după ultimul link) închide panoul, fără a muta focusul', () => {
+  const s = setup();
+  const outside = {};
+  s.button.dispatchEvent(evt('click'));
+  s.navbar.dispatchEvent(evt('focusout', { relatedTarget: s.button }));
+  assert.equal(s.panel.open, true, 'focusul rămâne în antet: panoul rămâne deschis');
+  s.navbar.dispatchEvent(evt('focusout', { relatedTarget: null }));
+  assert.equal(s.panel.open, true, 'fereastra pierde focusul (fără țintă): panoul rămâne deschis');
+  s.navbar.dispatchEvent(evt('focusout', { relatedTarget: outside }));
+  assert.deepEqual([s.panel.open, s.button.attrs['aria-expanded'], s.doc.activeElement], [false, 'false', s.link]);
+});
+
+test('focusul care pleacă din document (relatedTarget nul: bara browserului, altă fereastră) nu închide planșa', () => {
+  const s = setup();
+  s.button.dispatchEvent(evt('click'));
+  s.navbar.dispatchEvent(evt('focusout', { relatedTarget: null }));
+  assert.deepEqual([s.panel.open, s.button.attrs['aria-expanded']], [true, 'true']);
+});
+
+test('închiderea cu planșa deja închisă (Esc, apoi trecerea peste prag) nu apelează onChange și nu atinge `inert`', () => {
+  const main = { inert: false };
+  const calls = [];
+  const s = setup(3, false, { background: [main], onChange: (open) => calls.push(open) });
+  s.doc.dispatchEvent(evt('keydown', { key: 'Escape' }));
+  s.mq.dispatchEvent(evt('change', { matches: true }));
+  s.api.hide();
+  assert.deepEqual([calls, main.inert], [[], false]);
+  s.mq.dispatchEvent(evt('change', { matches: false }));
+  s.button.dispatchEvent(evt('click'));
+  s.doc.dispatchEvent(evt('keydown', { key: 'Escape' }));
+  s.doc.dispatchEvent(evt('keydown', { key: 'Escape' }));
+  assert.deepEqual(calls, [true, false], 'o singură pereche deschis/închis');
+});
+
+test('întreruperea: un al doilea tap în timpul deschiderii închide imediat (starea nu așteaptă animația)', () => {
+  const s = setup();
+  s.button.dispatchEvent(evt('click'));
+  s.button.dispatchEvent(evt('click'));
+  assert.deepEqual([s.panel.open, s.button.attrs['aria-expanded']], [false, 'false']);
+  s.button.dispatchEvent(evt('click'));
+  assert.deepEqual([s.panel.open, s.button.attrs['aria-expanded']], [true, 'true']);
+});
+
+test('cortina deschisă: `background` devine inert și `onChange` e apelat; la închidere, la trecerea pragului și în destroy se scot', () => {
+  const run = (close) => {
+    const main = { inert: false };
+    const footer = { inert: false };
+    const calls = [];
+    const s = setup(3, false, { background: [main, footer], onChange: (open) => calls.push(open) });
+    s.button.dispatchEvent(evt('click'));
+    assert.deepEqual([main.inert, footer.inert, calls], [true, true, [true]], 'deschis');
+    close(s);
+    assert.deepEqual([main.inert, footer.inert, calls], [false, false, [true, false]], 'închis');
+  };
+  run((s) => s.button.dispatchEvent(evt('click')));
+  run((s) => s.doc.dispatchEvent(evt('keydown', { key: 'Escape' })));
+  run((s) => s.mq.dispatchEvent(evt('change', { matches: true })));
+  run((s) => s.api.destroy());
+});
 
 test('pornire: butonul „Meniu” se arată (hidden=false) și pragul în rem e cel al numărului de elemente', () => {
   const s = setup(3);
@@ -90,7 +164,7 @@ test('a doua inițializare pe același buton întoarce aceeași instanță, făr
   let focusCalls = 0;
   const original = s.link.focus;
   s.link.focus = () => { focusCalls++; original(); };
-  const again = initNavPanel({ navbar: { contains: () => true }, button: s.button, panel: s.panel, doc: s.doc, win: { matchMedia: () => s.mq }, count: 3 });
+  const again = initNavPanel({ navbar: s.navbar, button: s.button, panel: s.panel, doc: s.doc, win: { matchMedia: () => s.mq }, count: 3 });
   assert.equal(again, s.api);
   s.button.dispatchEvent(evt('click'));
   assert.equal(focusCalls, 1, 'un singur toggle');
@@ -105,7 +179,7 @@ test('destroy: scoate handlerele, închide panoul și permite o nouă inițializ
   s.button.dispatchEvent(evt('click'));
   s.doc.dispatchEvent(evt('keydown', { key: 'Escape' }));
   assert.equal(s.panel.open, false, 'click-ul nu mai deschide panoul');
-  const fresh = initNavPanel({ navbar: { contains: () => true }, button: s.button, panel: s.panel, doc: s.doc, win: { matchMedia: () => s.mq }, count: 3 });
+  const fresh = initNavPanel({ navbar: s.navbar, button: s.button, panel: s.panel, doc: s.doc, win: { matchMedia: () => s.mq }, count: 3 });
   assert.notEqual(fresh, s.api);
   s.button.dispatchEvent(evt('click'));
   assert.equal(s.panel.open, true, 'instanța nouă funcționează, o singură dată');

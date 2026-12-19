@@ -4,7 +4,7 @@
 //   toggle   click pe butonul „Meniu”;
 //   escape   tasta Escape (cu panoul deschis, focusul revine pe buton);
 //   link     click pe un link din panou;
-//   outside  click în afara antetului;
+//   outside  clic sau focus în afara antetului;
 //   inline   lățimea a trecut pragul: meniul stă în rând, panoul nu mai există;
 //   hide     antetul s-a ascuns la scroll în jos.
 // Rezultatul: `open` (starea nouă) și `focus`: unde se mută focusul ('panel' = primul link din panou, 'button' = butonul

@@ -6,11 +6,12 @@
 //   1        în rând la orice lățime, fără buton;
 //   2        în rând de la 480 px (xs); sub 480 px în panoul „Meniu”;
 //   3 – 7    în rând de la 1120 px (xl); sub 1120 px în panoul „Meniu”.
-// Butonul „Discută cu noi” nu face parte din meniu și e vizibil la orice lățime.
+// Butonul „Discută cu noi” nu face parte din meniu: e vizibil doar peste prag (când meniul stă în rând sau nu există
+// butonul „Meniu”). Sub prag pleacă din antet și rămâne în hero (ADR-0024).
 // Nota: pragurile de 480 și 1120 px au fost măsurate cu eticheta „Contact”, mai scurtă cu 45 px decât „Discută cu noi”;
 // se re-măsoară când devine live a doua rută din meniu.
-// La a doua rută live (apare butonul „Meniu”) se re-măsoară și rândul de ≤ 360 px, și intervalul 361–376 px, nu doar
-// pragurile 480/1120: cu 2 elemente, la 320 px rândul are 303 px din 280 disponibili, iar CTA-ul iese cu ~3 px din ecran.
+// Încă nemăsurat cu eticheta lungă: rândul de la 480 px, cu 2 linkuri și „Discută cu noi” (sub 480 px CTA-ul nu mai e în
+// antet, deci rândul de ≤ 360 px nu mai are nevoie de re-măsurare).
 // `flex: none` pe `.nav-home` e acum în regula de bază (la orice lățime).
 // Cu sigla „Master Candidate v1.1” (18.12; simbol + cuvânt de la 640 px, 221 px lățime), măsurat la review: cu 6 elemente de meniu
 // la 1120 px rămân ~81 px liberi; cu 7 elemente butonul „Discută cu noi” trece cu ~11 px peste padding-ul containerului. Lățimea

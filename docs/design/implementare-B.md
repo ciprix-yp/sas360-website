@@ -270,15 +270,21 @@ Structura (macheta: `header.site-header`):
 ```
 
 - **Ordinea:** sigla în stânga (`margin-inline-end: auto`), apoi grupul din dreapta: meniul, butonul „Meniu” (când
-  există) și butonul Contact. Butonul Contact e vizibil la orice lățime.
+  există) și butonul Contact. Butonul Contact e vizibil doar peste prag: sub el (cât se vede „Meniu”) pleacă din antet,
+  iar apelul rămâne în hero (decizia din 19.12, ADR-0024). Pagini fără CTA în hero (legal, 404): pe mobil nu au CTA în primul ecran.
 - **Când stă meniul în rând** (CSS, după `data-nav-count`): 1 element la orice lățime; 2 elemente de la 480 px;
   3–7 elemente de la 1120 px. Sub prag, meniul intră în panoul „Meniu”. Măsurat în machetă la 320, 375, 480, 768,
   1024, 1120 și 1280 px, cu 1, 2 și 6 elemente: fără suprapuneri, fără overflow, înălțimea rândului neschimbată.
   Cu 7 elemente (dacă se adaugă Proiecte) rândul ar trebui să încapă de la 1120 px (estimat: ≈ 870 px din 1008
   disponibili); se măsoară când ruta devine live.
-- **Panoul:** sub antet (`position: absolute; top: 100%`), fundal `surface`, linie `line` jos; elementele în
-  Space Grotesk 600 / 18 px, rânduri de 52 px despărțite de linii fine. Se închide cu Escape (focusul revine pe
-  buton), la clic în afară, la alegerea unui link și când antetul se ascunde la scroll.
+- **Panoul „Cortina”:** sub antet (`position: absolute; top: 100%`, `100dvh − --nav-h`), fundal `surface`; elementele în
+  Space Grotesk 600 / 24 px, rânduri de 52 px despărțite de linii fine. Sub prag stă mereu în pagină (clasa `is-sheet`),
+  ascuns cu `visibility`; `is-open` pornește tranzițiile CSS pe `transform` și `opacity`, deci un tap în timpul animației o
+  întoarce din poziția curentă (fără temporizatoare în JS). Deschiderea: planșa coboară (`scaleY`, 380 ms, `ease-signature`),
+  linia de scanare `accent` de 1 px merge pe muchia ei și se stinge la capăt, linkurile intră de sus în jos (fade + 8 px,
+  decalaje care se scurtează). Închiderea: toate odată, 200 ms (`ease-exit`). Mișcare redusă: doar opacitate, 120 ms.
+  Se închide cu Escape (focusul revine pe buton), la clic în afară, la alegerea unui link, când focusul iese din antet
+  (Tab după ultimul link) și când antetul se ascunde la scroll.
 - **Linkurile:** Inter 500 / 15 px, `fg-muted`; la hover și pe pagina curentă `fg`, cu linia `accent` de 1 px
   (scaleX 0 → 1, 240 ms). Pagina curentă are `aria-current="page"`.
 - **Înălțimea:** 64 px sub 640 px, 76 px de la 640 px, plus linia de 1 px: `--nav-h` devine 65 px / 77 px.

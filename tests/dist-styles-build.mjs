@@ -610,7 +610,7 @@ test('dist: paginile principale (Acasă, legale, 404, Contact), fiecare cu foaia
  * @param {string} css
  * @returns {{ minPx: number, selector: string, body: string }[]}
  */
-export function cssRules(css, minPx = 0, out = [], capped = false) {
+export function cssRules(css, minPx = 0, out = [], capped = false, belowPx = null) {
   let i = 0;
   while (i < css.length) {
     const open = css.indexOf('{', i);
@@ -628,9 +628,11 @@ export function cssRules(css, minPx = 0, out = [], capped = false) {
       // doar `min-width` / `>=` dau un prag; `max-width` / `<=` nu (altfel 22.5rem din max-width ar fi citit ca prag minim)
       const m = /(?:min-width\s*:\s*|width\s*>=\s*)(\d+(?:\.\d+)?)rem/.exec(head);
       // regulile din blocuri `max-width` / `width<=` primesc `capped`: nu au prag minim și nu se tratează ca necondiționate
-      cssRules(body, m ? Number(m[1]) * 16 : minPx, out, capped || /max-width|width\s*<=/.test(head));
-    } else if (head.startsWith('@layer') || head.startsWith('@supports')) cssRules(body, minPx, out, capped);
-    else if (!head.startsWith('@')) out.push({ minPx, capped, selector: head.replace(/\[data-astro-cid-[\w-]+\]/g, ''), body: body.replace(/\s+/g, '') });
+      // `width < Nrem` (sintaxa de interval, cum o scoate Lightning CSS) dă pragul superior `belowPx`, exclusiv
+      const below = /(?:^|[\s(])width\s*<\s*(\d+(?:\.\d+)?)rem/.exec(head);
+      cssRules(body, m ? Number(m[1]) * 16 : minPx, out, capped || /max-width|width\s*<=/.test(head), below ? Number(below[1]) * 16 : belowPx);
+    } else if (head.startsWith('@layer') || head.startsWith('@supports')) cssRules(body, minPx, out, capped, belowPx);
+    else if (!head.startsWith('@')) out.push({ minPx, belowPx, capped, selector: head.replace(/\[data-astro-cid-[\w-]+\]/g, ''), body: body.replace(/\s+/g, '') });
     i = j;
   }
   return out;
@@ -686,6 +688,47 @@ test('ajutor: cssRules și displayThresholds găsesc pragul și nu confundă con
   assert.deepEqual(displayThresholds(rules, '.nav-panel', 'block', null), [1120]);
   assert.deepEqual(displayThresholds(rules, '.nav-panel', 'block', 1), []);
   assert.deepEqual(displayThresholds(rules, '.menu-button', 'none', null), [1120]);
+});
+
+test('dist: „Discută cu noi” iese din antet exact sub pragul butonului „Meniu” (regula din corpul CSS-ului final, `width<`)', () => {
+  const dir = openBuild();
+  const cssDir = join(dir, '_astro');
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+  const rules = cssRules(css).filter((r) => r.selector.includes('.nav-cta') && r.body.includes('display:none') && r.belowPx !== null);
+  for (const count of [2, 3, 4, 5, 6, 7]) {
+    const found = rules.filter((r) => r.selector.includes(`data-nav-count="${count}"`)).map((r) => r.belowPx);
+    assert.deepEqual(found, [inlineFromWidth(count)], `${count} elemente: CTA-ul se ascunde sub ${inlineFromWidth(count)}px`);
+  }
+  assert.deepEqual(rules.filter((r) => r.selector.includes('data-nav-count="1"')), [], 'cu 1 element (fără buton „Meniu”) CTA-ul rămâne');
+  // parserul citește sintaxa de interval
+  assert.equal(cssRules('@media (width<30rem){[data-nav-count="2"] .nav-cta{display:none}}')[0].belowPx, 480);
+});
+
+test('dist: cortina animă doar `transform` și `opacity` (visibility comută discret), fără proprietăți de aspect', () => {
+  const dir = openBuild();
+  const cssDir = join(dir, '_astro');
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+  const rules = cssRules(css).filter((r) => /\.is-(sheet|open)/.test(r.selector) && r.body.includes('transition:'));
+  assert.ok(rules.length >= 5, `reguli de tranziție ale panoului: ${rules.length}`);
+  for (const r of rules) {
+    const value = /transition:([^;}]*)/.exec(r.body)[1];
+    // corpul are spațiile scoase („transformvar(--t-base)…”), deci proprietatea se recunoaște după prefix
+    const props = value.split(/,(?![^(]*\))/);
+    assert.deepEqual(props.filter((p) => !/^(transform|opacity|visibility)(?![a-z-]{4})|^none(!important)?$/.test(p)), [], `${r.selector}: ${value}`);
+  }
+  // linia de scanare: animația `nav-scan` mișcă doar opacitatea
+  const frames = /@keyframes\s*nav-scan\s*\{([^]*?\})\s*\}/.exec(css);
+  assert.ok(frames, 'keyframes nav-scan');
+  assert.deepEqual([...new Set([...frames[1].matchAll(/([\w-]+):[^;}]+/g)].map((m) => m[1]))], ['opacity']);
+});
+
+test('dist: cât cortina e deschisă `html` are overflow hidden; `scrollbar-gutter: stable` pe html (ADR-0024)', () => {
+  const dir = openBuild();
+  const cssDir = join(dir, '_astro');
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+  const rules = cssRules(css);
+  assert.ok(rules.some((r) => r.selector.includes('html:has(.nav-panel.is-sheet.is-open)') && r.body.includes('overflow:hidden')), 'blocarea derulării');
+  assert.ok(rules.some((r) => r.selector === 'html' && r.body.includes('scrollbar-gutter:stable')), 'scrollbar-gutter pe html');
 });
 
 test('dist: CSS-ul final are tokenii și cele șase @font-face, fără Barlow și fără paleta veche', () => {

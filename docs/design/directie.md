@@ -108,9 +108,11 @@ Cyanul electric: doar în subsolul grafit. Tabelul complet, cu reguli: `implemen
 5. **Contact**: textul consultativ în stânga, formularul în dreapta.
 6. **Subsolul-cartuș** grafit.
 
-**Antetul cu meniu de lungime variabilă.** Sigla (Acasă) în stânga; în dreapta, meniul și butonul „Discută cu noi”, mereu
-vizibil. Un element de meniu stă în rând la orice lățime, două de la 480 px, trei până la șapte de la 1120 px;
-sub prag intră în panoul „Meniu”. La lansare, antetul are „Servicii” și „Contact”; cu Finanțare, două elemente;
+**Antetul cu meniu de lungime variabilă.** Sigla (Acasă) în stânga; în dreapta, meniul și butonul „Discută cu noi”, vizibil
+doar peste prag. Un element de meniu stă în rând la orice lățime, două de la 480 px, trei până la șapte de la 1120 px;
+sub prag intră în panoul „Meniu”, iar pe mobil antetul are doar sigla și „Meniu”: „Discută cu noi” rămâne în hero (19.12,
+ADR-0024). Panoul „Cortina”: o planșă coboară din muchia de jos a antetului pe tot ecranul (380 ms), cu o linie de scanare
+`accent` de 1 px pe muchia ei; linkurile intră de sus în jos, iar la închidere pleacă toate odată (200 ms). La lansare, antetul are „Servicii” și „Contact”; cu Finanțare, două elemente;
 cu toate rutele (fără Proiecte), șase. Comutatorul din nota de machetă arată cele trei stări; în implementare nu
 există, pentru că antetul primește doar rutele live.
 
