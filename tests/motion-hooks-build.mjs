@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openBuild } from './legal-build.mjs';
 
-const PAGES = ['index.html', 'servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'tehnologii/index.html', 'contact/index.html'];
+const PAGES = ['index.html', 'servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'tehnologii/index.html'];
+// /contact/ lipsește intenționat: rămâne complet static (formularul se folosește imediat), vezi testul din dist-styles-build.mjs.
 const BLOCKS = new Set(['p', 'ul', 'ol', 'h2', 'h3', 'figure', 'blockquote']);
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'use', 'stop']);
 const HOOK = /\sdata-reveal(?:-item|-stagger|-media|-media-group)?(?=[\s=>/]|$)/;

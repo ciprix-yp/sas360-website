@@ -1133,11 +1133,9 @@ test('dist: paginile de servicii au apariții la scroll pe titluri și liste; he
   }
 });
 
-test('dist: /contact/ are hero-ul static (datele de contact) și formularul ca un singur bloc de apariție', () => {
+test('dist: /contact/ rămâne complet static (hero cu datele de contact și formularul, folosibile imediat)', () => {
   const html = stripHtmlComments(readFileSync(join(openBuild(), 'contact/index.html'), 'utf8'));
-  const hero = /<section[^>]*svc-hero[^>]*>[\s\S]*?<\/section\b[^>]*>/i.exec(html);
-  assert.ok(hero && !hero[0].includes('data-reveal'), 'hero-ul contactului rămâne static');
-  assert.equal((html.match(/\sdata-reveal(?![-\w])/g) ?? []).length, 1, 'formularul e un singur bloc');
+  assert.ok(!html.includes('data-reveal'), 'niciun atribut de apariție pe contact (nici pe formular, nici în interiorul lui)');
 });
 
 // Gardă (QA, PR #39, înlocuită în v2): `pageEnter` repornea la sfârșitul tranziției (fade dublu pe paginile legale și 404).
