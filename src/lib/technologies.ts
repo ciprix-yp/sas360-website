@@ -6,12 +6,11 @@ import type { Block } from './md-lite.js';
 export type VisualKind = 'foto' | 'ai';
 
 /**
- * Legenda după tip: fotografia de la workshop = „Foto: SAS 360”; imaginea realistă generată cu AI = „Imagine generată cu AI”
- * (marcare în sensul art. 50(4) din Regulamentul UE privind IA, aplicabil din 2 august 2026).
+ * Legenda după tip: doar fotografia de la workshop are una vizibilă („Foto: SAS 360”). Imaginea generată cu AI nu are
+ * legendă vizibilă (decizia operatorului din 19.12, ADR-0023); mențiunea „Imagine generată cu AI: ” stă în `alt`.
  */
-export const CAPTIONS: Readonly<Record<VisualKind, string>> = {
+export const CAPTIONS: Readonly<Partial<Record<VisualKind, string>>> = {
   foto: 'Foto: SAS 360',
-  ai: 'Imagine generată cu AI',
 };
 
 /** Un fișier de imagine: `src` începe cu `/img/`, iar `width`/`height` sunt dimensiunile reale (le verifică testul). */
@@ -48,7 +47,7 @@ const photo = (name: string, ratio: readonly [number, number] = [4, 3]): PhotoFi
 export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
   'robot-go2': {
     kind: 'ai',
-    alt: 'Robotul patruped Unitree Go2, cu un senzor LiDAR montat pe spate, pe un teren pietros; în jur, norul de puncte colorat al scanării, care redă vegetația și o clădire.',
+    alt: 'Imagine generată cu AI: Robotul patruped Unitree Go2, cu un senzor LiDAR montat pe spate, pe un teren pietros; în jur, norul de puncte colorat al scanării, care redă vegetația și o clădire.',
     photo: photo('robot-go2', [16, 9]),
   },
   'scaner-slam': {
@@ -59,7 +58,7 @@ export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
   // Georadarul nu apare în nicio fotografie a firmei.
   georadar: {
     kind: 'ai',
-    alt: 'Georadar pe un cărucior cu patru roți, cu antenă GNSS și unitate de control, pe un pavaj de piatră, lângă zidurile joase ale unor ruine.',
+    alt: 'Imagine generată cu AI: Georadar pe un cărucior cu patru roți, cu antenă GNSS și unitate de control, pe un pavaj de piatră, lângă zidurile joase ale unor ruine.',
     photo: photo('georadar', [16, 9]),
   },
   'receptor-gnss': {
@@ -73,7 +72,8 @@ export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
 export interface TechVisual {
   readonly kind: VisualKind;
   readonly alt: string;
-  readonly caption: string;
+  /** Legenda vizibilă, sau `null` (imaginile generate cu AI n-au). */
+  readonly caption: string | null;
   readonly photo: PhotoFiles;
 }
 
@@ -81,7 +81,7 @@ export interface TechVisual {
 export function activePhoto(id: string, slots: Readonly<Record<string, PhotoSlot>> = PHOTO_SLOTS): TechVisual | null {
   const slot = slots[id];
   if (slot === undefined || slot.photo === null || slot.alt.includes('[')) return null;
-  return { kind: slot.kind, alt: slot.alt, caption: CAPTIONS[slot.kind], photo: slot.photo };
+  return { kind: slot.kind, alt: slot.alt, caption: CAPTIONS[slot.kind] ?? null, photo: slot.photo };
 }
 
 /** Atributul `srcset` al unei fotografii: variantele cu lățimea lor în pixeli. */

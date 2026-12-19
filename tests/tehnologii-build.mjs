@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
 import { openBuild, textFiles } from './legal-build.mjs';
-import { decodeEntities, htmlText } from './html-helpers.mjs';
+import { decodeEntities, htmlText, stripElements } from './html-helpers.mjs';
 import { imageSize } from './image-helpers.mjs';
 import { t } from '../src/lib/i18n.ts';
 import { CAPTIONS, PHOTO_SIZES, PHOTO_SLOTS, activePhoto, srcsetOf } from '../src/lib/technologies.ts';
@@ -29,7 +29,10 @@ test('tehnologii: textul vizibil din <main> = corpul fișierului + eyebrow, link
   const eyebrow = t('ro', 'nav.menu.technologies');
   assert.ok(text.startsWith(`${eyebrow} `), 'începe cu eyebrow');
   text = text.slice(eyebrow.length + 1);
-  // Legendele imaginilor (microtexte din șablon, derivate din tipul imaginii) nu fac parte din corpul aprobat.
+  // Imaginile AI n-au legendă vizibilă (ADR-0023, modificat 19.12): mențiunea e doar în `alt`.
+  const visible = collapse(htmlText(stripElements(mainOf(html), ['script', 'style']), ' '));
+  assert.ok(!visible.includes('Imagine generată cu AI'), 'nicio mențiune vizibilă „Imagine generată cu AI”');
+  // Legendele fotografiilor (microtexte din șablon, derivate din tipul imaginii) nu fac parte din corpul aprobat.
   for (const caption of new Set(Object.values(CAPTIONS))) text = collapse(text.split(caption).join(' '));
   const labels = ['services.seeArchitecture', 'services.seeTopography', 'impact.educationCta', 'cta.discuss', 'home.ctaServices'].map((k) => t('ro', k));
   for (const label of labels) {
@@ -98,7 +101,8 @@ test('tehnologii: câte o imagine pe slot activ (numărul, tipul, alt-ul, dimens
   assert.equal(visuals.length, Object.keys(PHOTO_SLOTS).map((id) => activePhoto(id)).filter((v) => v !== null).length, 'toate sloturile active au secțiune');
   assert.equal(visuals.length, 4);
   assert.deepEqual(visuals.map((v) => v.kind), ['foto', 'foto', 'ai', 'ai']);
-  assert.equal((main.match(/<figure\b/g) ?? []).length, visuals.length);
+  // `figure` doar la fotografii (au legendă); imaginile AI nu au legendă vizibilă și stau într-un `div`.
+  assert.equal((main.match(/<figure\b/g) ?? []).length, 2);
   assert.ok(!/<svg\b/i.test(main), 'fără SVG inline: ilustrațiile au fost înlocuite');
 
   // Fotografiile generice din /img/foto/ (tripticul) au testele lor, în tests/foto-build.mjs.
@@ -123,20 +127,19 @@ test('tehnologii: câte o imagine pe slot activ (numărul, tipul, alt-ul, dimens
   // Prima imagine de echipament a paginii nu e lazy; următoarele sunt.
   imgs.forEach((img, i) => assert.ok(img.includes(`loading="${i === 0 ? 'eager' : 'lazy'}"`), img));
 
-  // Legenda exactă sub fiecare imagine, în același <figure>: „Imagine generată cu AI” sub cele două imagini AI.
+  // Legenda „Foto: SAS 360” sub fiecare fotografie, în același <figure>; imaginile AI n-au `figcaption`, iar `alt` începe cu mențiunea.
   const figures = main.match(/<figure\b[\s\S]*?<\/figure\b[^>]*>/gi) ?? [];
-  assert.equal(figures.length, visuals.length);
-  figures.forEach((fig, i) => {
+  assert.equal(figures.length, 2);
+  figures.forEach((fig) => {
     assert.ok(/<img\b/.test(fig), 'imaginea e în figură');
-    assert.equal(fig.match(/<figcaption\b[^>]*>([^<]*)<\/figcaption\b[^>]*>/i)?.[1], CAPTIONS[visuals[i].kind], `legenda figurii ${i}`);
+    assert.equal(fig.match(/<figcaption\b[^>]*>([^<]*)<\/figcaption\b[^>]*>/i)?.[1], 'Foto: SAS 360');
     assert.ok(!/<script\b|\son\w+=|href=/i.test(fig), 'figura nu are script, on* sau href');
   });
-  for (const id of ['robot-go2', 'georadar']) {
-    const section = main.slice(main.indexOf(`id="${id}"`));
-    const fig = section.slice(0, section.indexOf('</figure'));
-    assert.ok(fig.includes('>Imagine generată cu AI</figcaption'), `${id}: legenda „Imagine generată cu AI”`);
-  }
-  assert.equal((main.match(/>Imagine generată cu AI<\/figcaption/g) ?? []).length, 2);
+  assert.equal((main.match(/>Foto: SAS 360<\/figcaption/g) ?? []).length, 2);
+  assert.equal((main.match(/<figcaption\b/g) ?? []).length, 2, 'doar fotografiile au figcaption');
+  const aiAlts = imgs.filter((_img, i) => visuals[i].kind === 'ai').map((img) => decodeEntities(img.match(/\salt="([^"]*)"/)?.[1] ?? ''));
+  assert.equal(aiAlts.length, 2);
+  for (const a of aiAlts) assert.ok(a.startsWith('Imagine generată cu AI: '), `alt: ${a}`);
   assert.ok(!main.includes('Ilustrație: SAS 360'), 'niciun „Ilustrație: SAS 360” rămas pe pagină');
 });
 

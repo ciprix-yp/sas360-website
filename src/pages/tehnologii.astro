@@ -72,6 +72,8 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
     {equipment.map((s) => {
       const { intro, facts, outro } = splitSection(s.blocks, `${doc.entry.filePath}, secțiunea „${s.id}”`);
       const visual = activePhoto(s.id);
+      // `figure` doar cu legendă (fotografiile); imaginea AI, fără legendă vizibilă, e într-un `div`, ca să nu fie anunțată ca figură goală.
+      const Frame = visual?.caption == null ? 'div' : 'figure';
       const see = seeLinks[s.id];
       return (
         <section id={s.id} class="svc-section tech-section" aria-labelledby={`${s.id}-title`}>
@@ -79,7 +81,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
             <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
             <div class="svc-body">
               {visual && (
-                <figure class="tech-figure">
+                <Frame class="tech-figure">
                   <img
                     src={visual.photo.src}
                     srcset={srcsetOf(visual.photo)}
@@ -90,8 +92,8 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
                     loading={s.id === firstPhotoId ? 'eager' : 'lazy'}
                     decoding="async"
                   />
-                  <figcaption>{visual.caption}</figcaption>
-                </figure>
+                  {visual.caption !== null && <figcaption>{visual.caption}</figcaption>}
+                </Frame>
               )}
               <MdBlocks blocks={intro} />
               <div class="tech-facts" data-reveal-stagger data-reveal-y="16">

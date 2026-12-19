@@ -210,7 +210,7 @@ Tabelul complet: `implementare-B.md` §2. Rezumat:
 ## Imagini de echipament pe /tehnologii/
 
 Scanerul SLAM și receptorul GNSS au fotografii de la workshop („Foto: SAS 360”). Robotul și georadarul au imagini generate cu AI
-(ADR-0023), 16:9, cu legenda vizibilă „Imagine generată cu AI” (AI Act, art. 50(4)); ilustrațiile SVG de dinainte au fost șterse.
+(ADR-0023), 16:9, fără legendă vizibilă (decizia operatorului din 19.12, cu riscul asumat; mențiunea „Imagine generată cu AI: ” e doar în textul alternativ); ilustrațiile SVG de dinainte au fost șterse.
 
 ## Alternativa respinsă: A „Traseul”
 
