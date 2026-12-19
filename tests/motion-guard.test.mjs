@@ -157,7 +157,12 @@ test('v2 (fixture, lot 3): durată literală într-o proprietate custom, în afa
 
 test('v2 (fixture, lot 3): comentariile HTML și // din .astro nu se scanează; codul real din același fișier da', () => {
   assert.deepEqual(literalMotionOffenders('a.astro', '<!-- .a{transition:opacity .3s} -->\n<p>x</p>'), []);
-  assert.deepEqual(literalMotionOffenders('a.astro', '<style>\n// .a{transition:opacity .3s}\n.b{color:red}\n</style>'), []);
+  // `//` NU e comentariu în CSS: `url(//x.test/a.png);transition:opacity .3s` pe un rând trebuie prins (review MINOR 4)
+  assert.equal(literalMotionOffenders('a.astro', '<style>.a{background:url(//x.test/a.png);transition:opacity .3s}</style>').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.a{background:url(//x.test/a.png);transition:opacity .3s}').length, 1);
+  // dar în frontmatter și în <script> rămâne comentariu
+  assert.deepEqual(literalMotionOffenders('a.astro', '---\n// transition: opacity .3s\n---\n<p>x</p>'), []);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<script>\n// el.style.transition = "opacity .3s"\n</script>'), []);
   assert.equal(literalMotionOffenders('a.astro', '<!-- ok -->\n<style>.a{transition:opacity .3s}</style>').length, 1);
   // comentarii imbricate/împletite: după ștergere nu rămâne un comentariu nou care să ascundă sau să arate cod
   assert.deepEqual(literalMotionOffenders('a.astro', '<!<!-- x -->-- .a{transition:opacity .3s} -->'), []);
@@ -184,6 +189,26 @@ test('v2 (fixture, lot 3): clasele Tailwind duration-N, delay-N, ease-in|out|in-
   assert.deepEqual(literalMotionOffenders('a.astro', '<p>Livrăm cu duration-300 în text, delay-150 și ease-in.</p>'), []);
 });
 
+test('C16 (fixture): clasele Tailwind arbitrare duration-[…] și delay-[…] se prind; cu var(--token) și textul nu', () => {
+  assert.equal(literalMotionOffenders('a.astro', '<div class="p-2 duration-[300ms] text-fg"></div>').length, 1);
+  assert.equal(literalMotionOffenders('a.astro', '<div class="md:delay-[.2s]"></div>').length, 1);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<div class="duration-[var(--t-base)] delay-[var(--beat)]"></div>'), []);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<p>duration-[300ms] în text</p>'), []);
+});
+
+test('C16 (fixture): duration:/delay:/stagger: numerice în cod GSAP se prind; tokenii, obiectele sursă și macheta nu', () => {
+  assert.equal(literalMotionOffenders('src/lib/x.ts', 'gsap.to(x, { duration: 0.7 });').length, 1);
+  assert.equal(literalMotionOffenders('src/lib/x.ts', 'gsap.to(x, { delay: .2, stagger: 0.08 });').length, 2);
+  assert.equal(literalMotionOffenders('src/scripts/x.js', 'gsap.to(x, { duration: 1 });').length, 1);
+  assert.equal(literalMotionOffenders('a.astro', '<p>x</p><script>gsap.to(x, { duration: 0.7 });</script>').length, 1);
+  assert.deepEqual(literalMotionOffenders('src/lib/x.ts', 'gsap.to(x, { duration: REVEAL.duration, delay: 0, stagger: MOTION.beat });'), []);
+  assert.deepEqual(literalMotionOffenders('src/lib/x.ts', '// gsap.to(x, { duration: 0.7 })\nconst a = 1;'), []);
+  assert.deepEqual(literalMotionOffenders('src/lib/x.ts', 'export const MEDIA = { curtain: { duration: 0.9 }, scan: { delay: 0.1 } } as const;'), []);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<script>const l = new Lenis({ duration: 1.2 });</script>'), []);
+  assert.deepEqual(literalMotionOffenders('src/scripts/macheta-nor.js', 'gsap.to(x, { duration: 0.7 });'), []);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<p>duration: 0.7 în text</p>'), []);
+});
+
 function sourceFiles(dir, ext) {
   return readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile() && ext.some((x) => e.name.endsWith(x)))
@@ -196,6 +221,9 @@ test('v2 (cod real): niciun cubic-bezier( și nicio durată literală de tranzi�
     ...sourceFiles('src/components', ['.astro']),
     ...sourceFiles('src/layouts', ['.astro']),
     ...sourceFiles('src/pages', ['.astro']),
+    // durate GSAP literale (C16): codul din lib și scripts; macheta-*.js e categoria separată (ADR-0014/0021), exclusă în gardă
+    ...sourceFiles('src/lib', ['.ts', '.js']),
+    ...sourceFiles('src/scripts', ['.js']),
   ];
   assert.ok(files.length >= 10 && files.includes('src/styles/global.css') && files.includes('src/components/NavBar.astro'), files.join());
   const offenders = files.flatMap((f) => literalMotionOffenders(f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));

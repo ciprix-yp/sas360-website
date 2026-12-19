@@ -48,8 +48,8 @@ test('paritate CSS <-> TS: duratele (ms în CSS = secunde × 1000 în MOTION) ș
     assert.equal(values.length, tokens.length, `${key}: ${values.length} valori în MOTION, ${tokens.length} tokeni`);
     tokens.forEach((name, i) => {
       const css = unit === 'ms' ? ms(name) : px(name);
-      const ts = unit === 'ms' ? Math.round(values[i] * 1000) : Math.round(values[i] * 1000) / 1000;
-      assert.equal(css, unit === 'ms' ? ts : values[i], `${key} <-> ${name}`);
+      const ts = unit === 'ms' ? Math.round(values[i] * 1000) : values[i];
+      assert.equal(css, ts, `${key} <-> ${name}`);
     });
   }
 });

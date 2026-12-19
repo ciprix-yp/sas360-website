@@ -143,7 +143,10 @@ export function literalMotionOffenders(where, css) {
       prev = text;
       text = text.replace(/<!--[\s\S]*?-->/g, '');
     }
-    text = text.replace(/(?<!:)\/\/.*/g, '');
+    // `//` e comentariu doar în frontmatter și în <script>; în <style> (CSS) NU: `url(//x.test/a.png);transition:opacity .3s` pe un
+    // rând ar ascunde încălcarea (review MINOR 4). Se taie numai în cele două contexte JS.
+    const stripSlashes = (code) => code.replace(/(?<!:)\/\/.*/g, '');
+    text = text.replace(/^---\r?\n[\s\S]*?\r?\n---/, stripSlashes).replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script\b[^>]*>)/gi, (_, open, body, close) => open + stripSlashes(body) + close);
   }
   // scoate blocurile @theme (sursa tokenilor)
   for (let at = text.indexOf('@theme'); at !== -1; at = text.indexOf('@theme')) {
@@ -172,8 +175,25 @@ export function literalMotionOffenders(where, css) {
     for (const attr of text.matchAll(/\sclass(?::list)?\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g)) {
       for (const raw of (attr[1] ?? attr[2] ?? attr[3]).split(/\s+/)) {
         const tok = raw.replace(/^[\s'"`[{,]+|[\s'"`\]},]+$/g, '');
-        if (/^!?(?:duration-\d+|delay-\d+|ease-(?:in|out|in-out))$/.test(tok.slice(tok.lastIndexOf(':') + 1))) found.push(`${where}: class ${tok}`);
+        const cls = tok.slice(tok.lastIndexOf(':') + 1);
+        // `duration-[300ms]` / `delay-[.2s]` (valoare arbitrară; parantezea de final a fost tăiată mai sus); `duration-[var(--t-base)]` e token, deci permis.
+        if (/^!?(?:duration-\d+|delay-\d+|ease-(?:in|out|in-out))$/.test(cls) || /^!?(?:duration|delay)-\[(?!.*var\()/.test(cls)) found.push(`${where}: class ${tok}`);
       }
+    }
+  }
+  // Durate GSAP literale în cod: `duration: 0.7`, `delay: 0.2`, `stagger: 0.08` în loc de REVEAL/MEDIA/MOTION. Doar în .ts/.js și în
+  // blocurile <script> din .astro; fișierele machetei (`macheta-*.js`, ADR-0014/0021) și obiectele MOTION/CHOREO/REVEAL/MEDIA (sursa) sunt excepții.
+  const codeBlocks = isAstro ? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map((m) => m[1]) : /\.(?:ts|js)$/.test(where) && !/(?:^|\/)macheta-[^/]*\.js$/.test(where) ? [text.replace(/(?<!:)\/\/.*/g, '')] : [];
+  for (const block of codeBlocks) {
+    let code = block;
+    // + `new Lenis({ duration })`: inerția scroll-ului (BaseLayout), nu o animație de element; nu are token.
+    const SOURCE_OBJECT = /(?:\bconst (?:MOTION|CHOREO|REVEAL|MEDIA)\s*=|\bnew Lenis\()\s*\{/;
+    for (let at = code.search(SOURCE_OBJECT); at !== -1; at = code.search(SOURCE_OBJECT)) {
+      const open = code.indexOf('{', at);
+      code = code.slice(0, at) + code.slice(open + 1 + braced(code, open).length + 1);
+    }
+    for (const m of code.matchAll(/(?<![\w$.-])(?:duration|delay|stagger)\s*:\s*(?:\d+\.?\d*|\.\d+)(?![\w.])/g)) {
+      if (Number(m[0].split(':')[1]) !== 0) found.push(`${where}: ${m[0]}`);
     }
   }
   return found;
