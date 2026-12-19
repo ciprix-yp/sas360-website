@@ -70,8 +70,11 @@ const glassClass = (n) => `gl${Math.round(clamp(dot(n, LIGHT) + 0.5) * 4)}`;
 /** Cantul: capacele (față în sus) tint-1; pereții, de la tint-5 la surface în 4 trepte (a doua e tint-3, a treia tint-1). */
 const frameClass = (n) => (n[2] > 0.9 ? 'fr2' : `fr${Math.round(clamp(dot(n, LIGHT) + 0.5) * 3)}`);
 
-/** Prismă extrudată (plan convex) între z0 și z1: fețele vizibile, liniile de detaliu și capacul. */
-function prism(poly, z0, z1, o) {
+/**
+ * Prismă extrudată (plan convex) între z0 și z1: fețele vizibile, liniile de detaliu și capacul. `view` = direcția spre
+ * cameră: V pentru SVG; null = toate fețele laterale (randarea live, ADR-0021, le filtrează pe cadru).
+ */
+function prism(poly, z0, z1, o, view) {
   const obj = { faces: [], lines: [] };
   const cen = poly.reduce(([sx, sy], [x, y]) => [sx + x / poly.length, sy + y / poly.length], [0, 0]);
   const sides = [];
@@ -81,7 +84,7 @@ function prism(poly, z0, z1, o) {
     const l = Math.hypot(b[1] - a[1], b[0] - a[0]);
     let n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0];
     if (n[0] * ((a[0] + b[0]) / 2 - cen[0]) + n[1] * ((a[1] + b[1]) / 2 - cen[1]) < 0) n = n.map((v) => -v);
-    if (dot(n, V) > 1e-6) sides.push({ a, b, n });
+    if (!view || dot(n, view) > 1e-6) sides.push({ a, b, n });
   }
   const bands = o.bands || [{ z0, z1, mat: o.mat }];
   for (const bd of bands) {
@@ -90,21 +93,21 @@ function prism(poly, z0, z1, o) {
     if (b1 <= b0) continue;
     for (const { a, b, n } of sides) {
       const q = [[a[0], a[1], b0], [b[0], b[1], b0], [b[0], b[1], b1], [a[0], a[1], b1]];
-      obj.faces.push({ pts: q, kind: bd.mat, cls: bd.mat === 'glass' ? glassClass(n) : frameClass(n) });
+      obj.faces.push({ pts: q, kind: bd.mat, cls: bd.mat === 'glass' ? glassClass(n) : frameClass(n), n });
       if (bd.mat !== 'glass') continue;
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (o.mull) {
         const k = Math.max(1, Math.round(len / o.mull));
-        for (let j = 1; j < k; j++) { const p = lerp(a, b, j / k); obj.lines.push({ a: [p[0], p[1], b0], b: [p[0], p[1], b1], cls: 'ml' }); }
+        for (let j = 1; j < k; j++) { const p = lerp(a, b, j / k); obj.lines.push({ a: [p[0], p[1], b0], b: [p[0], p[1], b1], cls: 'ml', n }); }
       }
-      if (o.louver) for (let z = b0 + o.louver; z < b1 - 0.5; z += o.louver) obj.lines.push({ a: [a[0], a[1], z], b: [b[0], b[1], z], cls: 'lv' });
+      if (o.louver) for (let z = b0 + o.louver; z < b1 - 0.5; z += o.louver) obj.lines.push({ a: [a[0], a[1], z], b: [b[0], b[1], z], cls: 'lv', n });
     }
   }
   const top = poly.map(([x, y]) => [x, y, z1]);
-  obj.faces.push({ pts: top, kind: 'roof', cls: 'fr2' });
+  obj.faces.push({ pts: top, kind: 'roof', cls: 'fr2', n: [0, 0, 1] });
   if (o.parapet) {
     const inner = scalePoly(poly, o.parapet, cen);
-    inner.forEach((p, i) => { const q = inner[(i + 1) % inner.length]; obj.lines.push({ a: [p[0], p[1], z1], b: [q[0], q[1], z1], cls: 'pp' }); });
+    inner.forEach((p, i) => { const q = inner[(i + 1) % inner.length]; obj.lines.push({ a: [p[0], p[1], z1], b: [q[0], q[1], z1], cls: 'pp', n: [0, 0, 1] }); });
   }
   return obj;
 }
@@ -121,7 +124,7 @@ function hull(pts) {
 }
 
 /** Umbra volumelor `casters` ([poligon, z0, z1]) pe planul z = planeZ: înfășurătoarea convexă a vârfurilor împinse în lungul luminii. */
-function shadow(casters, planeZ, clip) {
+export function shadow(casters, planeZ, clip) {
   const polys = casters.map(([poly, z0, z1]) => {
     const pts = [];
     for (const [x, y] of poly) {
@@ -136,7 +139,7 @@ function shadow(casters, planeZ, clip) {
 }
 
 /** Scena turnului, în ordinea de desen (aceeași ca a fețelor din `towerFaces`). */
-export function towerScene() {
+export function towerScene(view = V) { // view: direcția spre cameră (null = toate fețele laterale); fără stare la nivel de modul
   const c = TOWER.center;
   const { podium, plate, floors, floorHeight: fh, crown } = TOWER;
   const base = podium.height;
@@ -145,15 +148,18 @@ export function towerScene() {
   const casters = plates.map((p, i) => [p, base + i * fh, base + (i + 1) * fh]);
   const items = [];
   items.push(shadow(casters.concat([[podiumPoly, 0, base]]), 0, 'plateau'));
-  items.push(prism(podiumPoly, 0, base, {
-    bands: [{ z0: 0, z1: podium.glassHeight, mat: 'glass' }, { z0: podium.glassHeight, z1: base, mat: 'frame' }], mull: 10, parapet: 0.95,
-  }));
+  items.push({
+    role: 'podium',
+    ...prism(podiumPoly, 0, base, {
+      bands: [{ z0: 0, z1: podium.glassHeight, mat: 'glass' }, { z0: podium.glassHeight, z1: base, mat: 'frame' }], mull: 10, parapet: 0.95,
+    }, view),
+  });
   items.push(shadow(casters, base, podiumPoly));
   const parts = [];
   plates.forEach((p, i) => {
     const z = base + i * fh;
-    parts.push(prism(scalePoly(p, plate.glassScale, c), z, z + plate.glassHeight, { mat: 'glass', mull: 21 }));
-    parts.push(prism(p, z + plate.glassHeight, z + fh, { mat: 'frame' }));
+    parts.push(prism(scalePoly(p, plate.glassScale, c), z, z + plate.glassHeight, { mat: 'glass', mull: 21 }, view));
+    parts.push(prism(p, z + plate.glassHeight, z + fh, { mat: 'frame' }, view));
   });
   // Turnul în straturi, nu etaj cu etaj (SVG mai mic): capacele plăcilor, fațadele de sticlă, cantul plăcilor, montanții.
   // Ordinea e corectă fiindcă în același strat nimic nu se suprapune: sticla etajului i+1 acoperă capacul plăcii i, iar
@@ -162,13 +168,13 @@ export function towerScene() {
   const byClass = (a, b) => (a.cls < b.cls ? -1 : a.cls > b.cls ? 1 : 0);
   const tops = all.filter((f) => f.kind === 'roof');
   // capacele: fără contur (conturul capacului de jos s-ar vedea prin cel de sus); doar ultimul capac își păstrează conturul
-  items.push({ faces: tops.slice(0, -1), lines: [], noStroke: true });
-  items.push({ faces: tops.slice(-1), lines: [] });
-  items.push({ faces: all.filter((f) => f.kind === 'glass').sort(byClass), lines: [] });
-  items.push({ faces: all.filter((f) => f.kind === 'frame').sort(byClass), lines: [] });
-  items.push({ faces: [], lines: parts.flatMap((o) => o.lines).map((l) => ({ ...l, b: [l.b[0], l.b[1], l.b[2] - TOWER.mullionCut] })) });
+  items.push({ role: 'tops', faces: tops.slice(0, -1), lines: [], noStroke: true });
+  items.push({ role: 'top', faces: tops.slice(-1), lines: [] });
+  items.push({ role: 'glass', faces: all.filter((f) => f.kind === 'glass').sort(byClass), lines: [] });
+  items.push({ role: 'frame', faces: all.filter((f) => f.kind === 'frame').sort(byClass), lines: [] });
+  items.push({ role: 'mullions', faces: [], lines: parts.flatMap((o) => o.lines).map((l) => ({ ...l, b: [l.b[0], l.b[1], l.b[2] - TOWER.mullionCut] })) });
   const zr = base + floors * fh;
-  items.push(prism(scalePoly(plates[floors - 1], crown.scale, c), zr, zr + crown.height, { mat: 'glass', louver: 3.6, parapet: 0.9 }));
+  items.push({ role: 'crown', ...prism(scalePoly(plates[floors - 1], crown.scale, c), zr, zr + crown.height, { mat: 'glass', louver: 3.6, parapet: 0.9 }, view) });
   return items;
 }
 

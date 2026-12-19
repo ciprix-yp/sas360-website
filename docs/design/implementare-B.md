@@ -182,7 +182,7 @@ Praguri locale, în afara tokenilor (fiecare apare într-un singur component, ca
 | `--t-fast` | 180 ms | apăsare, culoarea chenarului |
 | `--t-base` | 240 ms | hover, apariții scurte, antetul |
 | REVEAL | 650 ms, `power3.out`, y 28 px, stagger 80 ms | secțiunile, prin `src/lib/motion-system.ts` (ADR-0009), neschimbat |
-| Demonstrația | 4,5 s | scena „Macheta” (§4, ADR-0020; sub plafonul de 5 s din ADR-0014) |
+| Demonstrația | buclă: 9,67 s (ciclul 1), 8,87 s (următoarele) | scena „Macheta” (§4, ADR-0021; excepție asumată de la WCAG 2.2.2, vezi ADR-0021) |
 
 Manualul (p. 22) cere tranziții de 180–300 ms și demonstrații de 1–3 s. REVEAL-ul de 650 ms vine din ADR-0009 și nu e
 nici una, nici alta; rămâne așa până la review-ul final al manualului.
@@ -324,7 +324,7 @@ identificarea legală stă doar în politica de confidențialitate (ADR-0016).
 | `.btn` | min 48 px înălțime, padding 12 / 22 px, rază 4 px, Inter 500 / 16 px | hover: strat `::before` cu opacitate 0 → 1 (240 ms); apăsare: `scale(0.98)` (180 ms); focus: inel 2 px `accent`, offset 3 px |
 | `.btn-primary` | fundal `surface-inverse`, text `fg-inverse` | hover: stratul Steel; înlocuiește `.btn-primary` gri de azi |
 | `.btn-small` | min 44 px, padding 10 / 16 px, 15 px | butonul Contact din antet |
-| `.btn-outline` | fără fundal, chenar `line-strong`, text `fg`, 15 px | hover: chenar `accent`; „Meniu”, „Reia demonstrația” |
+| `.btn-outline` | fără fundal, chenar `line-strong`, text `fg`, 15 px | hover: chenar `accent`; „Meniu” |
 | `.link` | Inter 500, `fg`, linia `accent` de 1 px sub text | linia crește de la 40% la 100% la hover (240 ms); apăsare: `translateY(1px)` |
 | dezactivat | `aria-disabled="true"`, opacitate 0,5, `cursor: not-allowed` | doar butonul de trimitere, cât timp rulează cererea („Se trimite…”) |
 
@@ -451,8 +451,7 @@ Componentă nouă `src/components/MachetaScene.astro`, cu marcajul din machetă 
 | Foile 0–5 | `.sheet` (div cu un SVG: muchia Titanium și fața cu contur `accent`), `--k` în `style` | `translateY(−k × lift) rotateX(56°) rotateZ(−40°)`, fără perspectivă | `transform` |
 | Muchiile | `.edge` în fiecare SVG | — | `opacity` |
 | Clădirea | `.bplane` (`preserve-3d`) cu două `.box`, fiecare cu 5 fețe `.f` | planul: `translateY` + aceleași rotații; fețele: `rotateX/Y(±90°)`, `translateZ` | planul: `transform`; fețele: `opacity` |
-| Etichetele | `.tag` (de la 960 px) | — | `opacity` |
-| Legenda și butonul „Reia demonstrația” | `figcaption` | — | nu |
+| Descrierea scenei | `figcaption.sr-only` (ADR-0021: fără etichete, legendă sau buton vizibile) | — | nu |
 
 - Clădirea „Spirala” (ADR-0020) e un strat SVG `.bld` (`buildingSvg()`, aceeași funcție ca posterul `macheta.v2.svg`); `.bplane`
   rămâne gol și poartă doar `macheta-hold`, deci nu mai există corpuri HTML cu `preserve-3d`.
@@ -468,13 +467,14 @@ Componentă nouă `src/components/MachetaScene.astro`, cu marcajul din machetă 
 - În timpul demonstrației scena are clasa `is-playing`; `will-change: opacity` stă doar pe `.is-playing .sheet`.
   La `animationend` pe planul clădirii (cu `event.target === building`, fețele au și ele `animationend`), clasa
   devine `is-done` și `will-change` dispare.
-- Timpii (din `storyboard-B.json`, ADR-0020): norul de puncte (2 canvasuri, `src/scripts/macheta-nor.js`) 0–4500 ms: raza
-  de la 150 ms (terenul 150–1350), turnul etaj cu etaj 1150–~3150 ms, norul se stinge 3350–3950; foile pline de la 3300 ms (pași
-  0, 84, 156, 216, 264, 300 ms, 500 ms fiecare), clădirea SVG 3450 ms (+450), etichetele 3950 și 4030 ms. Macheta stă de la
-  început în poza finală; `macheta-hold` (4500 ms) e semnalul de final. Total 4,5 s.
-- „Reia demonstrația” scoate `is-done` și repornește. La revenirea din back/forward cache (`pageshow` cu
-  `persisted`) scena rămâne în starea finală.
-- Fără buton de pauză (ADR-0014): demonstrația rulează o singură dată, în 4,5 s (END ≤ 4800 < 5000).
+- Timpii (sursa unică: `src/lib/macheta-timeline.js`, ADR-0021): ciclul 1 = 9670 ms: naștere 0–4650 (scanarea terenului 60–1010,
+  turnul etaj cu etaj de la 950 ms), stare finală 3000, dizolvare de sus în jos 1920, pauză 100. Ciclurile 2+ = 8870 ms (naștere
+  3850, fără teren). Foile pline din CSS de la 650 ms (pași 0, 74, 136, 186, 224, 250 ms, 500 ms fiecare); `macheta-hold`
+  (4800 ms = END) e semnalul porții (`is-done`), apoi bucla continuă în JS, pe un singur canvas care desenează și turnul live.
+- Camera de dronă: θ = −40° + 4°/s · (lt − 6150)/1000 + 60° · clamp(scrollY/R, 0, 1), netezit (τ = 120 ms); foile se rotesc
+  prin CSS 3D (`--orb`). Ceasul buclei avansează doar cu scena în ecran și tabul vizibil. Fără buton „Reia”. La revenirea din
+  back/forward cache (`pageshow` cu `persisted`) scena rămâne în starea finală.
+- Bucla încalcă WCAG 2.2.2, excepție asumată de operator (ADR-0021, înlocuiește „o singură rulare, ≤ 5 s” din ADR-0014).
 
 ### 4.3 Poarta de mișcare și CSP
 
@@ -495,7 +495,7 @@ CSP-ul din `public/_headers` are `script-src 'self'` și `style-src 'self'`, dec
 
 | Situație | Ce vede vizitatorul |
 |---|---|
-| `prefers-reduced-motion: reduce` | starea finală, desenată direct; fără butonul „Reia demonstrația” |
+| `prefers-reduced-motion: reduce` | starea finală, desenată direct; fără canvas, fără orbită, 0 rAF |
 | Fără JS sau scriptul nu s-a încărcat | starea finală (lipsește `motion-ok`) |
 | `@supports not (transform-style: preserve-3d)` sau `@supports not (width: 1cqw)` | imaginea statică a stării finale (`.model` ascuns, posterul afișat) |
 

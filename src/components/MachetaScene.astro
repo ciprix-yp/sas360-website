@@ -1,13 +1,13 @@
 ---
 // Scena-semnătură „Macheta” din primul ecran al paginii Acasă (docs/design/implementare-B.md §4.1): un nor de puncte
-// construiește terenul și turnul „Spirala” etaj cu etaj (src/scripts/macheta-nor.js, ADR-0019 și ADR-0020), apoi apar
-// foile pline, clădirea și etichetele. Marcaj din macheta B (`figure[data-scene="macheta"]`); stilul și animația:
+// construiește terenul și turnul „Spirala” etaj cu etaj, în buclă, cu o cameră de dronă (src/scripts/macheta-nor.js,
+// ADR-0019 și ADR-0021). Fără etichete, notă sau buton vizibile; descrierea e în figcaption, ascunsă vizual. Marcaj din macheta B (`figure[data-scene="macheta"]`); stilul și animația:
 // src/styles/macheta.css; poarta de mișcare, în <head>: public/js/macheta.v1.js (pagina cu scena îl pune în slotul
 // `head` din BaseLayout). Geometria foilor vine din src/lib/macheta-geometry.js, clădirea (SVG) din
 // src/lib/macheta-building.js, aceeași funcție `buildingSvg()` ca în posterul static.
 import '../styles/macheta.css';
 import { t, type Lang } from '../lib/i18n';
-import { EDGE_OFFSET, SHEET_PATHS, SHEET_VIEWBOX } from '../lib/macheta-geometry.js';
+import { SHEET_PATHS, SHEET_VIEWBOX } from '../lib/macheta-geometry.js';
 import { buildingSvg } from '../lib/macheta-building.js';
 
 interface Props {
@@ -17,7 +17,6 @@ interface Props {
 const { lang = 'ro' } = Astro.props;
 const { min, size } = SHEET_VIEWBOX;
 const viewBox = `${min} ${min} ${size} ${size}`;
-const edgeTransform = `translate(${EDGE_OFFSET.x} ${EDGE_OFFSET.y})`;
 const building = buildingSvg();
 ---
 
@@ -25,20 +24,26 @@ const building = buildingSvg();
   <div class="macheta-stage">
     <div class="model" data-model>
       <div aria-hidden="true">
-        {SHEET_PATHS.map((d, k) => (
-          <div class="sheet" data-el={`sheet-${k}`} data-k={k} style={`--k:${k}`}>
-            <svg viewBox={viewBox} focusable="false">
-              <path class="edge" transform={edgeTransform} d={d} />
-              <path class="face" d={d} />
-            </svg>
-          </div>
-        ))}
+        <!-- Foile (ADR-0021): muchia și fața sunt straturi separate, ca muchia să rămână dedesubt la orice unghi al dronei;
+             `--orb` (pus pe `.sheets` de macheta-nor.js) le rotește în compozitor -->
+        <div class="sheets">
+          {SHEET_PATHS.map((d, k) => (
+            <Fragment>
+              <div class="sheet sheet-edge" data-k={k} style={`--k:${k}`}>
+                <svg viewBox={viewBox} focusable="false">
+                  <path class="edge" d={d} />
+                </svg>
+              </div>
+              <div class="sheet" data-el={`sheet-${k}`} data-k={k} style={`--k:${k}`}>
+                <svg viewBox={viewBox} focusable="false">
+                  <path class="face" d={d} />
+                </svg>
+              </div>
+            </Fragment>
+          ))}
+        </div>
         <div class="bplane" data-el="building"></div>
         <svg class="bld" viewBox="0 0 1000 900" aria-hidden="true" focusable="false" set:html={building} />
-      </div>
-      <div class="tags" aria-hidden="true">
-        <span class="tag mono-label tag-volum" data-el="tag-volum">{t(lang, 'scene.tagVolume')}</span>
-        <span class="tag mono-label tag-teren" data-el="tag-teren">{t(lang, 'scene.tagContours')}</span>
       </div>
     </div>
     <img
@@ -51,15 +56,9 @@ const building = buildingSvg();
       decoding="async"
     />
   </div>
-  <figcaption>
-    <ul class="legend mono-label">
-      <li>{t(lang, 'scene.legendContours')}</li>
-      <li>{t(lang, 'scene.legendVolume')}</li>
-    </ul>
-    <div class="figure-foot">
-      <span class="figure-note mono-label">{t(lang, 'scene.note')}</span>
-      <button class="btn btn-outline btn-small replay" type="button" data-replay>{t(lang, 'scene.replay')}</button>
-    </div>
+  <!-- Scena e „curată” (ADR-0021, iterația 2): nicio explicație vizibilă; descrierea rămâne pentru cititoarele de ecran -->
+  <figcaption class="sr-only">
+    {t(lang, 'scene.note')}. {t(lang, 'scene.legendContours')}. {t(lang, 'scene.legendVolume')}.
   </figcaption>
 </figure>
 

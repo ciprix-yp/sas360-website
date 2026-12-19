@@ -182,8 +182,8 @@ test('dist: fiecare CTA „Discută cu noi” are serviciul potrivit paginii (ma
 // QA T14a: poarta de aprobare pe șabloane. În producție, o grupare `de-validat` nu are voie să apară nicăieri (nici
 // pagină, nici ancoră/linkuri în hub, nici link pe Acasă, nici în sitemap) cât timp cealaltă e aprobată. Mutațiile care
 // făceau șabloanele să ocolească `getContent` supraviețuiau: build-urile de test aprobau ambele servicii sau niciunul.
-// Decizia clientului (16.12): fără buton „Pauză animații”. Macheta și „Reia demonstrația” rămân pe Acasă.
-test('dist: nicio pagină nu are butonul „Pauză animații” (motion-toggle); Acasă păstrează macheta și „Reia demonstrația”', () => {
+// Decizia clientului (16.12): fără buton „Pauză animații”. Macheta rămâne pe Acasă; „Reia demonstrația” a ieșit (ADR-0021: bucla).
+test('dist: nicio pagină nu are butonul „Pauză animații” (motion-toggle); Acasă păstrează macheta, fără buton de reluare', () => {
   const dir = openBuild();
   for (const page of ['index.html', 'servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'legal/confidentialitate/index.html', 'legal/cookies/index.html', '404.html']) {
     const html = readFileSync(join(dir, page), 'utf8');
@@ -192,7 +192,27 @@ test('dist: nicio pagină nu are butonul „Pauză animații” (motion-toggle);
   }
   const home = readFileSync(join(dir, 'index.html'), 'utf8');
   assert.ok(home.includes('data-scene="macheta"'), 'macheta');
-  assert.ok(htmlText(home).includes('Reia demonstrația'), 'butonul „Reia demonstrația”');
+  assert.ok(!home.includes('data-replay'), 'niciun data-replay');
+  assert.ok(!htmlText(home).includes('Reia demonstrația'), 'fără butonul „Reia demonstrația”');
+});
+
+// ADR-0021: scena curată. Singurul text din scenă e descrierea din figcaption, ascunsă vizual (sr-only); fără etichete, notă,
+// legendă sau buton vizibile; un singur H1 pe Acasă (pe mobil macheta vine întâi doar vizual, H1 rămâne primul titlu în DOM).
+test('dist Acasă: scena nu are text vizibil, figcaption-ul e sr-only, un singur H1, fără etichete/legendă/buton', () => {
+  const home = readFileSync(join(openBuild(), 'index.html'), 'utf8');
+  const figure = /<figure\b[^>]*data-scene="macheta"[^>]*>[\s\S]*?<\/figure>/.exec(home)?.[0];
+  assert.ok(figure, 'figure[data-scene=macheta]');
+  const caption = /<figcaption\b([^>]*)>([\s\S]*?)<\/figcaption>/.exec(figure);
+  assert.ok(caption, 'figcaption');
+  assert.match(caption[1], /\bclass="[^"]*\bsr-only\b/, 'figcaption sr-only');
+  assert.ok(caption[2].trim().length > 20, 'descrierea pentru cititoarele de ecran');
+  const visible = htmlText(figure.replace(caption[0], '').replace(/<svg\b[\s\S]*?<\/svg>/g, '').replace(/<img\b[^>]*>/g, '')).trim();
+  assert.equal(visible, '', `text vizibil în scenă: „${visible}”`);
+  for (const gone of ['tag-volum', 'tag-teren', 'class="tags"', 'legend', 'figure-foot', 'figure-note', 'replay', '<button']) {
+    assert.ok(!figure.includes(gone), `în scenă a rămas: ${gone}`);
+  }
+  assert.equal([...home.matchAll(/<h1\b/g)].length, 1, 'un singur H1');
+  assert.ok(home.indexOf('<h1') < home.indexOf('data-scene="macheta"'), 'în DOM, H1 vine înaintea scenei (ordinea de citire)');
 });
 
 // Runda 1, punctul 4: o secțiune de hub lipsă sau redenumită (fără `{#grupa}`) pentru un serviciu publicabil oprește build-ul.
@@ -1006,19 +1026,19 @@ test('dist: sub 375 px (width<23.4375rem) subsolul pune Pagini și Contact pe to
   assert.match(declsForSelectors(css, ['.cell-phone']) ?? '', /(^|;)white-space:nowrap(;|$)/, 'telefonul nu se rupe');
 });
 
-test('dist: starea de start a machetei (foi, fețe și etichete cu opacity 0) există doar sub .motion-ok; implicit macheta e în starea finală', () => {
+test('dist: starea de start a machetei (foi și clădire cu opacity 0) există doar sub .motion-ok; implicit macheta e în starea finală', () => {
   const dir = openBuild();
   const css = builtCss(dir);
   const startRules = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta') && chunk.includes('opacity:0'));
-  // ADR-0019, ADR-0020: foile, clădirea (`.bld`) și etichetele ascunse de la început stau într-o singură regulă (minificatorul le unește).
+  // ADR-0019, ADR-0021: foile și clădirea (`.bld`) ascunse de la început stau într-o singură regulă (minificatorul le unește).
   assert.ok(startRules.length >= 1, 'regula de start a machetei');
   const hasSelector = (chunk, selector) => chunk.split(',').some((part) => part.trim().split(/\s+/).pop().split('{')[0] === selector);
-  assert.ok(startRules.some((chunk) => ['.sheet', '.bld', '.tag'].every((selector) => hasSelector(chunk, selector))), 'foile, clădirea și etichetele');
+  assert.ok(startRules.some((chunk) => ['.sheet', '.bld'].every((selector) => hasSelector(chunk, selector))), 'foile și clădirea');
   for (const chunk of startRules) assert.ok(chunk.includes('.motion-ok '), `regulă de start fără .motion-ok: ${chunk}`);
-  // „Reia demonstrația” e ascuns implicit (fără JS / reduced-motion nu are ce reda) și apare doar sub .motion-ok
-  const replay = css.split('}').filter((chunk) => chunk.includes('data-scene=macheta] .replay{'));
-  assert.ok(replay.some((c) => !c.includes('.motion-ok') && c.includes('display:none')), 'implicit .replay e ascuns');
-  assert.ok(replay.some((c) => c.includes('.motion-ok ') && c.includes('display:inline-flex')), '.replay apare doar sub .motion-ok');
+  // scena curată (ADR-0021): în CSS-ul construit nu mai există etichete, legendă, notă sau buton de reluare
+  for (const gone of ['.tag', '.legend', '.figure-foot', '.figure-note', '.replay']) {
+    assert.ok(!css.split('}').some((chunk) => chunk.includes(`data-scene=macheta] ${gone}`)), `CSS pentru ${gone} a rămas`);
+  }
   // HTML-ul servit nu poartă nicio stare de mișcare: poarta (macheta.v1.js) le pune în browser, doar fără reduced-motion
   const home = readFileSync(join(dir, 'index.html'), 'utf8');
   for (const cls of ['motion-ok', 'js-motion', 'is-playing', 'is-done']) {

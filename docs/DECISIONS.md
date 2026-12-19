@@ -8,9 +8,61 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0021 — Bucla „dronă”: scena Macheta rulează în buclă, cu cameră care orbitează turnul
+
+**Data:** 2026-12-19 · **Stare:** acceptat, cu excepție asumată de la WCAG 2.2.2 · **A decis:** operatorul · **Schimbă:** ADR-0020
+(cronologia 4,5 → 4,8 s, turnul live, scena curată) și ADR-0014 (durata și rularea unică)
+
+### Context
+Operatorul vrea ca turnul să se nască vizibil din norul de puncte, mai lent, cu o mișcare de dronă în jurul clădirii, scena
+curată (fără explicații) și rulare în buclă, fără buton de reluare. Pe mobil, imaginea trebuie să atragă atenția întâi, apoi
+se citește hero-ul.
+
+### Decizie
+- **Cronologia (sursă unică: `src/lib/macheta-timeline.js`):** ciclul 1 = 9670 ms (naștere 0–4650 cu scanarea terenului, stare
+  finală 3000, dizolvare de sus în jos 1920, pauză 100); ciclurile 2+ = 8870 ms (naștere 3850 fără teren). `END` = 4800 ms =
+  durata lui `macheta-hold`; `animationend` pe `.bplane` rămâne semnalul porții (`is-done`), apoi bucla continuă în JS.
+- **Camera:** θ = −40° + 4°/s · (lt − 6150)/1000 + orb, unde orb = 60° · clamp(scrollY/R, 0, 1), netezit exponențial (τ = 120 ms);
+  R = scroll-ul la care mijlocul turnului ajunge sub meniu. Ceasul `lt` avansează doar cu scena în ecran și tab-ul vizibil
+  (cel mult 50 ms pe cadru), deci unghiul nu face salt între cicluri. Excepție: în ciclul 1, până la END, ceasul urmează
+  timpul de perete al animațiilor CSS, ca să rămână sincron cu ele. După o absență se oprește la END (`Math.min(tw, END)`);
+  la revenire camera poate face un singur pas, de 4°/s × (END − momentul plecării), cât scena n-a fost vizibilă.
+- **Randare:** turnul e desenat live pe canvas (`src/scripts/macheta-tower.js`), foile se rotesc prin CSS 3D (`--orb`); `live-on`
+  ascunde SVG-ul `.bld` de la primul cadru. Fără etichete, notă, legendă sau buton vizibile; descrierea e în `figcaption.sr-only`.
+- **Mobil (așezarea a):** macheta sus, pe toată lățimea (112%), apoi eticheta, H1, textul și CTA-urile; H1 e în primul ecran.
+- **Protecții:** `prefers-reduced-motion` = imagine statică, fără canvas, fără `--orb`; scena în afara ecranului sau tabul ascuns
+  = 0 rAF; orice eroare (`die()`) sau chunk blocat = macheta completă și statică în ≤ 800 ms, cu SVG-ul.
+
+### Excepție de la WCAG 2.2.2 (nivel A)
+Bucla încalcă WCAG 2.2.2 (nivel A): mișcare pornită automat, mai lungă de 5 s, fără control de pauză. E o excepție asumată
+informat de operator, pe 19.12.2026, după ce i s-a explicat regula. Măsurile compensatoare sunt cele de mai sus (reduced-motion
+static, pauză în afara ecranului și cu tabul ascuns, plasa la orice eroare). La o evaluare formală, pagina este neconformă pe
+2.2.2. Orbita la scroll este pornită de utilizator, iar reduced-motion o oprește (WCAG 2.3.3).
+
+### Opțiuni respinse
+| Opțiune | De ce nu |
+|---|---|
+| Rulare unică ≤ 5 s cu buton „Reia” | respinsă de operator: scenă curată, în buclă |
+| Buton de pauză | respins de operator (scena rămâne curată) |
+
+### Consecințe
+Chunk-ul scriptului crește; mărimea măsurată și plafoanele sunt în `tests/nor-build.mjs` (sursa unică). Cronologia se schimbă
+într-un singur loc.
+
+### Raportul cu ADR-0014 și reevaluarea
+- **Excepția de la ADR-0014:** macheta este excepția de la regula „o buclă cere control de pauză” (ADR-0014); restul site-ului
+  rămâne sub ADR-0014 (fără animații infinite, fără buton global de pauză).
+- **Declanșator de reevaluare:** un client din sectorul public, un audit de accesibilitate sau o cerință a finanțatorului.
+  La oricare dintre ele se revine la rularea unică ≤ 5 s (varianta din ADR-0020) sau se adaugă un control de pauză.
+- **Garda:** garda `infinite` din `tests/motion-system.test.mjs` caută doar `infinite` în CSS/sursă și nu poate prinde o buclă
+  JS (rAF); bucla e acoperită de testele din `tests/macheta-nor.test.mjs` (oprire în afara ecranului și cu tabul ascuns, 0 rAF,
+  oprire la eroare, ceasul și camera fără salt, inclusiv după o absență lungă în ciclul 1).
+
+---
+
 ## ADR-0020 — Clădirea „Spirala” și cronologia de 4,5 s: terenul și turnul se construiesc din puncte
 
-**Data:** 2026-12-18 · **Stare:** acceptat · **A decis:** Ciprian (clădirea „Spirala”; norul mai lung, clădirea creată din puncte, apoi rezultatul) · **Schimbă:** ADR-0019 (durata 2,8 s și cutiile)
+**Data:** 2026-12-18 · **Stare:** parțial înlocuit de ADR-0021 (cronologia, canvasurile, etichetele, rularea unică; clădirea rămâne) · **A decis:** Ciprian (clădirea „Spirala”; norul mai lung, clădirea creată din puncte, apoi rezultatul) · **Schimbă:** ADR-0019 (durata 2,8 s și cutiile)
 
 ### Context
 Cele două cutii din ADR-0019 erau prea simple pentru o scenă-semnătură. Ciprian cere o clădire modernă, futuristă, și o
@@ -50,7 +102,7 @@ Chunk-ul norului: 11.717 B minificat, 5.576 B gzip (plafoane 13.312 / 6.336 în 
 
 ## ADR-0019 — Macheta se naște dintr-un nor de puncte: canvas desenat cu rAF, 2,8 s, o singură rulare
 
-**Data:** 2026-12-18 · **Stare:** acceptat · **A decis:** Ciprian (opțiunea „Macheta se naște din nor”, „încercăm până marți, cu plasă”) · **Schimbă:** ADR-0009 (excepție), ADR-0014 (durata)
+**Data:** 2026-12-18 · **Stare:** parțial înlocuit de ADR-0021 (rularea unică ≤ 5 s) · **A decis:** Ciprian (opțiunea „Macheta se naște din nor”, „încercăm până marți, cu plasă”) · **Schimbă:** ADR-0009 (excepție), ADR-0014 (durata)
 
 ### Context
 Demonstrația din scena „Macheta” (foi care se ridică, clădirea care coboară) era corectă, dar generică. Prototipul „Macheta se
@@ -258,7 +310,7 @@ ulterior, doar cu consimțământ (banner conform legii), printr-un ADR nou.
 
 ## ADR-0014 — Fără butonul „Pauză animații”
 
-**Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Înlocuiește:** partea „butonul de pauză păstrat” din ADR-0009 și decizia internă D13 („butonul de pauză rămâne comutator cu etichetă fixă”)
+**Data:** 2026-12-16 · **Stare:** parțial înlocuit de ADR-0021 (rularea unică ≤ 5 s) · **A decis:** Ciprian (client) · **Înlocuiește:** partea „butonul de pauză păstrat” din ADR-0009 și decizia internă D13 („butonul de pauză rămâne comutator cu etichetă fixă”)
 
 ### Context
 Clientul a cerut: „aș vrea să scoateți acel buton de pauză animații… animațiile merg și gata”. Butonul exista
@@ -275,7 +327,8 @@ B. Dispar componenta `MotionToggle`, `src/lib/motion-pause.js`, clasa `motion-pa
 `sas360:motion-pause` și cheia `pause.label`. Rămân neschimbate `prefers-reduced-motion` (fără animații, macheta
 desenată direct în starea finală), „Reia demonstrația”, starea finală a machetei fără JS, `.hero-enter` și aparițiile la scroll.
 Justificare WCAG 2.2.2: nu mai există animații CSS infinite (`git grep -i infinite -- src public` nu găsește nimic) și macheta
-rulează o singură dată, în 4,5 s (ADR-0020; înainte 2,8 s, inițial 1,8 s), sub pragul de 5 s.
+rulează o singură dată, în 4,5 s (ADR-0020; înainte 2,8 s, inițial 1,8 s), sub pragul de 5 s. **Actualizare (ADR-0021, 19.12.2026):**
+macheta rulează acum în buclă, deci această justificare nu mai e valabilă; excepția de la 2.2.2 e asumată în ADR-0021.
 
 ### Consecințe
 **Regulă nouă:** o animație care rulează peste 5 s sau în buclă reintroduce nevoia unui control de pauză; ea se

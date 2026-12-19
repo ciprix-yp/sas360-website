@@ -30,12 +30,12 @@
     {
       "id": "macheta",
       "title": "Macheta",
-      "message": "Trasează, scanează, reconstruiește: un scaner face o tură de 360° și macheta se naște dintr-un nor de puncte; apoi apar foile pline ale reliefului, volumul reconstruit al clădirii și cele două etichete. O singură dată, în 4,5 secunde, când macheta e vizibilă.",
+      "message": "Trasează, scanează, reconstruiește: un scaner face o tură de 360° și macheta se naște dintr-un nor de puncte; apoi apar foile pline ale reliefului și turnul reconstruit; turnul stă 3 s, se dizolvă și renaște, cu o cameră de dronă care orbitează. În buclă (ciclul 1: 9,67 s, următoarele: 8,87 s; ADR-0021), cât scena e în ecran și tabul vizibil. Fără etichete sau buton.",
       "scroll": { "start": 0.0, "end": 0.088 },
       "technique": "css",
-      "techniqueRationale": "Norul de puncte e un canvas 2D desenat cu rAF doar în cele 4,5 s ale demonstrației, o singură rulare, pe 2 canvasuri (excepție de la ADR-0009, ADR-0019, ADR-0020; clădirea „Spirala” e un strat SVG); restul e CSS pe opacity, pe straturi HTML cu transform 3D (fără WebGL, fără bibliotecă). Demonstrația e în timp, nu legată de scroll (manual p. 22: demonstrații 1–3 s).",
+      "techniqueRationale": "Norul de puncte e un canvas 2D desenat cu rAF în buclă, doar cât scena e în ecran și tabul vizibil, pe un canvas care desenează și turnul „Spirala” live (excepție de la ADR-0009, ADR-0019, ADR-0021; SVG-ul rămâne plasa statică); restul e CSS pe opacity, pe straturi HTML cu transform 3D (fără WebGL, fără bibliotecă). Demonstrația e în timp, nu legată de scroll (manual p. 22: demonstrații 1–3 s).",
       "pinned": false,
-      "camera": "static",
+      "camera": "orbită de dronă: derivă constantă de 4°/s în jurul turnului (unghiul de hero la mijlocul primei stări finale) plus un decalaj adus de scroll, amortizat, până la 60°; valorile în CAMERA din src/lib/macheta-timeline.js",
       "elements": [
         {
           "selector": "[data-scene='macheta'] [data-el='sheet-5']",
@@ -43,7 +43,7 @@
           "from": { "opacity": 0 },
           "to": { "opacity": 1 },
           "ease": "signature",
-          "notes": "Foaia de sus (platoul). Stă de la început în poza finală (rotateX 56°, rotateZ −40°, nivelul 5 × lift), cu opacitate 0; apare după norul de puncte, 3600–4100 ms (delay 3300 ms + 300 ms, durată 500 ms; pașii dintre foi se strâng: 0, 84, 156, 216, 264, 300 ms)."
+          "notes": "Foaia de sus (platoul). Stă de la început în poza finală (rotateX 56°, rotateZ −40°, nivelul 5 × lift), cu opacitate 0; apare din CSS, cu întârzierea foii k = SHEET_FILL.start + k × (step − k × curve) (k = 5 pentru platou); cifrele sunt în src/lib/macheta-timeline.js (SHEET_FILL), sursa unică."
         },
         {
           "selector": "[data-scene='macheta'] [data-el='sheet-0']",
@@ -51,7 +51,7 @@
           "from": { "opacity": 0 },
           "to": { "opacity": 1 },
           "ease": "signature",
-          "notes": "Foaia de jos (baza reliefului), 3300–3800 ms. Foile 1–4 urmează cu pașii de mai sus, aceeași durată; muchiile foilor (grosimea, Titanium) sunt în aceeași foaie și apar odată cu ea."
+          "notes": "Foaia de jos (baza reliefului), k = 0: prima care apare (SHEET_FILL.start, src/lib/macheta-timeline.js). Foile 1–4 urmează cu pașii de mai sus, aceeași durată; muchiile foilor (grosimea, Titanium) sunt în aceeași foaie și apar odată cu ea."
         },
         {
           "selector": "[data-scene='macheta'] [data-el='building']",
@@ -59,7 +59,7 @@
           "from": { "y": -110 },
           "to": { "y": -110 },
           "ease": "linear",
-          "notes": "Planul clădirii stă pe platou de la început. Animația `macheta-hold` (4500 ms, transform identic la capete) nu mișcă nimic: `animationend` e semnalul de final al porții. Planul e gol (preserve-3d, fără opacity); clădirea „Spirala” e stratul SVG `.bld`."
+          "notes": "Planul clădirii stă pe platou de la început. Animația `macheta-hold` (END = 4800 ms, transform identic la capete) nu mișcă nimic: `animationend` e semnalul de final al porții. Planul e gol (preserve-3d, fără opacity); clădirea „Spirala” e stratul SVG `.bld`."
         },
         {
           "selector": "[data-scene='macheta'] [data-el='face']",
@@ -67,31 +67,23 @@
           "from": { "opacity": 0 },
           "to": { "opacity": 1 },
           "ease": "signature",
-          "notes": "Turnul „Spirala” (stratul SVG `.bld`: sticlă fg…glass-4, plăci tint-5…surface), 3450–3900 ms, după ce punctele au construit turnul etaj cu etaj (1150–3150 ms)."
-        },
-        {
-          "selector": "[data-scene='macheta'] [data-el='tag-volum']",
-          "role": "text",
-          "from": { "opacity": 0 },
-          "to": { "opacity": 1 },
-          "ease": "signature",
-          "notes": "Etichetele „Volum reconstruit” și „Curbe de nivel” (IBM Plex Mono), 3950 și 4030 ms (+ 240 ms): sfârșitul demonstrației la 4500 ms. Doar de la 960 px; pe mobil, legenda de sub machetă e statică."
+          "notes": "Turnul „Spirala” (stratul SVG `.bld`: sticlă fg…glass-4, plăci tint-5…surface), apare după ce punctele au construit turnul etaj cu etaj; momentele exacte sunt în src/lib/macheta-timeline.js (sursa unică)."
         }
       ],
       "mobile": {
         "scroll": { "start": 0.0, "end": 0.094 },
         "technique": "css",
         "pinned": false,
-        "notes": "Aceeași demonstrație, la scara machetei pe 375 px (lift 10 px). Fără etichete în machetă: legenda de sub ea le înlocuiește.",
+        "notes": "Aceeași demonstrație, la scara machetei pe 375 px (lift 10 px). Fără etichete sau legendă vizibile; descrierea e în figcaption-ul sr-only.",
         "elements": [
-          { "selector": "[data-scene='macheta'] [data-el='sheet-5']", "role": "subject", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "3600–4100 ms." },
-          { "selector": "[data-scene='macheta'] [data-el='sheet-0']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "3300–3800 ms." },
-          { "selector": "[data-scene='macheta'] [data-el='building']", "role": "support", "from": { "y": -50 }, "to": { "y": -50 }, "ease": "linear", "notes": "Fără mișcare; `macheta-hold`, 4500 ms." },
-          { "selector": "[data-scene='macheta'] [data-el='face']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "3450–3900 ms." }
+          { "selector": "[data-scene='macheta'] [data-el='sheet-5']", "role": "subject", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "k = 5, ultima foaie: SHEET_FILL din src/lib/macheta-timeline.js (sursa unică a timpilor)." },
+          { "selector": "[data-scene='macheta'] [data-el='sheet-0']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "k = 0, prima foaie, de la SHEET_FILL.start (src/lib/macheta-timeline.js)." },
+          { "selector": "[data-scene='macheta'] [data-el='building']", "role": "support", "from": { "y": -50 }, "to": { "y": -50 }, "ease": "linear", "notes": "Fără mișcare; `macheta-hold`, END din src/lib/macheta-timeline.js (4800 ms)." },
+          { "selector": "[data-scene='macheta'] [data-el='face']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "Turnul apare din nor; momentele în src/lib/macheta-timeline.js." }
         ]
       },
       "reducedMotion": "instant",
-      "reducedMotionRationale": "Sub prefers-reduced-motion clasa motion-ok lipsește: macheta se desenează direct în starea finală (relieful ridicat, clădirea pe platou, etichetele vizibile) și butonul „Reia demonstrația” nu apare. Nu există buton global de pauză (ADR-0014): demonstrația rulează o singură dată, în 4,5 s, sub pragul de 5 s din WCAG 2.2.2."
+      "reducedMotionRationale": "Sub prefers-reduced-motion clasa motion-ok lipsește: macheta se desenează direct în starea finală (relieful ridicat, clădirea pe platou, fără etichete) și fără canvas, fără orbită, 0 rAF (ADR-0021). În modul cu mișcare, scena rulează în buclă, deci NU respectă criteriul WCAG 2.2.2 (pauză, oprire, ascundere pentru mișcare automată de peste 5 s): e o excepție asumată de operator, înregistrată în ADR-0021 (care înlocuiește parțial ADR-0014: macheta e excepția de la regula „o buclă cere control de pauză”). Nu există buton de pauză. Protecțiile: bucla pornește când scena e vizibilă 40% (poarta); se oprește când scena iese complet din ecran (IntersectionObserver cu prag 0) sau când tab-ul e ascuns (0 rAF în rest), se oprește definitiv la prima eroare (macheta rămâne statică, SVG), iar cine cere mișcare redusă primește starea finală statică."
     },
     {
       "id": "servicii",
