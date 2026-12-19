@@ -78,7 +78,8 @@ test('starea ascunsă există doar sub html.js-motion și în no-preference (fă
   assert.match(m[1], /html\.js-motion \[data-reveal-item\]:not\(\.is-revealed\)/);
   assert.match(m[1], /opacity: 0;/);
   // Nicio regulă care ascunde [data-reveal*] în afara lui html.js-motion
-  const hidden = CSS.split('\n').filter((l) => /\[data-reveal/.test(l) && !/html\.js-motion/.test(l));
+  // (excepție: plasa tripticului din hero, `html.motion-ok:not(.js-motion)`, care ACOPERĂ cu cortina, nu ascunde conținut)
+  const hidden = CSS.split('\n').filter((l) => /\[data-reveal/.test(l) && !/html\.js-motion|html\.motion-ok:not\(\.js-motion\) \[data-reveal-hero\]/.test(l));
   assert.deepEqual(hidden, []);
 });
 

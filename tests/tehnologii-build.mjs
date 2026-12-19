@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
 import { openBuild, textFiles } from './legal-build.mjs';
 import { decodeEntities, htmlText, stripElements } from './html-helpers.mjs';
+import { disallowedInlineScripts } from './dist-styles-build.mjs';
 import { imageSize } from './image-helpers.mjs';
 import { t } from '../src/lib/i18n.ts';
 import { CAPTIONS, PHOTO_SIZES, PHOTO_SLOTS, activePhoto, srcsetOf } from '../src/lib/technologies.ts';
@@ -172,4 +173,18 @@ test('tehnologii: fără resturile ilustrațiilor SVG în CSS-ul construit (dese
   const hrefs = [...html.matchAll(/<link\b[^>]*\bhref="([^"]+\.css)"/g)].map((m) => m[1]);
   assert.ok(hrefs.length > 0);
   for (const h of hrefs) assert.doesNotMatch(read(dir, h.replace(/^\//, '')), /ill-draw|ill-show|tech-figure-ill/, h);
+});
+
+test('tehnologii: poarta de mișcare e un script extern, sincron, în <head> (fără inline); CSP-ul rămâne script-src \'self\' fără unsafe-inline', { timeout: 300_000 }, () => {
+  const dir = openBuild();
+  const html = read(dir, 'tehnologii/index.html');
+  const head = html.slice(html.indexOf('<head'), html.indexOf('</head'));
+  const tags = [...head.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]).filter((s) => s.includes('/js/macheta.v1.js'));
+  assert.equal(tags.length, 1, 'poarta în <head>, o singură dată');
+  assert.match(tags[0], /\ssrc="\/js\/macheta\.v1\.js"/);
+  assert.doesNotMatch(tags[0], /\s(?:async|defer)\b|type="module"/, 'sincron: rulează înainte de prima desenare');
+  assert.deepEqual(disallowedInlineScripts(html), [], 'niciun script inline');
+  const csp = read(dir, '_headers').split('\n').find((l) => l.includes('Content-Security-Policy')) ?? '';
+  assert.match(csp, /script-src 'self' https:\/\/challenges\.cloudflare\.com https:\/\/static\.cloudflareinsights\.com;/);
+  assert.ok(!csp.includes('unsafe-inline') || !/script-src[^;]*unsafe-inline/.test(csp), 'fără unsafe-inline la scripturi');
 });
