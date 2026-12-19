@@ -63,7 +63,8 @@ test('tehnologii: BreadcrumbList Acasă → Tehnologii, titlul și descrierea di
   assert.equal(h1s.length, 1);
   assert.ok(!h1s[0].includes('data-reveal'), 'H1 static');
   const hero = html.slice(html.indexOf('class="svc-hero"'), html.indexOf('</section', html.indexOf('class="svc-hero"')));
-  assert.ok(!hero.includes('data-reveal'), 'hero static');
+  // Textul din hero rămâne static; singura excepție e tripticul foto (`data-reveal-media-group`, tiparul C), animat cu cortine.
+  assert.ok(!/data-reveal(?!-media-group)/.test(hero), 'hero static');
 });
 
 test('tehnologii: fiecare H2 are data-reveal, fiecare echipament are un grup stagger (y=16) cu trei blocuri', { timeout: 300_000 }, () => {
@@ -101,7 +102,8 @@ test('tehnologii: câte o imagine pe slot activ (numărul, tipul, alt-ul, dimens
   const drawings = visuals.filter((v) => v.kind === 'ilustratie');
   assert.equal((main.match(/<figure\b/g) ?? []).length, visuals.length);
 
-  const imgs = main.match(/<img\b[^>]*>/g) ?? [];
+  // Fotografiile generice din /img/foto/ (tripticul) au testele lor, în tests/foto-build.mjs.
+  const imgs = (main.match(/<img\b[^>]*>/g) ?? []).filter((img) => !img.includes('/img/foto/'));
   assert.equal(imgs.length, photos.length);
   imgs.forEach((img, i) => {
     const { photo, alt } = photos[i];

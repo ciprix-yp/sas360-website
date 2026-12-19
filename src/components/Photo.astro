@@ -1,0 +1,40 @@
+---
+// O fotografie decorativă de atmosferă: `alt=""` (sensul îl poartă textul din jur), înveliș `div` (nu `figure`: o
+// `figure` goală e anunțată de cititoarele de ecran), fără legendă. Fișierele și dimensiunile vin din src/lib/foto.ts.
+//   motion="reveal"  tiparul A: cortină + linie de scanare + imagine (src/lib/motion-system.ts), `data-reveal-media`;
+//   motion="member"  panou din tripticul C: cortina și imaginea sunt animate de containerul `data-reveal-media-group`;
+//                    `scan` pune linia de scanare doar pe panoul care o are;
+//   motion="none"    fără tween propriu (coperțile din cardurile de pe Acasă intră cu cardul), deci fără cortină.
+import { fotoFiles, ratioClass, type FotoName } from '../lib/foto';
+import { srcsetOf } from '../lib/technologies';
+
+interface Props {
+  foto: FotoName;
+  sizes: string;
+  motion?: 'reveal' | 'member' | 'none';
+  scan?: boolean;
+  /** Intră în primul ecran: eager + fetchpriority="high", fără animație. */
+  eager?: boolean;
+  class?: string;
+}
+
+const { foto, sizes, motion = 'reveal', scan = motion === 'reveal', eager = false, class: extra = '' } = Astro.props;
+const files = fotoFiles(foto);
+const hook = motion === 'reveal' && !eager ? { 'data-reveal-media': '' } : {};
+const curtain = motion !== 'none' && !eager;
+---
+<div class:list={['photo', ratioClass(foto), extra]} {...hook}>
+  <img
+    src={files.src}
+    srcset={srcsetOf(files)}
+    sizes={sizes}
+    width={files.width}
+    height={files.height}
+    alt=""
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : undefined}
+    decoding="async"
+  />
+  {curtain && <span class="photo-curtain" aria-hidden="true"></span>}
+  {curtain && scan && <span class="photo-scan" aria-hidden="true"></span>}
+</div>

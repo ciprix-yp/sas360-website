@@ -4,6 +4,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import NavBar from '../../components/NavBar.astro';
 import Footer from '../../components/Footer.astro';
 import MdBlocks from '../../components/MdBlocks.astro';
+import Photo from '../../components/Photo.astro';
+import { SIZES, assertPlacements, placementsOf, segments } from '../../lib/foto';
 import { t, homePath } from '../../lib/i18n';
 import { contactHref } from '../../i18n/menu';
 import { pathFor } from '../../i18n/routes';
@@ -34,6 +36,8 @@ const groups = services.map(({ key, entry }) => {
   if (!section) throw new Error(`services.ro.md: serviciul „${key}” e publicabil, dar hub-ul nu are secțiunea „## … {#${grupa}}”`);
   return { id: grupa, section, labels: labels[grupa], href: pathFor('service', lang, { slug }) };
 });
+// Coperțile grupărilor (src/lib/foto.ts): un id din hartă fără secțiune în hub oprește build-ul.
+assertPlacements('servicii', page.sections, groups.map((g) => g.id));
 // Secțiunile care nu sunt grupări (inclusiv o grupare nepublicabilă: ciorna nu apare nicăieri).
 const rest = page.sections.filter((s) => !(GRUPE_SERVICII as readonly string[]).includes(s.id));
 const unknownHref = interestHref('oferta', where, 'nu-stiu');
@@ -57,7 +61,12 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
         <div class="section-container">
           <h2 id={`${g.id}-title`} data-reveal>{g.section.title}</h2>
           <div class="svc-body">
-            <MdBlocks blocks={g.section.blocks} reveal />
+            {segments(g.section.blocks, placementsOf('servicii', g.id, 'inline')).map((seg) => (
+              <>
+                {seg.photo && <Photo foto={seg.photo.foto} sizes={SIZES.inline} eager={seg.photo.eager} />}
+                <MdBlocks blocks={seg.blocks} reveal />
+              </>
+            ))}
             <div class="svc-group-links">
               <a class="link" href={g.href}>{g.labels.see}</a>
             </div>
