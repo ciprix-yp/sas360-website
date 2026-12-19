@@ -36,16 +36,20 @@ const classList = (initial = []) => {
 };
 
 /** Un context 2D fals: orice metodă e un gol; `fillRect` se înregistrează ca { style, alpha } (punctele, raza și scanerul). */
-const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false } = {}) => new Proxy({}, {
+const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false } = {}) => {
+  // `throwOnDraw`: true = aruncă din primul cadru; un număr N = aruncă după N cadre desenate (eroare în bucla vie)
+  let clears = 0;
+  return new Proxy({}, {
   get: (target, prop) => {
     if (prop in target) return target[prop];
-    if (throwOnDraw && prop === 'clearRect') return () => { throw new Error('desen eșuat'); };
+    if (throwOnDraw !== false && prop === 'clearRect') return () => { if (++clears > (throwOnDraw === true ? 0 : throwOnDraw)) throw new Error('desen eșuat'); };
     if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
     if (prop === 'fillRect') return () => { draws?.push({ style: target.fillStyle, alpha: target.globalAlpha }); };
     return () => {};
   },
   set: (target, prop, value) => { target[prop] = value; return true; },
-});
+  });
+};
 
 /**
  * Raster de ID-uri (R = id & 255, G = id >> 8, A = 255): fața foii 0 (id 60001) pe un dreptunghi mare și, peste ea, cutia
@@ -419,6 +423,42 @@ test('`is-done` nu oprește bucla (oprirea vine doar de la IntersectionObserver 
   assert.ok(p.canvas().width > 0 && !p.canvas().hidden);
   p.run(END + 1000);
   assert.equal(p.pending(), 1);
+});
+
+// QA ciclul 2 (mutația „die() nu mai scoate live-on” scăpa): eroarea apare DUPĂ ce canvasul a preluat turnul (`live-on` pus),
+// nu la primul cadru, deci SVG-ul trebuie să revină, altfel macheta rămâne fără turn.
+test('o eroare în bucla vie (după `live-on`) oprește bucla: `live-on` dispare, SVG-ul revine, canvasul se eliberează, niciun rAF nou', () => {
+  const p = setup({ raster: true, throwOnDraw: 40 });
+  START(p);
+  p.run(16 * 30);
+  assert.equal(p.liveOn(), true, 'canvasul a preluat turnul înainte de eroare');
+  assert.equal(p.pending(), 1, 'încă rulează');
+  p.run(16 * 60);
+  assert.equal(p.pending(), 0, 'niciun rAF rămas după eroare');
+  assert.equal(p.liveOn(), false, 'SVG-ul revine: macheta e completă și statică');
+  assert.equal(p.norOn(), false);
+  assert.equal(p.orbProp(), undefined);
+  assert.equal(p.canvas().width, 0);
+  assert.equal(p.canvas().hidden, true);
+  const requested = p.log.rafRequests;
+  p.intersect(false);
+  p.intersect(true);
+  p.hide(true);
+  p.hide(false);
+  assert.equal(p.log.rafRequests, requested, 'bucla moartă nu pornește la IO sau la vizibilitate');
+});
+
+// QA ciclul 2 (mutația „scoți plafonul de 50 ms” scăpa): după END, un cadru venit după o pauză lungă (rAF întârziat, nu scena
+// ascunsă) avansează ceasul buclei cu cel mult 50 ms, deci camera cu cel mult 4°/s × 50 ms = 0,2°.
+test('după END, un cadru întârziat avansează ceasul buclei cu cel mult 50 ms: camera nu sare', () => {
+  const p = setup();
+  START(p);
+  p.run(END + 400);
+  const before = p.orbDeg();
+  p.tick(p.now() + 5000);
+  const step = Math.abs(norm(p.orbDeg() - before));
+  assert.ok(step <= CAMERA.drift * 0.05 + 0.02, `pas de cameră după un cadru de 5 s: ${step}° (plafon 50 ms = ${CAMERA.drift * 0.05}°)`);
+  assert.ok(step > 0.1, `ceasul chiar avansează (≈ ${CAMERA.drift * 0.05}°): ${step}°`);
 });
 
 test('nu cere nimic înainte de `is-playing`: nici la încărcare, nici la schimbarea de vizibilitate', () => {
