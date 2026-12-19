@@ -1,14 +1,17 @@
 // Pagina /tehnologii/: împărțirea unei secțiuni de echipament în „La ce îl folosim / Cum funcționează / Limite” și
-// imaginea fiecărui echipament (fotografie sau ilustrație). Pure, ca să se testeze fără Astro.
+// imaginea fiecărui echipament (fotografie sau imagine generată cu AI). Pure, ca să se testeze fără Astro.
 import type { Block } from './md-lite.js';
 
 /** Tipul imaginii unui echipament; legenda derivă din el, nu se scrie de mână. */
-export type VisualKind = 'foto' | 'ilustratie';
+export type VisualKind = 'foto' | 'ai';
 
-/** Legenda după tip: fotografia de la workshop = „Foto: SAS 360”; desenul = „Ilustrație: SAS 360”, ca să nu pară poză. */
+/**
+ * Legenda după tip: fotografia de la workshop = „Foto: SAS 360”; imaginea realistă generată cu AI = „Imagine generată cu AI”
+ * (marcare cerută de Regulamentul UE privind IA, art. 50(4), aplicabil din 2 august 2026).
+ */
 export const CAPTIONS: Readonly<Record<VisualKind, string>> = {
   foto: 'Foto: SAS 360',
-  ilustratie: 'Ilustrație: SAS 360',
+  ai: 'Imagine generată cu AI',
 };
 
 /** Un fișier de imagine: `src` începe cu `/img/`, iar `width`/`height` sunt dimensiunile reale (le verifică testul). */
@@ -23,32 +26,30 @@ export interface PhotoFiles extends ImageFile {
   readonly variants: readonly ImageFile[];
 }
 
-/** Numele componentelor din `src/components/illustrations/` (fără sufixul `Illustration.astro`). */
-export type IllustrationName = 'Georadar' | 'Robot';
-
 /**
  * Locul imaginii unui echipament, cheia fiind id-ul secțiunii din `pages/technologies.ro.md`.
- * `foto`: poză reală de la workshopul SAS 360 din 11.12 (acordurile GDPR ale persoanelor din poze sunt semnate);
- * `ilustratie`: desen tehnic în stilul machetei de pe Acasă, componentă SVG inline cu raport 4:3 ca fotografiile.
+ * `foto`: poză reală de la workshopul SAS 360 din 11.12 (acordurile GDPR ale persoanelor din poze sunt semnate), 4:3;
+ * `ai`: imagine realistă generată cu AI (originalele cu manifest C2PA stau în repo-ul intern), 16:9.
  */
-export type PhotoSlot =
-  | { readonly kind: 'foto'; readonly alt: string; readonly photo: PhotoFiles | null }
-  | { readonly kind: 'ilustratie'; readonly alt: string; readonly illustration: IllustrationName | null };
+export interface PhotoSlot {
+  readonly kind: VisualKind;
+  readonly alt: string;
+  readonly photo: PhotoFiles | null;
+}
 
-// Fotografiile se exportă din telefon fără EXIF/GPS, rotite fizic (fără tagul Orientation) și decupate 4:3; doar WebP,
-// în 640 și 1280 de pixeli lățime, ca `width`/`height` declarate să fie cele afișate și să nu apară CLS. Rămâne `<img>`
-// simplu, nu astro:assets.
-const photo = (name: string): PhotoFiles => {
-  const file = (width: number): ImageFile => ({ src: `/img/tehnologii/${name}.v1.${width}.webp`, width, height: (width * 3) / 4 });
+// Fotografiile se exportă din telefon fără EXIF/GPS, rotite fizic (fără tagul Orientation) și decupate 4:3; imaginile AI
+// sunt 16:9. Doar WebP, în 640 și 1280 de pixeli lățime, ca `width`/`height` declarate să fie cele afișate și să nu apară
+// CLS. Rămâne `<img>` simplu, nu astro:assets.
+const photo = (name: string, ratio: readonly [number, number] = [4, 3]): PhotoFiles => {
+  const file = (width: number): ImageFile => ({ src: `/img/tehnologii/${name}.v1.${width}.webp`, width, height: (width * ratio[1]) / ratio[0] });
   return { ...file(1280), variants: [file(640), file(1280)] };
 };
 
 export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
-  // Poza din cutia de transport nu se folosește; robotul are ilustrație.
   'robot-go2': {
-    kind: 'ilustratie',
-    alt: 'Ilustrație tehnică a robotului patruped Unitree Go2: corp alungit cu fereastra camerei în față și cupola senzorului LiDAR sub ea, un motor la fiecare șold și patru picioare cu genunchii spre spate.',
-    illustration: 'Robot',
+    kind: 'ai',
+    alt: 'Robotul patruped Unitree Go2, cu un senzor LiDAR montat pe spate, pe un teren pietros; în jur, norul de puncte colorat al scanării, care redă vegetația și o clădire.',
+    photo: photo('robot-go2', [16, 9]),
   },
   'scaner-slam': {
     kind: 'foto',
@@ -57,9 +58,9 @@ export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
   },
   // Georadarul nu apare în nicio fotografie a firmei.
   georadar: {
-    kind: 'ilustratie',
-    alt: 'Ilustrație tehnică a georadarului VIY5-300 pe căruciorul Cart-46, cu patru roți și odometru, deasupra unei secțiuni prin sol: straturi și două hiperbole de reflexie, fiecare deasupra unui obiect îngropat.',
-    illustration: 'Georadar',
+    kind: 'ai',
+    alt: 'Georadar pe un cărucior cu patru roți, cu antenă GNSS și unitate de control, pe un pavaj de piatră, lângă zidurile joase ale unor ruine.',
+    photo: photo('georadar', [16, 9]),
   },
   'receptor-gnss': {
     kind: 'foto',
@@ -69,17 +70,18 @@ export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
 };
 
 /** Imaginea activă a unei secțiuni, gata de randat. */
-export type TechVisual =
-  | { readonly kind: 'foto'; readonly alt: string; readonly caption: string; readonly photo: PhotoFiles }
-  | { readonly kind: 'ilustratie'; readonly alt: string; readonly caption: string; readonly illustration: IllustrationName };
+export interface TechVisual {
+  readonly kind: VisualKind;
+  readonly alt: string;
+  readonly caption: string;
+  readonly photo: PhotoFiles;
+}
 
-/** Imaginea activă a unei secțiuni, sau `null`: fără fișier/componentă sau cu un marcaj `[…]` rămas în alt. Legenda vine din tip. */
+/** Imaginea activă a unei secțiuni, sau `null`: fără fișier sau cu un marcaj `[…]` rămas în alt. Legenda vine din tip. */
 export function activePhoto(id: string, slots: Readonly<Record<string, PhotoSlot>> = PHOTO_SLOTS): TechVisual | null {
   const slot = slots[id];
-  if (slot === undefined || slot.alt.includes('[')) return null;
-  const caption = CAPTIONS[slot.kind];
-  if (slot.kind === 'foto') return slot.photo === null ? null : { kind: 'foto', alt: slot.alt, caption, photo: slot.photo };
-  return slot.illustration === null ? null : { kind: 'ilustratie', alt: slot.alt, caption, illustration: slot.illustration };
+  if (slot === undefined || slot.photo === null || slot.alt.includes('[')) return null;
+  return { kind: slot.kind, alt: slot.alt, caption: CAPTIONS[slot.kind], photo: slot.photo };
 }
 
 /** Atributul `srcset` al unei fotografii: variantele cu lățimea lor în pixeli. */
