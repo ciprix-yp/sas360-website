@@ -418,7 +418,8 @@ import { C0, CP, OX, OY, SHIFT, SP, UNIT, camera, createTower } from './macheta-
       orb = smoothOrbit(orb, scrollOrbit(w.scrollY || 0, R), dt);
       // primul ciclu merge pe ceasul animațiilor CSS; după END, ceasul buclei avansează doar cu cadrele desenate
       var tw = (d.timeline && d.timeline.currentTime != null ? d.timeline.currentTime : now) - t0;
-      lt = lt < END ? tw : lt + Math.min(dt, 50);
+      // (după o absență lungă în ciclul 1, ceasul se oprește la END, în pas cu CSS-ul, nu sare cicluri)
+      lt = lt < END ? Math.min(tw, END) : lt + Math.min(dt, 50);
       if (lt >= END && stage.classList.contains('nor-on')) stage.classList.remove('nor-on');
       camOff = cameraDeg(lt, orb);
       var th = (THETA_DEG + camOff) * RAD;
@@ -519,6 +520,7 @@ import { C0, CP, OX, OY, SHIFT, SP, UNIT, camera, createTower } from './macheta-
 
   if (w.IntersectionObserver) {
     new w.IntersectionObserver(function (es) {
+      if (dead) return;
       var en = es[es.length - 1];
       visible = en.isIntersecting;
       wc = en.boundingClientRect.width;

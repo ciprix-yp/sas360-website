@@ -291,6 +291,36 @@ test('tab ascuns (visibilitychange): 0 rAF, ceasul buclei stă; la întoarcere c
   assert.equal(q.log.rafRequests, 0);
 });
 
+// Ciclul 1 urmărește ceasul CSS (timpul de perete); după o absență lungă în primele secunde ceasul buclei se oprește la END,
+// nu sare peste cicluri, iar camera nu sare cu 4°/s × timpul lipsă.
+for (const [nume, leave, back] of [
+  ['scena iese din ecran', (p) => p.intersect(false), (p) => p.intersect(true)],
+  ['tab ascuns', (p) => p.hide(true), (p) => p.hide(false)],
+]) {
+  test(`ciclul 1, absență lungă (${nume}, 60 s la ~2 s): ceasul buclei se oprește la END, fără cicluri sărite și fără salt de cameră`, () => {
+    const p = setup();
+    START(p);
+    p.run(2000);
+    leave(p);
+    assert.equal(p.pending(), 0);
+    p.tick(60_000); // timpul de pe perete trece, nimic nu se desenează
+    back(p);
+    assert.equal(p.pending(), 1);
+    p.tick(60_016);
+    const first = p.orbDeg();
+    assert.ok(Math.abs(norm(first - tl.cameraDeg(END, 0))) <= 0.1, `primul cadru: ${first}° (așteptat ${norm(tl.cameraDeg(END, 0))}°)`);
+    assert.deepEqual(tl.phase(END), [0, END], 'END încă în ciclul 1');
+    // apoi ceasul buclei avansează cadru cu cadru (≤ 50 ms), nu cu timpul de perete
+    let t = 60_016;
+    for (let i = 1; i <= 10; i++) {
+      t += 16;
+      p.tick(t);
+      const want = tl.cameraDeg(END + i * 16, 0);
+      assert.ok(Math.abs(norm(p.orbDeg() - want)) <= 0.1, `cadrul ${i}: ${p.orbDeg()}° (așteptat ${norm(want)}°)`);
+    }
+  });
+}
+
 test('scroll: orbita se adaugă amortizat (până la CAMERA.orbit), e reversibilă și nu e atinsă de ceasul buclei', () => {
   const p = setup();
   START(p);
