@@ -62,7 +62,7 @@ export interface Placement {
   /** Câte blocuri ale secțiunii stau înaintea pozei (0 = imediat sub titlu). Doar pentru `inline`. */
   readonly at: number;
   readonly layout: Layout;
-  /** Intră în primul ecran: `loading="eager"` + `fetchpriority="high"`; fără animație (o prinde „deja în ecran”). */
+  /** Intră în primul ecran: doar `loading="eager"` + `fetchpriority="high"` (animația o decide runtime-ul: „deja în ecran”). */
   readonly eager?: boolean;
 }
 
@@ -91,13 +91,15 @@ export const PLACEMENTS: Readonly<Record<FotoPage, Readonly<Record<string, reado
 
 /** Tripticul din introducerea paginii /tehnologii/ (tiparul C), în ordinea afișării. */
 export const TRIPTIC: readonly FotoName[] = ['teh-cladire', 'teh-teren', 'teh-subsol'];
-/** Măsurat (puppeteer, 390×844 și 1440×900): tripticul începe la ~630–675 px, deci intră în primul ecran: eager, fără animație. */
-export const TRIPTIC_EAGER = true;
 
-/** Fotografiile eager (primul ecran): cele marcate în hartă și tripticul, dacă e eager. */
+/**
+ * Fotografiile eager (lista albă, măsurată cu puppeteer pe 390×844 și 1440×900): cele marcate în hartă și tripticul
+ * (începe la ~630–675 px). `eager` controlează doar `loading`/`fetchpriority`; animația rămâne la runtime, care pune o poză
+ * deja în ecran direct în starea finală.
+ */
 export const EAGER_FOTO: ReadonlySet<FotoName> = new Set([
   ...Object.values(PLACEMENTS).flatMap((page) => Object.values(page).flat()).filter((p) => p.eager).map((p) => p.foto),
-  ...(TRIPTIC_EAGER ? TRIPTIC : []),
+  ...TRIPTIC,
 ]);
 
 /** Coperțile cardurilor de serviciu de pe Acasă (fără tween propriu: intră cu cardul). */
@@ -148,9 +150,9 @@ export function segments(blocks: readonly Block[], placements: readonly Placemen
 
 /** `sizes` după layout: coloana de conținut (cel mult ~52rem pe desktop), banda (cel mult 80rem), coloana laterală (24rem). */
 export const SIZES: Readonly<Record<Layout | 'home' | 'triptic', string>> = {
-  inline: '(min-width: 60rem) 52rem, 100vw',
+  inline: '(min-width: 60rem) 40em, 100vw',
   band: '(min-width: 80rem) 80rem, 100vw',
-  side: '24rem',
+  side: '(min-width: 60rem) 24rem, 100vw',
   home: '(min-width: 45rem) 38rem, 100vw',
   triptic: '(min-width: 48rem) 16rem, 33vw',
 };

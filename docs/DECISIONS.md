@@ -35,7 +35,9 @@ fără poză: fotografia propusă avea sigla unei firme și nu a putut fi decupa
   fără legende animate (nu au fost demonstrate). Doar `transform` și `opacity`; ≤ 1,2 s, fără buclă; reduced-motion și fără JS = imaginea
   direct în starea finală. Garda WCAG 2.2.2 (ADR-0014) rămâne neschimbată.
 - **Încărcarea:** `lazy` + `decoding="async"` peste tot; doar fotografia care intră în primul ecran (măsurat pe 390×844 și 1440×900)
-  primește `eager` + `fetchpriority="high"` și nu se animă.
+  primește `eager` + `fetchpriority="high"` (coperta `/servicii/` de arhitectură și tripticul). `eager` controlează doar încărcarea:
+  hook-ul de mișcare și cortinele rămân, iar regula „deja în ecran” a rulării (is-revealed înainte de `html.js-motion`) le pune direct
+  în starea finală; pe ecrane unde tripticul e sub pliu, tiparul C rulează.
 
 ### Opțiuni respinse
 Fotografii cu oameni ai firmei (nu există încă materiale aprobate); alt descriptiv pe fiecare poză (zgomot pentru cititoarele de ecran);

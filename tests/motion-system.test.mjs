@@ -240,9 +240,11 @@ test('foto: CSS-ul — cortina și linia sunt scaleY(0)/opacity 0 implicit; acop
     assert.notEqual(at, -1, selector);
     return CSS.slice(at, CSS.indexOf('}', at));
   };
-  for (const sel of ['.photo-curtain,\n.photo-scan']) {
-    assert.match(body(sel), /transform: scaleY\(0\);\s*opacity: 0;/);
-  }
+  assert.match(body('.photo-curtain,\n.photo-scan'), /opacity: 0;/);
+  assert.match(body('.photo-curtain'), /transform: scaleY\(0\);/);
+  // Linia își animă doar `y` și opacitatea: cu scaleY(0) implicit ar rămâne de 0 px înălțime și nu s-ar vedea niciodată.
+  assert.doesNotMatch(body('.photo-scan'), /transform/);
+  assert.doesNotMatch(body('.photo-curtain,\n.photo-scan'), /transform/);
   const block = CSS.match(/@media screen and \(prefers-reduced-motion: no-preference\) \{\s*html\.js-motion \[data-reveal-media\]:not\(\.is-revealed\) \.photo-curtain,\s*html\.js-motion \[data-reveal-media-group\]:not\(\.is-revealed\) \.photo-curtain \{([^}]*)\}/);
   assert.ok(block, 'regula de pornire a cortinei');
   assert.match(block[1], /transform: scaleY\(1\);/);

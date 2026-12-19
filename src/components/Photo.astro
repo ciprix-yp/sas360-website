@@ -13,15 +13,17 @@ interface Props {
   sizes: string;
   motion?: 'reveal' | 'member' | 'none';
   scan?: boolean;
-  /** Intră în primul ecran: eager + fetchpriority="high", fără animație. */
+  /** Intră în primul ecran: doar loading="eager" + fetchpriority="high" (animația o decide runtime-ul: „deja în ecran”). */
   eager?: boolean;
   class?: string;
 }
 
 const { foto, sizes, motion = 'reveal', scan = motion === 'reveal', eager = false, class: extra = '' } = Astro.props;
 const files = fotoFiles(foto);
-const hook = motion === 'reveal' && !eager ? { 'data-reveal-media': '' } : {};
-const curtain = motion !== 'none' && !eager;
+// `eager` controlează doar loading/fetchpriority. Cortina și hook-ul rămân: o poză deja în ecran la rulare primește
+// is-revealed înainte de html.js-motion și apare direct în starea finală (fără niciun cadru cu cortina vizibilă).
+const hook = motion === 'reveal' ? { 'data-reveal-media': '' } : {};
+const curtain = motion !== 'none';
 ---
 <div class:list={['photo', ratioClass(foto), extra]} {...hook}>
   <img

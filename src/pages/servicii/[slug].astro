@@ -51,7 +51,7 @@ sections.splice(costAt >= 0 ? costAt : cumAt, 0, { ...deliverables, blocks: [] }
 const fotoPage = grupa === 'arhitectura' ? 'arhitectura' : 'topografie';
 assertPlacements(fotoPage, sections);
 
-const otherGrupa =grupa === 'arhitectura' ? 'topografie' : 'arhitectura';
+const otherGrupa = grupa === 'arhitectura' ? 'topografie' : 'arhitectura';
 const services = await getContent('services', lang);
 const other = services.find((s) => s.entry.data.grupa === otherGrupa);
 const otherHref = other ? pathFor('service', lang, { slug: other.entry.data.slug }) : null;

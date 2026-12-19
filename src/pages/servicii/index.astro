@@ -63,8 +63,8 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
           <div class="svc-body">
             {segments(g.section.blocks, placementsOf('servicii', g.id, 'inline')).map((seg) => (
               <>
-                {seg.photo && <Photo foto={seg.photo.foto} sizes={SIZES.inline} eager={seg.photo.eager} />}
                 <MdBlocks blocks={seg.blocks} reveal />
+                {seg.photo && <Photo foto={seg.photo.foto} sizes={SIZES.inline} eager={seg.photo.eager} />}
               </>
             ))}
             <div class="svc-group-links">

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { openBuild } from './legal-build.mjs';
 import { htmlText } from './html-helpers.mjs';
 import { declsForSelectors, mediaBodies } from './motion-guard-helpers.mjs';
-import { EAGER_FOTO, HOME_COVERS, PLACEMENTS, TRIPTIC, TRIPTIC_EAGER, fotoFiles } from '../src/lib/foto.ts';
+import { EAGER_FOTO, HOME_COVERS, PLACEMENTS, TRIPTIC, fotoFiles } from '../src/lib/foto.ts';
 import { srcsetOf } from '../src/lib/technologies.ts';
 
 const read = (rel) => readFileSync(join(openBuild(), rel), 'utf8');
@@ -49,12 +49,28 @@ test('foto dist: fiecare pagină are fotografiile din hartă, cu width/height, a
   }
 });
 
+test('foto dist: lista albă eager — coperta /servicii/ #arhitectura și tripticul; coperțile de pe Acasă și restul rămân lazy', { timeout: 300_000 }, () => {
+  assert.deepEqual(names(EAGER_FOTO), names(['acasa-arh', 'teh-cladire', 'teh-teren', 'teh-subsol']));
+  const eagerIn = (file) => names(fotoImgs(read(file)).filter((i) => /\sloading="eager"/.test(i)).map(nameOf));
+  assert.deepEqual(eagerIn('index.html'), []);
+  assert.deepEqual(eagerIn('servicii/index.html'), ['acasa-arh']);
+  assert.deepEqual(eagerIn('servicii/arhitectura/index.html'), []);
+  assert.deepEqual(eagerIn('servicii/topografie/index.html'), []);
+  assert.deepEqual(eagerIn('tehnologii/index.html'), names(TRIPTIC));
+});
+
 test('foto dist: decorative, deci în <div class="photo …">, nu în <figure>; cortina și linia sunt aria-hidden; fără figcaption nou', { timeout: 300_000 }, () => {
   for (const file of Object.keys(PAGES)) {
     const html = read(file);
     const frames = html.match(/<div\b[^>]*\bclass="(?:[^"]*\s)?photo(?:\s[^"]*)?"[^>]*>/gi) ?? [];
     assert.equal(frames.length, PAGES[file].length, `${file}: un înveliș div.photo pe fotografie`);
     for (const m of html.matchAll(/<span\b[^>]*\bclass="photo-(?:curtain|scan)"[^>]*>/gi)) assert.match(m[0], /aria-hidden="true"/, `${file}: ${m[0]}`);
+    // Cel puțin o cortină/linie există pe pagină (altfel verificarea aria-hidden ar trece goală).
+    assert.ok(/class="photo-curtain"/.test(html) || file === 'index.html', `${file}: cortine`);
+    // Fără figcaption în jurul sau în interiorul fotografiilor; singurele legende sunt cele 2 vechi de pe /tehnologii/.
+    // (Acasă are legende proprii, anterioare; pe ea contează doar interiorul fotografiilor, verificat mai jos.)
+    if (file !== 'index.html') assert.equal((html.match(/<figcaption\b/gi) ?? []).length, (html.match(/<figure\b/gi) ?? []).length, `${file}: câte o figcaption pe figure veche, niciuna în plus`);
+    for (const m of html.matchAll(/<div\b[^>]*\bclass="(?:[^"]*\s)?photo(?:\s[^"]*)?"[^>]*>([\s\S]*?)<\/div\b[^>]*>/gi)) assert.ok(!/<figcaption\b/i.test(m[1]), `${file}: figcaption în fotografie`);
     // Nicio <figure> nu înfășoară o fotografie generică.
     for (const m of html.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure\b[^>]*>/gi)) assert.ok(!m[1].includes('/img/foto/'), `${file}: figure cu fotografie generică`);
   }
@@ -62,19 +78,18 @@ test('foto dist: decorative, deci în <div class="photo …">, nu în <figure>; 
 
 test('foto dist: tripticul are data-reveal-media-group și linia de scanare doar pe ultimul panou; celelalte au data-reveal-media (nu cardurile de pe Acasă)', { timeout: 300_000 }, () => {
   const teh = read('tehnologii/index.html');
-  // Tripticul eager (în primul ecran, măsurat) apare direct în starea finală: fără atribut de grup, fără cortine.
-  const animated = TRIPTIC_EAGER ? 0 : 1;
-  assert.equal((teh.match(/data-reveal-media-group/g) ?? []).length, animated);
-  assert.equal((teh.match(/class="photo-scan"/g) ?? []).length, animated);
-  assert.equal((teh.match(/class="photo-curtain"/g) ?? []).length, 3 * animated);
+  // Tripticul e eager (loading), dar hook-ul și cortinele rămân: „deja în ecran” îl pune la rulare direct în starea finală.
+  assert.equal((teh.match(/data-reveal-media-group/g) ?? []).length, 1);
+  assert.equal((teh.match(/class="photo-scan"/g) ?? []).length, 1);
+  assert.equal((teh.match(/class="photo-curtain"/g) ?? []).length, 3);
   assert.equal((teh.match(/data-reveal-media(?![-\w])/g) ?? []).length, 0, 'panourile nu au tween propriu');
   const home = read('index.html');
   assert.equal((home.match(/data-reveal-media/g) ?? []).length, 0, 'coperțile de pe Acasă intră cu cardul');
   assert.equal((home.match(/class="photo-(?:curtain|scan)"/g) ?? []).length, 0);
   for (const file of ['servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html']) {
     const html = read(file);
-    const lazy = PAGES[file].filter((n) => !EAGER.has(n)).length;
-    assert.equal((html.match(/data-reveal-media(?![-\w])/g) ?? []).length, lazy, `${file}: câte un baleiaj pe fotografie care nu e în primul ecran`);
+    // Hook-ul există pe fiecare fotografie (și pe cea eager: „deja în ecran” o pune direct în starea finală).
+    assert.equal((html.match(/data-reveal-media(?![-\w])/g) ?? []).length, PAGES[file].length, `${file}: câte un baleiaj pe fotografie`);
   }
 });
 
@@ -84,7 +99,7 @@ test('foto dist: slotul renunțat (acasa-proces) nu există în public/ sau dist
   assert.deepEqual(all.filter((f) => f.includes('acasa-proces')), []);
   assert.deepEqual(readdirSync(new URL('../public/img/foto', import.meta.url)).filter((f) => f.includes('acasa-proces')), []);
   const built = all.filter((f) => f.startsWith(join('img', 'foto') + '/')).map((f) => f.split('/').at(-1)).sort();
-  const expected = Object.keys(PAGES).length > 0 ? readdirSync(new URL('../public/img/foto', import.meta.url)).sort() : [];
+  const expected = readdirSync(new URL('../public/img/foto', import.meta.url)).sort();
   assert.deepEqual(built, expected);
   for (const html of Object.keys(PAGES)) assert.ok(!read(html).includes('acasa-proces'), html);
 });
@@ -104,11 +119,15 @@ test('foto dist: nicio mențiune de credit, sursă sau fotograf pe paginile cu f
 test('foto dist: CSS-ul din build — cortina și linia sunt implicit scaleY(0) / opacity 0; acoperirea (scaleY(1)) doar sub html.js-motion, în no-preference', { timeout: 300_000 }, () => {
   const cssDir = join(openBuild(), '_astro');
   const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
-  // Regula de bază (fără @media): regula cu ambii selectori; corpul se caută după selectori, nu ca șir fix.
-  const baseRule = declsForSelectors(css.replace(/@media[^{]*\{/g, ''), ['.photo-curtain', '.photo-scan']);
-  assert.ok(baseRule !== null, 'regula .photo-curtain, .photo-scan lipsește din CSS-ul din build');
-  const base = baseRule.replace(/\s+/g, '');
-  assert.ok(base.includes('transform:scaleY(0)') && base.includes('opacity:0'), `valori implicite: ${base}`);
+  // Regulile de bază (fără @media) care conțin selectorul în listă; corpurile se caută după selector, nu ca șir fix.
+  const flat = css.replace(/@media[^{]*\{/g, '');
+  const bodyOf = (sel) => flat.split('}').filter((r) => r.includes('{') && r.slice(0, r.indexOf('{')).split(',').map((s) => s.trim()).includes(sel)).map((r) => r.slice(r.indexOf('{') + 1)).join(';').replace(/\s+/g, '');
+  const curtain = bodyOf('.photo-curtain');
+  const scan = bodyOf('.photo-scan');
+  assert.ok(curtain.includes('transform:scaleY(0)') && curtain.includes('opacity:0'), `cortina: ${curtain}`);
+  // Linia își animă doar `y` și opacitatea: cu scaleY(0) implicit înălțimea ei de 1 px ar rămâne 0 și nu s-ar vedea niciodată.
+  assert.ok(scan.includes('opacity:0'), `linia: ${scan}`);
+  assert.ok(!scan.includes('scaleY') && !scan.includes('transform'), `linia n-are voie să aibă scaleY(0): ${scan}`);
   // Starea de pornire: doar în blocul no-preference, sub html.js-motion.
   const startSel = ['html.js-motion [data-reveal-media]:not(.is-revealed) .photo-curtain', 'html.js-motion [data-reveal-media-group]:not(.is-revealed) .photo-curtain'];
   const starts = mediaBodies(css, /prefers-reduced-motion:\s*no-preference/).map((b) => declsForSelectors(b, startSel)).filter((d) => d !== null);

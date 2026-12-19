@@ -526,12 +526,14 @@ section[id] {
   position: absolute;
   inset-inline: 0;
   pointer-events: none;
-  transform: scaleY(0);
   opacity: 0;
 }
+/* Doar cortina pornește de la scaleY(0); linia de scanare își animă `y` și opacitatea, deci n-are voie să aibă scaleY(0)
+   (altfel înălțimea ei de 1 px ar rămâne 0 și linia nu s-ar vedea niciodată). */
 .photo-curtain {
   inset-block: 0;
   background: var(--color-surface);
+  transform: scaleY(0);
 }
 .photo-scan {
   top: 0;
@@ -558,10 +560,6 @@ section[id] {
 .svc-body .photo {
   max-width: 40em;
 }
-.svc-body .photo--4x5,
-.svc-photo-side {
-  max-width: 20rem;
-}
 .svc-photo-band {
   width: 100%;
 }
@@ -572,8 +570,8 @@ section[id] {
   .svc-section--band > .section-container > .svc-photo-band { grid-area: 2 / 1 / 3 / -1; }
   /* Coloana laterală: poza sub titlu, textul pe înălțimea ambelor rânduri. */
   .svc-section--side > .section-container > h2 { grid-area: 1 / 1; }
-  .svc-section--side > .section-container > .svc-photo-side { grid-area: 2 / 1; align-self: start; }
-  .svc-section--side > .section-container > .svc-body { grid-area: 1 / 2 / 3 / 3; }
+  .svc-section--side > .section-container > .svc-photo-side { grid-area: 2 / 1; align-self: start; max-width: 24rem; }
+  .svc-section--side > .section-container > .svc-body { grid-area: 1 / 2 / 3 / 3; align-content: start; }
 }
 
 /* Tranziții între pagini (View Transitions cross-document, doar CSS, fără JS și fără ClientRouter). Doar fără

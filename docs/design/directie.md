@@ -176,7 +176,7 @@ Culoarea e trasă spre paleta manualului: saturație moderată, negru ridicat la
 |---|---|---|
 | Acasă | coperta cardurilor 01 și 02, deasupra titlului | intră cu cardul |
 | /servicii/ | sub titlul grupării (Arhitectură, Topografie) | baleiaj (A) |
-| /servicii/arhitectura/ | după primul paragraf al secțiunii de relevee; în coloana titlului la „limite”; înaintea listei „util atunci când” | baleiaj (A) |
+| /servicii/arhitectura/ | după primul paragraf din „De la clădirea existentă la date pentru proiectare”; în „Releveu…”, înaintea paragrafului „util atunci când”; în coloana titlului la „limite” | baleiaj (A) |
 | /servicii/topografie/ | bandă 16:9 pe ambele coloane sub „Cunoaște terenul”; la GNSS RTK; la georadar | baleiaj (A) |
 | /tehnologii/ | triptic 4:5 în introducere | triptic (C) |
 
