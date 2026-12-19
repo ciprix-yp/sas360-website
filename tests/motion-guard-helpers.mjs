@@ -121,6 +121,37 @@ export function mediaBodies(css, headPattern) {
   return bodies;
 }
 
+/**
+ * Sistemul de mișcare v2: în afara lui `@theme`, CSS-ul nu are `cubic-bezier(` și nicio durată/întârziere literală în
+ * `transition` / `animation` (nici `*-duration`, `*-delay`); se folosesc tokenii (`var(--t-base)`, `var(--ease-signature)`).
+ * Acceptat: `0s` / `0ms`, `0.01ms` (reduced-motion), valori `var(...)` și blocurile legate de scroll (`animation-timeline`).
+ * `css` e CSS pur sau sursa .astro (se verifică tot textul fără comentarii: textul paginii nu conține proprietăți CSS).
+ * @param {string} where  eticheta fișierului, pentru mesaj
+ * @param {string} css
+ * @returns {string[]}  `fișier: declarație` pentru fiecare încălcare
+ */
+export function literalMotionOffenders(where, css) {
+  let text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  // scoate blocurile @theme (sursa tokenilor)
+  for (let at = text.indexOf('@theme'); at !== -1; at = text.indexOf('@theme')) {
+    const open = text.indexOf('{', at);
+    if (open === -1) break;
+    text = text.slice(0, at) + text.slice(open + 1 + braced(text, open).length + 1);
+  }
+  const found = [];
+  const TIME = /(?<![\w.-])(?:\d+\.?\d*|\.\d+)m?s(?![\w-])/g;
+  for (const m of text.matchAll(/(?<![\w-])(transition|animation)(-duration|-delay)?\s*:\s*([^;}]+)/g)) {
+    const value = m[3];
+    const open = text.lastIndexOf('{', m.index);
+    const block = text.slice(open, text.indexOf('}', m.index));
+    if (block.includes('animation-timeline')) continue; // legat de scroll: durata vine din derulare
+    const times = (value.match(TIME) ?? []).filter((t) => !/^0*\.?0+m?s$/.test(t) && t !== '0.01ms' && t !== '.01ms');
+    if (times.length > 0) found.push(`${where}: ${m[0].trim()}`);
+  }
+  for (const m of text.matchAll(/cubic-bezier\(/g)) found.push(`${where}: cubic-bezier( literal la ${m.index}`);
+  return found;
+}
+
 // `::before` / `::after` devin `:before` / `:after`, ca testul să nu pice dacă minificatorul schimbă forma.
 const normalizeSelector = (s) =>
   s.replace(/\[data-astro-cid-[a-z0-9]+\]/g, '').replace(/\s+/g, ' ').trim().replace(/^::(before|after)$/, ':$1');

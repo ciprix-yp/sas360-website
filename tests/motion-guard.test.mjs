@@ -2,7 +2,8 @@
 // Garda pe codul real e în motion-system.test.mjs; aici se păzește că regulile prind ce trebuie și nu dau fals pozitiv.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { astroContexts, infiniteOffenders, reducedMotionDecls, tailwindInfiniteClasses } from './motion-guard-helpers.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { astroContexts, infiniteOffenders, literalMotionOffenders, reducedMotionDecls, tailwindInfiniteClasses } from './motion-guard-helpers.mjs';
 
 test('Tailwind: animate-spin, -ping, -pulse, -bounce se prind ca clase întregi, și cu variante', () => {
   for (const cls of ['animate-spin', 'animate-ping', 'animate-pulse', 'animate-bounce']) {
@@ -127,4 +128,44 @@ test('reduced-motion în CSS-ul construit: nu se potrivește cu no-preference, c
   const outside = '*,:before,:after{animation-duration:.01ms!important}@media (prefers-reduced-motion:reduce){.a{x:y}}';
   assert.equal(reducedMotionDecls(outside, ['*', ':before', ':after']), null);
   assert.equal(reducedMotionDecls('', ['*']), null);
+});
+
+// Sistemul de mișcare v2: o singură sursă pentru curbe și durate (tokenii din @theme). Excepții documentate:
+// public/js/ și src/styles/macheta.css (cronologia machetei, ADR-0014/0021: categorie separată, în ms și cu animații proprii)
+// și tot ce e legat de scroll (`animation-timeline`).
+test('v2 (fixture): cubic-bezier( și duratele literale se prind; tokenii, 0s, @theme, scroll-timeline nu', () => {
+  assert.equal(literalMotionOffenders('a.css', '.a{transition:opacity .3s ease}').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.a{animation:x 600ms linear both}').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.a{transition-duration:0.2s}').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.a{animation-delay:calc(var(--k) * 50ms)}').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.a{transition:top var(--t-base) cubic-bezier(.2,0,0,1)}').length, 1);
+  assert.deepEqual(literalMotionOffenders('a.css', '.a{transition:top var(--t-base) var(--ease-signature)}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '.a{transition:visibility 0s linear var(--menu-out)}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '*{animation-duration:0.01ms!important}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '@theme{--ease-x:cubic-bezier(0,0,1,1);--t-base:240ms}.a{x:y}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '/* transition: all 3s cubic-bezier(0,0,1,1) */.a{x:y}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '.a{animation:draw 1s linear both;animation-timeline:view()}'), []);
+});
+
+function sourceFiles(dir, ext) {
+  return readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true, recursive: true })
+    .filter((e) => e.isFile() && ext.some((x) => e.name.endsWith(x)))
+    .map((e) => `${dir}/${e.parentPath.slice(e.parentPath.indexOf(dir) + dir.length + 1)}/${e.name}`.replace(/\/\//g, '/'));
+}
+
+test('v2 (cod real): niciun cubic-bezier( și nicio durată literală de tranziție/animație în src/ în afara @theme', () => {
+  const files = [
+    ...sourceFiles('src/styles', ['.css']).filter((f) => f !== 'src/styles/macheta.css'),
+    ...sourceFiles('src/components', ['.astro']),
+    ...sourceFiles('src/layouts', ['.astro']),
+    ...sourceFiles('src/pages', ['.astro']),
+  ];
+  assert.ok(files.length >= 10 && files.includes('src/styles/global.css') && files.includes('src/components/NavBar.astro'), files.join());
+  const offenders = files.flatMap((f) => literalMotionOffenders(f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
+  assert.deepEqual(offenders, [], `valori de mișcare literale: folosește tokenii din @theme (global.css): ${offenders.join('; ')}`);
+});
+
+test('v2 (cod real): TS-ul din src/lib nu are cubic-bezier( (curbele GSAP vin din MOTION.ease)', () => {
+  const offenders = sourceFiles('src/lib', ['.ts']).filter((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '').includes('cubic-bezier('));
+  assert.deepEqual(offenders, []);
 });

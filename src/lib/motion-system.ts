@@ -10,7 +10,7 @@
 //   data-reveal-media-group     tripticul de fotografii (tiparul C), un singur declanșator pe container.
 //   data-reveal-y="px"          distanța de urcare, pe element sau pe containerul stagger (implicit REVEAL.y).
 //
-// Standardul pentru pagini noi este REVEAL (y 28, 0,65 s, power3.out, start „top 88%”, stagger 0,08 s); o secțiune cu
+// Standardul pentru pagini noi este REVEAL (y 24 titlu / 12 text, 0,6 s, power4.out, start „top 88%”, stagger 0,08 s); o secțiune cu
 // coregrafie proprie (scena-semnătură, ADR-0009) își păstrează valorile locale.
 // Starea ascunsă (opacity: 0) se aplică în CSS DOAR sub html.js-motion, pusă de acest script după ce GSAP s-a încărcat,
 // doar pe ecran și fără prefers-reduced-motion: fără JS, la tipărire, cu reduced-motion sau dacă scriptul nu rulează,
@@ -37,13 +37,15 @@ export const MOTION = {
 
 /** Valorile standard ale aparițiilor pe paginile noi. */
 export const REVEAL = {
-  y: 28,
-  duration: 0.65,
-  ease: 'power3.out',
+  /** Urcarea implicită (titlul secțiunii, rolul „lead”); textul de sprijin folosește `ySupport`. */
+  y: MOTION.riseLead,
+  ySupport: MOTION.riseSupport,
+  duration: MOTION.enter,
+  ease: MOTION.ease,
   start: 'top 88%',
   /** Fracțiunea din înălțimea viewportului la care „start” se declanșează (88%); nu se folosește la „deja vizibil”. */
   startRatio: 0.88,
-  stagger: 0.08,
+  stagger: MOTION.beat,
 } as const;
 
 export const MOTION_CLASS = 'js-motion';
@@ -69,16 +71,17 @@ function alreadyReached(el: HTMLElement): boolean {
 /**
  * Fotografiile decorative (src/components/Photo.astro). Tiparul A (`data-reveal-media`, o poză într-o secțiune): cortina
  * culorii paginii se ridică (scaleY 1→0, 0,9 s, power4.out), o linie de 1 px o însoțește de sus în jos, iar imaginea
- * se așază (scale 1,06→1, 1,2 s, power3.out). Tiparul C (`data-reveal-media-group`, tripticul de pe /tehnologii/): trei
- * panouri cu aceeași cortină (0,8 s) și imagine (1,1 s), decalate cu 0 / 0,11 / 0,19 s; linia doar pe panoul care o are.
+ * se așază (scale 1,06→1, tot 0,9 s, power4.out): cortina și imaginea se termină împreună. Tiparul C
+ * (`data-reveal-media-group`, tripticul de pe /tehnologii/): trei panouri cu aceleași valori, decalate cu 0 / 0,11 /
+ * 0,19 s; linia doar pe panoul care o are.
  * Doar transform și opacity; fără buclă, cel mult 1,2 s. Starea inițială (cortina peste imagine) e în CSS, sub
  * html.js-motion; la final cortina rămâne la scaleY 0, iar clasa is-revealed scoate regula CSS de pornire.
  */
 export const MEDIA = {
-  curtain: { duration: 0.9, ease: 'power4.out' },
-  image: { from: 1.06, duration: 1.2, ease: 'power3.out' },
+  curtain: { duration: MOTION.media, ease: MOTION.ease },
+  image: { from: 1.06, duration: MOTION.media, ease: MOTION.ease },
   scan: { fadeIn: 0.12, fadeOut: 0.3, fadeOutAt: 0.75 },
-  triptych: { curtain: 0.8, image: 1.1, delays: [0, 0.11, 0.19] },
+  triptych: { curtain: MOTION.media, image: MOTION.media, delays: [0, 0.11, 0.19] },
 } as const;
 
 /** Un panou foto: cortina, imaginea și (opțional) linia de scanare animate pe `tl`, de la momentul `at`. */

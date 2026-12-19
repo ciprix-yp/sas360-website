@@ -450,7 +450,7 @@ section[id] {
     from { opacity: 0; transform: translateY(var(--enter-y, 16px)); }
   }
   .page-enter {
-    animation: pageEnter var(--enter-dur, 0.6s) cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+    animation: pageEnter var(--enter-dur, var(--t-enter)) var(--ease-signature) backwards;
   }
   @media (prefers-reduced-motion: reduce), print {
     .page-enter {

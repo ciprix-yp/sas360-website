@@ -27,12 +27,18 @@ test('mecanismul: atributele data-reveal, data-reveal-stagger, data-reveal-item 
 });
 
 test('valorile standard ale aparițiilor la scroll', () => {
-  assert.match(LIB, /y: 28,/);
-  assert.match(LIB, /duration: 0\.65,/);
-  assert.match(LIB, /ease: 'power3\.out'/);
+  // REVEAL e derivat din MOTION (tokenii v2): power4.out, 0,6 s, y 24 (titlu) / 12 (text), decalaj 0,08 s
+  assert.match(LIB, /y: MOTION\.riseLead,/);
+  assert.match(LIB, /ySupport: MOTION\.riseSupport,/);
+  assert.match(LIB, /duration: MOTION\.enter,/);
+  assert.match(LIB, /ease: MOTION\.ease,/);
   assert.match(LIB, /start: 'top 88%'/);
-  assert.match(LIB, /stagger: 0\.08/);
+  assert.match(LIB, /stagger: MOTION\.beat/);
   assert.match(LIB, /once: true/);
+  assert.deepEqual(
+    { y: REVEAL.y, ySupport: REVEAL.ySupport, duration: REVEAL.duration, ease: REVEAL.ease, stagger: REVEAL.stagger },
+    { y: 24, ySupport: 12, duration: 0.6, ease: 'power4.out', stagger: 0.08 },
+  );
 });
 
 test('fiecare element primește is-revealed la terminarea tween-ului lui (fără gol de lot); ce e deja în viewport rămâne vizibil', () => {
@@ -122,7 +128,7 @@ test('textul de intrare (page-enter) are mereu și hero-enter (intrarea textului
       for (const m of read(f).matchAll(/class="[^"]*\bpage-enter\b[^"]*"/g)) assert.match(m[0], /\bhero-enter\b/, `${f}: ${m[0]}`);
     }
   }
-  assert.match(CSS, /\.page-enter \{\s*animation: pageEnter [^;]*cubic-bezier\(0\.215, 0\.61, 0\.355, 1\)[^;]*backwards;/);
+  assert.match(CSS, /\.page-enter \{\s*animation: pageEnter [^;]*var\(--ease-signature\)[^;]*backwards;/);
   assert.match(CSS, /prefers-reduced-motion: reduce\), print \{\s*\.page-enter \{\s*animation: none;\s*opacity: 1;/);
 });
 
@@ -143,7 +149,7 @@ test('page-enter: estompare + alunecare, fără întârziere, aceeași mișcare 
   assert.doesNotMatch(kf, /\bto\b/);
   const rules = CSS.match(/\.page-enter \{[^}]*\}|\.enter-[a-z]+ \{[^}]*\}/g).join('\n');
   assert.doesNotMatch(rules, /delay/);
-  assert.match(rules, /animation: pageEnter var\(--enter-dur, 0\.6s\) cubic-bezier\(0\.215, 0\.61, 0\.355, 1\) backwards/);
+  assert.match(rules, /animation: pageEnter var\(--enter-dur, var\(--t-enter\)\) var\(--ease-signature\) backwards/);
   // enter-* sunt etichete fără stil
   assert.doesNotMatch(CSS, /\.enter-[a-z]+ \{/);
   assert.match(CSS, /prefers-reduced-motion: reduce\), print \{\s*\.page-enter \{\s*animation: none;\s*opacity: 1;/);
@@ -201,9 +207,12 @@ test('WCAG 2.2.2 (ADR-0014): fără animații infinite, repeat -1, yoyo, video c
 });
 
 // Fotografiile decorative: tiparul A (baleiaj, `data-reveal-media`) și C (triptic, `data-reveal-media-group`), ADR-0022.
-test('foto A: cortina 0,9 s power4.out, linia de 1 px, imaginea 1,06→1 în 1,2 s; totul ≤ 1,2 s, fără buclă', () => {
+test('foto A: cortina 0,9 s power4.out, linia de 1 px, imaginea 1,06→1 în 0,9 s power4.out; totul ≤ 1,2 s, fără buclă', () => {
   assert.deepEqual(MEDIA.curtain, { duration: 0.9, ease: 'power4.out' });
-  assert.deepEqual(MEDIA.image, { from: 1.06, duration: 1.2, ease: 'power3.out' });
+  // v2: cortina și imaginea au aceeași durată (0,9 s) și aceeași curbă, deci se termină împreună
+  assert.deepEqual(MEDIA.image, { from: 1.06, duration: 0.9, ease: 'power4.out' });
+  assert.equal(MEDIA.image.duration, MEDIA.curtain.duration);
+  assert.equal(MEDIA.image.ease, MEDIA.curtain.ease);
   assert.deepEqual(MEDIA.scan, { fadeIn: 0.12, fadeOut: 0.3, fadeOutAt: 0.75 });
   assert.ok(MEDIA.image.duration <= 1.2 && MEDIA.curtain.duration <= 1.2);
   assert.match(LIB, /fromTo\(curtain, \{ scaleY: 1 \}, \{ scaleY: 0, transformOrigin: '50% 100%'/);
@@ -226,8 +235,8 @@ test('foto A: același mecanism ca [data-reveal] (REVEAL.start, once: true, „d
   assert.ok(LIB.indexOf('if (prefersReducedMotion()) return;') < LIB.indexOf("'[data-reveal-media]'"));
 });
 
-test('foto C: un singur declanșator pe container, trei panouri decalate 0 / 110 / 190 ms, cortine 0,8 s, imagini 1,1 s', () => {
-  assert.deepEqual(MEDIA.triptych, { curtain: 0.8, image: 1.1, delays: [0, 0.11, 0.19] });
+test('foto C: un singur declanșator pe container, trei panouri decalate 0 / 110 / 190 ms, cortine și imagini 0,9 s', () => {
+  assert.deepEqual(MEDIA.triptych, { curtain: 0.9, image: 0.9, delays: [0, 0.11, 0.19] });
   assert.ok(MEDIA.triptych.image <= 1.2 && MEDIA.triptych.delays.at(-1) + MEDIA.triptych.curtain <= 1.2);
   assert.match(LIB, /ScrollTrigger\.create\(\{ trigger: el, start: REVEAL\.start, once: true, onEnter: \(\) => revealMediaGroup\(el\) \}\)/);
   assert.match(LIB, /gsap\.timeline\(\{ onComplete: \(\) => group\.classList\.add\(REVEALED_CLASS\) \}\)/);
