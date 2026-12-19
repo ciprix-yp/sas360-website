@@ -8,7 +8,9 @@
 //                               (rol `item`, decalaje din `planSection`).
 //   data-reveal-media           o fotografie (tiparul A: cortină + linie de scanare + imagine), vezi `MEDIA` mai jos.
 //   data-reveal-media-group     tripticul de fotografii (tiparul C), un singur declanșator pe container.
-//   data-reveal-hero            media din hero: rulează la încărcare, în loc de „deja în ecran: fără animație”.
+//   data-reveal-hero            doar pe un `data-reveal-media-group` (tripticul): rulează la încărcare, în loc de „deja în ecran:
+//                               fără animație”; dacă plasa CSS `curtain-failsafe` a pornit deja (modul sosit târziu), grupul
+//                               e marcat `is-revealed` direct, fără animație (vezi `curtainFailsafeStarted`).
 //   data-reveal-y="px"          suprascrie urcarea din plan (de regulă nu se folosește).
 //
 // O secțiune = un declanșator (capul ei, „top 96%”); vezi `planSection` și `CHOREO`: ce e în primul ecran al secțiunii intră
@@ -47,14 +49,12 @@ export const REVEAL = {
   ySupport: MOTION.riseSupport,
   duration: MOTION.enter,
   ease: MOTION.ease,
-  start: 'top 96%',
   /**
-   * Fracțiunea din înălțimea viewportului la care „start” se declanșează (96%); nu se folosește la „deja vizibil”.
    * 96%, nu 85%: cu ~500 px/s, banda 85-100% înseamnă ~270 ms în care titlul stă în ecran, ascuns, înainte de declanșator
    * (golul „în ecran, dar invizibil”); banda 96-100% îl reduce la ~70 ms, deci decalajul planului (cel mult 160 ms până la
    * primul rând al listei) nu mai împinge golul peste 300 ms. La 92% primul rând al unei liste lipite de titlu ajungea la 367 ms.
    */
-  startRatio: 0.96,
+  start: 'top 96%',
   stagger: MOTION.beat,
 } as const;
 
@@ -91,24 +91,76 @@ export const CHOREO = {
   /** Primul ecran al secțiunii: cât din înălțimea viewportului sub vârful capului. Cu ~500 px/s, 35% e conținutul care ajunge în ecran cât rulează planul. */
   firstScreen: 0.35,
   /** Lotul de sub primul ecran: cel mult două decalaje (0 și 1 bătaie). */
-  batchStart: 'top 96%',
+  batchStart: REVEAL.start,
   /** Fereastra de adunare a lotului (implicit GSAP: 0,1 s, care se adună la golul „în ecran, dar invizibil”). */
   batchInterval: 0.04,
 } as const;
 
 const ms = (n: number): number => Math.round(n * 1000) / 1000;
 
+/** Urcarea după rol (px): 24 titlul, 12 textul și rândurile listei, 0 media (cortina nu se deplasează). O singură sursă pentru plan și loturi. */
+export function riseFor(role: Role): number {
+  if (role === 'lead') return MOTION.riseLead;
+  if (role === 'media') return 0;
+  return MOTION.riseSupport;
+}
+
+/**
+ * Împărțirea unei secțiuni (funcție pură). Capul = primul `lead` (altfel primul bloc); `first` = capul plus blocurile cu
+ * vârful la mai puțin de `reach` px sub el (inclusiv cele DE DEASUPRA lui). Declanșatorul = blocul cu `at` minim din `first`
+ * (nu capul: un text deasupra titlului n-are voie să fie pornit după el); rolurile rămân pe rol, deci titlul pornește tot primul.
+ * Primul ecran se calculează o singură dată, la init. E acceptabil: (1) ScrollTrigger își recalculează pozițiile la
+ * redimensionare (refresh), (2) elementele ascunse sau deasupra viewportului primesc `is-revealed` la init, (3) dacă
+ * scroll-ul sare peste declanșator, `onEnter` pornește oricum planul.
+ */
+export function sectionSplit<T extends { role: Role; at: number }>(blocks: readonly T[], reach: number): { first: T[]; rest: T[]; trigger: T } | null {
+  const head = blocks.find((b) => b.role === 'lead') ?? blocks[0];
+  if (!head) return null;
+  const first = blocks.filter((b) => b === head || b.at < head.at + reach);
+  const rest = blocks.filter((b) => !first.includes(b));
+  const trigger = first.reduce((min, b) => (b.at < min.at ? b : min), head);
+  return { first, rest, trigger };
+}
+
+/**
+ * Plasa CSS `curtain-failsafe` (global.css) a pornit? Decizie pură. `delayMs` = întârzierea ei (`--t-media`), `phases` = faza
+ * (`getComputedTiming().phase`) animațiilor `curtain-failsafe` de pe cortinele grupului. Pornită = timpul paginii a depășit
+ * întârzierea SAU o animație e „active”/„after”. Faza „before” (încă în întârziere) nu contează: animația există din primul cadru.
+ */
+export function failsafeStarted(nowMs: number, delayMs: number, phases: readonly string[]): boolean {
+  return nowMs >= delayMs || phases.some((p) => p === 'active' || p === 'after');
+}
+
+/** `900ms` / `0.9s` -> milisecunde; `NaN` dacă nu se poate citi. */
+export function parseTimeMs(value: string): number {
+  const v = value.trim();
+  const n = Number.parseFloat(v);
+  if (v.endsWith('ms')) return n;
+  return v.endsWith('s') ? n * 1000 : Number.NaN;
+}
+
+function curtainFailsafeStarted(group: HTMLElement): boolean {
+  const delayMs = parseTimeMs(getComputedStyle(document.documentElement).getPropertyValue('--t-media'));
+  if (!Number.isFinite(delayMs)) return false;
+  const phases = Array.from(group.querySelectorAll<HTMLElement>('.photo-curtain'))
+    .flatMap((c) => c.getAnimations())
+    .filter((a) => (a as CSSAnimation).animationName === 'curtain-failsafe')
+    // `phase` există în Web Animations (Level 1), dar lipsește din tipurile DOM ale TypeScript.
+    .map((a) => (a.effect?.getComputedTiming() as { phase?: string } | undefined)?.phase ?? 'before');
+  return failsafeStarted(performance.now(), delayMs, phases);
+}
+
 export function planSection(blocks: readonly PlanBlock[]): PlanStep[] {
   const seenItems = new Map<number, number>();
   return blocks.map((b, index) => {
-    if (b.role === 'lead') return { index, delay: 0, y: MOTION.riseLead };
-    if (b.role === 'text') return { index, delay: CHOREO.textAt, y: MOTION.riseSupport };
-    if (b.role === 'media') return { index, delay: CHOREO.mediaAt, y: 0 };
+    if (b.role === 'lead') return { index, delay: 0, y: riseFor('lead') };
+    if (b.role === 'text') return { index, delay: CHOREO.textAt, y: riseFor('text') };
+    if (b.role === 'media') return { index, delay: CHOREO.mediaAt, y: riseFor('media') };
     const group = b.group ?? 0;
     const k = seenItems.get(group) ?? 0;
     seenItems.set(group, k + 1);
     const gaps = CHOREO.itemGaps.slice(0, Math.min(k, CHOREO.itemGaps.length));
-    return { index, delay: ms(CHOREO.listAt + gaps.reduce((a, g) => a + g, 0)), y: MOTION.riseSupport };
+    return { index, delay: ms(CHOREO.listAt + gaps.reduce((a, g) => a + g, 0)), y: riseFor('item') };
   });
 }
 
@@ -126,7 +178,7 @@ function offsetFor(el: HTMLElement, planned: number): number {
 
 /**
  * Elementul e vizibil acum (oriunde în viewport, inclusiv banda 96-100% de jos) sau deasupra lui (ancoră, scroll
- * restaurat): se vede deja la prima desenare, deci nu are voie să fie ascuns. `startRatio` (96%) rămâne doar pentru
+ * restaurat): se vede deja la prima desenare, deci nu are voie să fie ascuns. `REVEAL.start` (96%) rămâne doar pentru
  * momentul declanșării aparițiilor la scroll.
  */
 function alreadyReached(el: HTMLElement): boolean {
@@ -250,13 +302,13 @@ export function initMotion(): void {
   const rest: Pending[] = [];
   const reach = CHOREO.firstScreen * window.innerHeight;
   sections.forEach((blocks) => {
-    const head = blocks.find((b) => b.role === 'lead') ?? blocks[0];
-    if (!head) return;
-    const first = blocks.filter((b) => b === head || b.at < head.at + reach);
-    rest.push(...blocks.filter((b) => !first.includes(b)));
+    const split = sectionSplit(blocks, reach);
+    if (!split) return;
+    const { first, trigger } = split;
+    rest.push(...split.rest);
     const steps = planSection(first);
     ScrollTrigger.create({
-      trigger: head.el,
+      trigger: trigger.el,
       start: REVEAL.start,
       once: true,
       onEnter: () => first.forEach((b, i) => play(b, steps[i]?.delay ?? 0, steps[i]?.y ?? MOTION.riseSupport)),
@@ -272,17 +324,27 @@ export function initMotion(): void {
         start: CHOREO.batchStart,
         interval: CHOREO.batchInterval,
         once: true,
-        onEnter: (batch) =>
-          (batch as HTMLElement[]).forEach((el, i) => {
-            const b = restOf.get(el);
-            if (b) play(b, b.kind === 'text' && i > 0 ? REVEAL.stagger : 0, b.role === 'lead' ? MOTION.riseLead : b.role === 'media' ? 0 : MOTION.riseSupport);
-          }),
+        onEnter: (batch) => {
+          // Aceeași coregrafie ca în primul ecran (`planSection`): titlul primul, oricare ar fi ordinea în lot; lotul pornește
+          // de la 0 (se scade cel mai mic decalaj), deci un lot fără titlu nu așteaptă degeaba.
+          const inBatch = (batch as HTMLElement[]).map((el) => restOf.get(el)).filter((b): b is Pending => b !== undefined);
+          const steps = planSection(inBatch);
+          const base = Math.min(...steps.map((s) => s.delay));
+          inBatch.forEach((b, i) => play(b, ms(Math.max(0, (steps[i]?.delay ?? 0) - base)), steps[i]?.y ?? riseFor(b.role)));
+        },
       },
     );
   }
 
+  // Tripticul din hero: dacă plasa `curtain-failsafe` a pornit deja (modul sosit târziu, rețea lentă), cortina s-a retras și
+  // imaginile se văd; a o acoperi din nou ar da „vizibil, acoperit, descoperit”. Se decide ÎNAINTE de `js-motion` (care oprește plasa).
+  const heroPlay = heroNow.filter((el) => {
+    if (!curtainFailsafeStarted(el)) return true;
+    el.classList.add(REVEALED_CLASS);
+    return false;
+  });
   document.documentElement.classList.add(MOTION_CLASS);
-  heroNow.forEach((el) => revealMediaGroup(el));
+  heroPlay.forEach((el) => revealMediaGroup(el));
 }
 
 type Kind = 'text' | 'frame' | 'group';

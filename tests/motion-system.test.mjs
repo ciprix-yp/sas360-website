@@ -34,9 +34,11 @@ test('valorile standard ale aparițiilor la scroll', () => {
   assert.match(LIB, /duration: MOTION\.enter,/);
   assert.match(LIB, /ease: MOTION\.ease,/);
   assert.match(LIB, /start: 'top 96%'/);
-  assert.equal(REVEAL.startRatio, 0.96);
+  assert.equal(REVEAL.start, 'top 96%');
+  assert.ok(!('startRatio' in REVEAL));
   // golul „în ecran, dar invizibil” (lot 3): declanșatorul secțiunii și al lotului sunt aproape de muchia de jos, lotul se adună repede
-  assert.equal(CHOREO.batchStart, 'top 96%');
+  assert.equal(CHOREO.batchStart, REVEAL.start);
+  assert.match(LIB, /batchStart: REVEAL\.start,/);
   assert.ok(CHOREO.batchInterval <= 0.05);
   assert.match(LIB, /interval: CHOREO\.batchInterval,/);
   assert.match(LIB, /stagger: MOTION\.beat/);
@@ -149,7 +151,7 @@ test('paragrafele legale nu se animă individual: data-reveal doar pe secțiuni 
 
 test('alreadyReached: tot ce e în viewport (inclusiv banda 96-100%) rămâne vizibil; 96% doar pentru start', () => {
   assert.match(LIB, /function alreadyReached\(el: HTMLElement\): boolean \{\s*return el\.getBoundingClientRect\(\)\.top < window\.innerHeight;/);
-  assert.doesNotMatch(LIB, /innerHeight \* REVEAL\.startRatio/);
+  assert.doesNotMatch(LIB, /startRatio/);
 });
 
 test('intrarea paginii e doar fade-ul View Transition (--t-base, --ease-signature), pe toate paginile, fără excepție pentru hero', () => {
@@ -230,7 +232,7 @@ test('foto A: același mecanism ca [data-reveal] (REVEAL.start, once: true, „d
   assert.match(LIB, /\[data-reveal-media\], \[data-reveal-media-group\]'\)/);
   // intră din planul secțiunii (decalaj +80 ms, fără urcare) sau din lotul de sub primul ecran
   assert.match(LIB, /if \(b\.kind === 'frame'\) return revealMedia\(b\.el, delay\)/);
-  assert.match(LIB, /ScrollTrigger\.create\(\{\s*trigger: head\.el,\s*start: REVEAL\.start,\s*once: true,/);
+  assert.match(LIB, /ScrollTrigger\.create\(\{\s*trigger: trigger\.el,\s*start: REVEAL\.start,\s*once: true,/);
   assert.match(LIB, /gsap\.timeline\(\{ delay, onComplete: \(\) => frame\.classList\.add\(REVEALED_CLASS\) \}\)/);
   // marcarea „deja în ecran” se face înainte de js-motion, ca la celelalte
   assert.ok(LIB.indexOf('b.el.classList.add(REVEALED_CLASS)') < LIB.indexOf('classList.add(MOTION_CLASS)'));
@@ -250,8 +252,10 @@ test('foto C: un singur declanșator pe container, trei panouri decalate 0 / 110
 test('foto C: rulează la încărcare când e în primul ecran (media din hero e exceptată de la „deja în ecran”)', () => {
   assert.match(LIB, /else if \(b\.kind === 'group' && b\.el\.hasAttribute\('data-reveal-hero'\)\) \{\s*heroNow\.push\(b\.el\);/);
   // pornește după js-motion (cortina e deja la scaleY 1), fără decalaj, nu printr-un ScrollTrigger
-  assert.match(LIB, /heroNow\.forEach\(\(el\) => revealMediaGroup\(el\)\)/);
-  assert.ok(LIB.indexOf('classList.add(MOTION_CLASS)') < LIB.indexOf('heroNow.forEach'));
+  assert.match(LIB, /heroPlay\.forEach\(\(el\) => revealMediaGroup\(el\)\)/);
+  assert.ok(LIB.indexOf('classList.add(MOTION_CLASS)') < LIB.indexOf('heroPlay.forEach'));
+  // C14: decizia plasei se ia ÎNAINTE de js-motion (care oprește animația plasei)
+  assert.ok(LIB.indexOf('curtainFailsafeStarted(el)') < LIB.indexOf('classList.add(MOTION_CLASS)'));
   assert.match(read('src/pages/tehnologii.astro'), /data-reveal-media-group data-reveal-hero/);
   // ultimul panou: decalaj 0,19 s + 0,9 s = 1,09 s <= 1,2 s
   assert.ok(MEDIA.triptych.delays.at(-1) + MEDIA.triptych.curtain <= 1.2);

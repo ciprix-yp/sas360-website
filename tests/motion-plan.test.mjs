@@ -1,6 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHOREO, MOTION, planSection } from '../src/lib/motion-system.ts';
+import { CHOREO, MOTION, failsafeStarted, parseTimeMs, planSection, riseFor, sectionSplit } from '../src/lib/motion-system.ts';
+
+test('C14 failsafeStarted: pornită după întârziere (--t-media) sau cu animația activă/terminată; „before” nu contează', () => {
+  assert.equal(failsafeStarted(300, 900, []), false);
+  assert.equal(failsafeStarted(300, 900, ['before']), false);
+  assert.equal(failsafeStarted(900, 900, []), true);
+  assert.equal(failsafeStarted(1500, 900, []), true);
+  assert.equal(failsafeStarted(300, 900, ['before', 'active']), true);
+  assert.equal(failsafeStarted(300, 900, ['after']), true);
+  assert.equal(parseTimeMs('900ms'), 900);
+  assert.equal(parseTimeMs(' 0.9s '), 900);
+  assert.ok(Number.isNaN(parseTimeMs('var(--x)')));
+});
+
+test('C15 riseFor: 24 titlu, 12 text și rând, 0 media; planSection îl folosește', () => {
+  assert.deepEqual(['lead', 'text', 'item', 'media'].map(riseFor), [24, 12, 12, 0]);
+  assert.deepEqual(planSection(blocks('lead', 'text', 'item', 'media')).map((s) => s.y), ['lead', 'text', 'item', 'media'].map(riseFor));
+});
+
+test('C15 sectionSplit: declanșatorul e blocul cu `at` minim din primul ecran (și nu capul), rolurile rămân pe rol', () => {
+  const b = (role, at) => ({ role, at });
+  const text = b('text', 100);
+  const lead = b('lead', 140);
+  const far = b('text', 900);
+  const s = sectionSplit([text, lead, far], 300);
+  assert.equal(s.trigger, text);
+  assert.deepEqual(s.first, [text, lead]);
+  assert.deepEqual(s.rest, [far]);
+  // titlul pornește primul chiar dacă textul e înaintea lui în document
+  assert.deepEqual(planSection(s.first).map((x) => x.delay), [CHOREO.textAt, 0]);
+  // fără blocuri deasupra capului, capul e declanșatorul; fără lead, primul bloc
+  assert.equal(sectionSplit([lead, b('text', 200)], 300).trigger, lead);
+  assert.equal(sectionSplit([b('text', 50), b('item', 60)], 300).trigger.at, 50);
+  assert.equal(sectionSplit([], 300), null);
+});
+
+test('C15 batch: într-un lot, titlul (lead) are decalajul cel mai mic chiar dacă textul e primul în lot', () => {
+  const steps = planSection(blocks('text', 'lead'));
+  assert.ok(steps[1].delay < steps[0].delay);
+  assert.equal(steps[1].y, 24);
+});
 
 // Coregrafia pe secțiune (audit §c, pasul 3): funcția pură `planSection`, fără DOM.
 const blocks = (...roles) => roles.map((role) => (Array.isArray(role) ? { role: role[0], group: role[1] } : { role }));
