@@ -53,7 +53,7 @@ export const DSOLID = 250;
 export const DPRE = 100;
 export const DIN = 150;
 export const DRISE = 500;
-/** Pauza de la sfârșitul ciclului (platou gol, scanerul se aprinde): bătaia care marchează granița. */
+/** Pauza de la sfârșitul ciclului (platou gol, fără rază): bătaia care marchează granița. Raza apare abia de la `bt = REB` în ciclul următor. */
 export const BREATH = 100;
 export const DISS = DPRE + (NFL - 1) * DSTEP + DIN + DRISE;
 /** Începutul dizolvării în ciclul 1 / în ciclurile următoare. */

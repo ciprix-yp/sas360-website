@@ -66,18 +66,20 @@ export function createTower(colorOf) {
     if (!paint[cls]) throw new Error(`token ${token}`);
   }
   const items = towerScene(null);
-  towerScene(); // VIEW revine la proiecția SVG
-  const last = items.length - 1;
-  const layers = items.map((itm, j) => {
-    if (itm.shadow) return null;
-    const fl = j === 1 ? 0 : j === last ? TOWER.floors + 1 : -1;
+  // straturile se recunosc după `role` (podium, tops, top, glass, frame, mullions, crown), nu după poziție; umbrele n-au rol
+  const layers = items.filter((itm) => !itm.shadow).map((itm) => {
+    const fl = itm.role === 'podium' ? 0 : itm.role === 'crown' ? TOWER.floors + 1 : -1;
     const tag = (pts) => (fl >= 0 ? fl : floorOf(pts));
     return {
+      role: itm.role,
       noStroke: !!itm.noStroke,
       faces: itm.faces.map((f) => ({ pts: f.pts, cls: f.cls, n: f.n, fl: tag(f.pts) })),
       lines: itm.lines.map((l) => ({ a: l.a, b: l.b, cls: l.cls, n: l.n, fl: tag([l.a, l.b]) })),
     };
   });
+  const podiumLayer = layers.find((l) => l.role === 'podium');
+  const upperLayers = layers.filter((l) => l.role !== 'podium');
+  if (!podiumLayer) throw new Error('strat podium');
   // Umbrele, după câte etaje sunt deja construite (k = 0…17): cresc odată cu turnul
   const { podium, floors, floorHeight: fh } = TOWER;
   const base = podium.height;
@@ -186,13 +188,13 @@ export function createTower(colorOf) {
       g.clip(plateau);
       g.setTransform(1, 0, 0, 1, 0, 0);
     });
-    facesOf(layers[1]);
+    facesOf(podiumLayer);
     shadowOn(shPodium[built], () => {
       g.beginPath();
       poly(podTop);
       g.clip();
     });
-    for (let j = 3; j < layers.length; j++) facesOf(layers[j]);
+    for (const layer of upperLayers) facesOf(layer);
   }
   return { draw };
 }

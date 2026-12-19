@@ -43,8 +43,6 @@ const CY = H * SHEET_BOX.top + SIZE / 2;
 const UNIT = SIZE / SHEET_VIEWBOX.size;
 /** Spre cameră: o față e vizibilă dacă n·V > 0. */
 const V = [SIN_T * SIN_P, COS_T * SIN_P, COS_P];
-/** Direcția spre cameră folosită de `prism()`: V pentru SVG; null = toate fețele laterale (randarea live, ADR-0021, le filtrează pe cadru). */
-let VIEW = V;
 /** Spre lumină: din spate-stânga, sus (vestul luminat, sudul în umbră). */
 const LIGHT = (() => { const v = [-0.42, -0.3, 0.86]; const l = Math.hypot(...v); return v.map((c) => c / l); })();
 
@@ -72,8 +70,11 @@ const glassClass = (n) => `gl${Math.round(clamp(dot(n, LIGHT) + 0.5) * 4)}`;
 /** Cantul: capacele (față în sus) tint-1; pereții, de la tint-5 la surface în 4 trepte (a doua e tint-3, a treia tint-1). */
 const frameClass = (n) => (n[2] > 0.9 ? 'fr2' : `fr${Math.round(clamp(dot(n, LIGHT) + 0.5) * 3)}`);
 
-/** Prismă extrudată (plan convex) între z0 și z1: fețele vizibile, liniile de detaliu și capacul. */
-function prism(poly, z0, z1, o) {
+/**
+ * Prismă extrudată (plan convex) între z0 și z1: fețele vizibile, liniile de detaliu și capacul. `view` = direcția spre
+ * cameră: V pentru SVG; null = toate fețele laterale (randarea live, ADR-0021, le filtrează pe cadru).
+ */
+function prism(poly, z0, z1, o, view) {
   const obj = { faces: [], lines: [] };
   const cen = poly.reduce(([sx, sy], [x, y]) => [sx + x / poly.length, sy + y / poly.length], [0, 0]);
   const sides = [];
@@ -83,7 +84,7 @@ function prism(poly, z0, z1, o) {
     const l = Math.hypot(b[1] - a[1], b[0] - a[0]);
     let n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0];
     if (n[0] * ((a[0] + b[0]) / 2 - cen[0]) + n[1] * ((a[1] + b[1]) / 2 - cen[1]) < 0) n = n.map((v) => -v);
-    if (!VIEW || dot(n, VIEW) > 1e-6) sides.push({ a, b, n });
+    if (!view || dot(n, view) > 1e-6) sides.push({ a, b, n });
   }
   const bands = o.bands || [{ z0, z1, mat: o.mat }];
   for (const bd of bands) {
@@ -138,8 +139,7 @@ export function shadow(casters, planeZ, clip) {
 }
 
 /** Scena turnului, în ordinea de desen (aceeași ca a fețelor din `towerFaces`). */
-export function towerScene(view = V) {
-  VIEW = view;
+export function towerScene(view = V) { // view: direcția spre cameră (null = toate fețele laterale); fără stare la nivel de modul
   const c = TOWER.center;
   const { podium, plate, floors, floorHeight: fh, crown } = TOWER;
   const base = podium.height;
@@ -148,15 +148,18 @@ export function towerScene(view = V) {
   const casters = plates.map((p, i) => [p, base + i * fh, base + (i + 1) * fh]);
   const items = [];
   items.push(shadow(casters.concat([[podiumPoly, 0, base]]), 0, 'plateau'));
-  items.push(prism(podiumPoly, 0, base, {
-    bands: [{ z0: 0, z1: podium.glassHeight, mat: 'glass' }, { z0: podium.glassHeight, z1: base, mat: 'frame' }], mull: 10, parapet: 0.95,
-  }));
+  items.push({
+    role: 'podium',
+    ...prism(podiumPoly, 0, base, {
+      bands: [{ z0: 0, z1: podium.glassHeight, mat: 'glass' }, { z0: podium.glassHeight, z1: base, mat: 'frame' }], mull: 10, parapet: 0.95,
+    }, view),
+  });
   items.push(shadow(casters, base, podiumPoly));
   const parts = [];
   plates.forEach((p, i) => {
     const z = base + i * fh;
-    parts.push(prism(scalePoly(p, plate.glassScale, c), z, z + plate.glassHeight, { mat: 'glass', mull: 21 }));
-    parts.push(prism(p, z + plate.glassHeight, z + fh, { mat: 'frame' }));
+    parts.push(prism(scalePoly(p, plate.glassScale, c), z, z + plate.glassHeight, { mat: 'glass', mull: 21 }, view));
+    parts.push(prism(p, z + plate.glassHeight, z + fh, { mat: 'frame' }, view));
   });
   // Turnul în straturi, nu etaj cu etaj (SVG mai mic): capacele plăcilor, fațadele de sticlă, cantul plăcilor, montanții.
   // Ordinea e corectă fiindcă în același strat nimic nu se suprapune: sticla etajului i+1 acoperă capacul plăcii i, iar
@@ -165,13 +168,13 @@ export function towerScene(view = V) {
   const byClass = (a, b) => (a.cls < b.cls ? -1 : a.cls > b.cls ? 1 : 0);
   const tops = all.filter((f) => f.kind === 'roof');
   // capacele: fără contur (conturul capacului de jos s-ar vedea prin cel de sus); doar ultimul capac își păstrează conturul
-  items.push({ faces: tops.slice(0, -1), lines: [], noStroke: true });
-  items.push({ faces: tops.slice(-1), lines: [] });
-  items.push({ faces: all.filter((f) => f.kind === 'glass').sort(byClass), lines: [] });
-  items.push({ faces: all.filter((f) => f.kind === 'frame').sort(byClass), lines: [] });
-  items.push({ faces: [], lines: parts.flatMap((o) => o.lines).map((l) => ({ ...l, b: [l.b[0], l.b[1], l.b[2] - TOWER.mullionCut] })) });
+  items.push({ role: 'tops', faces: tops.slice(0, -1), lines: [], noStroke: true });
+  items.push({ role: 'top', faces: tops.slice(-1), lines: [] });
+  items.push({ role: 'glass', faces: all.filter((f) => f.kind === 'glass').sort(byClass), lines: [] });
+  items.push({ role: 'frame', faces: all.filter((f) => f.kind === 'frame').sort(byClass), lines: [] });
+  items.push({ role: 'mullions', faces: [], lines: parts.flatMap((o) => o.lines).map((l) => ({ ...l, b: [l.b[0], l.b[1], l.b[2] - TOWER.mullionCut] })) });
   const zr = base + floors * fh;
-  items.push(prism(scalePoly(plates[floors - 1], crown.scale, c), zr, zr + crown.height, { mat: 'glass', louver: 3.6, parapet: 0.9 }));
+  items.push({ role: 'crown', ...prism(scalePoly(plates[floors - 1], crown.scale, c), zr, zr + crown.height, { mat: 'glass', louver: 3.6, parapet: 0.9 }, view) });
   return items;
 }
 

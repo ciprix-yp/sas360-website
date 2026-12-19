@@ -17,6 +17,12 @@ test('fețele din `towerFaces()` (norul) sunt aceleași poligoane ca cele emise 
   assert.deepEqual([...svg].sort(), [...nor].sort());
 });
 
+test('straturile au `role`, în ordinea de desen așteptată de randarea live (umbrele nu au rol); `towerScene` nu are stare între apeluri', () => {
+  const scene = towerScene(null);
+  assert.deepEqual(scene.map((i) => i.role ?? 'shadow'), ['shadow', 'podium', 'shadow', 'tops', 'top', 'glass', 'frame', 'mullions', 'crown']);
+  assert.equal(JSON.stringify(towerScene()), JSON.stringify(towerScene()), 'același rezultat la apeluri repetate, indiferent de apelul anterior cu null');
+});
+
 test('`towerScene(null)` (randarea live, toate fețele laterale) conține fețele și liniile vizibile din `towerScene()`, în aceeași ordine de straturi', () => {
   const visible = towerScene();
   const all = towerScene(null);

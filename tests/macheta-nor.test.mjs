@@ -220,7 +220,12 @@ test('punctele: nașterea, dizolvarea și renașterea desenează; starea finală
   assert.ok(NA > 1 && CLC?.length, 'NA și CLC găsite în sursă');
   // Punctele sunt sortate pe cheie (culoare × opacitate) și desenate într-o singură trecere: cel mult o rulare pe cheie, deci
   // (culori × (NA − 1)) schimbări de stil pe cadru; raza adaugă cel mult 2 fillRect (țintă, corp scaner), cu stiluri proprii.
-  const MAX_RUNS = new Set(CLC).size * (NA - 1) + 2;
+  // „Culori” = numărul real de umpleri din `fills` (init() din sursă: ['fg-muted', 'accent', 'fg'] = 3), nu CLC (index → culoare).
+  // Formula: MAX_RUNS = NFILLS × (NA − 1) + 2.
+  const NFILLS = (/var cols = \[([^\]]*)\]\.map\(tok\)/.exec(SOURCE)?.[1].split(',').length) ?? 0;
+  assert.equal(NFILLS, 3, 'trei umpleri în `fills`');
+  assert.ok(CLC.every((i) => i >= 0 && i < NFILLS), 'CLC indexează doar umpleri existente');
+  const MAX_RUNS = NFILLS * (NA - 1) + 2;
   const win = (from, to) => {
     const out = { frames: [], worst: 0 };
     p.run(to, (ms) => {
