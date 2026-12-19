@@ -27,9 +27,8 @@
       });
     };
     // fetele au si ele animationend: doar planul cladirii incheie demonstratia
+    // ADR-0021: dupa `is-done` scena continua in bucla (macheta-nor.js); fara buton de reluare
     scene.addEventListener('animationend', function (e) { if (e.target === building) done(); });
-    var replay = scene.querySelector('[data-replay]');
-    if (replay) replay.addEventListener('click', play);
     var io;
     w.addEventListener('pageshow', function (e) { if (e.persisted) { if (io) io.disconnect(); done(); } });
     if (!w.IntersectionObserver) return play();
