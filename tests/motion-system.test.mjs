@@ -241,6 +241,16 @@ test('foto C: un singur declanșator pe container, trei panouri decalate 0 / 110
   assert.equal(LIB.match(/revealMediaGroup\(/g)?.length, 3, 'definiția + planul + hero la încărcare');
 });
 
+test('foto C: rulează la încărcare când e în primul ecran (media din hero e exceptată de la „deja în ecran”)', () => {
+  assert.match(LIB, /else if \(b\.kind === 'group' && b\.el\.hasAttribute\('data-reveal-hero'\)\) \{\s*heroNow\.push\(b\.el\);/);
+  // pornește după js-motion (cortina e deja la scaleY 1), fără decalaj, nu printr-un ScrollTrigger
+  assert.match(LIB, /heroNow\.forEach\(\(el\) => revealMediaGroup\(el\)\)/);
+  assert.ok(LIB.indexOf('classList.add(MOTION_CLASS)') < LIB.indexOf('heroNow.forEach'));
+  assert.match(read('src/pages/tehnologii.astro'), /data-reveal-media-group data-reveal-hero/);
+  // ultimul panou: decalaj 0,19 s + 0,9 s = 1,09 s <= 1,2 s
+  assert.ok(MEDIA.triptych.delays.at(-1) + MEDIA.triptych.curtain <= 1.2);
+});
+
 test('foto: CSS-ul — cortina și linia sunt scaleY(0)/opacity 0 implicit; acoperă imaginea doar sub html.js-motion, screen și no-preference', () => {
   const body = (selector) => {
     const at = CSS.indexOf(`\n${selector} {`);

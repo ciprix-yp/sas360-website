@@ -64,7 +64,8 @@ test('tehnologii: BreadcrumbList Acasă → Tehnologii, titlul și descrierea di
   assert.ok(!h1s[0].includes('data-reveal'), 'H1 static');
   const hero = html.slice(html.indexOf('class="svc-hero"'), html.indexOf('</section', html.indexOf('class="svc-hero"')));
   // Textul din hero rămâne static; singura excepție e tripticul foto (`data-reveal-media-group`, tiparul C), animat cu cortine.
-  assert.ok(!/data-reveal(?!-media-group)/.test(hero), 'hero static');
+  assert.ok(!/data-reveal(?!-media-group|-hero)/.test(hero), 'hero static');
+  assert.match(hero, /data-reveal-media-group data-reveal-hero/, 'tripticul rulează la încărcare (media din hero)');
 });
 
 test('tehnologii: fiecare H2 are data-reveal, fiecare echipament are un grup stagger (rânduri de 12 px, fără y propriu) cu trei blocuri', { timeout: 300_000 }, () => {
