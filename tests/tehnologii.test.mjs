@@ -1,4 +1,4 @@
-// Pagina /tehnologii/: împărțirea secțiunilor, fotografiile pregătite (inactive), fișierul de conținut și cheile noi.
+// Pagina /tehnologii/: împărțirea secțiunilor, imaginile echipamentelor (foto și AI), fișierul de conținut și cheile noi.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
 import { STARI } from '../src/lib/content-schemas.ts';
 import { CAPTIONS, FACT_LABELS, PHOTO_SLOTS, activePhoto, splitSection, srcsetOf } from '../src/lib/technologies.ts';
+import { imageSize } from './image-helpers.mjs';
 import { parseBlocks, parsePage } from '../src/lib/md-lite.js';
 import { isLive, pathFor } from '../src/i18n/routes.ts';
 import { t } from '../src/lib/i18n.ts';
@@ -83,26 +84,6 @@ test('splitSection pe pagina reală: fiecare secțiune de echipament are cele tr
   }
 });
 
-/** Dimensiunile (lățime, înălțime) ale unui PNG, JPEG sau WebP, citite din antet; alt format aruncă. */
-function imageSize(buf) {
-  if (buf.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
-  if (buf.readUInt16BE(0) === 0xffd8) {
-    for (let i = 2; i + 9 < buf.length; ) {
-      if (buf[i] !== 0xff) { i += 1; continue; }
-      const marker = buf[i + 1];
-      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
-      i += 2 + buf.readUInt16BE(i + 2);
-    }
-  }
-  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
-    const kind = buf.toString('ascii', 12, 16);
-    if (kind === 'VP8X') return { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) };
-    if (kind === 'VP8 ') return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
-    if (kind === 'VP8L') { const b = buf.readUInt32LE(21); return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 }; }
-  }
-  throw new Error('format de imagine neacceptat (PNG, JPEG sau WebP)');
-}
-
 /** Un fișier de imagine: `src` sub /img/ (cale simplă), fișierul în `<root>/img/…`, dimensiunile declarate = cele reale. */
 function fileProblems(id, file, root) {
   const { src, width, height } = file;
@@ -167,18 +148,19 @@ test('fotografiile WebP: 640 și 1280 de pixeli, raport 4:3, fără metadate, su
   }
 });
 
-test('imaginile AI: legenda exactă, 16:9 (640x360 și 1280x720), fără metadate, sub plafoane (70 KB la 640, 180 KB la 1280), alt descriptiv în română', () => {
+test('imaginile AI: legenda exactă, 16:9 (640x360 și 1280x720), fără metadate, sub plafoane (70 KiB la 640, 180 KiB la 1280), alt descriptiv în română', () => {
   const ai = Object.entries(PHOTO_SLOTS).filter(([, s]) => s.kind === 'ai');
   assert.deepEqual(ai.map(([id]) => id).sort((a, b) => a.localeCompare(b)), ['georadar', 'robot-go2']);
   for (const [id, slot] of ai) {
     assert.equal(activePhoto(id)?.caption, 'Imagine generată cu AI', id);
     assert.deepEqual(slot.photo.variants.map((v) => [v.width, v.height]), [[640, 360], [1280, 720]], id);
     assert.match(slot.alt, /[ăâîșț]/, `${id}: alt cu diacritice`);
-    assert.doesNotMatch(slot.alt, /ş|ţ/, `${id}: ș și ț cu virgulă, nu cu sedilă`);
+    assert.doesNotMatch(slot.alt, /[şţŞŢ]/, `${id}: ș și ț cu virgulă, nu cu sedilă`);
     for (const v of slot.photo.variants) {
       const buf = readFileSync(join(PUBLIC, v.src));
       assert.deepEqual(webpMetadata(buf), [], `${id} ${v.width}: chunk-uri în afară de VP8`);
-      assert.ok(buf.length <= (v.width === 640 ? 70_000 : 180_000), `${id} ${v.width}: ${buf.length} B`);
+      assert.equal(buf.readUInt32LE(4) + 8, buf.length, `${id} ${v.width}: lungime RIFF`);
+      assert.ok(buf.length <= (v.width === 640 ? 70 : 180) * 1024, `${id} ${v.width}: ${buf.length} B`);
     }
     assert.match(srcsetOf(slot.photo), /^\S+\.640\.webp 640w, \S+\.1280\.webp 1280w$/);
   }

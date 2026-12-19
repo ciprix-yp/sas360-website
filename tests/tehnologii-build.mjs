@@ -8,17 +8,10 @@ import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
 import { openBuild, textFiles } from './legal-build.mjs';
 import { decodeEntities, htmlText } from './html-helpers.mjs';
+import { imageSize } from './image-helpers.mjs';
 import { t } from '../src/lib/i18n.ts';
 import { CAPTIONS, PHOTO_SIZES, PHOTO_SLOTS, activePhoto, srcsetOf } from '../src/lib/technologies.ts';
 
-/** Dimensiunile din antetul unui WebP (VP8 / VP8L / VP8X), ca `width`/`height` din HTML să fie cele reale. */
-function webpSize(buf) {
-  const kind = buf.toString('ascii', 12, 16);
-  if (kind === 'VP8X') return { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) };
-  if (kind === 'VP8 ') return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
-  if (kind === 'VP8L') { const b = buf.readUInt32LE(21); return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 }; }
-  throw new Error('nu e WebP');
-}
 
 const read = (dir, rel) => readFileSync(join(dir, rel), 'utf8');
 const collapse = (s) => s.replace(/\s+/g, ' ').trim();
@@ -82,7 +75,7 @@ test('tehnologii: fiecare H2 are data-reveal, fiecare echipament are un grup sta
   assert.equal((html.match(/class="tech-fact"/g) ?? []).length, 12);
 });
 
-test('tehnologii: atributele CTA și linkurile din ciornă, fără poze și fără locuri goale cât timp imaginile lipsesc', { timeout: 300_000 }, () => {
+test('tehnologii: atributele CTA și linkurile din ciornă, fără locuri goale', { timeout: 300_000 }, () => {
   const html = read(openBuild(), 'tehnologii/index.html');
   const main = mainOf(html);
   const tag = (label) => [...main.matchAll(/<a\b[^>]*>([^<]*)<\/a\b[^>]*>/gi)].find((m) => m[1] === label)?.[0] ?? '';
@@ -116,9 +109,12 @@ test('tehnologii: câte o imagine pe slot activ (numărul, tipul, alt-ul, dimens
     assert.ok(img.includes(`srcset="${srcsetOf(photo)}"`), img);
     assert.ok(img.includes(`sizes="${PHOTO_SIZES}"`), img);
     assert.ok(img.includes(`width="${photo.width}"`) && img.includes(`height="${photo.height}"`), img);
-    // `width`/`height` din HTML = antetul WebP al fișierului cel mare, și raportul fișierului se păstrează la 640.
-    const real = webpSize(readFileSync(join(dir, photo.src.replace(/^\//, ''))));
+    // `width`/`height` din HTML = antetul WebP al fișierului cel mare; fiecare variantă din srcset are antetul egal cu declarația ei.
+    const real = imageSize(readFileSync(join(dir, photo.src.replace(/^\//, ''))));
     assert.deepEqual(real, { width: photo.width, height: photo.height }, `${photo.src}: antet WebP`);
+    for (const v of photo.variants) {
+      assert.deepEqual(imageSize(readFileSync(join(dir, v.src.replace(/^\//, '')))), { width: v.width, height: v.height }, `${v.src}: antet WebP`);
+    }
     const alt0 = decodeEntities(img.match(/\salt="([^"]*)"/)?.[1] ?? '');
     assert.equal(alt0, alt);
     assert.ok(alt0.trim().length > 20, 'alt descriptiv, nevid');

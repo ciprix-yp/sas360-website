@@ -7,7 +7,7 @@ export type VisualKind = 'foto' | 'ai';
 
 /**
  * Legenda după tip: fotografia de la workshop = „Foto: SAS 360”; imaginea realistă generată cu AI = „Imagine generată cu AI”
- * (marcare cerută de Regulamentul UE privind IA, art. 50(4), aplicabil din 2 august 2026).
+ * (marcare în sensul art. 50(4) din Regulamentul UE privind IA, aplicabil din 2 august 2026).
  */
 export const CAPTIONS: Readonly<Record<VisualKind, string>> = {
   foto: 'Foto: SAS 360',
@@ -29,7 +29,7 @@ export interface PhotoFiles extends ImageFile {
 /**
  * Locul imaginii unui echipament, cheia fiind id-ul secțiunii din `pages/technologies.ro.md`.
  * `foto`: poză reală de la workshopul SAS 360 din 11.12 (acordurile GDPR ale persoanelor din poze sunt semnate), 4:3;
- * `ai`: imagine realistă generată cu AI (originalele cu manifest C2PA stau în repo-ul intern), 16:9.
+ * `ai`: imagine realistă generată cu AI (originalele cu manifest C2PA stau în afara git-ului; sumele lor SHA-256 sunt în registrul de licențe din repo-ul intern), 16:9.
  */
 export interface PhotoSlot {
   readonly kind: VisualKind;
