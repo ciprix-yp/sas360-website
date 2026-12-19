@@ -6,7 +6,8 @@
 //   1        în rând la orice lățime, fără buton;
 //   2        în rând de la 480 px (xs); sub 480 px în panoul „Meniu”;
 //   3 – 7    în rând de la 1120 px (xl); sub 1120 px în panoul „Meniu”.
-// Butonul „Discută cu noi” nu face parte din meniu și e vizibil la orice lățime.
+// Butonul „Discută cu noi” nu face parte din meniu: e vizibil doar peste prag (când meniul stă în rând sau nu există
+// butonul „Meniu”). Sub prag pleacă din antet și rămâne în hero (ADR-0024).
 // Nota: pragurile de 480 și 1120 px au fost măsurate cu eticheta „Contact”, mai scurtă cu 45 px decât „Discută cu noi”;
 // se re-măsoară când devine live a doua rută din meniu.
 // La a doua rută live (apare butonul „Meniu”) se re-măsoară și rândul de ≤ 360 px, și intervalul 361–376 px, nu doar

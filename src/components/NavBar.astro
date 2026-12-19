@@ -12,8 +12,9 @@ interface Props {
 const { lang = 'ro' } = Astro.props;
 
 // Antetul (docs/design/implementare-B.md §3.1) are UN singur rând: sigla în stânga, apoi meniul, butonul „Meniu” (când
-// există) și butonul Contact, care se vede la orice lățime. Ancora formularului există doar pe pagina principală: de pe
-// orice altă pagină duce acolo, cât timp pagina de contact nu e `live`.
+// există) și butonul Contact. Pe mobil (cât se vede butonul „Meniu”) butonul Contact nu stă în antet: rămâne în hero.
+// Ancora formularului există doar pe pagina principală: de pe orice altă pagină duce acolo, cât timp pagina de contact
+// nu e `live`.
 const ctaHref = contactHref(`${homePath(lang)}#contact`, undefined, lang);
 // Meniul vine din harta de rute: doar rutele `live`, între 0 și 7 elemente. Când stă în rând și când intră în panoul
 // „Meniu” se hotărăște în CSS după `data-nav-count` (pragurile: src/lib/nav-layout.js).
@@ -43,13 +44,17 @@ const labels = menuLabels(lang);
         data-menu-button
         hidden
       >
+        <span class="menu-glyph" aria-hidden="true"></span>
         {t(lang, 'nav.menuButton')}
       </button>
     )}
 
-    {/* data-lenis-prevent: panoul se derulează cu rotița chiar cu Lenis activ */}
+    {/* data-lenis-prevent: panoul se derulează cu rotița chiar cu Lenis activ. `.nav-fx` (cortina) și `.nav-scan` (linia
+        de scanare) sunt doar decor, folosite sub prag. */}
     {items.length > 0 && (
       <div id="nav-principal" class="nav-panel" data-nav-panel data-lenis-prevent>
+        <div class="nav-fx" aria-hidden="true"></div>
+        <div class="nav-scan" aria-hidden="true"></div>
         <ul>
           {items.map((item) => (
             <li>
@@ -84,14 +89,16 @@ const labels = menuLabels(lang);
   #navbar.is-hidden:has(:focus-visible) {
     transform: none;
   }
-  #navbar.is-scrolled {
+  #navbar.is-scrolled,
+  #navbar:has(.nav-panel.is-open) {
     background-color: var(--color-surface);
   }
   .nav-line {
     opacity: 0;
     transition: opacity var(--t-base) var(--ease-signature);
   }
-  #navbar.is-scrolled #nav-line {
+  #navbar.is-scrolled #nav-line,
+  #navbar:has(.nav-panel.is-open) #nav-line {
     opacity: 1;
   }
 
@@ -164,6 +171,48 @@ const labels = menuLabels(lang);
   .menu-button[hidden] {
     display: none;
   }
+  /* Pe mobil, adică cât se vede butonul „Meniu” (sub prag), „Discută cu noi” nu stă în antet: apelul rămâne în hero
+     (Ciprian, 19.12). Pragurile sunt cele ale butonului „Meniu” (src/lib/nav-layout.js). */
+  @media (width < 70rem) {
+    :is([data-nav-count="3"], [data-nav-count="4"], [data-nav-count="5"], [data-nav-count="6"], [data-nav-count="7"]) .nav-cta {
+      display: none;
+    }
+  }
+  @media (width < 30rem) {
+    [data-nav-count="2"] .nav-cta {
+      display: none;
+    }
+  }
+
+  /* Semnul din butonul „Meniu”: două linii care se închid în X cât panoul e deschis (doar `transform`). */
+  .menu-glyph {
+    position: relative;
+    flex: none;
+    width: 14px;
+    height: 8px;
+  }
+  .menu-glyph::before,
+  .menu-glyph::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background-color: currentColor;
+    transition: transform var(--t-base) var(--ease-signature);
+  }
+  .menu-glyph::before {
+    top: 0;
+  }
+  .menu-glyph::after {
+    bottom: 0;
+  }
+  .menu-button[aria-expanded="true"] .menu-glyph::before {
+    transform: translateY(3.25px) rotate(45deg);
+  }
+  .menu-button[aria-expanded="true"] .menu-glyph::after {
+    transform: translateY(-3.25px) rotate(-45deg);
+  }
 
   /* Meniul în rând (stilul de bază): Inter 500 / 15 px, `fg-muted`; la hover și pe pagina curentă `fg`, cu linia
      `accent` de 1 px. Același spațiu (1.5rem) între elemente la orice număr de elemente. */
@@ -184,7 +233,7 @@ const labels = menuLabels(lang);
     text-decoration: none;
     white-space: nowrap;
   }
-  .nav-panel:not(.is-open) a::after {
+  .nav-panel:not(.is-sheet) a::after {
     content: "";
     position: absolute;
     left: 0;
@@ -200,41 +249,122 @@ const labels = menuLabels(lang);
   .nav-panel a[aria-current="page"] {
     color: var(--color-fg);
   }
-  .nav-panel:not(.is-open) a:hover::after,
-  .nav-panel:not(.is-open) a[aria-current="page"]::after {
+  .nav-panel:not(.is-sheet) a:hover::after,
+  .nav-panel:not(.is-sheet) a[aria-current="page"]::after {
     transform: scaleX(1);
   }
 
-  /* Panoul „Meniu” (clasa `is-open` apare doar sub prag; scriptul o scoate la trecerea peste prag): sub antet, fundal
-     `surface`, linie jos; rânduri de 52 px despărțite de linii fine, în Space Grotesk 600 / 18 px. Fără blocarea
-     derulării paginii: panoul are propria derulare, doar dacă nu încape. */
-  .nav-panel.is-open {
-    display: block;
+  /* Panoul „Meniu” sub prag. Scriptul pune `is-sheet` cât se vede butonul „Meniu” și `is-open` cât e deschis
+     (src/lib/nav-panel-init.js). Panoul stă mereu în pagină sub prag, ascuns cu `visibility` (închis: fără focus, fără
+     clicuri, în afara arborelui de accesibilitate), iar deschiderea și închiderea sunt tranziții CSS: un tap în timpul
+     animației o întoarce din poziția curentă. Se animă doar `transform` și `opacity`; `visibility` comută discret, după
+     închidere. Deschiderea ≤ 450 ms, închiderea 200–220 ms, toate odată (fără decalaj la ieșire).
+     „Cortina” (ADR-0024): planșa coboară din muchia antetului pe tot ecranul; muchia ei e o linie de scanare de 1 px. */
+  .nav-fx,
+  .nav-scan {
+    display: none;
+  }
+  .nav-panel.is-sheet {
+    --menu-in: 380ms;
+    --menu-out: 200ms;
+    --lead: 20ms;
+    --step: 40ms;
+    display: flex;
+    flex-direction: column;
     position: absolute;
     top: 100%;
     left: 0;
     right: 0;
-    max-height: calc(100dvh - var(--nav-h));
-    overflow-y: auto;
-    padding: 0.5rem var(--margin) 1.5rem;
+    height: calc(100dvh - var(--nav-h));
+    visibility: hidden;
+    pointer-events: none;
+    transition: visibility 0s linear var(--menu-out);
+  }
+  .nav-panel.is-sheet.is-open {
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+  .is-sheet > .nav-fx,
+  .is-sheet > .nav-scan {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  /* A: cortina e suprafața care coboară (scaleY de la muchia de sus); linia de scanare e muchia ei de jos: același drum,
+     aceeași curbă, apare la pornire și se stinge la capăt (ecoul baleiajului de pe fotografii, ADR-0022). */
+  .is-sheet > .nav-fx {
     background-color: var(--color-surface);
-    border-bottom: 1px solid var(--color-line);
+    transform-origin: 50% 0;
+    transform: scaleY(0);
+    transition: transform var(--menu-out) var(--ease-exit);
   }
-  .nav-panel.is-open ul {
-    display: grid;
-    gap: 0;
+  .is-open > .nav-fx {
+    transform: none;
+    transition: transform var(--menu-in) var(--ease-signature);
   }
-  .nav-panel.is-open li + li {
+  .is-sheet > .nav-scan {
+    border-bottom: 1px solid var(--color-accent);
+    opacity: 0;
+    transform: translateY(-100%);
+    transition: transform var(--menu-out) var(--ease-exit);
+  }
+  .is-open > .nav-scan {
+    transform: none;
+    transition: transform var(--menu-in) var(--ease-signature);
+    animation: nav-scan var(--menu-in) linear both;
+  }
+  @keyframes nav-scan {
+    0% { opacity: 0; }
+    8% { opacity: 1; }
+    70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  /* Lista: derularea proprie, doar dacă nu încape (7 elemente pe un telefon întors), fără să treacă la pagină. */
+  .is-sheet > ul {
+    position: relative;
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.5rem var(--margin) 1.5rem;
+  }
+  .is-sheet li + li {
     border-top: 1px solid var(--color-line);
   }
-  .nav-panel.is-open a {
+  /* Linkurile intră pe rând, în ordinea citirii, cu pauze care se scurtează (val, nu metronom); ies toate odată. */
+  .is-sheet li {
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 120ms linear, transform 120ms var(--ease-exit);
+  }
+  .is-open li {
+    opacity: 1;
+    transform: none;
+    transition: opacity 260ms var(--ease-signature) var(--d), transform 260ms var(--ease-signature) var(--d);
+  }
+  .is-sheet li:nth-child(1) { --d: calc(var(--lead) + var(--step)); }
+  .is-sheet li:nth-child(2) { --d: calc(var(--lead) + var(--step) * 1.6); }
+  .is-sheet li:nth-child(3) { --d: calc(var(--lead) + var(--step) * 2.1); }
+  .is-sheet li:nth-child(4) { --d: calc(var(--lead) + var(--step) * 2.5); }
+  .is-sheet li:nth-child(5) { --d: calc(var(--lead) + var(--step) * 2.75); }
+  .is-sheet li:nth-child(n + 6) { --d: calc(var(--lead) + var(--step) * 2.9); }
+  /* Rânduri de cel puțin 52 px despărțite de linii fine, în Space Grotesk 600. */
+  .nav-panel.is-sheet a {
     display: flex;
+    align-items: center;
     min-height: 52px;
+    padding-block: 0.25rem;
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 1.125rem;
+    font-size: 1.5rem;
     line-height: 1.2;
     color: var(--color-fg);
+  }
+  .is-sheet a[aria-current="page"] {
+    color: var(--color-accent);
   }
 
   /* Când stă meniul în rând: 1 element la orice lățime, 2 de la 30rem (480 px), 3–7 de la 70rem (1120 px). Pragurile
@@ -262,12 +392,37 @@ const labels = menuLabels(lang);
       display: block;
     }
   }
+  /* Mișcare redusă: panoul apare și dispare doar din opacitate (120 ms), fără deplasări și fără decalaj. */
   @media (prefers-reduced-motion: reduce) {
     #navbar,
     #navbar.is-hidden,
     .nav-line,
-    .nav-panel:not(.is-open) a::after {
+    .menu-glyph::before,
+    .menu-glyph::after,
+    .nav-panel:not(.is-sheet) a::after {
       transition: none;
+    }
+    .nav-panel.is-sheet {
+      opacity: 0;
+      transition: opacity 120ms linear, visibility 0s linear 120ms;
+    }
+    .nav-panel.is-sheet.is-open {
+      opacity: 1;
+      transition: opacity 120ms linear;
+    }
+    .is-sheet > .nav-fx,
+    .is-sheet > .nav-scan,
+    .is-sheet > ul,
+    .is-sheet li {
+      transform: none !important;
+      transition: none !important;
+      animation: none !important;
+    }
+    .is-sheet li {
+      opacity: 1;
+    }
+    .is-sheet > .nav-scan {
+      display: none;
     }
   }
 </style>
@@ -279,6 +434,7 @@ const labels = menuLabels(lang);
   const navbar = document.getElementById('navbar') as HTMLElement;
   const button = navbar.querySelector<HTMLButtonElement>('[data-menu-button]');
   const panel = navbar.querySelector<HTMLElement>('[data-nav-panel]');
+
   const nav = button && panel ? initNavPanel({ navbar, button, panel, doc: document, win: window, count: Number(navbar.dataset.navCount) }) : null;
 
   let headerState = initialHeaderState(window.scrollY);
