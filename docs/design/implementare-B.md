@@ -47,7 +47,7 @@ Titanium + White sunt abaterile lui B aprobate de client pe 14.12 (vezi `directi
 | `--color-fg-inverse-muted` | `#A4B3BF` | text secundar pe grafit | — |
 | `--color-accent-inverse` | `#00D4E8` (Electric cyan) | accent pe grafit: eticheta de finanțare, pătratul opțiunii alese, focus în subsol | **doar** pe `#101820` |
 | `--color-line-inverse` | `#263746` | liniile cartușului din subsol | — |
-| `--color-tint-1` … `--color-tint-5` | `#E5E9EE`, `#DDE3E8`, `#D5DCE2`, `#CCD5DC`, `#C4CED7` | foile machetei (de sus în jos: White, 1, 2, 3, 4, 5), ilustrații | 3–5: fără text normal pe ele (§2) |
+| `--color-tint-1` … `--color-tint-5` | `#E5E9EE`, `#DDE3E8`, `#D5DCE2`, `#CCD5DC`, `#C4CED7` | foile machetei (de sus în jos: White, 1, 2, 3, 4, 5) | 3–5: fără text normal pe ele (§2) |
 | `--color-danger` | `#B42318` | erori de formular | text și margini pe surface; **nu e în manual**, de confirmat la review-ul final |
 
 Reguli:

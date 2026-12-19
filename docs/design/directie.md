@@ -207,6 +207,11 @@ Tabelul complet: `implementare-B.md` §2. Rezumat:
 - **Componentele** au margini Steel (11,39:1); liniile Titanium (2,00:1) sunt doar decor.
 - **Culoarea de eroare** `#B42318` (6,13:1 pe White) e funcțională și nu e în manual: de confirmat.
 
+## Imagini de echipament pe /tehnologii/
+
+Scanerul SLAM și receptorul GNSS au fotografii de la workshop („Foto: SAS 360”). Robotul și georadarul au imagini generate cu AI
+(ADR-0023), 16:9, cu legenda vizibilă „Imagine generată cu AI” (AI Act, art. 50(4)); ilustrațiile SVG de dinainte au fost șterse.
+
 ## Alternativa respinsă: A „Traseul”
 
 A era prima impresie din manual, dusă până la capăt: compoziție grafit, cartele Steel, cyan electric ca semnal.

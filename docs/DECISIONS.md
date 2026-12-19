@@ -8,6 +8,42 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0023 — Pagina Tehnologii: robotul și georadarul, imagini generate cu AI, cu legenda „Imagine generată cu AI”
+
+**Data:** 2026-12-19 · **Stare:** acceptat · **A decis:** operatorul (a generat imaginile și a cerut înlocuirea ilustrațiilor) · **Completează:** ADR-0022 (regula că fotografiile generice nu poartă mențiune nu se aplică aici: imaginile sunt informative, nu decorative) · **Înlocuiește parțial:** ADR-0019 (garda `ill-draw-helpers`)
+
+### Context
+Robotul patruped Unitree Go2 și georadarul VIY5-300 pe Cart-46 nu apar în nicio fotografie a firmei. Până acum aveau ilustrații
+tehnice SVG izometrice („Ilustrație: SAS 360”). Operatorul a generat două imagini realiste cu AI (PNG 1672×941, 16:9), cu manifest
+C2PA al generatorului, care arată echipamentele în context: robotul cu norul de puncte colorat al scanării, georadarul pe un pavaj
+de piatră lângă ruine.
+
+### Decizie
+- **Imaginile generate cu AI înlocuiesc ilustrațiile** la robot și la georadar. Scanerul SLAM și receptorul GNSS rămân fotografii
+  de la workshop („Foto: SAS 360”).
+- **Etichetă vizibilă „Imagine generată cu AI”**, ca legendă (`figcaption`) sub fiecare dintre cele două imagini. Motivul:
+  Regulamentul (UE) 2024/1689 privind IA, art. 50(4) (transparența pentru conținutul de tip deep fake, definit la art. 3 pct. 60),
+  aplicabil din 2 august 2026 (art. 113). Marcăm vizibil ambele imagini, din prudență. Legenda e un tip nou (`ai`) în `CAPTIONS` din `src/lib/technologies.ts`, același mecanism ca
+  pentru fotografii; nu se scrie de mână în slot.
+- **Informative, nu decorative:** `alt` descriptiv în română, cu diacritice corecte, spre deosebire de fotografiile din ADR-0022.
+- **Prelucrare:** WebP fără metadate, 640×360 și 1280×720, plafoane 70 KiB / 180 KiB (`<img>` simplu, `srcset`, `width`/`height` din
+  antetul fișierului, fără CLS). Fotografiile de pe pagină (din telefon) n-au primit niciun tratament de culoare, deci imaginile AI
+  au doar o reducere ușoară de saturație (×0,85), ca să nu iasă în evidență: portocaliul georadarului și curcubeul norului de
+  puncte rămân recognoscibile. Imaginea robotului, cu textură densă de puncte, a cerut și o estompare mică (0,6 px) ca să încapă în plafon.
+- **Originalele cu C2PA** (PNG-urile de 1672×941) stau în afara git-ului: copia locală a operatorului și contul în care au fost
+  generate. Depășesc pragul hook-ului de fișiere mari, iar o recomprimare ar invalida semnătura C2PA. Sumele SHA-256 care le
+  identifică sunt în registrul de licențe din repo-ul intern. WebP-urile publice n-au metadate, deci manifestul nu călătorește
+  cu ele, iar marcarea o face legenda vizibilă.
+- **Înlocuit și șters (cod mort):** componentele `RobotIllustration.astro` și `GeoradarIllustration.astro`, geometria
+  `src/lib/iso.ts`, regulile CSS `.ill` și animația de desenare a liniilor (`ill-draw`, `ill-show`), ramura `ilustratie` din
+  `technologies.ts`, `tests/ill-draw*.mjs` și testele izometriei. Textul paginii nu s-a schimbat.
+
+### Consecințe
+- Dacă ajunge o fotografie reală a robotului sau a georadarului, slotul trece la `kind: 'foto'` și legenda se schimbă odată cu el.
+- Orice imagine nouă generată cu AI și realistă se adaugă tot ca `kind: 'ai'`, ca să primească automat legenda.
+
+---
+
 ## ADR-0022 — Fotografii generice de atmosferă: decorative, fără mențiune pe site, cu două tipare de mișcare
 
 **Data:** 2026-12-19 · **Stare:** acceptat · **A decis:** operatorul („Aprob, integrează”) · **Completează:** ADR-0014 (durata mișcării)
@@ -143,7 +179,7 @@ Chunk-ul norului: 11.717 B minificat, 5.576 B gzip (plafoane 13.312 / 6.336 în 
 
 ## ADR-0019 — Macheta se naște dintr-un nor de puncte: canvas desenat cu rAF, 2,8 s, o singură rulare
 
-**Data:** 2026-12-18 · **Stare:** parțial înlocuit de ADR-0021 (rularea unică ≤ 5 s) · **A decis:** Ciprian (opțiunea „Macheta se naște din nor”, „încercăm până marți, cu plasă”) · **Schimbă:** ADR-0009 (excepție), ADR-0014 (durata)
+**Data:** 2026-12-18 · **Stare:** parțial înlocuit de ADR-0021 (rularea unică ≤ 5 s) și de ADR-0023 (garda `tests/ill-draw-helpers.mjs`, ștearsă odată cu ilustrațiile) · **A decis:** Ciprian (opțiunea „Macheta se naște din nor”, „încercăm până marți, cu plasă”) · **Schimbă:** ADR-0009 (excepție), ADR-0014 (durata)
 
 ### Context
 Demonstrația din scena „Macheta” (foi care se ridică, clădirea care coboară) era corectă, dar generică. Prototipul „Macheta se
