@@ -258,7 +258,7 @@ const labels = menuLabels(lang);
      (src/lib/nav-panel-init.js). Panoul stă mereu în pagină sub prag, ascuns cu `visibility` (închis: fără focus, fără
      clicuri, în afara arborelui de accesibilitate), iar deschiderea și închiderea sunt tranziții CSS: un tap în timpul
      animației o întoarce din poziția curentă. Se animă doar `transform` și `opacity`; `visibility` comută discret, după
-     închidere. Deschiderea ≤ 450 ms, închiderea 200–220 ms, toate odată (fără decalaj la ieșire).
+     închidere. Deschiderea ≤ 450 ms, închiderea 200 ms, toate odată (fără decalaj la ieșire).
      „Cortina” (ADR-0024): planșa coboară din muchia antetului pe tot ecranul; muchia ei e o linie de scanare de 1 px. */
   .nav-fx,
   .nav-scan {
@@ -275,10 +275,15 @@ const labels = menuLabels(lang);
     top: 100%;
     left: 0;
     right: 0;
+    height: calc(100vh - var(--nav-h));
     height: calc(100dvh - var(--nav-h));
     visibility: hidden;
     pointer-events: none;
     transition: visibility 0s linear var(--menu-out);
+  }
+  /* Cât cortina e deschisă, pagina din spate nu se derulează (plasă pentru iOS; Lenis e oprit din script). */
+  :global(html:has(.nav-panel.is-sheet.is-open)) {
+    overflow: hidden;
   }
   .nav-panel.is-sheet.is-open {
     visibility: visible;
@@ -435,7 +440,20 @@ const labels = menuLabels(lang);
   const button = navbar.querySelector<HTMLButtonElement>('[data-menu-button]');
   const panel = navbar.querySelector<HTMLElement>('[data-nav-panel]');
 
-  const nav = button && panel ? initNavPanel({ navbar, button, panel, doc: document, win: window, count: Number(navbar.dataset.navCount) }) : null;
+  // Cât cortina e deschisă: `main` și subsolul sunt `inert`, iar Lenis (BaseLayout, `window.lenis`) oprește derularea.
+  const lenisOf = () => (window as unknown as { lenis?: { stop(): void; start(): void } }).lenis;
+  const nav = button && panel
+    ? initNavPanel({
+        navbar,
+        button,
+        panel,
+        doc: document,
+        win: window,
+        count: Number(navbar.dataset.navCount),
+        background: [...document.querySelectorAll<HTMLElement>('main, footer')],
+        onChange: (open) => (open ? lenisOf()?.stop() : lenisOf()?.start()),
+      })
+    : null;
 
   let headerState = initialHeaderState(window.scrollY);
   let ticking = false;

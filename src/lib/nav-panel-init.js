@@ -20,13 +20,15 @@ const instances = new WeakMap();
  * @property {EventTarget & { activeElement: unknown }} doc
  * @property {{ matchMedia(query: string): EventTarget & { matches?: boolean } }} win
  * @property {number} count numărul de elemente de meniu
+ * @property {{ inert: boolean }[]} [background] elementele de sub cortină (`main`, subsol): `inert` cât panoul e deschis
+ * @property {(open: boolean) => void} [onChange] apelat la fiecare schimbare a stării (ex.: oprește derularea Lenis)
  */
 
 /**
  * @param {NavPanelEnv} env
  * @returns {{ hide(): void, isOpen(): boolean, destroy(): void }} `hide`: antetul s-a ascuns la scroll
  */
-export function initNavPanel({ navbar, button, panel, doc, win, count }) {
+export function initNavPanel({ navbar, button, panel, doc, win, count, background = [], onChange }) {
   // Idempotent: a doua inițializare pe același buton întoarce instanța existentă (fără handlere duble).
   const existing = instances.get(button);
   if (existing) return existing;
@@ -34,10 +36,19 @@ export function initNavPanel({ navbar, button, panel, doc, win, count }) {
   const { signal } = controller;
   let state = PANEL_CLOSED;
 
+  // Cât cortina acoperă pagina, restul paginii nu primește focus și nu e citit de cititoarele de ecran (`inert`).
+  /** @param {boolean} covered */
+  function setCovered(covered) {
+    for (const el of background) el.inert = covered;
+    onChange?.(covered);
+  }
+
   /** @param {import('./nav-panel.js').PanelEvent} event */
   function send(event) {
     const result = panelNext(state, event);
+    const changed = result.open !== state.open;
     state = { open: result.open };
+    if (changed) setCovered(result.open);
     panel.classList.toggle('is-open', result.open);
     button.setAttribute('aria-expanded', String(result.open));
     if (result.focus === 'panel') panel.querySelector('a')?.focus();
@@ -82,6 +93,7 @@ export function initNavPanel({ navbar, button, panel, doc, win, count }) {
     destroy() {
       controller.abort();
       instances.delete(button);
+      if (state.open) setCovered(false);
       state = PANEL_CLOSED;
       panel.classList.toggle('is-open', false);
       panel.classList.toggle('is-sheet', false);

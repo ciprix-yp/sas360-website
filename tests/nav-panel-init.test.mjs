@@ -9,7 +9,7 @@ const evt = (type, props = {}) => {
   return e;
 };
 
-function setup(count = 3, inline = false) {
+function setup(count = 3, inline = false, extra = {}) {
   const doc = Object.assign(new EventTarget(), { activeElement: null });
   const link = { focus: () => { doc.activeElement = link; } };
   const button = Object.assign(new EventTarget(), {
@@ -28,7 +28,7 @@ function setup(count = 3, inline = false) {
   const navbar = Object.assign(new EventTarget(), { contains: (n) => n === button || n === panel || n === link });
   const mq = Object.assign(new EventTarget(), { query: '', matches: inline });
   const win = { matchMedia: (query) => { mq.query = query; return mq; } };
-  const api = initNavPanel({ navbar, button, panel, doc, win, count });
+  const api = initNavPanel({ navbar, button, panel, doc, win, count, ...extra });
   return { api, doc, link, button, panel, mq, navbar };
 }
 
@@ -61,8 +61,26 @@ test('întreruperea: un al doilea tap în timpul deschiderii închide imediat (s
   const s = setup();
   s.button.dispatchEvent(evt('click'));
   s.button.dispatchEvent(evt('click'));
+  assert.deepEqual([s.panel.open, s.button.attrs['aria-expanded']], [false, 'false']);
   s.button.dispatchEvent(evt('click'));
   assert.deepEqual([s.panel.open, s.button.attrs['aria-expanded']], [true, 'true']);
+});
+
+test('cortina deschisă: `background` devine inert și `onChange` e apelat; la închidere, la trecerea pragului și în destroy se scot', () => {
+  const run = (close) => {
+    const main = { inert: false };
+    const footer = { inert: false };
+    const calls = [];
+    const s = setup(3, false, { background: [main, footer], onChange: (open) => calls.push(open) });
+    s.button.dispatchEvent(evt('click'));
+    assert.deepEqual([main.inert, footer.inert, calls], [true, true, [true]], 'deschis');
+    close(s);
+    assert.deepEqual([main.inert, footer.inert, calls], [false, false, [true, false]], 'închis');
+  };
+  run((s) => s.button.dispatchEvent(evt('click')));
+  run((s) => s.doc.dispatchEvent(evt('keydown', { key: 'Escape' })));
+  run((s) => s.mq.dispatchEvent(evt('change', { matches: true })));
+  run((s) => s.api.destroy());
 });
 
 test('pornire: butonul „Meniu” se arată (hidden=false) și pragul în rem e cel al numărului de elemente', () => {
