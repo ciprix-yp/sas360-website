@@ -23,7 +23,8 @@ test('mecanismul: atributele data-reveal, data-reveal-stagger, data-reveal-item 
     assert.ok(LIB.includes(attr), attr);
   }
   assert.match(LIB, /dataset\.revealY/);
-  assert.match(LIB, /dataset\.revealStagger/);
+  assert.match(LIB, /dataset\.revealRole/);
+  assert.match(LIB, /planSection\(first\)/);
 });
 
 test('valorile standard ale aparițiilor la scroll', () => {
@@ -32,7 +33,7 @@ test('valorile standard ale aparițiilor la scroll', () => {
   assert.match(LIB, /ySupport: MOTION\.riseSupport,/);
   assert.match(LIB, /duration: MOTION\.enter,/);
   assert.match(LIB, /ease: MOTION\.ease,/);
-  assert.match(LIB, /start: 'top 88%'/);
+  assert.match(LIB, /start: 'top 85%'/);
   assert.match(LIB, /stagger: MOTION\.beat/);
   assert.match(LIB, /once: true/);
   assert.deepEqual(
@@ -43,11 +44,12 @@ test('valorile standard ale aparițiilor la scroll', () => {
 
 test('fiecare element primește is-revealed la terminarea tween-ului lui (fără gol de lot); ce e deja în viewport rămâne vizibil', () => {
   // un tween per element, nu un tween cu stagger al cărui onComplete vine după clearProps-ul copiilor
-  assert.match(LIB, /delay: i \* stagger/);
-  assert.match(LIB, /onComplete: \(\) => el\.classList\.add\(REVEALED_CLASS\)/);
+  // (întârzierea vine din planSection, pe element)
+  assert.match(LIB, /\n\s*delay,\n/);
+  assert.match(LIB, /onComplete: \(\) => b\.el\.classList\.add\(REVEALED_CLASS\)/);
   assert.doesNotMatch(LIB, /\n\s*stagger,\n/);
   // marcarea celor din viewport se face ÎNAINTE de js-motion
-  assert.ok(LIB.indexOf('pendingSingles = singles.filter') < LIB.indexOf('classList.add(MOTION_CLASS)'));
+  assert.ok(LIB.indexOf('pending.push({ ...b') < LIB.indexOf('classList.add(MOTION_CLASS)'));
   assert.match(LIB, /alreadyReached/);
 });
 
@@ -139,7 +141,7 @@ test('paragrafele legale nu se animă individual: data-reveal doar pe secțiuni 
   }
 });
 
-test('alreadyReached: tot ce e în viewport (inclusiv banda 88-100%) rămâne vizibil; 88% doar pentru start', () => {
+test('alreadyReached: tot ce e în viewport (inclusiv banda 85-100%) rămâne vizibil; 85% doar pentru start', () => {
   assert.match(LIB, /function alreadyReached\(el: HTMLElement\): boolean \{\s*return el\.getBoundingClientRect\(\)\.top < window\.innerHeight;/);
   assert.doesNotMatch(LIB, /innerHeight \* REVEAL\.startRatio/);
 });
@@ -219,22 +221,24 @@ test('foto A: cortina 0,9 s power4.out, linia de 1 px, imaginea 1,06→1 în 0,9
 });
 
 test('foto A: același mecanism ca [data-reveal] (REVEAL.start, once: true, „deja în ecran” = stare finală, is-revealed la final)', () => {
-  assert.match(LIB, /querySelectorAll<HTMLElement>\('\[data-reveal-media\]'\)/);
-  assert.match(LIB, /pendingMedias = medias\.filter\(\(el\) => !settled\(el\)\)/);
-  assert.match(LIB, /ScrollTrigger\.create\(\{ trigger: el, start: REVEAL\.start, once: true, onEnter: \(\) => revealMedia\(el\) \}\)/);
-  assert.match(LIB, /gsap\.timeline\(\{ onComplete: \(\) => frame\.classList\.add\(REVEALED_CLASS\) \}\)/);
+  assert.match(LIB, /\[data-reveal-media\], \[data-reveal-media-group\]'\)/);
+  // intră din planul secțiunii (decalaj +80 ms, fără urcare) sau din lotul de sub primul ecran
+  assert.match(LIB, /if \(b\.kind === 'frame'\) return revealMedia\(b\.el, delay\)/);
+  assert.match(LIB, /ScrollTrigger\.create\(\{\s*trigger: head\.el,\s*start: REVEAL\.start,\s*once: true,/);
+  assert.match(LIB, /gsap\.timeline\(\{ delay, onComplete: \(\) => frame\.classList\.add\(REVEALED_CLASS\) \}\)/);
   // marcarea „deja în ecran” se face înainte de js-motion, ca la celelalte
-  assert.ok(LIB.indexOf('pendingMedias = medias.filter') < LIB.indexOf('classList.add(MOTION_CLASS)'));
+  assert.ok(LIB.indexOf('b.el.classList.add(REVEALED_CLASS)') < LIB.indexOf('classList.add(MOTION_CLASS)'));
   // iese devreme la reduced-motion, deci cortina rămâne la valorile implicite (scaleY 0)
-  assert.ok(LIB.indexOf('if (prefersReducedMotion()) return;') < LIB.indexOf("'[data-reveal-media]'"));
+  assert.ok(LIB.indexOf('if (prefersReducedMotion()) return;') < LIB.indexOf("'[data-reveal], [data-reveal-item], [data-reveal-media]"));
 });
 
 test('foto C: un singur declanșator pe container, trei panouri decalate 0 / 110 / 190 ms, cortine și imagini 0,9 s', () => {
   assert.deepEqual(MEDIA.triptych, { curtain: 0.9, image: 0.9, delays: [0, 0.11, 0.19] });
   assert.ok(MEDIA.triptych.image <= 1.2 && MEDIA.triptych.delays.at(-1) + MEDIA.triptych.curtain <= 1.2);
-  assert.match(LIB, /ScrollTrigger\.create\(\{ trigger: el, start: REVEAL\.start, once: true, onEnter: \(\) => revealMediaGroup\(el\) \}\)/);
-  assert.match(LIB, /gsap\.timeline\(\{ onComplete: \(\) => group\.classList\.add\(REVEALED_CLASS\) \}\)/);
-  assert.equal(LIB.match(/ScrollTrigger\.create\(\{ trigger: el, start: REVEAL\.start, once: true, onEnter: \(\) => revealMediaGroup/g)?.length, 1);
+  // sub primul ecran intră ca orice bloc (planul secțiunii / lotul); un singur punct de pornire pe container
+  assert.match(LIB, /if \(b\.kind === 'group'\) return revealMediaGroup\(b\.el, delay\)/);
+  assert.match(LIB, /gsap\.timeline\(\{ delay, onComplete: \(\) => group\.classList\.add\(REVEALED_CLASS\) \}\)/);
+  assert.equal(LIB.match(/revealMediaGroup\(/g)?.length, 3, 'definiția + planul + hero la încărcare');
 });
 
 test('foto: CSS-ul — cortina și linia sunt scaleY(0)/opacity 0 implicit; acoperă imaginea doar sub html.js-motion, screen și no-preference', () => {

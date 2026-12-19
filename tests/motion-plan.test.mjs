@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CHOREO, MOTION, planSection } from '../src/lib/motion-system.ts';
+
+// Coregrafia pe secțiune (audit §c, pasul 3): funcția pură `planSection`, fără DOM.
+const blocks = (...roles) => roles.map((role) => (Array.isArray(role) ? { role: role[0], group: role[1] } : { role }));
+const delays = (steps) => steps.map((s) => s.delay);
+
+test('planSection: ordinea pe roluri, titlu 0 -> text +80 ms -> media +80 ms -> listă +160 ms', () => {
+  const steps = planSection(blocks('lead', 'text', 'media', 'item'));
+  assert.deepEqual(delays(steps), [0, 0.08, 0.08, 0.16]);
+  assert.deepEqual(steps.map((s) => s.index), [0, 1, 2, 3]);
+  assert.ok(steps[0].delay < steps[1].delay && steps[1].delay === steps[2].delay && steps[2].delay < steps[3].delay);
+});
+
+test('planSection: urcarea e 24 px pe titlu, 12 px pe text și rânduri, 0 pe media (cortina nu se deplasează)', () => {
+  const [lead, text, media, item] = planSection(blocks('lead', 'text', 'media', 'item'));
+  assert.equal(lead.y, MOTION.riseLead);
+  assert.equal(lead.y, 24);
+  assert.equal(text.y, 12);
+  assert.equal(item.y, 12);
+  assert.equal(media.y, 0);
+});
+
+test('planSection: rândurile unei liste au decalaje descrescătoare 60 -> 50 -> 40 ms, cel mult 4 decalate, restul cu ultimul', () => {
+  const steps = planSection(blocks('lead', ...Array(8).fill('item')));
+  const list = steps.slice(1).map((s) => s.delay);
+  const gaps = list.slice(1).map((d, i) => Math.round((d - list[i]) * 1000));
+  assert.deepEqual(gaps, [60, 50, 40, 0, 0, 0, 0]);
+  assert.ok(gaps.slice(0, 3).every((g, i, a) => i === 0 || g < a[i - 1]), 'descrescătoare');
+  assert.ok(new Set(list).size <= 4, 'cel mult 4 momente distincte');
+  assert.equal(list[3], list[7], 'rândurile de la al 4-lea încolo pornesc odată cu al 4-lea');
+  assert.equal(list[0], CHOREO.listAt);
+});
+
+test('planSection: totalul listei (primul -> ultimul start) ≤ 300 ms, la orice lungime', () => {
+  for (const n of [1, 2, 4, 6, 12, 40]) {
+    const list = planSection(blocks(...Array(n).fill('item'))).map((s) => s.delay);
+    assert.ok(Math.max(...list) - Math.min(...list) <= 0.3, `${n} rânduri`);
+  }
+});
+
+test('planSection: două liste în aceeași secțiune se numără separat (grupul lor)', () => {
+  const steps = planSection(blocks(['item', 1], ['item', 1], ['item', 2], ['item', 2]));
+  assert.deepEqual(delays(steps), [0.16, 0.22, 0.16, 0.22]);
+});
+
+test('planSection: text suplimentar în primul ecran pornește odată cu primul text; fără blocuri, plan gol', () => {
+  assert.deepEqual(delays(planSection(blocks('lead', 'text', 'text'))), [0, 0.08, 0.08]);
+  assert.deepEqual(planSection([]), []);
+});
+
+test('planSection: tokenii vin din MOTION (beat 80 ms) și primul ecran e 35% din viewport', () => {
+  assert.equal(CHOREO.textAt, MOTION.beat);
+  assert.equal(CHOREO.listAt, 2 * MOTION.beat);
+  assert.equal(CHOREO.firstScreen, 0.35);
+});
