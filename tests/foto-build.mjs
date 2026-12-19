@@ -41,7 +41,8 @@ test('foto dist: fiecare pagină are fotografiile din hartă, cu width/height, a
       assert.ok(img.includes(` srcset="${srcsetOf(files)}"`), `${file} ${name}: srcset`);
       assert.match(img, /\ssizes="[^"]+"/, `${file} ${name}: sizes`);
       assert.match(img, /\sdecoding="async"/, `${file} ${name}: decoding`);
-      const eager = EAGER.has(name);
+      // Pe Acasă hero-ul ocupă primul ecran: coperțile (aceleași fișiere ca pe /servicii/) rămân lazy.
+      const eager = file !== 'index.html' && EAGER.has(name);
       assert.match(img, eager ? /\sloading="eager"/ : /\sloading="lazy"/, `${file} ${name}: loading`);
       assert.equal(/\sfetchpriority="high"/.test(img), eager, `${file} ${name}: fetchpriority`);
     }
