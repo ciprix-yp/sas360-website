@@ -56,13 +56,13 @@ function floorOf(pts) {
 const LINES = { ml: [0.55, 0.5], lv: [0.6, 0.7], pp: [0.7, 1] };
 
 /**
- * Pregătește turnul pentru randare live. `color(token)` întoarce culoarea CSS a tokenului `--color-<token>` (sau null:
+ * Pregătește turnul pentru randare live. `colorOf(token)` întoarce culoarea CSS a tokenului `--color-<token>` (sau null:
  * atunci aruncă, iar apelantul trece în plasa statică).
  */
-export function createTower(color) {
+export function createTower(colorOf) {
   const paint = {};
   for (const [cls, [, token]] of Object.entries(BUILDING_PAINT)) {
-    paint[cls] = color(token);
+    paint[cls] = colorOf(token);
     if (!paint[cls]) throw new Error(`token ${token}`);
   }
   const items = towerScene(null);

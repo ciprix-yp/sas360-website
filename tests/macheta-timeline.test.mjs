@@ -1,0 +1,94 @@
+// Cronologia buclei și camera dronei (src/lib/macheta-timeline.js, ADR-0021): funcții pure, fără DOM. Toate valorile se
+// citesc din modul (sursa unică); testele cer doar identități și limite care decurg din formule. Concordanța cu CSS-ul
+// (END = macheta-hold, SHEET_FILL = întârzierile foilor) e în tests/nor-build.mjs, pe sursă și pe dist.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as tl from '../src/lib/macheta-timeline.js';
+
+const { CAMERA, END, CYC0, CYC, DZ0, DZ, DISS, HOLD, BREATH, PTS_END, REB } = tl;
+
+test('cronologia: sumele fazelor dau 9670 ms (ciclul 1) și 8870 ms (ciclurile următoare), END ≤ 4800 (ADR-0014)', () => {
+  assert.equal(PTS_END + HOLD + DISS + BREATH, 9670, 'naștere 4650 + stare finală 3000 + dizolvare 1920 + pauză 100');
+  assert.equal(CYC0, 9670);
+  assert.equal(CYC, 8870);
+  assert.equal(CYC0 - CYC, REB, 'ciclurile 2+ sar peste scanarea terenului: cu REB mai scurte');
+  assert.equal(DZ0 - DZ, REB);
+  assert.equal(DISS, 1920);
+  assert.equal(PTS_END, 4650);
+  assert.ok(END <= 4800 && END >= PTS_END, `END = ${END}`);
+  assert.equal(END, 4800);
+});
+
+test('treptele: începuturile cresc strict, pașii se strâng de la STEP0 la STEP1, fiecare treaptă are cota ei', () => {
+  assert.equal(tl.FS.length, tl.NFL);
+  assert.equal(tl.TOPZ.length, tl.NFL);
+  for (let k = 1; k < tl.NFL; k++) {
+    const step = tl.FS[k] - tl.FS[k - 1];
+    assert.ok(step <= tl.STEP0 && step >= tl.STEP1 - 1e-9, `pasul ${k}: ${step}`);
+    assert.ok(tl.TOPZ[k] > tl.TOPZ[k - 1], `cota ${k}`);
+  }
+  assert.equal(tl.FS[0], tl.T_B0);
+});
+
+test('phase(): ciclul 1 pe [0, CYC0), apoi cicluri de CYC ms; nu sare la graniță', () => {
+  assert.deepEqual(tl.phase(0), [0, 0]);
+  assert.deepEqual(tl.phase(CYC0 - 1), [0, CYC0 - 1]);
+  assert.deepEqual(tl.phase(CYC0), [1, 0]);
+  assert.deepEqual(tl.phase(CYC0 + CYC - 1), [1, CYC - 1]);
+  assert.deepEqual(tl.phase(CYC0 + CYC), [2, 0]);
+  assert.deepEqual(tl.phase(CYC0 + 5 * CYC + 123), [6, 123]);
+});
+
+test('foile pline: întârzierea crește cu nivelul și ultima foaie e plină înainte de prima treaptă a turnului', () => {
+  const s = [0, 1, 2, 3, 4, 5].map(tl.sheetT);
+  for (let k = 1; k < s.length; k++) assert.ok(s[k] > s[k - 1], `foaia ${k}`);
+  assert.ok(s[5] + 500 <= tl.FS[0] + tl.SOLID + tl.SOLID_D, 'terenul e plin la prima treaptă');
+});
+
+test('camera, în funcție de scroll: determinist, reversibil, cu clamp 0…orbit', () => {
+  const R = 266;
+  assert.equal(tl.scrollOrbit(0, R), 0);
+  assert.equal(tl.scrollOrbit(R, R), CAMERA.orbit);
+  assert.equal(tl.scrollOrbit(R / 2, R), CAMERA.orbit / 2);
+  assert.equal(tl.scrollOrbit(-50, R), 0, 'clamp jos (overscroll)');
+  assert.equal(tl.scrollOrbit(10 * R, R), CAMERA.orbit, 'clamp sus');
+  assert.equal(tl.scrollOrbit(100, 0), 0, 'fără R măsurat: nicio orbită');
+  // determinist și reversibil: aceeași intrare, aceeași ieșire, în orice ordine
+  const ys = [0, 40, 133, 266, 400, 133, 40, 0];
+  const first = ys.map((y) => tl.scrollOrbit(y, R));
+  assert.deepEqual(ys.map((y) => tl.scrollOrbit(y, R)), first);
+  assert.equal(first[2], first[5]);
+  assert.equal(first[0], first[7]);
+  // monoton
+  for (let y = 1; y <= 300; y++) assert.ok(tl.scrollOrbit(y, R) >= tl.scrollOrbit(y - 1, R));
+});
+
+test('amortizarea scroll-ului: converge fără depășire, fiecare pas rămâne între valoare și țintă, dt plafonat la 100', () => {
+  let orb = 0;
+  for (let i = 0; i < 400; i++) {
+    const next = tl.smoothOrbit(orb, CAMERA.orbit, 16);
+    assert.ok(next >= orb && next <= CAMERA.orbit, `pas ${i}: ${next}`);
+    orb = next;
+  }
+  assert.equal(orb, CAMERA.orbit);
+  const big = tl.smoothOrbit(0, 60, 5000);
+  assert.equal(big, tl.smoothOrbit(0, 60, 100), 'un cadru lung nu sare dincolo de plafonul de 100 ms');
+  assert.ok(Math.abs(tl.smoothOrbit(0, 60, 16) - 60 * (1 - Math.exp(-16 / CAMERA.smoothMs))) < 1e-12, 'filtru exponențial cu τ = smoothMs');
+});
+
+test('camera, în funcție de lt: egală cu 0 la heroAt, liniară, fără salt la granița dintre cicluri', () => {
+  assert.equal(tl.cameraDeg(CAMERA.heroAt, 0), 0, 'unghiul de hero');
+  assert.equal(tl.cameraDeg(CAMERA.heroAt + 1000, 0), CAMERA.drift, '4°/s');
+  assert.equal(tl.cameraDeg(CAMERA.heroAt, 30), 30);
+  // diferența maximă între două momente apropiate: drift × Δ / 1000 (+ nimic de la ciclu); verificat în jurul fiecărei granițe
+  const dt = 16;
+  const bound = (CAMERA.drift * dt) / 1000 + 1e-9;
+  const boundaries = [0, 1, 2, 3].map((n) => (n === 0 ? CYC0 : CYC0 + n * CYC));
+  for (const b of boundaries) {
+    let worst = 0;
+    for (let t = b - 200; t < b + 200; t += 1) worst = Math.max(worst, Math.abs(tl.cameraDeg(t + dt, 0) - tl.cameraDeg(t, 0)));
+    assert.ok(worst <= bound, `la ${b} ms: salt ${worst}° > ${bound}°`);
+  }
+  // și în afara granițelor, cu orbita activă: derivă + variația orbitei (aici 0)
+  for (let t = 0; t < 3 * CYC; t += 997) assert.ok(Math.abs(tl.cameraDeg(t + dt, 12) - tl.cameraDeg(t, 12)) <= bound);
+});

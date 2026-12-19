@@ -29,18 +29,16 @@ function emitter() {
 }
 
 /** Un document și o fereastră false, cu scena (clădire, tablă, buton) și un IntersectionObserver controlabil. */
-function setup({ reduce = false, withObserver = true, withReplay = true, withScene = true, readyState = 'loading' } = {}) {
+function setup({ reduce = false, withObserver = true, withScene = true, readyState = 'loading' } = {}) {
   const frames = [];
   const root = { classList: classList() };
   const building = {};
   const model = {};
-  const replay = Object.assign(emitter(), {});
   const scene = Object.assign(emitter(), {
     classList: classList(),
     querySelector: (selector) => ({
       '[data-el="building"]': building,
       '[data-model]': model,
-      '[data-replay]': withReplay ? replay : null,
     })[selector] ?? null,
   });
   const doc = Object.assign(emitter(), {
@@ -67,7 +65,7 @@ function setup({ reduce = false, withObserver = true, withReplay = true, withSce
   });
   vm.runInNewContext(SOURCE, { window: win, document: doc });
   return {
-    root, scene, building, model, replay, doc, win, observers,
+    root, scene, building, model, doc, win, observers,
     // documentul parsat: readyState trece la „interactive” (înaintea scripturilor module și a lui DOMContentLoaded)
     ready: () => { doc.readyState = 'interactive'; doc.emit('readystatechange'); },
     /** Rulează cadrele puse în coadă (un `requestAnimationFrame` poate pune altul). */
@@ -144,30 +142,17 @@ test('animationend de pe o față NU duce la is-done; cel de pe planul clădirii
   assert.equal(t.scene.classList.has('is-playing'), false, 'will-change dispare odată cu is-playing');
 });
 
-test('„Reia demonstrația” scoate is-done și repornește (după două cadre)', () => {
+test('fără buton de reluare (ADR-0021): poarta nu caută `[data-replay]`; după `animationend` scena rămâne în `is-done`, bucla continuă în macheta-nor.js', () => {
+  assert.doesNotMatch(SOURCE, /replay/);
   const t = setup();
   t.ready();
   t.see();
   t.flush();
   t.scene.emit('animationend', { target: t.building });
-  t.replay.emit('click');
-  assert.equal(t.scene.classList.has('is-done'), false);
+  assert.equal(t.scene.classList.has('is-done'), true);
+  t.flush();
+  assert.equal(t.scene.classList.has('is-done'), true, 'nimic nu scoate is-done');
   assert.equal(t.scene.classList.has('is-playing'), false);
-  t.flush();
-  assert.equal(t.scene.classList.has('is-playing'), true);
-});
-
-test('reluarea de două ori la rând pornește o singură rulare (cadrele vechi se ignoră)', () => {
-  const t = setup();
-  t.ready();
-  t.see();
-  t.flush();
-  t.replay.emit('click');
-  t.scene.classList.add('is-playing');
-  t.replay.emit('click');
-  assert.equal(t.scene.classList.has('is-playing'), false, 'repornirea scoate clasa, ca animațiile să înceapă de la zero');
-  t.flush();
-  assert.equal(t.scene.classList.has('is-playing'), true);
 });
 
 test('nu mai există pauză globală: poarta nu citește motion-paused și nu ascultă sas360:motion-pause', () => {
@@ -208,12 +193,7 @@ test('fără IntersectionObserver: pornește direct', () => {
   assert.equal(t.scene.classList.has('is-playing'), true);
 });
 
-test('pagini fără scenă sau fără buton de reluare: nicio eroare', () => {
+test('pagini fără scenă: nicio eroare', () => {
   const none = setup({ withScene: false });
   assert.doesNotThrow(() => none.ready());
-  const noButton = setup({ withReplay: false });
-  noButton.ready();
-  noButton.see();
-  noButton.flush();
-  assert.equal(noButton.scene.classList.has('is-playing'), true);
 });

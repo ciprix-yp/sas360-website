@@ -44,7 +44,7 @@ export const TOPZ = [TOWER.podium.height];
 // Bucla
 export const REB = 800;
 /** După acest moment (ms de naștere) nașterea nu mai are puncte. */
-export const PTS_END = FS[NFL - 1] + GONE + GONE_D;
+export const PTS_END = Math.round(FS[NFL - 1]) + GONE + GONE_D; // FS[NFL − 1] = 3650 (rotunjit: aritmetica în virgulă mobilă)
 /** Starea finală: turnul se citește întreg, iar camera îl arată din unghiuri care se schimbă. */
 export const HOLD = 3000;
 /** Dizolvarea: treptele de sus în jos la câte DSTEP ms; fiecare: suprafața se stinge în DSOLID, punctele apar în DPRE + DIN, apoi urcă în DRISE. */

@@ -65,7 +65,7 @@ const all = (re) => [...CSS.matchAll(re)];
 test('macheta.css: fiecare rotație a machetei e (PHI, THETA) din macheta-geometry.js', () => {
   const poses = all(/rotateX\((-?[\d.]+)deg\) rotateZ\((-?[\d.]+)deg\)/g).map((m) => [Number(m[1]), Number(m[2])]);
   const tilted = poses.filter(([x, z]) => x !== 0 || z !== 0);
-  assert.equal(tilted.length, 3, 'foaia, planul și cadrele (identice) ale lui macheta-hold');
+  assert.equal(tilted.length, 4, 'foaia, muchia foii (ADR-0021: strat separat), planul și cadrele (identice) ale lui macheta-hold');
   for (const pose of tilted) assert.deepEqual(pose, [PHI_DEG, THETA_DEG]);
   assert.equal(poses.length - tilted.length, 0, 'nicio poză culcată (0deg): foile nu se mai ridică din plan, apar din opacitate');
 });

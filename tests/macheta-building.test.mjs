@@ -17,6 +17,30 @@ test('fețele din `towerFaces()` (norul) sunt aceleași poligoane ca cele emise 
   assert.deepEqual([...svg].sort(), [...nor].sort());
 });
 
+test('`towerScene(null)` (randarea live, toate fețele laterale) conține fețele și liniile vizibile din `towerScene()`, în aceeași ordine de straturi', () => {
+  const visible = towerScene();
+  const all = towerScene(null);
+  towerScene(); // revine la proiecția SVG
+  assert.equal(all.length, visible.length, 'aceleași straturi');
+  const isSubsequence = (sub, full) => {
+    let i = 0;
+    for (const x of full) if (i < sub.length && x === sub[i]) i++;
+    return i === sub.length;
+  };
+  let extra = 0;
+  visible.forEach((layer, j) => {
+    assert.equal(Boolean(all[j].shadow), Boolean(layer.shadow), `stratul ${j}: același tip`);
+    const f = (l) => (l.faces ?? []).map((x) => key(x.pts));
+    const ln = (l) => (l.lines ?? []).map((x) => key([x.a, x.b]));
+    assert.ok(isSubsequence(f(layer), f(all[j])), `stratul ${j}: fețele vizibile, în aceeași ordine`);
+    assert.ok(isSubsequence(ln(layer), ln(all[j])), `stratul ${j}: liniile vizibile, în aceeași ordine`);
+    extra += f(all[j]).length - f(layer).length;
+  });
+  assert.ok(extra > 0, 'randarea live are în plus fețele laterale ascunse de proiecția SVG');
+  // fiecare față poartă normala, ca randarea live să le filtreze pe cadru
+  for (const layer of all) for (const x of layer.faces ?? []) assert.equal(x.n.length, 3);
+});
+
 test('montanții sticlei se opresc la TOWER.mullionCut sub placă: aceeași constantă în geometria norului și în SVG', () => {
   assert.equal(TOWER.mullionCut, 2.5);
   const cuts = new Set(towerFaces().filter((f) => f.o?.cut !== undefined).map((f) => f.o.cut));
