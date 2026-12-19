@@ -186,11 +186,16 @@ export function literalMotionOffenders(where, css) {
   const codeBlocks = isAstro ? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map((m) => m[1]) : /\.(?:ts|js)$/.test(where) && !/(?:^|\/)macheta-[^/]*\.js$/.test(where) ? [text.replace(/(?<!:)\/\/.*/g, '')] : [];
   for (const block of codeBlocks) {
     let code = block;
-    // + `new Lenis({ duration })`: inerția scroll-ului (BaseLayout), nu o animație de element; nu are token.
-    const SOURCE_OBJECT = /(?:\bconst (?:MOTION|CHOREO|REVEAL|MEDIA)\s*=|\bnew Lenis\()\s*\{/;
-    for (let at = code.search(SOURCE_OBJECT); at !== -1; at = code.search(SOURCE_OBJECT)) {
-      const open = code.indexOf('{', at);
-      code = code.slice(0, at) + code.slice(open + 1 + braced(code, open).length + 1);
+    // Excepțiile sunt legate de fișier: obiectele sursă doar în src/lib/motion-system.ts; `new Lenis({ duration })` (inerția
+    // scroll-ului, nu o animație de element, fără token) doar în src/layouts/BaseLayout.astro. În altă parte rămân încălcări.
+    const exempt = [];
+    if (/(?:^|\/)src\/lib\/motion-system\.ts$/.test(where)) exempt.push(/\bconst (?:MOTION|CHOREO|REVEAL|MEDIA)\s*=\s*\{/);
+    if (/(?:^|\/)src\/layouts\/BaseLayout\.astro$/.test(where)) exempt.push(/\bnew Lenis\(\s*\{/);
+    for (const pattern of exempt) {
+      for (let at = code.search(pattern); at !== -1; at = code.search(pattern)) {
+        const open = code.indexOf('{', at);
+        code = code.slice(0, at) + code.slice(open + 1 + braced(code, open).length + 1);
+      }
     }
     for (const m of code.matchAll(/(?<![\w$.-])(?:duration|delay|stagger)\s*:\s*(?:\d+\.?\d*|\.\d+)(?![\w.])/g)) {
       if (Number(m[0].split(':')[1]) !== 0) found.push(`${where}: ${m[0]}`);

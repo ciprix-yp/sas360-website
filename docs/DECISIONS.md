@@ -15,7 +15,7 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 ### Context
 Auditul de mișcare (baza `c75c8ca`, Chrome headless, DPR 1, rotiță ~500 px/s, 6 pagini la 390 și 1440 px) a găsit:
 - **Două curbe și trei durate** pentru aceeași intrare (REVEAL 650 ms `power3.out`, imaginea 1,2 s, cortina 0,9 s), deci cortina și imaginea se terminau separat.
-- **Elemente „în ecran, dar invizibile”** 350–500 ms la 1440 px și 350–400 ms la 390 px: declanșatorul la `top 85%` lăsa titlul ~270 ms în ecran înaintea pornirii,
+- **Elemente „în ecran, dar invizibile”** 350–500 ms la 1440 px și 350–400 ms la 390 px: declanșatorul la `top 88%` (valoarea veche, `git show c75c8ca:src/lib/motion-system.ts`) lăsa titlul ~270 ms în ecran înaintea pornirii,
   iar elementele aceleiași secțiuni porneau fiecare de la declanșatorul lui, fără ordine (titlu, text, listă).
 - **Hero animat de două ori** (`pageEnter` și REVEAL), cu clipiri la încărcare.
 - **Tripticul C de pe /tehnologii/** pornea după încărcarea modulului: 22 de cadre în care imaginea se vedea și apoi era acoperită de cortină.
@@ -29,13 +29,19 @@ Auditul de mișcare (baza `c75c8ca`, Chrome headless, DPR 1, rotiță ~500 px/s,
 - **O singură curbă de intrare.** Media (cortina și imaginea) ține 0,9 s și cele două se termină împreună.
 - **Hero static** pe toate paginile: `pageEnter` a fost scos.
 - **Coregrafie pe secțiune** (`planSection`): un singur declanșator pe secțiune, la `top 96%`, pe blocul cu `at` minim din primul ecran
-  (35% din viewport); ordinea titlu 0 → text și media +80 ms → listă +160 ms, cu pauze 60 / 50 / 40 ms; dedesubt, loturi pe roluri (`riseFor`).
+  (35% din viewport); ordinea titlu 0 → text și media +80 ms → listă +160 ms, cu pauze 60 / 50 / 40 ms; dedesubt, loturile urmează planul secțiunii (`planBatch`, aceleași roluri și `riseFor`), pornite de la 0, total ≤ 310 ms (0 / 80 / 160 / 220 / 270 / 310).
 - **Tripticul C la încărcare:** o poartă în `<head>` (`public/js/macheta.v1.js` pune `motion-ok`) ține cortinele peste imagini de la primul cadru;
-  plasa CSS `curtain-failsafe` le retrage singură (~1,1 s) dacă modulul nu rulează. Dacă plasa a pornit deja, grupul e marcat `is-revealed` fără animație.
+  plasa CSS `curtain-failsafe` le retrage singură dacă modulul nu rulează, la ~1,1 s DE LA PORNIREA ANIMAȚIEI CSS (nu de la încărcarea paginii: animația
+  pornește după TTFB și parsare). Decizia modulului vine din ceasul animației, nu din `performance.now()` (`failsafeState`): fără progres și `currentTime`
+  sub `--t-media` (900 ms) = plasa n-a pornit, tripticul se animă; fade în curs = se așteaptă `finished`, apoi `is-revealed` și `js-motion` (fără salt de opacitate);
+  terminată (`progress` 1) = grupul e marcat `is-revealed` fără animație. Timpul paginii rămâne rezervă doar dacă nu există nicio animație a plasei.
 - **Orbita machetei:** 40° vizibili (R = min(ieșirea hero-ului, ieșirea scenei), minim 400 px), plafon 90°/s, o singură netezire (`slewOrbit`).
 - **Lenis:** ticker-ul GSAP conduce Lenis; `window.lenis` rămâne expus pentru meniu.
-- **Garda de literale:** `tests/motion-guard*` respinge duratele, curbele și decalajele literale în CSS, JS și clase Tailwind.
-- **Interpretări ale echipei (de confirmat de operator):** `/contact/` rămâne static (planul nu-l menționa); „40° vizibili” legat de ieșirea scenei, nu doar a hero-ului;
+- **Garda de literale:** `tests/motion-guard*` respinge duratele, curbele și decalajele literale în CSS, JS și clase Tailwind (inclusiv `duration-[…]`, `delay-[…]`
+  și `duration:` / `delay:` / `stagger:` numerice în cod). Excepții, fiecare legată de fișier: `src/styles/macheta.css` și `src/scripts/macheta-*.js` (categoria
+  separată, ADR-0014/0021), `new Lenis({ duration })` doar în `src/layouts/BaseLayout.astro`, obiectele sursă `MOTION` / `CHOREO` / `REVEAL` / `MEDIA` doar în `src/lib/motion-system.ts`.
+- **Decis de echipă:** `/contact/` rămâne static (formularul se folosește imediat; planul nu-l menționa).
+- **Interpretări ale echipei (de confirmat de operator):** „40° vizibili” legat de ieșirea scenei, nu doar a hero-ului;
   pragul `top 96%` (ales prin măsurare: la 92% primul rând al unei liste lipite de titlu ajungea la 367 ms).
 
 ### Consecințe

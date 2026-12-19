@@ -203,8 +203,12 @@ test('C16 (fixture): duration:/delay:/stagger: numerice în cod GSAP se prind; t
   assert.equal(literalMotionOffenders('a.astro', '<p>x</p><script>gsap.to(x, { duration: 0.7 });</script>').length, 1);
   assert.deepEqual(literalMotionOffenders('src/lib/x.ts', 'gsap.to(x, { duration: REVEAL.duration, delay: 0, stagger: MOTION.beat });'), []);
   assert.deepEqual(literalMotionOffenders('src/lib/x.ts', '// gsap.to(x, { duration: 0.7 })\nconst a = 1;'), []);
-  assert.deepEqual(literalMotionOffenders('src/lib/x.ts', 'export const MEDIA = { curtain: { duration: 0.9 }, scan: { delay: 0.1 } } as const;'), []);
-  assert.deepEqual(literalMotionOffenders('a.astro', '<script>const l = new Lenis({ duration: 1.2 });</script>'), []);
+  // excepțiile sunt legate de fișier (MINOR 3): obiectele sursă doar în motion-system.ts, `new Lenis` doar în BaseLayout.astro
+  assert.deepEqual(literalMotionOffenders('src/lib/motion-system.ts', 'export const MEDIA = { curtain: { duration: 0.9 }, scan: { delay: 0.1 } } as const;'), []);
+  assert.deepEqual(literalMotionOffenders('src/layouts/BaseLayout.astro', '<script>const l = new Lenis({ duration: 1.2 });</script>'), []);
+  assert.equal(literalMotionOffenders('src/lib/x.ts', 'export const MEDIA = { curtain: { duration: 0.9 } } as const;').length, 1);
+  assert.equal(literalMotionOffenders('src/components/x.astro', '<script>const REVEAL = { duration: 0.7 };</script>').length, 1);
+  assert.equal(literalMotionOffenders('src/components/x.astro', '<script>const l = new Lenis({duration: 3});</script>').length, 1);
   assert.deepEqual(literalMotionOffenders('src/scripts/macheta-nor.js', 'gsap.to(x, { duration: 0.7 });'), []);
   assert.deepEqual(literalMotionOffenders('a.astro', '<p>duration: 0.7 în text</p>'), []);
 });
