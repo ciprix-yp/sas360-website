@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { openBuild, textFiles } from './legal-build.mjs';
-import { SHEET_PATHS } from '../src/lib/macheta-geometry.js';
+import { EDGE_OFFSET, PHI_DEG, SHEET_BOX, SHEET_PATHS, SHEET_VIEWBOX, TOWER } from '../src/lib/macheta-geometry.js';
 
 import { END as END_MS, SHEET_FILL } from '../src/lib/macheta-timeline.js';
 
@@ -213,6 +213,39 @@ function norTimings() {
 test('nor: fără `.nor-on` apariția se termină în ≤ 800 ms (plasa: macheta nu stă goală)', { timeout: 300_000 }, () => {
   // Formula: foile k = 5 → 5 × 50 + 500 = 750 ms; clădirea 300 + 450 = 750 ms; plafon 800 ms
   for (const { target, end } of norTimings().plain) assert.ok(end <= 800, `${target}: apare complet la ${end} ms fără nor (> 800)`);
+});
+
+// Constantele din CSS derivate din geometrie (macheta.css, orbita dronei): se recalculează din src/lib/macheta-geometry.js și se
+// compară cu regulile din CSS-ul construit, ca o schimbare de geometrie să nu lase CSS-ul în urmă.
+test('CSS (dist): muchia foii și pivotul orbitei = valorile derivate din macheta-geometry.js (EDGE_OFFSET, PHI, SHEET_BOX, TOWER.center)', { timeout: 300_000 }, () => {
+  const rules = cssFiles(openBuild()).flatMap(innermostRules);
+  const edge = rules.find((r) => r.selector === '[data-scene=macheta] .sheet-edge' && /transform:/.test(r.decls));
+  const sheet = rules.find((r) => r.selector === '[data-scene=macheta] .sheet' && /transform:/.test(r.decls));
+  assert.ok(edge && sheet, 'regulile .sheet / .sheet-edge lipsesc din dist');
+  // muchia coboară pe ecran cu |EDGE_OFFSET| · cos(PHI) unități de foaie; o foaie = SHEET_BOX.size · 100 cqw peste SHEET_VIEWBOX.size unități
+  const edgeCqw = (Math.hypot(EDGE_OFFSET.x, EDGE_OFFSET.y) * Math.cos((PHI_DEG * Math.PI) / 180) * SHEET_BOX.size * 100) / SHEET_VIEWBOX.size;
+  const got = /\+\s*(\.?\d*\.?\d+)cqw\)\)/.exec(edge.decls);
+  assert.ok(got, `deplasarea muchiei lipsește: ${edge.decls}`);
+  assert.equal(Number(got[1]).toFixed(4), edgeCqw.toFixed(4), 'deplasarea muchiei ≠ derivata din EDGE_OFFSET/PHI/SHEET_BOX');
+  // pivot: TOWER.center în unități de poster (1000 = 100cqw) = center / 10 cqw; înainte și înapoi
+  const [cx, cy] = TOWER.center.map((v) => v / 10);
+  for (const [name, rule] of [['sheet', sheet], ['sheet-edge', edge]]) {
+    const t = [...rule.decls.matchAll(/translate\((-?\.?\d*\.?\d+)cqw,\s*(-?\.?\d*\.?\d+)cqw\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    assert.deepEqual(t, [[cx, cy], [-cx, -cy]], `${name}: pivotul orbitei ≠ TOWER.center / 10`);
+  }
+});
+
+// Specificitate pe CSS-ul construit: regula de zoom a hero-ului (112%) trebuie să câștige în fața lățimii de bază (100%) a tablei.
+test('CSS (dist): zoom-ul 112% al tablei din hero câștigă în fața `width: 100%` de bază (specificitate, apoi ordine)', { timeout: 300_000 }, () => {
+  const css = cssFiles(openBuild()).join('\n');
+  const spec = (s) => (s.match(/\[[^\]]*\]|\.[\w-]+|:[\w-]+(?=\()/g) ?? []).length;
+  const widthRules = innermostRules(css)
+    .map((r, order) => ({ ...r, order }))
+    .filter((r) => r.selector.split(',').some((s) => s.trim().endsWith('.macheta-stage')) && /(^|;)width:/.test(r.decls));
+  assert.ok(widthRules.length >= 2, 'regula de bază și cea de hero');
+  const winner = widthRules.reduce((a, b) => (spec(b.selector) > spec(a.selector) || (spec(b.selector) === spec(a.selector) && b.order > a.order) ? b : a));
+  assert.match(winner.decls, /(^|;)width:112%/, `câștigă ${winner.selector}{${winner.decls}}`);
+  assert.match(winner.decls, /(^|;)margin-left:-6%/);
 });
 
 test('nor: sub `.nor-on` foile devin pline după SHEET_FILL (src/lib/macheta-timeline.js), iar SVG-ul clădirii nu apare în naștere (turnul e pe canvas)', { timeout: 300_000 }, () => {

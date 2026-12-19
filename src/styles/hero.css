@@ -15,7 +15,16 @@
     margin-inline: calc(-1 * var(--margin));
     overflow-x: clip;
   }
-  .hero-media .macheta-stage {
+  /* Safari < 16 nu cunoaște `overflow: clip`; `body` are deja overflow-x: hidden (global.css), dar el nu decupează la marginea
+     contenitorului și pe iOS pagina s-ar putea trage lateral, deci fallback pe contenitor. */
+  @supports not (overflow: clip) {
+    .hero-media {
+      overflow: hidden;
+    }
+  }
+  /* Zoom 112% centrat (6% decupat pe fiecare latură). Selectorul are specificitate (0,3,0): regula de bază
+     `[data-scene="macheta"] .macheta-stage { width: 100% }` din macheta.css (0,2,0, vine mai târziu) n-o poate anula. */
+  .hero-media [data-scene="macheta"] .macheta-stage {
     width: 112%;
     margin-left: -6%;
   }
