@@ -451,14 +451,16 @@ import { C0, CP, OX, OY, SHIFT, SP, UNIT, camera, createTower } from './macheta-
     base = 1.05 * dpr;
     lift = LIFT[mq.matches ? 1 : 0];
   }
-  // R: scroll-ul la care hero-ul (secțiunea care conține scena) iese de sub meniu, adică înălțimea hero-ului minus `--nav-h`
-  // când hero-ul începe sub meniu: rotirea se întinde pe toată ieșirea hero-ului, indiferent de ecran. Fără secțiune
-  // (marcaj schimbat), se folosește scena. Citit doar la încărcare și la redimensionare, niciodată pe scroll.
+  // R = min(ieșirea hero-ului, ieșirea scenei), cu minim 400 px. „Ieșirea” e scroll-ul la care partea de jos a elementului
+  // ajunge sub meniu (sus + înălțime − `--nav-h`). Bucla se oprește când scena nu mai e vizibilă (ADR-0021), deci rotirea
+  // trebuie să se încheie până atunci: altfel pe mobil (scena iese înaintea hero-ului) se văd doar ~22° din 40°. Fără
+  // secțiune (marcaj schimbat), hero-ul = scena. Citit doar la încărcare și la redimensionare, niciodată pe scroll.
   function measure() {
     var nav = parseFloat(w.getComputedStyle(root).getPropertyValue('--nav-h')) || 0;
+    var y = w.scrollY || 0;
+    var exit = function (el) { var b = el.getBoundingClientRect(); return b.top + y + b.height - nav; };
     var hero = (scene.closest && scene.closest('section')) || stage;
-    var b = hero.getBoundingClientRect();
-    R = Math.max(400, b.top + (w.scrollY || 0) + b.height - nav);
+    R = Math.max(400, Math.min(exit(hero), exit(stage)));
   }
 
   function init() {

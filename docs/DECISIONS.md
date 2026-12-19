@@ -145,8 +145,9 @@ se citește hero-ul.
   finală 3000, dizolvare de sus în jos 1920, pauză 100); ciclurile 2+ = 8870 ms (naștere 3850 fără teren). `END` = 4800 ms =
   durata lui `macheta-hold`; `animationend` pe `.bplane` rămâne semnalul porții (`is-done`), apoi bucla continuă în JS.
 - **Camera:** θ = −40° + 4°/s · (lt − 6150)/1000 + orb, unde orb = 40° · clamp(scrollY/R, 0, 1), cu viteza unghiulară plafonată la 90°/s (o singură netezire: Lenis pe rotiță,
-  plafonul pe derulare nativă; fără τ propriu); R = scroll-ul la care hero-ul iese de sub meniu (înălțimea hero-ului minus
-  `--nav-h`, minimum 400 px ca panta să rămână ≤ 0,1°/px). Decizia de amplitudine și plafon: Ciprian, 19.12 (sistemul de mișcare v2, C10). Ceasul `lt` avansează doar cu scena în ecran și tab-ul vizibil
+  plafonul pe derulare nativă; fără τ propriu); R = min(scroll-ul la care hero-ul iese de sub meniu, scroll-ul la care partea de jos a scenei ajunge sub
+  meniu; „ieșire” = sus + înălțime − `--nav-h`), minimum 400 px ca panta să rămână ≤ 0,1°/px. Bucla se oprește când scena nu mai e vizibilă,
+  deci R din hero singur lăsa pe mobil doar ~22° vizibili; cu min(...) se văd 40° la orice lățime (C13). Decizia de amplitudine și plafon: Ciprian, 19.12 (sistemul de mișcare v2, C10; R din scenă, C13). Ceasul `lt` avansează doar cu scena în ecran și tab-ul vizibil
   (cel mult 50 ms pe cadru), deci unghiul nu face salt între cicluri. Excepție: în ciclul 1, până la END, ceasul urmează
   timpul de perete al animațiilor CSS, ca să rămână sincron cu ele. După o absență se oprește la END (`Math.min(tw, END)`);
   la revenire camera poate face un singur pas, de 4°/s × (END − momentul plecării), cât scena n-a fost vizibilă.
