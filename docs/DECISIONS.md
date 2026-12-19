@@ -124,8 +124,9 @@ n-a confirmat-o încă ca identitate finală.
   meniu și buton), de la 640 px simbol + cuvânt.
 - Pictograma (`favicon.svg`, `.ico`, PNG 96, apple-touch-icon) vine din simbol, alb pe pătrat grafit (fundal plin: rămâne vizibilă pe
   teme deschise și închise, deci fără `@media (prefers-color-scheme)` în SVG și fără `<style>`).
-- Imaginea de distribuire `sas360-og.v2.png` (1200 × 630, ≤ 200 KB) are sigla în locul numelui scris; v1 nu mai e folosită. Operatorul
-  o vede înainte de publicare (v1 fusese aprobată pe 17.12).
+- Imaginea de distribuire `sas360-og.v3.png` (1200 × 630, ≤ 200 KB) are sigla în locul numelui scris; v1 nu mai e folosită. Operatorul
+  o vede înainte de publicare (v1 fusese aprobată pe 17.12). Pe 18.12: v3 = clădirea Spirala (ADR-0020); v2 (clădirea veche, două cutii)
+  nu mai e folosită.
 - JSON-LD: `LocalBusiness.logo` = URL absolut spre `public/img/brand/sas360-logo-512.v1.png` (PNG pătrat 512 × 512, simbol grafit pe White),
   cum recomandă Google. `logo` rămâne interzis pe celelalte noduri (`Service` etc.); `areaServed`, `sameAs`, `image` rămân interzise.
 
