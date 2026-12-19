@@ -9,7 +9,7 @@ const evt = (type, props = {}) => {
   return e;
 };
 
-function setup(count = 3) {
+function setup(count = 3, inline = false) {
   const doc = Object.assign(new EventTarget(), { activeElement: null });
   const link = { focus: () => { doc.activeElement = link; } };
   const button = Object.assign(new EventTarget(), {
@@ -20,16 +20,47 @@ function setup(count = 3) {
   });
   const panel = Object.assign(new EventTarget(), {
     open: false,
-    classList: { toggle: (name, force) => { if (name === 'is-open') panel.open = force; } },
+    sheet: undefined,
+    classList: { toggle: (name, force) => { if (name === 'is-open') panel.open = force; if (name === 'is-sheet') panel.sheet = force; } },
     querySelector: (sel) => (sel === 'a' ? link : null),
-    contains: (n) => n === link || n === panel,
+    contains: (n) => n === link || n === panel || n === scrim,
   });
-  const navbar = { contains: (n) => n === button || n === panel || n === link };
-  const mq = Object.assign(new EventTarget(), { query: '' });
+  // Fundalul estompat (varianta B): stă în antet, dar `closest('[data-nav-scrim]')` îl găsește
+  const scrim = { closest: (sel) => (sel === '[data-nav-scrim]' ? scrim : null) };
+  const navbar = { contains: (n) => n === button || n === panel || n === link || n === scrim };
+  const mq = Object.assign(new EventTarget(), { query: '', matches: inline });
   const win = { matchMedia: (query) => { mq.query = query; return mq; } };
   const api = initNavPanel({ navbar, button, panel, doc, win, count });
-  return { api, doc, link, button, panel, mq };
+  return { api, doc, link, button, panel, mq, scrim };
 }
+
+test('modul „sheet”: sub prag panoul îl primește la pornire, peste prag nu; trecerea pragului îl comută', () => {
+  assert.equal(setup().panel.sheet, true, 'sub prag');
+  assert.equal(setup(3, true).panel.sheet, false, 'peste prag');
+  const s = setup();
+  s.button.dispatchEvent(evt('click'));
+  s.mq.dispatchEvent(evt('change', { matches: true }));
+  assert.deepEqual([s.panel.open, s.panel.sheet], [false, false], 'peste prag: închis și în rând');
+  s.mq.dispatchEvent(evt('change', { matches: false }));
+  assert.deepEqual([s.panel.open, s.panel.sheet], [false, true], 'înapoi sub prag: „sheet”, închis');
+  s.api.destroy();
+  assert.equal(s.panel.sheet, false, 'destroy scoate modul');
+});
+
+test('clic pe fundalul estompat (în antet, cu data-nav-scrim) închide ca un clic în afară, fără a muta focusul', () => {
+  const s = setup();
+  s.button.dispatchEvent(evt('click'));
+  s.doc.dispatchEvent(evt('click', { target: s.scrim }));
+  assert.deepEqual([s.panel.open, s.button.attrs['aria-expanded'], s.doc.activeElement], [false, 'false', s.link]);
+});
+
+test('întreruperea: un al doilea tap în timpul deschiderii închide imediat (starea nu așteaptă animația)', () => {
+  const s = setup();
+  s.button.dispatchEvent(evt('click'));
+  s.button.dispatchEvent(evt('click'));
+  s.button.dispatchEvent(evt('click'));
+  assert.deepEqual([s.panel.open, s.button.attrs['aria-expanded']], [true, 'true']);
+});
 
 test('pornire: butonul „Meniu” se arată (hidden=false) și pragul în rem e cel al numărului de elemente', () => {
   const s = setup(3);

@@ -1,11 +1,19 @@
 // Legăturile de evenimente ale panoului „Meniu” (NavBar.astro), fără acces direct la `document` și `window`: elementele
 // și mediul vin ca argumente, deci se testează cu obiecte false bazate pe `EventTarget` (tests/nav-panel-init.test.mjs).
 // Starea o hotărăște `panelNext` (nav-panel.js); aici se aplică doar efectele.
+//
+// Două clase pe panou:
+//   is-sheet  cât timp butonul „Meniu” se vede (sub prag): panoul stă în pagină, ascuns cu `visibility`, gata de animat;
+//   is-open   cât e deschis. Deschiderea și închiderea sunt tranziții CSS pe aceste clase, deci un tap în timpul
+//             animației o întoarce din poziția curentă (fără temporizatoare și fără stare de animație în JS).
 import { inlineFromWidth } from './nav-layout.js';
 import { PANEL_CLOSED, panelNext } from './nav-panel.js';
 
 /** @type {WeakMap<object, { hide(): void, isOpen(): boolean, destroy(): void }>} instanța pe buton (garda de idempotență) */
 const instances = new WeakMap();
+
+/** Elementul care închide panoul la clic, deși stă în antet (fundalul estompat al variantei B). */
+const SCRIM = '[data-nav-scrim]';
 
 /**
  * @typedef {object} NavPanelEnv
@@ -13,7 +21,7 @@ const instances = new WeakMap();
  * @property {EventTarget & { hidden: boolean | string, focus(): void, setAttribute(name: string, value: string): void }} button
  * @property {EventTarget & { classList: { toggle(name: string, force?: boolean): unknown }, querySelector(sel: string): { focus(): void } | null, contains(node: unknown): boolean }} panel
  * @property {EventTarget & { activeElement: unknown }} doc
- * @property {{ matchMedia(query: string): EventTarget }} win
+ * @property {{ matchMedia(query: string): EventTarget & { matches?: boolean } }} win
  * @property {number} count numărul de elemente de meniu
  */
 
@@ -50,13 +58,21 @@ export function initNavPanel({ navbar, button, panel, doc, win, count }) {
     if (/** @type {KeyboardEvent} */ (e).key === 'Escape' && state.open) send('escape');
   }, { signal });
   doc.addEventListener('click', (e) => {
-    if (state.open && !navbar.contains(e.target)) send('outside');
+    if (!state.open) return;
+    const target = /** @type {{ closest?: (sel: string) => unknown } | null} */ (e.target);
+    // Fundalul estompat stă în antet, dar e „în afară” pentru cititor: clicul pe el închide ca un clic pe pagină.
+    if (!navbar.contains(e.target) || target?.closest?.(SCRIM)) send('outside');
   }, { signal });
-  // La trecerea peste prag meniul stă în rând: panoul se închide (pragul în rem, ca media query din CSS)
+  // La trecerea peste prag meniul stă în rând: panoul se închide și iese din modul „sheet” (pragul în rem, ca media
+  // query din CSS); sub prag intră înapoi în modul „sheet”, închis.
   const from = inlineFromWidth(count);
   if (from !== null) {
-    win.matchMedia(`(min-width: ${from / 16}rem)`).addEventListener('change', (e) => {
-      if (/** @type {MediaQueryListEvent} */ (e).matches) send('inline');
+    const mq = win.matchMedia(`(min-width: ${from / 16}rem)`);
+    panel.classList.toggle('is-sheet', !mq.matches);
+    mq.addEventListener('change', (e) => {
+      const inline = /** @type {MediaQueryListEvent} */ (e).matches;
+      if (inline) send('inline');
+      panel.classList.toggle('is-sheet', !inline);
     }, { signal });
   }
 
@@ -67,6 +83,7 @@ export function initNavPanel({ navbar, button, panel, doc, win, count }) {
       instances.delete(button);
       state = PANEL_CLOSED;
       panel.classList.toggle('is-open', false);
+      panel.classList.toggle('is-sheet', false);
       button.setAttribute('aria-expanded', 'false');
     },
     // Antetul se ascunde: panoul se închide; dacă focusul era în panou, trece pe buton (nu rămâne pe un element invizibil).

@@ -120,11 +120,65 @@ test('antetul: fără aria-label pe sigla, fără stil inline pe linie, butonul 
 test('antetul: panoul are data-lenis-prevent, antetul cu focus înăuntru nu se ascunde, linia de accent doar pe meniul în rând', () => {
   assert.ok(NAVBAR.includes('data-nav-panel data-lenis-prevent'));
   assert.ok(NAVBAR.includes('#navbar.is-hidden:has(:focus-visible)') && !NAVBAR.includes(':focus-within'), 'doar focus-visible, nu focus-within');
-  assert.match(NAVBAR, /prefers-reduced-motion: reduce\) \{[^]*\.nav-panel:not\(\.is-open\) a::after \{\s*transition: none;/, 'reduced-motion cu aceeași specificitate ca regula liniei');
-  assert.ok(NAVBAR.includes('.nav-panel:not(.is-open) a::after'));
-  assert.match(NAVBAR, /\.nav-panel\.is-open a \{[^}]*min-height: 52px;/, 'rândurile panoului au 52 px');
+  // `:not(.is-sheet)` (înainte `:not(.is-open)`): sub prag panoul rămâne în pagină și la închidere, iar linia de accent
+  // a meniului în rând n-are voie să pornească pe linkul curent în cele 200 ms ale ieșirii.
+  assert.match(NAVBAR, /prefers-reduced-motion: reduce\) \{[^]*\.nav-panel:not\(\.is-sheet\) a::after \{\s*transition: none;/, 'reduced-motion cu aceeași specificitate ca regula liniei');
+  assert.ok(NAVBAR.includes('.nav-panel:not(.is-sheet) a::after'));
+  assert.match(NAVBAR, /\.nav-panel\.is-sheet a \{[^}]*min-height: 52px;/, 'rândurile panoului au cel puțin 52 px');
   assert.match(NAVBAR, /\.nav-panel a \{[^}]*min-height: 44px;/, 'linkurile din rând au 44 px');
   assert.ok(NAVBAR.includes("import { initNavPanel } from '../lib/nav-panel-init.js'"));
+});
+
+/** Stilurile antetului, fără comentarii. */
+const NAV_CSS = NAVBAR.split('<style>')[1].split('</style>')[0].replace(/\/\*[^]*?\*\//g, '');
+
+test('mobil: „Discută cu noi” iese din antet exact sub pragul butonului „Meniu” (2 elemente: 30rem; 3–7: 70rem)', () => {
+  const flat = NAV_CSS.replace(/\s+/g, ' ');
+  const many = [3, 4, 5, 6, 7].map((n) => `[data-nav-count="${n}"]`).join(', ');
+  assert.ok(flat.includes(`@media (width < ${BREAKPOINT_XL / 16}rem) { :is(${many}) .nav-cta { display: none; } }`), '3–7 elemente: sub 70rem');
+  assert.ok(flat.includes(`@media (width < ${BREAKPOINT_XS / 16}rem) { [data-nav-count="2"] .nav-cta { display: none; } }`), '2 elemente: sub 30rem');
+  assert.ok(!/\[data-nav-count="1"\][^{]*\.nav-cta/.test(NAV_CSS), 'cu 1 element (fără buton „Meniu”) CTA-ul rămâne');
+});
+
+test('panoul „Meniu”: tranzițiile animă doar transform și opacity (visibility comută discret)', () => {
+  const props = [...NAV_CSS.matchAll(/transition: ([^;]+);/g)]
+    .flatMap((m) => m[1].split(/,(?![^(]*\))/))
+    .map((part) => part.trim().split(/\s+/)[0])
+    .filter((p) => p !== 'none');
+  const allowed = new Set(['transform', 'opacity', 'visibility', 'background-color']);
+  assert.deepEqual([...new Set(props.filter((p) => !allowed.has(p)))], [], 'proprietăți animate în afara listei');
+  // background-color doar pe antet (existent), niciodată pe panou
+  assert.ok(!/\.is-sheet[^{]*\{[^}]*transition:[^;]*background-color/.test(NAV_CSS));
+  assert.ok(!NAV_CSS.includes('transition: all'));
+});
+
+test('panoul „Meniu”: închis e ascuns cu visibility (fără focus), deschiderea ≤ 450 ms, închiderea mai scurtă', () => {
+  assert.match(NAV_CSS, /\.nav-panel\.is-sheet \{[^}]*visibility: hidden;[^}]*transition: visibility 0s linear var\(--menu-out\);/);
+  assert.match(NAV_CSS, /\.nav-panel\.is-sheet\.is-open \{[^}]*visibility: visible;/);
+  const timings = [...NAV_CSS.matchAll(/(--menu-in|--menu-out|--lead|--step): (\d+)ms;/g)];
+  const ms = (name) => timings.filter((m) => m[1] === name).map((m) => Number(m[2]));
+  const ins = ms('--menu-in');
+  const outs = ms('--menu-out');
+  assert.equal(ins.length, 3, 'A, B, C');
+  assert.ok(ins.every((v) => v <= 450), `deschideri: ${ins}`);
+  assert.ok(Math.max(...outs) < Math.min(...ins), `închiderile (${outs}) mai scurte decât deschiderile (${ins})`);
+  // ultimul link (al 6-lea sau al 7-lea: decalajul `--lead + --step × 2.9`) termină în 260 ms, tot în cele 450 ms
+  const leads = ms('--lead');
+  const steps = ms('--step');
+  assert.equal(leads.length, 3);
+  leads.forEach((lead, i) => assert.ok(lead + steps[i] * 2.9 + 260 <= 450, `varianta ${i}: ultimul link la ${lead + steps[i] * 2.9 + 260} ms`));
+});
+
+test('panoul „Meniu”: mișcarea redusă îl face să apară doar din opacitate, fără deplasări', () => {
+  const reduced = NAV_CSS.split('@media (prefers-reduced-motion: reduce)')[1];
+  assert.match(reduced, /\.nav-panel\.is-sheet \{\s*opacity: 0;\s*transition: opacity 120ms linear, visibility 0s linear 120ms;/);
+  assert.match(reduced, /\.is-sheet li \{\s*transform: none !important;\s*transition: none !important;/);
+});
+
+test('prototipul: varianta vine doar din lista a|b|c, implicit A', () => {
+  assert.ok(NAVBAR.includes("const MENU_VARIANTS = ['a', 'b', 'c'];"));
+  assert.ok(NAVBAR.includes("return 'a';"));
+  assert.ok(NAVBAR.includes('data-nav-scrim aria-hidden="true"'));
 });
 
 test('subsolul: linkurile au ținta de 44 px, celula de finanțare e condiționată, culorile vin din tokeni', () => {
