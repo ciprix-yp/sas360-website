@@ -73,7 +73,8 @@ const at = (foto: FotoName, n: number, extra: Partial<Placement> = {}): Placemen
 /** Pe fiecare pagină: id-ul secțiunii (cel din HTML) -> fotografiile ei. */
 export const PLACEMENTS: Readonly<Record<FotoPage, Readonly<Record<string, readonly Placement[]>>>> = {
   servicii: {
-    arhitectura: [at('acasa-arh', 0)],
+    // Măsurat (puppeteer, 390×844 și 1440×900): coperta de arhitectură începe la ~780 px, deci intră în primul ecran.
+    arhitectura: [at('acasa-arh', 0, { eager: true })],
     topografie: [at('acasa-top', 0)],
   },
   arhitectura: {
@@ -90,6 +91,14 @@ export const PLACEMENTS: Readonly<Record<FotoPage, Readonly<Record<string, reado
 
 /** Tripticul din introducerea paginii /tehnologii/ (tiparul C), în ordinea afișării. */
 export const TRIPTIC: readonly FotoName[] = ['teh-cladire', 'teh-teren', 'teh-subsol'];
+/** Măsurat (puppeteer, 390×844 și 1440×900): tripticul începe la ~630–675 px, deci intră în primul ecran: eager, fără animație. */
+export const TRIPTIC_EAGER = true;
+
+/** Fotografiile eager (primul ecran): cele marcate în hartă și tripticul, dacă e eager. */
+export const EAGER_FOTO: ReadonlySet<FotoName> = new Set([
+  ...Object.values(PLACEMENTS).flatMap((page) => Object.values(page).flat()).filter((p) => p.eager).map((p) => p.foto),
+  ...(TRIPTIC_EAGER ? TRIPTIC : []),
+]);
 
 /** Coperțile cardurilor de serviciu de pe Acasă (fără tween propriu: intră cu cardul). */
 export const HOME_COVERS = { arhitectura: 'acasa-arh', topografie: 'acasa-top' } as const satisfies Record<string, FotoName>;

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { openBuild } from './legal-build.mjs';
 import { htmlText } from './html-helpers.mjs';
 import { declsForSelectors, mediaBodies } from './motion-guard-helpers.mjs';
-import { HOME_COVERS, PLACEMENTS, TRIPTIC, fotoFiles } from '../src/lib/foto.ts';
+import { EAGER_FOTO, HOME_COVERS, PLACEMENTS, TRIPTIC, TRIPTIC_EAGER, fotoFiles } from '../src/lib/foto.ts';
 import { srcsetOf } from '../src/lib/technologies.ts';
 
 const read = (rel) => readFileSync(join(openBuild(), rel), 'utf8');
@@ -24,7 +24,7 @@ const PAGES = {
 };
 
 /** Fotografiile care trebuie să fie eager (primul ecran), din hartă. */
-const EAGER = new Set(Object.values(PLACEMENTS).flatMap((page) => Object.values(page).flat()).filter((p) => p.eager).map((p) => p.foto));
+const EAGER = EAGER_FOTO;
 
 const fotoImgs = (html) => (html.match(/<img\b[^>]*>/gi) ?? []).filter((img) => img.includes('/img/foto/'));
 const nameOf = (img) => img.match(/\ssrc="\/img\/foto\/([a-z-]+)\.v1\.\d+\.webp"/)?.[1];
@@ -61,9 +61,11 @@ test('foto dist: decorative, deci în <div class="photo …">, nu în <figure>; 
 
 test('foto dist: tripticul are data-reveal-media-group și linia de scanare doar pe ultimul panou; celelalte au data-reveal-media (nu cardurile de pe Acasă)', { timeout: 300_000 }, () => {
   const teh = read('tehnologii/index.html');
-  assert.equal((teh.match(/data-reveal-media-group/g) ?? []).length, 1);
-  assert.equal((teh.match(/class="photo-scan"/g) ?? []).length, 1);
-  assert.equal((teh.match(/class="photo-curtain"/g) ?? []).length, 3);
+  // Tripticul eager (în primul ecran, măsurat) apare direct în starea finală: fără atribut de grup, fără cortine.
+  const animated = TRIPTIC_EAGER ? 0 : 1;
+  assert.equal((teh.match(/data-reveal-media-group/g) ?? []).length, animated);
+  assert.equal((teh.match(/class="photo-scan"/g) ?? []).length, animated);
+  assert.equal((teh.match(/class="photo-curtain"/g) ?? []).length, 3 * animated);
   assert.equal((teh.match(/data-reveal-media(?![-\w])/g) ?? []).length, 0, 'panourile nu au tween propriu');
   const home = read('index.html');
   assert.equal((home.match(/data-reveal-media/g) ?? []).length, 0, 'coperțile de pe Acasă intră cu cardul');

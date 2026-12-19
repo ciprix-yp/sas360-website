@@ -17,7 +17,7 @@ import RobotIllustration from '../components/illustrations/RobotIllustration.ast
 import { PHOTO_SIZES, activePhoto, splitSection, srcsetOf } from '../lib/technologies';
 import type { IllustrationName } from '../lib/technologies';
 import Photo from '../components/Photo.astro';
-import { SIZES, TRIPTIC } from '../lib/foto';
+import { SIZES, TRIPTIC, TRIPTIC_EAGER } from '../lib/foto';
 
 // Pagina Tehnologii (echipamentele firmei). Textul: src/content/pages/technologies.ro.md (aprobarea paginii, garda D9),
 // adus din ciorna copywriterului fără marcaje; linkurile din ciornă nu stau în fișier, ci se aleg aici din cheile și
@@ -68,8 +68,8 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
           <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
           <MdBlocks blocks={page.intro} />
         </div>
-        <div class="photo-triptych" data-reveal-media-group>
-          {TRIPTIC.map((foto, i) => <Photo foto={foto} sizes={SIZES.triptic} motion="member" scan={i === TRIPTIC.length - 1} />)}
+        <div class="photo-triptych" {...(TRIPTIC_EAGER ? {} : { 'data-reveal-media-group': '' })}>
+          {TRIPTIC.map((foto, i) => <Photo foto={foto} sizes={SIZES.triptic} motion="member" eager={TRIPTIC_EAGER} scan={i === TRIPTIC.length - 1} />)}
         </div>
       </div>
     </section>
