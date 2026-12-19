@@ -92,7 +92,7 @@ test('tehnologii: atributele CTA și linkurile din ciornă, fără locuri goale'
   assert.equal((main.match(/href="\/servicii\/topografie\/"/g) ?? []).length, 2);
 });
 
-test('tehnologii: câte o imagine pe slot activ (numărul, tipul, alt-ul, dimensiunile și legenda vin din slot): fotografii și imagini AI cu srcset, fără JS', { timeout: 300_000 }, () => {
+test('tehnologii: câte o imagine pe slot activ (numărul, tipul, alt-ul, dimensiunile și legenda, doar la fotografii, vin din slot): fotografii și imagini AI cu srcset, fără JS', { timeout: 300_000 }, () => {
   const dir = openBuild();
   const main = mainOf(read(dir, 'tehnologii/index.html'));
   // Imaginile active în ordinea secțiunilor din pagină (nu a cheilor din PHOTO_SLOTS).

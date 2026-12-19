@@ -148,7 +148,7 @@ test('fotografiile WebP: 640 și 1280 de pixeli, raport 4:3, fără metadate, su
   }
 });
 
-test('imaginile AI: legenda exactă, 16:9 (640x360 și 1280x720), fără metadate, sub plafoane (70 KiB la 640, 180 KiB la 1280), alt descriptiv în română', () => {
+test('imaginile AI: fără legendă vizibilă, alt cu mențiunea AI, 16:9 (640x360 și 1280x720), fără metadate, sub plafoane (70 KiB la 640, 180 KiB la 1280), alt descriptiv în română', () => {
   const ai = Object.entries(PHOTO_SLOTS).filter(([, s]) => s.kind === 'ai');
   assert.deepEqual(ai.map(([id]) => id).sort((a, b) => a.localeCompare(b)), ['georadar', 'robot-go2']);
   for (const [id, slot] of ai) {

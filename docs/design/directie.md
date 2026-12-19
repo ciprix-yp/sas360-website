@@ -72,7 +72,7 @@ Impactul social apare doar ca secțiune generică, cu loc rezervat. PDF-ul manua
 | Fără majuscule excesive sau efecte decorative | p. 20 | nicio etichetă cu majuscule forțate, fără umbre, fără strălucire |
 | Limbaj grafic: curbe topografice, nori de puncte, „fără artificii science-fiction”, grilă fină | p. 21 | scena cu curbe de nivel pe o grilă fină de 24 px |
 | Fotografie: oameni și contexte reale, lumină naturală | p. 22 | loc rezervat „Fotografie: oameni în activități reale, cu acordul lor de imagine” |
-| Date vizuale: simulările se etichetează explicit | p. 22 | scena poartă eticheta „Ilustrație conceptuală” |
+| Date vizuale: simulările se etichetează explicit | p. 22 | scena poartă eticheta „Ilustrație conceptuală” (excepție la imaginile AI de pe /tehnologii/: vezi ADR-0023, „Modificat (19.12)”) |
 | Iconuri: grilă de 24 px, contur 1,5–2 px, un singur stil | p. 22 | două iconuri proprii pentru servicii, 24 px, contur 1,5 px |
 | Mișcare: „Trasează, scanează, reconstruiește. Tranziții de 180–300 ms, demonstrații 1–3 s; respectă preferința pentru mișcare redusă.” | p. 22 | tranziții 180–240 ms; demonstrația de 4,5 s (ADR-0020); reduced-motion: starea finală |
 | Logo: Orbital e concept; wordmark-ul „SAS 360” | p. 14–17 | doar cuvântul „SAS 360” |

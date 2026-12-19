@@ -47,7 +47,7 @@ const photo = (name: string, ratio: readonly [number, number] = [4, 3]): PhotoFi
 export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
   'robot-go2': {
     kind: 'ai',
-    alt: 'Imagine generată cu AI: Robotul patruped Unitree Go2, cu un senzor LiDAR montat pe spate, pe un teren pietros; în jur, norul de puncte colorat al scanării, care redă vegetația și o clădire.',
+    alt: 'Imagine generată cu AI: robotul patruped Unitree Go2, cu un senzor LiDAR montat pe spate, pe un teren pietros; în jur, norul de puncte colorat al scanării, care redă vegetația și o clădire.',
     photo: photo('robot-go2', [16, 9]),
   },
   'scaner-slam': {
@@ -58,7 +58,7 @@ export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
   // Georadarul nu apare în nicio fotografie a firmei.
   georadar: {
     kind: 'ai',
-    alt: 'Imagine generată cu AI: Georadar pe un cărucior cu patru roți, cu antenă GNSS și unitate de control, pe un pavaj de piatră, lângă zidurile joase ale unor ruine.',
+    alt: 'Imagine generată cu AI: georadar pe un cărucior cu patru roți, cu antenă GNSS și unitate de control, pe un pavaj de piatră, lângă zidurile joase ale unor ruine.',
     photo: photo('georadar', [16, 9]),
   },
   'receptor-gnss': {
