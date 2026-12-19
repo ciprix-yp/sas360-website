@@ -116,7 +116,7 @@ test('imaginile: fiecare slot are secțiune și alt; fișierele sunt în public/
   const ids = page.sections.map((s) => s.id);
   assert.deepEqual(Object.keys(PHOTO_SLOTS).sort((a, b) => a.localeCompare(b)), ['georadar', 'receptor-gnss', 'robot-go2', 'scaner-slam']);
   // Fixează o DECIZIE a clientului din 19.12 (scaner și GNSS = foto de la workshop; georadar și robot = imagini generate
-  // cu AI, marcate vizibil), nu un invariant: se schimbă împreună cu slotul când vine o poză reală.
+  // cu AI, fără legendă vizibilă), nu un invariant: se schimbă împreună cu slotul când vine o poză reală.
   assert.deepEqual(Object.fromEntries(Object.entries(PHOTO_SLOTS).map(([id, s]) => [id, s.kind])), {
     'robot-go2': 'ai', 'scaner-slam': 'foto', georadar: 'ai', 'receptor-gnss': 'foto',
   });
@@ -128,7 +128,7 @@ test('imaginile: fiecare slot are secțiune și alt; fișierele sunt în public/
     const visual = activePhoto(id);
     assert.ok(visual !== null, `${id}: activ`);
     // Legenda derivă din tip: nu există câmp de legendă în slot.
-    assert.equal(visual.caption, CAPTIONS[slot.kind], id);
+    assert.equal(visual.caption, CAPTIONS[slot.kind] ?? null, id);
     assert.ok(!('caption' in slot), `${id}: legenda nu se scrie de mână`);
   }
   assert.deepEqual(problems, []);
@@ -148,11 +148,12 @@ test('fotografiile WebP: 640 și 1280 de pixeli, raport 4:3, fără metadate, su
   }
 });
 
-test('imaginile AI: legenda exactă, 16:9 (640x360 și 1280x720), fără metadate, sub plafoane (70 KiB la 640, 180 KiB la 1280), alt descriptiv în română', () => {
+test('imaginile AI: fără legendă vizibilă, alt cu mențiunea AI, 16:9 (640x360 și 1280x720), fără metadate, sub plafoane (70 KiB la 640, 180 KiB la 1280), alt descriptiv în română', () => {
   const ai = Object.entries(PHOTO_SLOTS).filter(([, s]) => s.kind === 'ai');
   assert.deepEqual(ai.map(([id]) => id).sort((a, b) => a.localeCompare(b)), ['georadar', 'robot-go2']);
   for (const [id, slot] of ai) {
-    assert.equal(activePhoto(id)?.caption, 'Imagine generată cu AI', id);
+    assert.equal(activePhoto(id)?.caption, null, `${id}: fără legendă vizibilă`);
+    assert.ok(slot.alt.startsWith('Imagine generată cu AI: '), `${id}: alt începe cu mențiunea AI`);
     assert.deepEqual(slot.photo.variants.map((v) => [v.width, v.height]), [[640, 360], [1280, 720]], id);
     assert.match(slot.alt, /[ăâîșț]/, `${id}: alt cu diacritice`);
     assert.doesNotMatch(slot.alt, /[şţŞŢ]/, `${id}: ș și ț cu virgulă, nu cu sedilă`);
@@ -205,12 +206,12 @@ test('activePhoto: activă doar cu fișier și fără marcaje [..] în alt; lege
     aiGol: { kind: 'ai', alt: 'alt', photo: null },
   };
   assert.deepEqual(activePhoto('foto', slots), { kind: 'foto', alt: 'alt', caption: CAPTIONS.foto, photo });
-  assert.deepEqual(activePhoto('ai', slots), { kind: 'ai', alt: 'alt', caption: 'Imagine generată cu AI', photo });
+  assert.deepEqual(activePhoto('ai', slots), { kind: 'ai', alt: 'alt', caption: null, photo });
   for (const id of ['marcaj', 'golita', 'aiGol']) assert.equal(activePhoto(id, slots), null, id);
 });
 
-test('legendele: exact două tipuri, foto și imagine generată cu AI (fără „Ilustrație: SAS 360”)', () => {
-  assert.deepEqual(CAPTIONS, { foto: 'Foto: SAS 360', ai: 'Imagine generată cu AI' });
+test('legendele: doar fotografiile au una vizibilă; imaginile generate cu AI nu (mențiunea e în alt)', () => {
+  assert.deepEqual(CAPTIONS, { foto: 'Foto: SAS 360' });
 });
 
 test('parseBlocks acceptă corpul întreg (nicio construcție nesuportată)', () => {

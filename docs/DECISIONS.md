@@ -10,7 +10,7 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ## ADR-0023 — Pagina Tehnologii: robotul și georadarul, imagini generate cu AI, cu legenda „Imagine generată cu AI”
 
-**Data:** 2026-12-19 · **Stare:** acceptat · **A decis:** operatorul (a generat imaginile și a cerut înlocuirea ilustrațiilor) · **Completează:** ADR-0022 (regula că fotografiile generice nu poartă mențiune nu se aplică aici: imaginile sunt informative, nu decorative) · **Înlocuiește parțial:** ADR-0019 (garda `ill-draw-helpers`)
+**Data:** 2026-12-19 · **Stare:** acceptat, modificat 19.12 (fără legendă vizibilă; vezi «Modificat») · **A decis:** operatorul (a generat imaginile și a cerut înlocuirea ilustrațiilor) · **Completează:** ADR-0022 (regula că fotografiile generice nu poartă mențiune nu se aplică aici: imaginile sunt informative, nu decorative) · **Înlocuiește parțial:** ADR-0019 (garda `ill-draw-helpers`)
 
 ### Context
 Robotul patruped Unitree Go2 și georadarul VIY5-300 pe Cart-46 nu apar în nicio fotografie a firmei. Până acum aveau ilustrații
@@ -40,7 +40,18 @@ de piatră lângă ruine.
 
 ### Consecințe
 - Dacă ajunge o fotografie reală a robotului sau a georadarului, slotul trece la `kind: 'foto'` și legenda se schimbă odată cu el.
-- Orice imagine nouă generată cu AI și realistă se adaugă tot ca `kind: 'ai'`, ca să primească automat legenda.
+- Orice imagine nouă generată cu AI și realistă se adaugă tot ca `kind: 'ai'` (cu `alt` care începe cu „Imagine generată cu AI: ”).
+
+### Modificat (19.12)
+- **Fără legendă vizibilă.** La decizia explicită a operatorului („Fără nimic vizibil”), luată informat, imaginile `ai` nu mai au
+  `figcaption`: tipul `ai` a ieșit din `CAPTIONS`, iar imaginea stă într-un `div`, nu într-un `figure` fără legendă.
+- **Mențiunea rămâne în textul alternativ**: `alt` începe cu „Imagine generată cu AI: ”, urmat de descriere, pentru cititoarele de ecran.
+- **Riscul e asumat de operator** și trece pe lista de întrebări pentru jurist. Trimiterile juridice de mai sus rămân valabile:
+  definiția deep fake din art. 3 pct. 60 include și obiecte, art. 50(4) se aplică din 2 august 2026, iar art. 50(5) cere informarea
+  „clară și distinctă”; fără etichetă vizibilă, conformitatea nu e garantată.
+- **Declanșator de reevaluare:** avizul juristului. Dacă cere marcare, se reintroduce legenda prin `CAPTIONS.ai`.
+- Fotografiile reale („Foto: SAS 360”) rămân neschimbate.
+- **Manualul de brand v2.2** (p. 22, „simulările se etichetează explicit”, citat în `docs/design/directie.md:75`) cere etichetă; pentru aceste două imagini operatorul a decis altfel, iar avizul juristului (R16) decide dacă se revine.
 
 ---
 
