@@ -81,20 +81,21 @@ export function phase(t) {
 
 /**
  * Camera dronei, față de THETA_DEG: `drift` °/s, constant și în același sens (deci fără salt între cicluri), egal cu 0 la
- * `heroAt` (mijlocul primei stări finale = unghiul de hero); `orbit` = decalajul maxim adus de scroll; `smoothMs` =
- * constanta de timp a amortizării decalajului (filtru exponențial de ordinul 1, fără depășire).
+ * `heroAt` (mijlocul primei stări finale = unghiul de hero); `orbit` = decalajul maxim adus de scroll (40°, întins pe
+ * toată ieșirea hero-ului); `maxRate` = viteza unghiulară maximă a decalajului (°/s). Fără altă netezire: cu Lenis activ,
+ * `scrollY` e deja netezit; cu derulare nativă (atingere), plafonul de viteză ține locul netezirii.
  */
-export const CAMERA = { drift: 4, heroAt: 6150, orbit: 60, smoothMs: 120 };
+export const CAMERA = { drift: 4, heroAt: 6150, orbit: 40, maxRate: 90 };
 
-/** Decalajul de unghi (°) dat de scroll-ul `y`, cu `r` = scroll-ul la care mijlocul turnului ajunge sub meniu. Cu clamp 0…1. */
+/** Decalajul de unghi (°) dat de scroll-ul `y`, cu `r` = scroll-ul la care hero-ul iese de sub meniu. Cu clamp 0…1. */
 export function scrollOrbit(y, r) {
   return r > 0 ? CAMERA.orbit * Math.min(1, Math.max(0, y / r)) : 0;
 }
 
-/** Un pas al amortizării: `orb` se apropie de `target` după `dt` ms (dt plafonat la 100). */
-export function smoothOrbit(orb, target, dt) {
-  if (Math.abs(target - orb) < 0.005) return target;
-  return orb + (target - orb) * (1 - Math.exp(-Math.min(dt, 100) / CAMERA.smoothMs));
+/** Un pas: `orb` urmărește `target`, dar nu mai repede de `CAMERA.maxRate` °/s (dt plafonat la 100 ms). Fără depășire. */
+export function slewOrbit(orb, target, dt) {
+  const step = (CAMERA.maxRate * Math.min(dt, 100)) / 1000;
+  return Math.abs(target - orb) <= step ? target : orb + Math.sign(target - orb) * step;
 }
 
 /** Derivă: unghiul (°, față de THETA_DEG) adus de timpul buclei `lt` (ms). */
