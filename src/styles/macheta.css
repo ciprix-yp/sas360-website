@@ -72,8 +72,8 @@
 [data-scene="macheta"] .sheet-edge {
   transform: translateY(calc(var(--k) * var(--lift) * -1 + 0.8118cqw)) rotateX(56deg) rotateZ(-40deg) translate(-4.5cqw, -4cqw) rotateZ(var(--orb, 0deg)) translate(4.5cqw, 4cqw);
 }
-/* La orice unghi diferit de hero, turnul e desenat live pe canvas; SVG-ul se ascunde în același cadru */
-[data-scene="macheta"] .orb-on .bld {
+/* Cât bucla e vie, turnul e desenat pe canvas (la orice unghi); SVG-ul se ascunde în cadrul în care canvasul preia */
+[data-scene="macheta"] .live-on .bld {
   visibility: hidden;
 }
 [data-scene="macheta"] .sheet svg {
@@ -167,7 +167,7 @@
 [data-scene="macheta"].is-playing .macheta-stage.nor-on .sheet { animation-delay: calc(650ms + var(--k) * (80ms - var(--k) * 6ms)); }
 [data-scene="macheta"].is-playing .macheta-stage.nor-on .bld { animation-delay: 99s; }
 /* `.bplane` (gol) nu primește opacity (preserve-3d). `macheta-hold` are transform identic la capete și durează cât
-   demonstrația (END din macheta-nor.js, verificat în tests/macheta-nor.test.mjs): `animationend` e semnalul de final al porții. */
+   nașterea din primul ciclu (END din macheta-nor.js): `animationend` e semnalul porții (`is-done`); bucla continuă în JS. */
 [data-scene="macheta"].is-playing .bplane { animation: macheta-hold 4800ms linear both; }
 @keyframes macheta-hold {
   from, to { transform: translateY(calc(5 * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg); }

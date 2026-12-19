@@ -26,13 +26,14 @@ export const SHEET_PATHS = [
 ];
 
 /**
- * Camera „dronă” (ADR-0021, prototip): rotirea în jurul axei verticale a turnului (TOWER.center), în grade față de THETA_DEG.
- * `birth`: unghiul de la care pornește nașterea; camera ajunge lin (ease-out cubic) la 0 până la `birthMs`.
- * `orbit`: amplitudinea orbitei la scroll: unghi = THETA_DEG + orbit × clamp(scrollY / R, 0, 1), R = scroll-ul la care
- * secțiunea hero iese din ecran. Același sens ca la naștere: drona continuă drumul început la încărcare.
- * `smoothMs`: constanta de timp a amortizării (filtru exponențial de ordinul 1, fără depășire).
+ * Camera „dronă” (ADR-0021, prototip, iterația 2 cu buclă): rotirea în jurul axei verticale a turnului (TOWER.center).
+ * Unghiul = THETA_DEG + drift × (lt − heroAt) / 1000 + orbit × clamp(scrollY / R, 0, 1) (amortizat), unde lt = timpul
+ * buclei (ms; avansează doar cât scena e în ecran și tab-ul e activ). `drift`: viteza constantă a dronei (°/s), în același
+ * sens la nesfârșit, deci fără salt între cicluri; `heroAt`: momentul în care drona trece prin unghiul de hero (mijlocul
+ * primei stări finale). `orbit`: decalajul adus de scroll; R = scroll-ul la care jumătatea turnului ajunge sub meniu.
+ * `smoothMs`: constanta de timp a amortizării decalajului (filtru exponențial de ordinul 1, fără depășire).
  */
-export const CAMERA = { birth: -32, birthMs: 4600, orbit: 90, smoothMs: 120 };
+export const CAMERA = { drift: 4, heroAt: 6150, orbit: 60, smoothMs: 120 };
 
 /** Numărul de nivele de ridicare al planului clădirii (la nivelul foii de sus). */
 export const BUILDING_LEVEL = 5;
