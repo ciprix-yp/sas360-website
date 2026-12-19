@@ -179,7 +179,7 @@ test('tehnologii: poarta de mișcare e un script extern, sincron, în <head> (f�
   const dir = openBuild();
   const html = read(dir, 'tehnologii/index.html');
   const head = html.slice(html.indexOf('<head'), html.indexOf('</head'));
-  const tags = [...head.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]).filter((s) => s.includes('/js/macheta.v1.js'));
+  const tags = [...head.matchAll(/<script\b[^>]*>/gi)].map((m) => m[0]).filter((s) => s.includes('/js/macheta.v1.js'));
   assert.equal(tags.length, 1, 'poarta în <head>, o singură dată');
   assert.match(tags[0], /\ssrc="\/js\/macheta\.v1\.js"/);
   assert.doesNotMatch(tags[0], /\s(?:async|defer)\b|type="module"/, 'sincron: rulează înainte de prima desenare');
