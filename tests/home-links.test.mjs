@@ -33,7 +33,8 @@ test('Acasă: ancorele servicii, despre, impact, contact (în ordine) și fără
 
 test('Acasă: reveal-urile urmează storyboard-ul (titlurile, rigla, formularul ca bloc; rândurile cu stagger)', () => {
   // Lista echipamentelor a dispărut (lotul copywriterului T23): rămân rândurile de servicii și cardurile din Impact.
-  assert.equal((INDEX.match(/data-reveal-stagger/g) ?? []).length, 2);
+  // serviciile, rigla „Cum lucrăm” (tratată ca listă) și cardurile din Impact
+  assert.equal((INDEX.match(/data-reveal-stagger/g) ?? []).length, 3);
   assert.equal((INDEX.match(/data-reveal-item/g) ?? []).length, 4);
   assert.ok((INDEX.match(/ data-reveal(?![-\w])/g) ?? []).length >= 5);
   const hero = INDEX.slice(INDEX.indexOf('aria-labelledby="home-title"'), INDEX.indexOf('id="servicii"'));

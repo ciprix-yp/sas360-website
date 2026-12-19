@@ -36,6 +36,8 @@ export const MOTION = {
   riseLead: 24,
   riseSupport: 12,
   beat: 0.08,
+  /** Pauzele dintre rândurile unei liste: 60 -> 50 -> 40 ms (`--beat-list-1..3`). */
+  beatList: [0.06, 0.05, 0.04],
 } as const;
 
 /** Valorile standard ale aparițiilor pe paginile noi. */
@@ -79,8 +81,8 @@ export const CHOREO = {
   textAt: MOTION.beat,
   mediaAt: MOTION.beat,
   listAt: 2 * MOTION.beat,
-  /** Pauzele dintre rândurile unei liste (sec): 60 -> 50 -> 40 ms, apoi rândurile rămase pornesc cu ultimul. */
-  itemGaps: [0.06, 0.05, 0.04],
+  /** Pauzele dintre rândurile unei liste, apoi rândurile rămase pornesc cu ultimul. Nu se folosește `REVEAL.stagger`. */
+  itemGaps: MOTION.beatList,
   /** Primul ecran al secțiunii: cât din înălțimea viewportului sub vârful capului. Cu ~500 px/s, 35% e conținutul care ajunge în ecran cât rulează planul. */
   firstScreen: 0.35,
   /** Lotul de sub primul ecran: cel mult două decalaje (0 și 1 bătaie). */

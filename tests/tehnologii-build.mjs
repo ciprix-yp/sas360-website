@@ -67,14 +67,14 @@ test('tehnologii: BreadcrumbList Acasă → Tehnologii, titlul și descrierea di
   assert.ok(!/data-reveal(?!-media-group)/.test(hero), 'hero static');
 });
 
-test('tehnologii: fiecare H2 are data-reveal, fiecare echipament are un grup stagger (y=16) cu trei blocuri', { timeout: 300_000 }, () => {
+test('tehnologii: fiecare H2 are data-reveal, fiecare echipament are un grup stagger (rânduri de 12 px, fără y propriu) cu trei blocuri', { timeout: 300_000 }, () => {
   const html = read(openBuild(), 'tehnologii/index.html');
   const h2s = mainOf(html).match(/<h2\b[^>]*>/g) ?? [];
   assert.equal(h2s.length, 5);
   for (const h2 of h2s) assert.ok(h2.includes('data-reveal'), h2);
   const groups = html.match(/<div class="tech-facts"[^>]*>/g) ?? [];
   assert.equal(groups.length, 4);
-  for (const g of groups) assert.ok(g.includes('data-reveal-stagger') && g.includes('data-reveal-y="16"'), g);
+  for (const g of groups) assert.ok(g.includes('data-reveal-stagger') && !g.includes('data-reveal-y'), g);
   assert.equal((html.match(/class="tech-fact"/g) ?? []).length, 12);
 });
 

@@ -81,7 +81,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
             <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
             <div class="svc-body">
               {visual && (
-                <Frame class="tech-figure">
+                <Frame class="tech-figure" data-reveal data-reveal-role="media">
                   <img
                     src={visual.photo.src}
                     srcset={srcsetOf(visual.photo)}
@@ -95,14 +95,14 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
                   {visual.caption !== null && <figcaption>{visual.caption}</figcaption>}
                 </Frame>
               )}
-              <MdBlocks blocks={intro} />
-              <div class="tech-facts" data-reveal-stagger data-reveal-y="16">
+              <MdBlocks blocks={intro} reveal />
+              <div class="tech-facts" data-reveal-stagger>
                 {facts.map((f) => <div class="tech-fact"><MdBlocks blocks={f} /></div>)}
               </div>
-              <MdBlocks blocks={outro} />
-              {see?.href && <div class="svc-group-links"><a class="link" href={see.href}>{see.label}</a></div>}
+              <MdBlocks blocks={outro} reveal />
+              {see?.href && <div class="svc-group-links" data-reveal><a class="link" href={see.href}>{see.label}</a></div>}
               {s.id === 'robot-go2' && (
-                <div class="svc-group-links">
+                <div class="svc-group-links" data-reveal>
                   <a class="link" href={educationHref} data-cta-id="participa_educatie" data-cta-loc="impact">{t(lang, 'impact.educationCta')}</a>
                 </div>
               )}
@@ -117,8 +117,8 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
         <div class="section-container">
           <h2 id={`${closing.id}-title`} data-reveal>{closing.title}</h2>
           <div class="svc-body">
-            <MdBlocks blocks={closing.blocks} />
-            <div class="svc-actions">
+            <MdBlocks blocks={closing.blocks} reveal />
+            <div class="svc-actions" data-reveal>
               <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'cta.discuss')}</a>
               {servicesHref && <a class="link" href={servicesHref}>{t(lang, 'home.ctaServices')}</a>}
             </div>

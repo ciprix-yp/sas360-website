@@ -32,6 +32,7 @@ test('paritate CSS <-> TS: duratele (ms în CSS = secunde × 1000 în MOTION)', 
   assert.equal(ms('--t-enter'), MOTION.enter * 1000);
   assert.equal(ms('--t-media'), MOTION.media * 1000);
   assert.equal(ms('--beat'), Math.round(MOTION.beat * 1000));
+  MOTION.beatList.forEach((gap, i) => assert.equal(ms(`--beat-list-${i + 1}`), Math.round(gap * 1000)));
 });
 
 test('paritate CSS <-> TS: distanțele de urcare', () => {

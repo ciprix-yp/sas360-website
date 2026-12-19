@@ -220,6 +220,9 @@
   --rise-lead: 24px; /* urcarea titlului */
   --rise-support: 12px; /* urcarea textului, rândurilor, faptelor */
   --beat: 80ms; /* decalajul dintre roluri */
+  --beat-list-1: 60ms; /* pauza dintre rândurile 1 și 2 ale unei liste */
+  --beat-list-2: 50ms; /* rândurile 2 și 3 */
+  --beat-list-3: 40ms; /* rândurile 3 și 4; de la al 4-lea încolo rândurile pornesc odată */
   /* Meniul „Cortina” (ADR-0024): duratele aprobate. */
   --t-sheet-open: 380ms;
   --t-sheet-close: 200ms;

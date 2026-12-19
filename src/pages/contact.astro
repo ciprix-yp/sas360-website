@@ -45,7 +45,9 @@ const page = parsePage(entry.entry.body ?? '', entry.entry.filePath);
       </div>
     </section>
 
-    <CaptureForm lang={lang} compact />
+    <div data-reveal>
+      <CaptureForm lang={lang} compact />
+    </div>
   </main>
   <Footer lang={lang} />
 </BaseLayout>

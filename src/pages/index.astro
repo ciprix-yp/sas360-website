@@ -81,7 +81,7 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
 
     <section id="servicii" class="home-section services" aria-labelledby="servicii-title">
       <div class="section-container">
-        <div class="home-head" data-reveal>
+        <div class="home-head" data-reveal data-reveal-role="lead">
           <p class="eyebrow">{t(lang, 'services.eyebrow')}</p>
           <h2 id="servicii-title" class="font-display text-h2 text-fg">{t(lang, 'services.title')}</h2>
         </div>
@@ -112,17 +112,17 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
 
     <section id="despre" class="home-section about" aria-labelledby="despre-title">
       <div class="section-container">
-        <div class="about-copy" data-reveal>
+        <div class="about-copy" data-reveal data-reveal-role="lead">
           <p class="eyebrow">{t(lang, 'about.eyebrow')}</p>
           <h2 id="despre-title" class="font-display text-h2 text-fg">{t(lang, 'about.title')}</h2>
           <p class="text-body">{t(lang, 'about.body')}</p>
         </div>
-        <ol class="ruler" data-reveal>
+        <ol class="ruler" data-reveal-stagger>
           {steps.map((step, i) => (
             <li><span class="mono-label">{String(i + 1).padStart(2, '0')}</span><span>{step}</span></li>
           ))}
         </ol>
-        <div class="tech" id="tehnologii">
+        <div class="tech" id="tehnologii" data-reveal>
           <h3 class="font-display text-h3 text-fg">{t(lang, 'about.techTitle')}</h3>
           <p class="tech-body">{t(lang, 'about.techBody')}</p>
           <p class="tech-body">{t(lang, 'about.techBody2')}</p>
@@ -133,7 +133,7 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
 
     <section id="impact" class="home-section people" aria-labelledby="oameni-title">
       <div class="section-container">
-        <div class="home-head" data-reveal>
+        <div class="home-head" data-reveal data-reveal-role="lead">
           <h2 id="oameni-title" class="font-display text-h2 text-fg">{t(lang, 'impact.title')}</h2>
         </div>
         <div class="people-grid" data-reveal-stagger>

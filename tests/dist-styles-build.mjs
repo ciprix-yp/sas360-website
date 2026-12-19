@@ -968,7 +968,7 @@ test('dist T23: Servicii are S1 și G1, linkurile spre detalii, listele și un s
   assert.ok(!text.includes('ce ai nevoie pentru proiect'), 'S1: fără formularea veche');
   const g1 = 'Ridicările topografice pe care le realizăm sunt semnate de un specialist din echipa SAS 360, care deține certificatele necesare. Când lucrarea trebuie recepționată de oficiul de cadastru (OCPI), o întocmește și o semnează un specialist autorizat ANCPI.';
   assert.equal(text.split(g1).length - 1, 1, 'G1, un singur paragraf');
-  assert.ok(html.includes(`<p>${g1}</p>`), 'G1 e un singur <p>');
+  assert.ok(html.includes(`<p data-reveal>${g1}</p>`), 'G1 e un singur <p> (cu hook de apariție)');
   const cad = text.indexOf('Cadastru: lucrări în colaborare cu un specialist autorizat ANCPI.');
   assert.ok(cad >= 0 && cad < text.indexOf(g1), 'G1 sub lista Topografie');
   const hrefs = new Set([...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((m) => decodeEntities(m[1])));
@@ -1128,13 +1128,16 @@ test('dist: paginile de servicii au apariții la scroll pe titluri și liste; he
     for (const tag of h2s) assert.ok(/\sdata-reveal(?=[\s>])/.test(tag), `${page}: ${tag} cu data-reveal`);
     const lists = [...rest.matchAll(/<(?:ul|ol)\b[^>]*svc-rows[^>]*>/gi)].map((m) => m[0]);
     assert.ok(lists.length > 0, `${page}: liste .svc-rows`);
-    for (const tag of lists) assert.ok(tag.includes('data-reveal-stagger') && tag.includes('data-reveal-y="16"'), `${page}: ${tag} cu stagger și y=16`);
+    // v2: rândurile urcă 12 px (rolul „listă” din planSection), deci fără `data-reveal-y="16"`
+    for (const tag of lists) assert.ok(tag.includes('data-reveal-stagger') && !tag.includes('data-reveal-y'), `${page}: ${tag} cu stagger, fără y propriu`);
   }
 });
 
-test('dist: /contact/ rămâne complet static (hero cu datele de contact și formularul, folosibile imediat)', () => {
+test('dist: /contact/ are hero-ul static (datele de contact) și formularul ca un singur bloc de apariție', () => {
   const html = stripHtmlComments(readFileSync(join(openBuild(), 'contact/index.html'), 'utf8'));
-  assert.ok(!html.includes('data-reveal'), 'niciun atribut de apariție pe contact');
+  const hero = /<section[^>]*svc-hero[^>]*>[\s\S]*?<\/section\b[^>]*>/i.exec(html);
+  assert.ok(hero && !hero[0].includes('data-reveal'), 'hero-ul contactului rămâne static');
+  assert.equal((html.match(/\sdata-reveal(?![-\w])/g) ?? []).length, 1, 'formularul e un singur bloc');
 });
 
 // Gardă (QA, PR #39, înlocuită în v2): `pageEnter` repornea la sfârșitul tranziției (fade dublu pe paginile legale și 404).
