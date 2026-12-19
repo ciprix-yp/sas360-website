@@ -1,0 +1,95 @@
+/* Hero-ul paginii Acasă pe mobil (PROTOTIP ADR-0021, branch proto/drona): imaginea vine întâi, apoi textul. Două așezări,
+   comutabile din URL (public/js/macheta.v1.js pune `data-asezare` pe <html> înainte de prima desenare):
+   (a) `?asezare=a` „imaginea sus”: macheta pe toată lățimea, mărită 112% (decupată 6% pe laturi), cu titlul imediat sub ea;
+   (b) `?asezare=b` (implicit) „dronă fixată”: macheta umple ecranul și stă fixată (sticky) sub meniu, iar textul urcă peste
+       ea; titlul se vede în partea de jos a primului ecran. Orbita la scroll se petrece cât citești.
+   În DOM textul rămâne primul (H1 primul titlu, ordinea de citire și de focus neschimbate); ordinea vizuală vine din `order`.
+   De la 60rem în sus nimic nu se schimbă (text și machetă alături). */
+@media (max-width: 59.999rem) {
+  .hero {
+    padding-top: 0;
+  }
+  .hero-media {
+    order: -1;
+    margin-inline: calc(-1 * var(--margin));
+  }
+  .hero-media figcaption {
+    padding-inline: var(--margin);
+  }
+  /* Rândul de sub imagine, compact: nota pe 3 rânduri mici, „Reia demonstrația” alături */
+  .hero-media [data-scene="macheta"] .figure-foot {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .hero-media [data-scene="macheta"] .figure-note {
+    font-size: 0.6875rem;
+    line-height: 1.4;
+  }
+  /* Etichetele scurte pe imagine (ca pe desktop); legenda rămâne pentru cititoarele de ecran */
+  .hero-media [data-scene="macheta"] .tags {
+    display: block;
+  }
+  .hero-media [data-scene="macheta"] .legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* (a) imaginea sus */
+  :root[data-asezare="a"] .hero-grid {
+    row-gap: 1.5rem;
+  }
+  :root[data-asezare="a"] .hero-media {
+    overflow-x: clip;
+  }
+  :root[data-asezare="a"] .hero-media .macheta-stage {
+    width: 112%;
+    margin-left: -6%;
+  }
+  :root[data-asezare="a"] .hero-media .tag-teren { left: 7%; }
+  :root[data-asezare="a"] .hero-media .tag-volum { right: 8%; }
+
+  /* (b) dronă fixată: `--tvis` = cât din text se vede la încărcare (eyebrow + H1), `--cap` = rândul cu nota și „Reia” */
+  :root[data-asezare="b"] .hero {
+    --tvis: 13rem;
+    --cap: 4.5rem;
+    --bw: min(150vw, calc((100svh - var(--nav-h) - var(--tvis) - var(--cap)) * 10 / 9));
+  }
+  :root[data-asezare="b"] .hero-grid {
+    row-gap: 0;
+    align-items: start;
+  }
+  :root[data-asezare="b"] .hero-media {
+    position: sticky;
+    top: var(--nav-h);
+    z-index: 0;
+    height: calc(100svh - var(--nav-h));
+    overflow: clip;
+  }
+  :root[data-asezare="b"] .hero-media [data-scene="macheta"] {
+    display: flex;
+    flex-direction: column;
+  }
+  :root[data-asezare="b"] .hero-media figcaption {
+    height: var(--cap);
+  }
+  :root[data-asezare="b"] .hero-media .macheta-stage {
+    flex: none;
+    width: var(--bw);
+    margin-left: calc((100% - var(--bw)) / 2);
+  }
+  /* la 390 px macheta are ~572 px, decupată ~16% pe fiecare latură: etichetele intră cu 3% în zona vizibilă */
+  :root[data-asezare="b"] .hero-media .tag-teren { left: 19%; }
+  :root[data-asezare="b"] .hero-media .tag-volum { right: 19%; }
+  :root[data-asezare="b"] .hero-copy {
+    position: relative;
+    z-index: 1;
+    margin-top: calc(-1 * var(--tvis));
+    margin-inline: calc(-1 * var(--margin));
+    padding: 3rem var(--margin) 0;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--color-surface) 0%, transparent), var(--color-surface) 3rem);
+  }
+}

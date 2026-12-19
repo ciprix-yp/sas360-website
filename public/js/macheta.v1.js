@@ -1,6 +1,10 @@
 /* Poarta scenei Macheta (docs/design/implementare-B.md 4.2-4.3). Sincron, in <head>; la o schimbare incompatibila cu HTML-ul/CSS-ul publicat se schimba numele. */
 (function (w, d) {
   var root = d.documentElement;
+  // Prototip ADR-0021: asezarea hero-ului pe mobil, comutabila din URL (?asezare=a sau ?asezare=b; orice alta valoare: b).
+  // Lista alba: doar literele a / b ajung in atribut. Inainte de prima desenare, deci fara salt de aspect.
+  var as = w.URLSearchParams ? new w.URLSearchParams(w.location.search).get('asezare') : null;
+  root.setAttribute('data-asezare', as === 'a' ? 'a' : 'b');
   if (w.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   root.classList.add('motion-ok');
   // la DOM parsat (DOMContentLoaded asteapta modulele)
