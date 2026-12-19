@@ -88,6 +88,14 @@ const legalLinks = [
         </div>
       )}
 
+      {/* ANPC (Ordinele 270/2026 și 505/2026): pictograma SAL, fișierul oficial neschimbat (201×50), și linkul către anpc.ro; pe toate paginile. Ca linkul Deep Logic: aceeași filă, fără target. */}
+      <div class="cell cell-wide cell-anpc">
+        <a href="https://reclamatiisal.anpc.ro/" class="anpc-sal tap-link">
+          <img src="/img/anpc/sal-pictograma.v1.png" alt={t(lang, 'footer.anpcSalAlt')} width="201" height="50" loading="lazy" decoding="async" />
+        </a>
+        <a href="https://www.anpc.ro" class="cell-link tap-link">{t(lang, 'footer.anpcLink')}</a>
+      </div>
+
       {/* Copyright și creditul: pe desktop pe același rând (creditul la dreapta), pe mobil unul sub altul. Datele firmei (sediul) nu apar în site; identificarea legală e doar în politica de confidențialitate (ADR-0016). */}
       {/* Linkul creditului e inline într-o propoziție, deci exceptat de WCAG 2.5.8 (dimensiunea țintei): fără `tap-link`; excepția e fixată în tests/footer-render.test.mjs. */}
       <div class="cell cell-wide cell-colophon">
@@ -121,6 +129,25 @@ const legalLinks = [
   }
   .cell-pages {
     border-right: 1px solid var(--color-line-inverse);
+  }
+  /* Pictograma SAL are fundal propriu: stă pe o plăcuță deschisă, neschimbată ca dimensiune (201×50, fără scalare). */
+  .cell-anpc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+  }
+  .anpc-sal {
+    display: inline-flex;
+    flex: none;
+    max-width: 100%;
+    line-height: 0;
+  }
+  .anpc-sal img {
+    display: block;
+    width: 201px;
+    height: 50px;
+    max-width: none;
   }
   .cell-colophon {
     border-bottom: 0;

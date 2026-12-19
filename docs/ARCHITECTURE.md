@@ -243,7 +243,7 @@ Pe site-ul publicat NU se pornește „automatic setup”, ca vizitele să nu fi
   Tokenul e public (ajunge în HTML), deci nu e secret.
 - **Verificare după lansare:** în HTML-ul de producție apare o singură dată `beacon.min.js` (vezi sursa paginii); în DevTools →
   Application → Cookies și Local Storage, după încărcare, nu există nimic de la `cloudflareinsights`. Testul tehnic e condiție
-  necesară, nu suficientă: decizia despre banner o ia juristul (ADR-0015); ghidul EDPB 2/2023 include în art. 5(3) ePrivacy și
+  necesară, nu suficientă: la lansare nu există banner (juristul a avizat varianta fără Google Analytics, 18.12.2026; ADR-0015); ghidul EDPB 2/2023 include în art. 5(3) ePrivacy și
   accesul prin JS sau pixeli, nu doar cookie-urile.
 - **Date personale în URL:** beacon-ul trimite și `location.search`. De aceea formularul de captare are `method="post"
   action="/api/lead"`: fără JS, trimiterea nativă nu face un GET cu datele în URL (testat pe `dist/`).

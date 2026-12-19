@@ -277,12 +277,12 @@ test('data din paginile legale (dist) corespunde DATA_PUBLICARII și CONSENT_VER
   }
 });
 
-test('paginile legale: textul de rezervă {{TEXT_JURIDIC}}, fără D1/Plausible/localStorage', { timeout: 300_000 }, () => {
+test('paginile legale: textul avizat în loc de {{TEXT_JURIDIC}}, fără D1/Plausible/localStorage', { timeout: 300_000 }, () => {
   const dir = openBuild();
   for (const page of LEGAL_PAGES) {
     const html = read(dir, page);
     const text = visibleText(html);
-    assert.ok(text.includes('{{TEXT_JURIDIC}}'), `${page}: textul juridic lipsește și nu e marcat`);
+    assert.ok(!text.includes('{{TEXT_JURIDIC}}'), `${page}: a rămas textul de rezervă în loc de textul juridic`);
     for (const needle of ['D1', 'Plausible', 'DRAFT', 'TODO']) assert.ok(!text.includes(needle), `${page} conține „${needle}”`);
     assert.ok(!/localStorage|sessionStorage/.test(html), `${page}: localStorage/sessionStorage`);
   }

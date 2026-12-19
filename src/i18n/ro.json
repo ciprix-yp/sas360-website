@@ -155,6 +155,8 @@
   "footer.fundingProjectLabel": "Titlul proiectului:",
   "footer.fundingSmisLabel": "Cod SMIS:",
   "footer.copyright": "© {{AN_BUILD}} · {{NUME_SITE}} · Toate drepturile rezervate",
+  "footer.anpcSalAlt": "ANPC – Soluționarea Alternativă a Litigiilor (SAL)",
+  "footer.anpcLink": "ANPC – Autoritatea Națională pentru Protecția Consumatorilor",
   "footer.credit": "Site gândit și construit de {link}Deep Logic{/link}",
 
   "notFound.metaTitle": "Pagina nu a fost găsită | SAS 360",

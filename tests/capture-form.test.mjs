@@ -135,6 +135,10 @@ test('producție cu cheie reală (falsă) în variabilă: formular cu cheia din 
 
 // Build-urile pentru datele firmei și textele legale: importate aici ca să ruleze în serie cu cele de mai sus.
 import './legal-build.mjs';
+// Textul paginilor legale = ciorna avizată v1.2 (fără Google Analytics); folosește build-ul din legal-build.mjs.
+import './legal-text-v12.mjs';
+// Pictograma ANPC SAL și linkul ANPC în subsolul fiecărei pagini (build-ul din legal-build.mjs).
+import './anpc-build.mjs';
 // Build-urile pentru rute si limba (RO live, EN planned: hreflang, sitemap, comutatorul de build), tot în serie.
 import './i18n-routes.mjs';
 // Gărzile de linkuri interne și de adrese publicate (D9), pe același build de preview.

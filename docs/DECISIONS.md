@@ -246,6 +246,10 @@ token valid.
 - Decizia despre banner o ia juristul. Testul practic de la lansare (browser curat, DevTools → Application → Cookies și Local
   Storage, după încărcare) e condiție necesară, nu suficientă: ghidul EDPB 2/2023 include în art. 5(3) ePrivacy și accesul prin
   JS sau pixeli, nu doar cookie-urile. Fără banner doar dacă și juristul confirmă.
+- **Nota de stare, 18.12.2026:** decizia despre banner e luată. La lansare: **fără banner, fără link „Setări cookies” și fără
+  Google Analytics**; juristul a avizat ciorna v1.2 fără modificări, iar paginile publică „varianta fără Google Analytics”
+  (politica de cookies = varianta scurtă; textul stă în `src/lib/legal-ro.js`, data publicării 22.12.2026). Testul practic de
+  la lansare rămâne verificare, nu decizie. Bannerul vine doar odată cu Google Analytics, cu text nou avizat și dată nouă.
 - Beacon-ul trimite `location.search`: formularul de captare are `method="post" action="/api/lead"`, ca fără JS datele să nu
   ajungă într-un URL cu GET.
 
