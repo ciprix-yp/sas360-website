@@ -126,7 +126,7 @@ din link (`?interes=…&serviciu=…`); macheta arată starea „Ofertă”.
 ### Scena-semnătură: „Macheta”
 
 Tehnica: `css`, cu transformări 3D pe elemente HTML (proiecție ortogonală, fără perspectivă), fără bibliotecă; din
-ADR-0019 și ADR-0020, norul de puncte din primele 4,5 s e un canvas 2D (excepție limitată). O demonstrație de 4,5 s (ADR-0020), pornită o singură dată, când macheta e vizibilă 40%; nu e legată de scroll și
+ADR-0019 și ADR-0021, norul de puncte și turnul sunt desenate pe un canvas 2D (excepție limitată). O demonstrație în buclă (ADR-0021: 9,67 s, apoi 8,87 s pe ciclu; excepție asumată de la WCAG 2.2.2), pornită când macheta e vizibilă 40%, oprită când iese din ecran sau tabul e ascuns; orbita camerei urmează scroll-ul, dar nu e legată de el și
 nu se fixează (varianta pe scroll din prima rundă nu respecta „demonstrații 1–3 s” și amâna serviciile).
 
 1. **0–200 ms. Scanează.** Un pătrat cyan (scanerul) apare pe platou, la dreapta clădirii; de la 150 ms o rază fină cu
@@ -135,15 +135,11 @@ nu se fixează (varianta pe scroll din prima rundă nu respecta „demonstrații
    (`--color-accent`, `--color-fg-muted`, `--color-fg`): suprafețele foilor și curbele de nivel.
 3. **1150–3150 ms. Ridică turnul „Spirala”.** Raza urcă pe turn; punctele cad și se așază etaj cu etaj (podium, 17 etaje,
    coroană), iar muchiile, montanții și lamelele se îndesesc în urma fiecărui etaj.
-4. **3300–4270 ms. Rezultatul.** Norul se stinge (3350–3950); foile pline apar de jos în sus (de la 3300 ms, pași care se
-   strâng, 500 ms fiecare), clădirea la 3450 ms; etichetele mono „Curbe de nivel” și „Volum reconstruit” la 3950 și
-   4030 ms, pe desktop; pe mobil, o legendă sub machetă, mereu vizibilă. La 4500 ms canvasurile se golesc și se eliberează.
-   **Fără nor** (script picat, culoare ilizibilă, fără `Path2D`, pornire târzie, schimbare de prag): foile, fețele și
-   etichetele apar din opacitate imediat, cel mult în ≈ 750 ms, ca la macheta de dinainte (ADR-0019). Norul rulează doar
-   dacă modulul ajunge înainte ca apariția CSS să înceapă; orice pornire mai târzie lasă macheta în modul fără nor. Planul tehnic:
-   `implementare-B.md` §4.2.
-5. **Repaus.** Macheta rămâne în axonometrie, cu eticheta „Ilustrație conceptuală” și butonul „Reia
-   demonstrația”.
+4. **Rezultatul și bucla (ADR-0021).** Foile pline apar din CSS (de la 650 ms), turnul se naște din nor până la ~4650 ms, stă
+   3 s, se dizolvă de sus în jos (1920 ms) și renaște; camera se rotește 4°/s în jurul turnului. Fără etichete, notă sau buton.
+   **Fără nor** (script picat, culoare ilizibilă, fără `Path2D`): foile și clădirea apar din opacitate imediat, cel mult în
+   ≈ 750 ms (ADR-0019). Planul tehnic: `implementare-B.md` §4.2.
+5. **Repaus.** Cu `prefers-reduced-motion` macheta rămâne în axonometrie, statică, fără canvas.
 
 Sub `prefers-reduced-motion`, macheta e desenată direct în starea finală și butonul de reluare lipsește. Planul
 tehnic pentru implementare (straturi, `will-change`, poarta compatibilă cu CSP, poster static, iOS Safari):
