@@ -24,7 +24,9 @@ se citește hero-ul.
   durata lui `macheta-hold`; `animationend` pe `.bplane` rămâne semnalul porții (`is-done`), apoi bucla continuă în JS.
 - **Camera:** θ = −40° + 4°/s · (lt − 6150)/1000 + orb, unde orb = 60° · clamp(scrollY/R, 0, 1), netezit exponențial (τ = 120 ms);
   R = scroll-ul la care mijlocul turnului ajunge sub meniu. Ceasul `lt` avansează doar cu scena în ecran și tab-ul vizibil
-  (cel mult 50 ms pe cadru), deci unghiul nu face salt între cicluri.
+  (cel mult 50 ms pe cadru), deci unghiul nu face salt între cicluri. Excepție: în ciclul 1, până la END, ceasul urmează
+  timpul de perete al animațiilor CSS, ca să rămână sincron cu ele. După o absență se oprește la END (`Math.min(tw, END)`);
+  la revenire camera poate face un singur pas, de 4°/s × (END − momentul plecării), cât scena n-a fost vizibilă.
 - **Randare:** turnul e desenat live pe canvas (`src/scripts/macheta-tower.js`), foile se rotesc prin CSS 3D (`--orb`); `live-on`
   ascunde SVG-ul `.bld` de la primul cadru. Fără etichete, notă, legendă sau buton vizibile; descrierea e în `figcaption.sr-only`.
 - **Mobil (așezarea a):** macheta sus, pe toată lățimea (112%), apoi eticheta, H1, textul și CTA-urile; H1 e în primul ecran.

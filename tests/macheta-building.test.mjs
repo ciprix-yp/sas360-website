@@ -26,7 +26,6 @@ test('straturile au `role`, în ordinea de desen așteptată de randarea live (u
 test('`towerScene(null)` (randarea live, toate fețele laterale) conține fețele și liniile vizibile din `towerScene()`, în aceeași ordine de straturi', () => {
   const visible = towerScene();
   const all = towerScene(null);
-  towerScene(); // revine la proiecția SVG
   assert.equal(all.length, visible.length, 'aceleași straturi');
   const isSubsequence = (sub, full) => {
     let i = 0;

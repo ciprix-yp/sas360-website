@@ -74,7 +74,7 @@
         "scroll": { "start": 0.0, "end": 0.094 },
         "technique": "css",
         "pinned": false,
-        "notes": "Aceeași demonstrație, la scara machetei pe 375 px (lift 10 px). Fără etichete în machetă: legenda de sub ea le înlocuiește.",
+        "notes": "Aceeași demonstrație, la scara machetei pe 375 px (lift 10 px). Fără etichete sau legendă vizibile; descrierea e în figcaption-ul sr-only.",
         "elements": [
           { "selector": "[data-scene='macheta'] [data-el='sheet-5']", "role": "subject", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "k = 5, ultima foaie: SHEET_FILL din src/lib/macheta-timeline.js (sursa unică a timpilor)." },
           { "selector": "[data-scene='macheta'] [data-el='sheet-0']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "k = 0, prima foaie, de la SHEET_FILL.start (src/lib/macheta-timeline.js)." },
@@ -83,7 +83,7 @@
         ]
       },
       "reducedMotion": "instant",
-      "reducedMotionRationale": "Sub prefers-reduced-motion clasa motion-ok lipsește: macheta se desenează direct în starea finală (relieful ridicat, clădirea pe platou, fără etichete) și fără canvas, fără orbită, 0 rAF (ADR-0021). În modul cu mișcare, scena rulează în buclă, deci NU respectă criteriul WCAG 2.2.2 (pauză, oprire, ascundere pentru mișcare automată de peste 5 s): e o excepție asumată de operator, înregistrată în ADR-0021 (care înlocuiește parțial ADR-0014: macheta e excepția de la regula „o buclă cere control de pauză”). Nu există buton de pauză. Protecțiile: bucla rulează doar cât scena e vizibilă 40% și tabul e vizibil (0 rAF în rest), se oprește definitiv la prima eroare (macheta rămâne statică, SVG), iar cine cere mișcare redusă primește starea finală statică."
+      "reducedMotionRationale": "Sub prefers-reduced-motion clasa motion-ok lipsește: macheta se desenează direct în starea finală (relieful ridicat, clădirea pe platou, fără etichete) și fără canvas, fără orbită, 0 rAF (ADR-0021). În modul cu mișcare, scena rulează în buclă, deci NU respectă criteriul WCAG 2.2.2 (pauză, oprire, ascundere pentru mișcare automată de peste 5 s): e o excepție asumată de operator, înregistrată în ADR-0021 (care înlocuiește parțial ADR-0014: macheta e excepția de la regula „o buclă cere control de pauză”). Nu există buton de pauză. Protecțiile: bucla pornește când scena e vizibilă 40% (poarta); se oprește când scena iese complet din ecran (IntersectionObserver cu prag 0) sau când tab-ul e ascuns (0 rAF în rest), se oprește definitiv la prima eroare (macheta rămâne statică, SVG), iar cine cere mișcare redusă primește starea finală statică."
     },
     {
       "id": "servicii",

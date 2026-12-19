@@ -16,12 +16,12 @@ const SCRIPT_SRC = readFileSync(new URL('../src/scripts/macheta-nor.js', import.
 const CSS_SRC = readFileSync(new URL('../src/styles/macheta.css', import.meta.url), 'utf8');
 
 // Buget de mărime al chunk-ului (ADR-0019, ADR-0021), măsurat pe chunk-ul integrat (build cu `astro build`, `gzipSync` nivel 9):
-// minificat M = 21.286 B, gzip G = 9.451 B (pe `main`, cu norul în două canvasuri și fără turnul live: M = 11.717, G = 5.576).
-// Plafonul minificat: MAX_MIN = floor(M × 1,2 / 1024) × 1024 = floor(24,94) × 1024 = 24.576 B. Plafonul gzip:
-// MAX_GZIP = ceil(MAX_MIN × G / M / 64) × 64 = ceil(10.912,0 / 64) × 64 = ceil(170,5) × 64 = 10.944 B. La o schimbare de cod
+// minificat M = 21.490 B, gzip G = 9.516 B (pe `main`, cu norul în două canvasuri și fără turnul live: M = 11.717, G = 5.576).
+// Plafonul minificat: MAX_MIN = floor(M × 1,2 / 1024) × 1024 = floor(25,18) × 1024 = 25.600 B. Plafonul gzip:
+// MAX_GZIP = ceil(MAX_MIN × G / M / 64) × 64 = ceil(11.336,0 / 64) × 64 = ceil(177,1) × 64 = 11.392 B. La o schimbare de cod
 // se remăsoară M și G și se recalculează cu aceeași formulă (valorile de mai jos sunt cele măsurate, plafoanele se derivă).
-const MEASURED_MIN = 21286;
-const MEASURED_GZIP = 9451;
+const MEASURED_MIN = 21490;
+const MEASURED_GZIP = 9516;
 const MAX_MIN = Math.floor((MEASURED_MIN * 1.2) / 1024) * 1024;
 const MAX_GZIP = Math.ceil((MAX_MIN * MEASURED_GZIP) / MEASURED_MIN / 64) * 64;
 
@@ -245,6 +245,12 @@ test('CSS (dist): zoom-ul 112% al tablei din hero câștigă în fața `width: 1
   assert.ok(widthRules.length >= 2, 'regula de bază și cea de hero');
   const winner = widthRules.reduce((a, b) => (spec(b.selector) > spec(a.selector) || (spec(b.selector) === spec(a.selector) && b.order > a.order) ? b : a));
   assert.match(winner.decls, /(^|;)width:112%/, `câștigă ${winner.selector}{${winner.decls}}`);
+  // Specificitatea câștigătoarei e strict mai mare decât a celorlalte: ordinea fișierelor (din hash) nu decide niciodată.
+  // Limitele testului: ignoră `@layer` și `@media`, iar `:not()` e numărat simplificat (ca pseudo-clasă, nu după argument).
+  const ruleSpec = (r) => Math.max(...r.selector.split(',').filter((s) => s.trim().endsWith('.macheta-stage')).map(spec));
+  for (const other of widthRules.filter((r) => r !== winner)) {
+    assert.ok(ruleSpec(winner) > ruleSpec(other), `specificitate egală sau mai mare la ${other.selector}{${other.decls}} față de ${winner.selector}`);
+  }
   assert.match(winner.decls, /(^|;)margin-left:-6%/);
 });
 
