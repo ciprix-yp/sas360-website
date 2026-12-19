@@ -181,10 +181,11 @@ Praguri locale, în afara tokenilor (fiecare apare într-un singur component, ca
 | `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | ieșiri (antetul care se ascunde) |
 | `--t-fast` | 180 ms | apăsare, culoarea chenarului |
 | `--t-base` | 240 ms | hover, apariții scurte, antetul |
-| REVEAL | 650 ms, `power3.out`, y 28 px, stagger 80 ms | secțiunile, prin `src/lib/motion-system.ts` (ADR-0009), neschimbat |
+| REVEAL | 600 ms, `power4.out`, y 24 px titlul / 12 px restul, pauză 80 ms, start `top 96%` | secțiunile, prin `src/lib/motion-system.ts` (ADR-0009, modificat de ADR-0025) |
+| Media | 900 ms (cortina și imaginea, se termină împreună) | fotografiile (ADR-0022, ADR-0025) |
 | Demonstrația | buclă: 9,67 s (ciclul 1), 8,87 s (următoarele) | scena „Macheta” (§4, ADR-0021; excepție asumată de la WCAG 2.2.2, vezi ADR-0021) |
 
-Manualul (p. 22) cere tranziții de 180–300 ms și demonstrații de 1–3 s. REVEAL-ul de 650 ms vine din ADR-0009 și nu e
+Manualul (p. 22) cere tranziții de 180–300 ms și demonstrații de 1–3 s. REVEAL-ul de 600 ms (650 ms până la ADR-0025) vine din ADR-0009 și nu e
 nici una, nici alta; rămâne așa până la review-ul final al manualului.
 
 ## 2. Contrast WCAG AA
@@ -588,5 +589,5 @@ Fiecare pas se termină cu testele existente verzi, `pre-commit` curat și o cap
   preselecția din URL fără reflectarea parametrului. Șablonul și schimbarea serverului trebuie livrate împreună, altfel formularul
   trimite valori pe care serverul de azi le respinge.
 - **Fonturile:** fără subset, Acasă încarcă zece fișiere de font (≈ 197 KB); bugetul de la §5 pică.
-- **REVEAL de 650 ms** e în afara intervalelor din manual (§1.5); dacă review-ul final cere 300 ms, se schimbă o
-  singură constantă în `motion-system.ts`.
+- **REVEAL de 600 ms** (650 ms până la ADR-0025) e în afara intervalelor din manual (§1.5); dacă review-ul final cere 300 ms, se schimbă
+  jetonul `--t-enter` și oglinda lui `MOTION.enter` (testul de paritate le ține la fel).

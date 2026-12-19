@@ -63,17 +63,33 @@ test('camera, în funcție de scroll: determinist, reversibil, cu clamp 0…orbi
   for (let y = 1; y <= 300; y++) assert.ok(tl.scrollOrbit(y, R) >= tl.scrollOrbit(y - 1, R));
 });
 
-test('amortizarea scroll-ului: converge fără depășire, fiecare pas rămâne între valoare și țintă, dt plafonat la 100', () => {
-  let orb = 0;
-  for (let i = 0; i < 400; i++) {
-    const next = tl.smoothOrbit(orb, CAMERA.orbit, 16);
-    assert.ok(next >= orb && next <= CAMERA.orbit, `pas ${i}: ${next}`);
-    orb = next;
+test('orbita la scroll: amplitudine 40°, pantă ≤ 0,1°/px pe orice hero realist (R ≥ 400 px)', () => {
+  assert.equal(CAMERA.orbit, 40);
+  for (const r of [400, 600, 744, 1000, 1400]) {
+    let worst = 0;
+    for (let y = 1; y <= r; y++) worst = Math.max(worst, tl.scrollOrbit(y, r) - tl.scrollOrbit(y - 1, r));
+    assert.ok(worst <= 0.1 + 1e-9, `R = ${r}: panta ${worst}°/px`);
   }
-  assert.equal(orb, CAMERA.orbit);
-  const big = tl.smoothOrbit(0, 60, 5000);
-  assert.equal(big, tl.smoothOrbit(0, 60, 100), 'un cadru lung nu sare dincolo de plafonul de 100 ms');
-  assert.ok(Math.abs(tl.smoothOrbit(0, 60, 16) - 60 * (1 - Math.exp(-16 / CAMERA.smoothMs))) < 1e-12, 'filtru exponențial cu τ = smoothMs');
+});
+
+test('viteza unghiulară a orbitei e plafonată la CAMERA.maxRate (≤ 90°/s), fără depășire, în ambele sensuri', () => {
+  assert.ok(CAMERA.maxRate <= 90);
+  for (const dt of [8, 16.7, 33, 100, 5000]) {
+    for (const sign of [1, -1]) {
+      let orb = 0, worst = 0;
+      for (let i = 0; i < 2000; i++) {
+        const next = tl.slewOrbit(orb, sign * CAMERA.orbit, dt);
+        worst = Math.max(worst, (Math.abs(next - orb) * 1000) / Math.min(dt, 100));
+        assert.ok(Math.abs(next) <= CAMERA.orbit, 'fără depășire');
+        orb = next;
+      }
+      assert.equal(orb, sign * CAMERA.orbit, 'ajunge la țintă');
+      assert.ok(worst <= CAMERA.maxRate + 1e-9, `dt ${dt}: ${worst}°/s`);
+    }
+  }
+  assert.equal(tl.slewOrbit(10, 10.5, 16), 10.5, 'o țintă apropiată se atinge direct (fără întârziere)');
+  assert.equal(tl.slewOrbit(5, 5, 16), 5);
+  assert.equal(tl.slewOrbit(0, 40, 5000), tl.slewOrbit(0, 40, 100), 'un cadru lung nu sare dincolo de plafonul de 100 ms');
 });
 
 test('camera, în funcție de lt: egală cu 0 la heroAt, liniară, fără salt la granița dintre cicluri', () => {

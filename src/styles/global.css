@@ -212,6 +212,25 @@
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --t-fast: 180ms;
   --t-base: 240ms;
+  /* Sistemul de mișcare v2. Oglindit în `MOTION` din src/lib/motion-system.ts (în secunde pentru GSAP); paritatea o
+     păzește tests/motion-tokens.test.mjs. `--ease-signature` = GSAP power4.out, singura curbă de intrare. */
+  --t-enter: 600ms; /* intrarea oricărui text sau bloc */
+  --t-media: 900ms; /* cortina ȘI imaginea fotografiilor: se termină împreună */
+  --t-exit: 160ms; /* ieșirea paginii (View Transition) */
+  --rise-lead: 24px; /* urcarea titlului */
+  --rise-support: 12px; /* urcarea textului, rândurilor, faptelor */
+  --beat: 80ms; /* decalajul dintre roluri */
+  --beat-list-1: 60ms; /* pauza dintre rândurile 1 și 2 ale unei liste */
+  --beat-list-2: 50ms; /* rândurile 2 și 3 */
+  --beat-list-3: 40ms; /* rândurile 3 și 4; de la al 4-lea încolo rândurile pornesc odată */
+  /* Meniul „Cortina” (ADR-0024): duratele aprobate. */
+  --t-sheet-open: 380ms;
+  --t-sheet-close: 200ms;
+  --t-sheet-item: 260ms; /* linkurile care intră */
+  --t-sheet-item-out: 120ms; /* linkurile la ieșire */
+  --t-sheet-fade: 120ms; /* planșa în mișcare redusă: doar fade (aceeași valoare ca --t-sheet-item-out) */
+  --t-sheet-lead: 20ms; /* decalajul de pornire al primului link */
+  --t-sheet-step: 40ms; /* pasul dintre linkuri */
 }
 
 /* Înălțimea antetului fix (NavBar.astro), sursa unică pentru tot ce trebuie să stea sub el (padding-ul de sus al
@@ -427,25 +446,9 @@ section[id] {
     background-color: var(--color-accent-inverse);
   }
 
-  /* Intrarea textului pe paginile simple (legale, 404): estompare + alunecare (opacity 0 → 1, translateY 16 px → 0,
-     0,6 s). FĂRĂ întârziere: animația pornește la prima randare (LCP măsurat, neschimbat). Animație CSS: rulează fără
-     JS. Fill-mode `backwards` (nu `both`): după animație elementul revine la starea naturală, deci un :hover cu
-     transform (ex. .btn:active) nu e bătut de keyframe. Se folosește împreună cu `hero-enter`, marcajul semantic al
-     intrării din hero (o singură rulare, sub 1 s; nicio regulă nu îl mai exclude). `enter-eyebrow`, `enter-title`, `enter-body`, `enter-cta` sunt etichete
-     semantice în markup, fără stil. */
-  @keyframes pageEnter {
-    from { opacity: 0; transform: translateY(var(--enter-y, 16px)); }
-  }
-  .page-enter {
-    animation: pageEnter var(--enter-dur, 0.6s) cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
-  }
-  @media (prefers-reduced-motion: reduce), print {
-    .page-enter {
-      animation: none;
-      opacity: 1;
-      transform: none;
-    }
-  }
+  /* Hero-ul (toate paginile, sistemul de mișcare v2): textul e STATIC, deci LCP = FCP; intrarea paginii e fade-ul View
+     Transition de mai jos. `hero-enter` și `enter-eyebrow` / `enter-title` / `enter-body` / `enter-cta` sunt doar
+     etichete semantice în markup, fără stil (rezervate pentru o eventuală intrare pe roluri, doar cu transform). */
 
   /* Eyebrow: IBM Plex Mono în sentence case, ca în machetă (nu mai e cu majuscule) */
   .eyebrow {
@@ -474,7 +477,7 @@ section[id] {
     padding: 0.5rem 1rem;
     font-weight: 500;
     z-index: 9999;
-    transition: top 0.2s;
+    transition: top var(--t-base);
   }
 
   .skip-link:focus {
@@ -548,6 +551,20 @@ section[id] {
     opacity: 1;
     transform-origin: 50% 100%;
   }
+  /* Tripticul din hero (`data-reveal-hero`) rulează la încărcare, iar panourile sunt eager: imaginile pot fi desenate
+     înainte să ruleze modulul de mișcare. Poarta sincronă din <head> (public/js/macheta.v1.js) pune `motion-ok` înainte
+     de prima desenare, deci cortina acoperă imaginile de la primul cadru (fără „vizibil, acoperit, descoperit”);
+     `js-motion` (pus de modul) preia, cu aceeași stare. Plasa de siguranță: dacă modulul nu pornește, cortina se
+     retrage singură (opacitate 1 → 0, --t-base, după --t-media: gata în ~1,14 s) și `js-motion` n-a apărut; imaginile nu rămân acoperite. */
+  html.motion-ok:not(.js-motion) [data-reveal-hero]:not(.is-revealed) .photo-curtain {
+    transform: scaleY(1);
+    opacity: 1;
+    transform-origin: 50% 100%;
+    animation: curtain-failsafe var(--t-base) var(--ease-signature) var(--t-media) forwards;
+  }
+}
+@keyframes curtain-failsafe {
+  to { opacity: 0; }
 }
 /* Tripticul de pe /tehnologii/: 3 coloane pe orice lățime, decalaj de 8 px. */
 .photo-triptych {
@@ -593,20 +610,13 @@ section[id] {
     from { opacity: 0; }
   }
   ::view-transition-old(root) {
-    animation: vt-fade-out 160ms var(--ease-exit) both;
+    animation: vt-fade-out var(--t-exit) var(--ease-exit) both;
   }
   ::view-transition-new(root) {
-    animation: vt-fade-in 240ms var(--ease-signature) both;
+    animation: vt-fade-in var(--t-base) var(--ease-signature) both;
   }
   ::view-transition-group(site-header) {
-    animation-duration: 240ms;
+    animation-duration: var(--t-base);
     animation-timing-function: var(--ease-signature);
-  }
-  /* `pageEnter` (paginile legale și 404) își face intrarea cu opacity + urcare de 0,6 s: peste fade-ul de pagină ar
-     fi o animație dublă. Pagina care își face singură intrarea nu mai face fade de rădăcină; `.page-enter` își
-     păstrează animația neschimbată (nicio regulă nu-i schimbă `animation-name`, altfel ar reporni la sfârșitul
-     tranziției). */
-  html:has(.page-enter)::view-transition-new(root) {
-    animation: none;
   }
 }

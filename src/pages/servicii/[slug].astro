@@ -101,9 +101,9 @@ const pageJsonLd = [
             <Photo foto={p.foto} sizes={SIZES[p.layout]} eager={p.eager} class={`svc-photo-${p.layout}`} />
           ))}
           <div class="svc-body">
-            {s.id === 'ce-primesti' && <p>{t(lang, 'servicesPage.deliverablesLead')}</p>}
+            {s.id === 'ce-primesti' && <p data-reveal>{t(lang, 'servicesPage.deliverablesLead')}</p>}
             {s.items.length > 0 && (
-              <ul class="svc-rows svc-rows-plain" data-reveal-stagger data-reveal-y="16">
+              <ul class="svc-rows svc-rows-plain" data-reveal-stagger>
                 {s.items.map((item) => <li><span>{item}</span></li>)}
               </ul>
             )}
@@ -119,7 +119,7 @@ const pageJsonLd = [
     ))}
 
     <section class="svc-nu-stiu" aria-label={ctaAria}>
-      <div class="section-container">
+      <div class="section-container" data-reveal>
         <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'cta.discuss')}</a>
         {otherHref && grupa === 'arhitectura' && <p><RichText lang={lang} k="servicesPage.crossTopography" links={[otherHref]} linkClass="text-accent underline" /></p>}
         {otherHref && grupa === 'topografie' && <p><RichText lang={lang} k="servicesPage.crossArchitecture" links={[otherHref]} linkClass="text-accent underline" /></p>}

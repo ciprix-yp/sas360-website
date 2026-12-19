@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
 import { openBuild, textFiles } from './legal-build.mjs';
 import { decodeEntities, htmlText, stripElements } from './html-helpers.mjs';
+import { disallowedInlineScripts } from './dist-styles-build.mjs';
 import { imageSize } from './image-helpers.mjs';
 import { t } from '../src/lib/i18n.ts';
 import { CAPTIONS, PHOTO_SIZES, PHOTO_SLOTS, activePhoto, srcsetOf } from '../src/lib/technologies.ts';
@@ -64,17 +65,18 @@ test('tehnologii: BreadcrumbList Acasă → Tehnologii, titlul și descrierea di
   assert.ok(!h1s[0].includes('data-reveal'), 'H1 static');
   const hero = html.slice(html.indexOf('class="svc-hero"'), html.indexOf('</section', html.indexOf('class="svc-hero"')));
   // Textul din hero rămâne static; singura excepție e tripticul foto (`data-reveal-media-group`, tiparul C), animat cu cortine.
-  assert.ok(!/data-reveal(?!-media-group)/.test(hero), 'hero static');
+  assert.ok(!/data-reveal(?!-media-group|-hero)/.test(hero), 'hero static');
+  assert.match(hero, /data-reveal-media-group data-reveal-hero/, 'tripticul rulează la încărcare (media din hero)');
 });
 
-test('tehnologii: fiecare H2 are data-reveal, fiecare echipament are un grup stagger (y=16) cu trei blocuri', { timeout: 300_000 }, () => {
+test('tehnologii: fiecare H2 are data-reveal, fiecare echipament are un grup stagger (rânduri de 12 px, fără y propriu) cu trei blocuri', { timeout: 300_000 }, () => {
   const html = read(openBuild(), 'tehnologii/index.html');
   const h2s = mainOf(html).match(/<h2\b[^>]*>/g) ?? [];
   assert.equal(h2s.length, 5);
   for (const h2 of h2s) assert.ok(h2.includes('data-reveal'), h2);
   const groups = html.match(/<div class="tech-facts"[^>]*>/g) ?? [];
   assert.equal(groups.length, 4);
-  for (const g of groups) assert.ok(g.includes('data-reveal-stagger') && g.includes('data-reveal-y="16"'), g);
+  for (const g of groups) assert.ok(g.includes('data-reveal-stagger') && !g.includes('data-reveal-y'), g);
   assert.equal((html.match(/class="tech-fact"/g) ?? []).length, 12);
 });
 
@@ -171,4 +173,18 @@ test('tehnologii: fără resturile ilustrațiilor SVG în CSS-ul construit (dese
   const hrefs = [...html.matchAll(/<link\b[^>]*\bhref="([^"]+\.css)"/g)].map((m) => m[1]);
   assert.ok(hrefs.length > 0);
   for (const h of hrefs) assert.doesNotMatch(read(dir, h.replace(/^\//, '')), /ill-draw|ill-show|tech-figure-ill/, h);
+});
+
+test('tehnologii: poarta de mișcare e un script extern, sincron, în <head> (fără inline); CSP-ul rămâne script-src \'self\' fără unsafe-inline', { timeout: 300_000 }, () => {
+  const dir = openBuild();
+  const html = read(dir, 'tehnologii/index.html');
+  const head = html.slice(html.indexOf('<head'), html.indexOf('</head'));
+  const tags = [...head.matchAll(/<script\b[^>]*>/gi)].map((m) => m[0]).filter((s) => s.includes('/js/macheta.v1.js'));
+  assert.equal(tags.length, 1, 'poarta în <head>, o singură dată');
+  assert.match(tags[0], /\ssrc="\/js\/macheta\.v1\.js"/);
+  assert.doesNotMatch(tags[0], /\s(?:async|defer)\b|type="module"/, 'sincron: rulează înainte de prima desenare');
+  assert.deepEqual(disallowedInlineScripts(html), [], 'niciun script inline');
+  const csp = read(dir, '_headers').split('\n').find((l) => l.includes('Content-Security-Policy')) ?? '';
+  assert.match(csp, /script-src 'self' https:\/\/challenges\.cloudflare\.com https:\/\/static\.cloudflareinsights\.com;/);
+  assert.ok(!csp.includes('unsafe-inline') || !/script-src[^;]*unsafe-inline/.test(csp), 'fără unsafe-inline la scripturi');
 });

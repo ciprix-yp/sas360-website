@@ -24,14 +24,14 @@ const meta = await pageMeta('404', lang);
   <main id="main-content" tabindex="-1" class="bg-surface" style="min-height: 100vh; padding-top: 140px; padding-bottom: 80px;">
     <div class="section-container">
       <div class="max-w-2xl mx-auto text-center">
-        <p class="eyebrow page-enter hero-enter enter-eyebrow mb-4">404</p>
-        <h1 class="page-enter hero-enter enter-title font-display text-h1 text-fg mb-4">
+        <p class="eyebrow hero-enter enter-eyebrow mb-4">404</p>
+        <h1 class="hero-enter enter-title font-display text-h1 text-fg mb-4">
           {t(lang, 'notFound.title')}
         </h1>
-        <p class="page-enter hero-enter enter-body font-sans text-body text-fg-muted mb-10">
+        <p class="hero-enter enter-body font-sans text-body text-fg-muted mb-10">
           {t(lang, 'notFound.body')}
         </p>
-        <a href={homePath(lang)} class="btn btn-primary page-enter hero-enter enter-cta">{t(lang, 'notFound.cta')}</a>
+        <a href={homePath(lang)} class="btn btn-primary hero-enter enter-cta">{t(lang, 'notFound.cta')}</a>
       </div>
     </div>
   </main>

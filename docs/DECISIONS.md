@@ -8,6 +8,51 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0025 — Sistemul de mișcare v2: un singur set de jetoane, coregrafie pe secțiune, hero static
+
+**Data:** 2026-12-19 · **Stare:** acceptat (lansare 22.12) · **A decis:** operatorul a aprobat planul din audit („Aplică tot, cu recomandările”); interpretările echipei sunt marcate mai jos · **Modifică:** ADR-0009 (standardul REVEAL), ADR-0021 (orbita), ADR-0022 (durata imaginii, tripticul la încărcare) · **Completează:** ADR-0014, ADR-0024
+
+### Context
+Auditul de mișcare (baza `c75c8ca`, Chrome headless, DPR 1, rotiță ~500 px/s, 6 pagini la 390 și 1440 px) a găsit:
+- **Două curbe și trei durate** pentru aceeași intrare (REVEAL 650 ms `power3.out`, imaginea 1,2 s, cortina 0,9 s), deci cortina și imaginea se terminau separat.
+- **Elemente „în ecran, dar invizibile”** 350–500 ms la 1440 px și 350–400 ms la 390 px: declanșatorul la `top 88%` (valoarea veche, `git show c75c8ca:src/lib/motion-system.ts`) lăsa titlul ~270 ms în ecran înaintea pornirii,
+  iar elementele aceleiași secțiuni porneau fiecare de la declanșatorul lui, fără ordine (titlu, text, listă).
+- **Hero animat de două ori** (`pageEnter` și REVEAL), cu clipiri la încărcare.
+- **Tripticul C de pe /tehnologii/** pornea după încărcarea modulului: 22 de cadre în care imaginea se vedea și apoi era acoperită de cortină.
+- **Orbita machetei:** 60° pe o rază de ~200 px (390) / ~400 px (1440), până la 164,7 °/s cu rotița și ~470 °/s la salturi, plus două netezirii suprapuse (Lenis și τ propriu).
+- **Valori literale** de durată și curbă răspândite în CSS și JS, fără paritate verificată.
+
+### Decizie
+- **Jetoane** în `@theme` (`src/styles/global.css`), oglindite în `MOTION` (`src/lib/motion-system.ts`), cu test de paritate (`tests/motion-tokens.test.mjs`):
+  `--ease-signature` = `power4.out`, `--t-enter` 600 ms, `--t-media` 900 ms, `--rise-lead` 24 px, `--rise-support` 12 px, `--beat` 80 ms,
+  `--beat-list-1..3` 60 / 50 / 40 ms, plus `--t-sheet-*` pentru meniu (durata meniului din ADR-0024 nu se schimbă).
+- **O singură curbă de intrare.** Media (cortina și imaginea) ține 0,9 s și cele două se termină împreună.
+- **Hero static** pe toate paginile: `pageEnter` a fost scos.
+- **Coregrafie pe secțiune** (`planSection`): un singur declanșator pe secțiune, la `top 96%`, pe blocul cu `at` minim din primul ecran
+  (35% din viewport); ordinea titlu 0 → text și media +80 ms → listă +160 ms, cu pauze 60 / 50 / 40 ms; dedesubt, loturile urmează planul secțiunii (`planBatch`, aceleași roluri și `riseFor`), pornite de la 0, total ≤ 310 ms (0 / 80 / 160 / 220 / 270 / 310).
+- **Tripticul C la încărcare:** o poartă în `<head>` (`public/js/macheta.v1.js` pune `motion-ok`) ține cortinele peste imagini de la primul cadru;
+  plasa CSS `curtain-failsafe` le retrage singură dacă modulul nu rulează, la ~1,1 s DE LA PORNIREA ANIMAȚIEI CSS (nu de la încărcarea paginii: animația
+  pornește după TTFB și parsare). Decizia modulului vine din ceasul animației, nu din `performance.now()` (`failsafeState`): fără progres și `currentTime`
+  sub `--t-media` (900 ms) = plasa n-a pornit, tripticul se animă; fade în curs = se așteaptă `finished`, apoi `is-revealed` și `js-motion` (fără salt de opacitate);
+  terminată (`progress` 1) = grupul e marcat `is-revealed` fără animație. Timpul paginii rămâne rezervă doar dacă nu există nicio animație a plasei.
+- **Orbita machetei:** 40° vizibili (R = min(ieșirea hero-ului, ieșirea scenei), minim 400 px), plafon 90°/s, o singură netezire (`slewOrbit`).
+- **Lenis:** ticker-ul GSAP conduce Lenis; `window.lenis` rămâne expus pentru meniu.
+- **Garda de literale:** `tests/motion-guard*` respinge duratele, curbele și decalajele literale în CSS, JS și clase Tailwind (inclusiv `duration-[…]`, `delay-[…]`
+  și `duration:` / `delay:` / `stagger:` numerice în cod). Excepții, fiecare legată de fișier: `src/styles/macheta.css` și `src/scripts/macheta-*.js` (categoria
+  separată, ADR-0014/0021), `new Lenis({ duration })` doar în `src/layouts/BaseLayout.astro`, obiectele sursă `MOTION` / `CHOREO` / `REVEAL` / `MEDIA` doar în `src/lib/motion-system.ts`.
+- **Decis de echipă:** `/contact/` rămâne static (formularul se folosește imediat; planul nu-l menționa).
+- **Interpretări ale echipei (de confirmat de operator):** „40° vizibili” legat de ieșirea scenei, nu doar a hero-ului;
+  pragul `top 96%` (ales prin măsurare: la 92% primul rând al unei liste lipite de titlu ajungea la 367 ms).
+
+### Consecințe
+- Golul „în ecran, dar invizibil” rămâne de ~100–250 ms la ~500 px/s (măsurat 183–250 ms; pragul e 300 ms).
+- Primul ecran al secțiunii se calculează o dată, la inițializare; după o redimensionare mare sau o schimbare de layout planul nu se recalculează.
+- `macheta.v1.js` e folosit și de /tehnologii/ (poarta `motion-ok`); redenumirea lui rămâne pentru după lansare.
+- Poarta e2e de sincronizare (`pnpm test:motion`, `scripts/motion-sync.mjs`) e locală, nu în CI; intră în CI după lansare.
+- Nu s-a verificat pe un iPhone real și nici în Safari (doar Chrome headless).
+
+---
+
 ## ADR-0024 — Meniul de pe mobil: cortina pe tot ecranul; „Discută cu noi” doar în hero sub prag
 
 **Data:** 2026-12-19 · **Stare:** acceptat · **A decis:** operatorul („A, Cortina”; „Rămân doar la hero!”) · **Completează:** ADR-0014 (durata mișcării), ADR-0022 (linia de scanare)
@@ -91,7 +136,7 @@ de piatră lângă ruine.
 
 ## ADR-0022 — Fotografii generice de atmosferă: decorative, fără mențiune pe site, cu două tipare de mișcare
 
-**Data:** 2026-12-19 · **Stare:** acceptat · **A decis:** operatorul („Aprob, integrează”) · **Completează:** ADR-0014 (durata mișcării)
+**Data:** 2026-12-19 · **Stare:** acceptat, modificat 19.12 de ADR-0025 (imaginea 0,9 s, tripticul la încărcare) · **A decis:** operatorul („Aprob, integrează”) · **Completează:** ADR-0014 (durata mișcării)
 
 ### Context
 Paginile aprobate (Acasă, servicii, tehnologii) sunt text pe fond deschis. Operatorul a ales 11 fotografii generice de atmosferă
@@ -111,9 +156,9 @@ fără poză: fotografia propusă avea sigla unei firme și nu a putut fi decupa
   cu poză (nu schimbă textul vizibil).
 - **Mișcare, doar două tipare, în `initMotion()` și `global.css` (niciun fișier nou):**
   A, baleiajul (`data-reveal-media`): cortina culorii paginii scaleY 1→0 în 0,9 s (`power4.out`), o linie de 1 px care o însoțește,
-  imaginea scale 1,06→1 în 1,2 s. C, tripticul de pe /tehnologii/ (`data-reveal-media-group`): trei panouri decalate 0 / 110 / 190 ms,
-  un singur declanșator. Coperțile din cardurile de pe Acasă nu au tween propriu (intră cu cardul). Fără paralaxă, fără zoom la hover,
-  fără legende animate (nu au fost demonstrate). Doar `transform` și `opacity`; ≤ 1,2 s, fără buclă; reduced-motion și fără JS = imaginea
+  imaginea scale 1,06→1 în 0,9 s (inițial 1,2 s; ADR-0025: se termină odată cu cortina). C, tripticul de pe /tehnologii/
+  (`data-reveal-media-group`): trei panouri decalate 0 / 110 / 190 ms, un singur declanșator, care rulează la încărcare (ADR-0025). Coperțile din cardurile de pe Acasă nu au tween propriu (intră cu cardul). Fără paralaxă, fără zoom la hover,
+  fără legende animate (nu au fost demonstrate). Doar `transform` și `opacity`; ≤ 0,9 s (inițial 1,2 s), fără buclă; reduced-motion și fără JS = imaginea
   direct în starea finală. Garda WCAG 2.2.2 (ADR-0014) rămâne neschimbată.
 - **Încărcarea:** `lazy` + `decoding="async"` peste tot; doar fotografia care intră în primul ecran (măsurat pe 390×844 și 1440×900)
   primește `eager` + `fetchpriority="high"` (coperta `/servicii/` de arhitectură și tripticul). `eager` controlează doar încărcarea:
@@ -132,7 +177,7 @@ de text alternativ înșelător. Înlocuirea unei poze = același nume + variant
 
 ## ADR-0021 — Bucla „dronă”: scena Macheta rulează în buclă, cu cameră care orbitează turnul
 
-**Data:** 2026-12-19 · **Stare:** acceptat, cu excepție asumată de la WCAG 2.2.2 · **A decis:** operatorul · **Schimbă:** ADR-0020
+**Data:** 2026-12-19 · **Stare:** acceptat, cu excepție asumată de la WCAG 2.2.2; orbita la scroll modificată 19.12 de ADR-0025 · **A decis:** operatorul · **Schimbă:** ADR-0020
 (cronologia 4,5 → 4,8 s, turnul live, scena curată) și ADR-0014 (durata și rularea unică)
 
 ### Context
@@ -144,8 +189,10 @@ se citește hero-ul.
 - **Cronologia (sursă unică: `src/lib/macheta-timeline.js`):** ciclul 1 = 9670 ms (naștere 0–4650 cu scanarea terenului, stare
   finală 3000, dizolvare de sus în jos 1920, pauză 100); ciclurile 2+ = 8870 ms (naștere 3850 fără teren). `END` = 4800 ms =
   durata lui `macheta-hold`; `animationend` pe `.bplane` rămâne semnalul porții (`is-done`), apoi bucla continuă în JS.
-- **Camera:** θ = −40° + 4°/s · (lt − 6150)/1000 + orb, unde orb = 60° · clamp(scrollY/R, 0, 1), netezit exponențial (τ = 120 ms);
-  R = scroll-ul la care mijlocul turnului ajunge sub meniu. Ceasul `lt` avansează doar cu scena în ecran și tab-ul vizibil
+- **Camera:** θ = −40° + 4°/s · (lt − 6150)/1000 + orb, unde orb = 40° · clamp(scrollY/R, 0, 1), cu viteza unghiulară plafonată la 90°/s (o singură netezire: Lenis pe rotiță,
+  plafonul pe derulare nativă; fără τ propriu); R = min(scroll-ul la care hero-ul iese de sub meniu, scroll-ul la care partea de jos a scenei ajunge sub
+  meniu; „ieșire” = sus + înălțime − `--nav-h`), minimum 400 px ca panta să rămână ≤ 0,1°/px. Bucla se oprește când scena nu mai e vizibilă,
+  deci R din hero singur lăsa pe mobil doar ~22° vizibili; cu min(...) se văd 40° la orice lățime (C13). Decizia de amplitudine și plafon: Ciprian, 19.12 (sistemul de mișcare v2, C10; R din scenă, C13). Ceasul `lt` avansează doar cu scena în ecran și tab-ul vizibil
   (cel mult 50 ms pe cadru), deci unghiul nu face salt între cicluri. Excepție: în ciclul 1, până la END, ceasul urmează
   timpul de perete al animațiilor CSS, ca să rămână sincron cu ele. După o absență se oprește la END (`Math.min(tw, END)`);
   la revenire camera poate face un singur pas, de 4°/s × (END − momentul plecării), cât scena n-a fost vizibilă.
@@ -616,7 +663,7 @@ B. Harta de rute din proiectul-sursă intern (`src/i18n/routes.ts`, stare `live`
 
 ## ADR-0009 — Mișcarea: sistemul din proiectul-sursă, View Transitions native și metoda Cinematic Web pe scena-semnătură
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa, pe cerința operatorului („motion premium”)
+**Data:** 2026-12-14 · **Stare:** acceptat, standardul REVEAL modificat 19.12 de ADR-0025 · **A decis:** echipa, pe cerința operatorului („motion premium”)
 
 ### Context
 Se cere un design premium, cu tranziții fluide. Mișcarea grea strică Core Web Vitals și accesibilitatea.

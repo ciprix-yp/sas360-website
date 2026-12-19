@@ -67,7 +67,7 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
                 {seg.photo && <Photo foto={seg.photo.foto} sizes={SIZES.inline} eager={seg.photo.eager} />}
               </>
             ))}
-            <div class="svc-group-links">
+            <div class="svc-group-links" data-reveal>
               <a class="link" href={g.href}>{g.labels.see}</a>
             </div>
           </div>
@@ -87,7 +87,7 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
     ))}
 
     <section class="svc-nu-stiu" aria-label={t(lang, 'servicesPage.ctaAria')}>
-      <div class="section-container">
+      <div class="section-container" data-reveal>
         <a class="btn btn-primary" href={unknownHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'cta.discuss')}</a>
       </div>
     </section>

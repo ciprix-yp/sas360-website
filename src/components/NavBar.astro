@@ -265,10 +265,10 @@ const labels = menuLabels(lang);
     display: none;
   }
   .nav-panel.is-sheet {
-    --menu-in: 380ms;
-    --menu-out: 200ms;
-    --lead: 20ms;
-    --step: 40ms;
+    --menu-in: var(--t-sheet-open);
+    --menu-out: var(--t-sheet-close);
+    --lead: var(--t-sheet-lead);
+    --step: var(--t-sheet-step);
     display: flex;
     flex-direction: column;
     position: absolute;
@@ -343,12 +343,12 @@ const labels = menuLabels(lang);
   .is-sheet li {
     opacity: 0;
     transform: translateY(-8px);
-    transition: opacity 120ms linear, transform 120ms var(--ease-exit);
+    transition: opacity var(--t-sheet-item-out) linear, transform var(--t-sheet-item-out) var(--ease-exit);
   }
   .is-open li {
     opacity: 1;
     transform: none;
-    transition: opacity 260ms var(--ease-signature) var(--d), transform 260ms var(--ease-signature) var(--d);
+    transition: opacity var(--t-sheet-item) var(--ease-signature) var(--d), transform var(--t-sheet-item) var(--ease-signature) var(--d);
   }
   .is-sheet li:nth-child(1) { --d: calc(var(--lead) + var(--step)); }
   .is-sheet li:nth-child(2) { --d: calc(var(--lead) + var(--step) * 1.6); }
@@ -409,11 +409,11 @@ const labels = menuLabels(lang);
     }
     .nav-panel.is-sheet {
       opacity: 0;
-      transition: opacity 120ms linear, visibility 0s linear 120ms;
+      transition: opacity var(--t-sheet-fade) linear, visibility 0s linear var(--t-sheet-fade);
     }
     .nav-panel.is-sheet.is-open {
       opacity: 1;
-      transition: opacity 120ms linear;
+      transition: opacity var(--t-sheet-fade) linear;
     }
     .is-sheet > .nav-fx,
     .is-sheet > .nav-scan,

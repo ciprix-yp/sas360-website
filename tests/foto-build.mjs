@@ -136,3 +136,22 @@ test('foto dist: CSS-ul din build — cortina și linia sunt implicit scaleY(0) 
   assert.equal(mediaBodies(css, /prefers-reduced-motion:\s*reduce/).filter((b) => b.includes('data-reveal-media')).length, 0, 'reduced-motion nu ascunde fotografii');
   assert.ok((css.match(/data-reveal-media/g) ?? []).length >= 2);
 });
+
+test('foto dist: plasa de siguranță a tripticului — cortina acoperă de la primul cadru sub html.motion-ok, doar fără js-motion, și se retrage singură (animație CSS)', { timeout: 300_000 }, () => {
+  const cssDir = join(openBuild(), '_astro');
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+  const sel = ['html.motion-ok:not(.js-motion) [data-reveal-hero]:not(.is-revealed) .photo-curtain'];
+  const rules = mediaBodies(css, /prefers-reduced-motion:\s*no-preference/).map((b) => declsForSelectors(b, sel)).filter((d) => d !== null);
+  assert.equal(rules.length, 1, 'regula de siguranță, într-un bloc no-preference');
+  const d = rules[0].replace(/\s+/g, '');
+  assert.ok(d.includes('transform:scaleY(1)') && d.includes('opacity:1'), `acoperă: ${d}`);
+  assert.ok(d.includes('animation:curtain-failsafe'), `animație: ${d}`);
+  // durata = --t-base (240 ms), întârzierea = --t-media (900 ms): cortina e retrasă la ~1,14 s, deci imaginile se văd la ≤ 1,3 s fără modul
+  for (const tok of ['var(--t-base)', 'var(--t-media)', 'forwards']) assert.ok(d.includes(tok), `animația: ${tok} în ${d}`);
+  const root = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  const base = Number(/--t-base:\s*(\d+)ms/.exec(root)?.[1]);
+  const media = Number(/--t-media:\s*(\d+)ms/.exec(root)?.[1]);
+  assert.ok(base + media <= 1300, `retragere la ${base + media} ms`);
+  assert.match(css, /@keyframes curtain-failsafe\s*\{\s*to\s*\{\s*opacity:\s*0/, 'keyframes: opacitate 0');
+  assert.ok(!/prefers-reduced-motion:\s*reduce[^{]*\{[^}]*curtain-failsafe/.test(css), 'reduced-motion nu are cortină');
+});

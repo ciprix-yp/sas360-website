@@ -101,7 +101,7 @@
           "to": { "opacity": 1, "y": 0 },
           "reveal": 0.3,
           "ease": "signature",
-          "notes": "Standardul REVEAL din src/lib/motion-system.ts: y 28 px → 0, opacity 0 → 1, 650 ms, power3.out, pornește la „top 88%”. Elementele deja vizibile la încărcare nu se animă. În machetă secțiunile sunt statice."
+          "notes": "Standardul REVEAL din src/lib/motion-system.ts: y 24 px (titlu) / 12 px (restul) → 0, opacity 0 → 1, 600 ms, power4.out, pornește la „top 96%” (ADR-0025). Elementele deja vizibile la încărcare nu se animă. În machetă secțiunile sunt statice."
         },
         {
           "selector": "[data-scene='servicii'] [data-el='rows']",
@@ -110,7 +110,7 @@
           "to": { "opacity": 1, "y": 0 },
           "reveal": 0.6,
           "ease": "signature",
-          "notes": "Cele două rânduri (data-reveal-stagger pe listă, data-reveal-item pe rânduri), stagger 80 ms: 0–650 ms și 80–730 ms."
+          "notes": "Cele două rânduri (data-reveal-stagger pe listă, data-reveal-item pe rânduri), pauze 60 / 50 / 40 ms, 600 ms fiecare: 0–600 ms și 60–660 ms."
         }
       ],
       "mobile": { "scroll": { "start": 0.094, "end": 0.266 }, "technique": "css", "pinned": false },
@@ -132,7 +132,7 @@
           "to": { "opacity": 1, "y": 0 },
           "reveal": 0.25,
           "ease": "signature",
-          "notes": "REVEAL, 650 ms."
+          "notes": "REVEAL, 600 ms."
         },
         {
           "selector": "[data-scene='despre'] [data-el='process']",
@@ -141,7 +141,7 @@
           "to": { "opacity": 1, "y": 0 },
           "reveal": 0.45,
           "ease": "signature",
-          "notes": "Rigla cu cei cinci pași, ca un singur bloc (REVEAL, 650 ms). Pașii nu se animă unul câte unul: rigla se citește ca un întreg."
+          "notes": "Rigla cu cei cinci pași, ca un singur bloc (REVEAL, 600 ms). Pașii nu se animă unul câte unul: rigla se citește ca un întreg."
         },
         {
           "selector": "[data-scene='despre'] [data-el='equipment']",
@@ -172,7 +172,7 @@
           "to": { "opacity": 1, "y": 0 },
           "reveal": 0.3,
           "ease": "signature",
-          "notes": "REVEAL, 650 ms."
+          "notes": "REVEAL, 600 ms."
         },
         {
           "selector": "[data-scene='impact'] [data-el='academy']",
@@ -212,7 +212,7 @@
           "to": { "opacity": 1, "y": 0 },
           "reveal": 0.25,
           "ease": "signature",
-          "notes": "REVEAL, 650 ms."
+          "notes": "REVEAL, 600 ms."
         },
         {
           "selector": "[data-scene='contact'] [data-el='form']",

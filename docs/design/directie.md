@@ -282,7 +282,7 @@ pre-commit pentru fișiere mari):
 - [x] Secțiunile Despre, Tehnologii, Tehnologie pentru oameni (Educație și acces la tehnologie) rămân pe Acasă și la lansare.
 - [ ] Finanțare: decizia după ghidul finanțatorului (așteptat până pe 16.12). Până atunci: celula din subsol și
       pagina `/finantare/`, fără link în meniu.
-- [ ] Culoarea de eroare `#B42318` și durata REVEAL de 650 ms, la review-ul final al manualului.
+- [ ] Culoarea de eroare `#B42318` și durata REVEAL de 600 ms (650 ms până la ADR-0025), la review-ul final al manualului.
 - [ ] Nori de puncte reali, cu permisiune și metadate (p. 22), și fotografii cu oameni reali, cu acord de imagine.
 - [ ] Conținutul secțiunii Impact social, doar după validare (p. 24, p. 30).
 - [ ] Datele firmei din subsol.

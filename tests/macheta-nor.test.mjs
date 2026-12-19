@@ -76,7 +76,8 @@ const idRaster = (w, h) => {
 };
 
 /** Pagina falsă: scena, tabla, observatorii controlabili, rAF cu coadă și ceas, tokenii de culoare, scroll și vizibilitatea tabului. */
-function setup({ motion = true, scene = true, path2d = true, sheets = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true, throwOnDraw = false } = {}) {
+function setup({ motion = true, scene = true, path2d = true, sheets = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true, throwOnDraw = false, heroRect = { top: 100, height: 900 }, stageRect = { top: 300, height: 450 } } = {}) {
+  const hero = heroRect ? { getBoundingClientRect: () => ({ ...heroRect, width: 1000 }) } : null;
   const log = { rafRequests: 0, cancelled: 0, appended: [], draws: [] };
   const queue = new Map();
   let nextId = 1;
@@ -91,12 +92,13 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     clientWidth: 1000,
     classList: stageClasses,
     appendChild: (c) => log.appended.push(c),
-    getBoundingClientRect: () => ({ top: 300, height: 450, width: 1000 }),
+    getBoundingClientRect: () => ({ ...stageRect, width: 1000 }),
     querySelector: (s) => (s === '.sheets' && sheets ? sheetsEl : null),
   };
   const building = { getAnimations: () => animations };
   const sceneEl = {
     classList: sceneClasses,
+    closest: (s) => (s === 'section' && hero ? hero : null),
     querySelector: (s) => ({ '.macheta-stage': stage, '[data-el="building"]': building })[s] ?? null,
     querySelectorAll: (s) => (s === '.sheet .face' ? geo.SHEET_PATHS.map((d) => ({ getAttribute: () => d })) : []),
   };
@@ -330,7 +332,28 @@ for (const [nume, leave, back] of [
   });
 }
 
-test('scroll: orbita se adaugă amortizat (până la CAMERA.orbit), e reversibilă și nu e atinsă de ceasul buclei', () => {
+test('R = min(ieșirea hero-ului, ieșirea scenei), minim 400 px; ieșirea = sus + înălțime − --nav-h (hero 100 + 900 − 56 = 944; scenă 300 + 450 − 56 = 694)', () => {
+  const half = (opts, y) => {
+    const p = setup(opts);
+    START(p);
+    p.run(CAMERA.heroAt);
+    p.win.scrollY = y;
+    p.run(CAMERA.heroAt + 3000);
+    return norm(p.orbDeg() - tl.driftDeg(p.now()));
+  };
+  // scena iese înaintea hero-ului (694 < 944): R = 694, ca rotirea să se termine cât scena încă se vede (mobil)
+  assert.ok(Math.abs(half({}, 694 / 2) - CAMERA.orbit / 2) <= 0.05, 'jumătatea lui R = jumătate din orbită');
+  assert.ok(Math.abs(half({}, 694) - CAMERA.orbit) <= 0.05, 'la R (ieșirea scenei) orbita e completă');
+  // hero-ul iese înaintea scenei (444 < 694): R = 444
+  assert.ok(Math.abs(half({ heroRect: { top: 0, height: 500 } }, 222) - CAMERA.orbit / 2) <= 0.05, 'hero mai scurt: R din hero');
+  assert.ok(Math.abs(half({ heroRect: { top: 0, height: 1400 } }, 347) - CAMERA.orbit / 2) <= 0.05, 'hero mai lung: R tot din scenă');
+  // minim 400: scena de sus iese la 244 → R = 400
+  assert.ok(Math.abs(half({ stageRect: { top: 0, height: 300 } }, 200) - CAMERA.orbit / 2) <= 0.05, 'minim 400 px');
+  // fără secțiune: hero = scena → R = 694
+  assert.ok(Math.abs(half({ heroRect: null }, 347) - CAMERA.orbit / 2) <= 0.05, 'fără secțiune: din scenă');
+});
+
+test('scroll: orbita se adaugă (până la CAMERA.orbit), e reversibilă și nu e atinsă de ceasul buclei', () => {
   const p = setup();
   START(p);
   p.run(CAMERA.heroAt); // unghiul de derivă = 0

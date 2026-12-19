@@ -16,7 +16,7 @@ import {
 import {
   CAMERA, DENS, DIN, DISS, DPRE, DRISE, DSOLID, DSTEP, DZ, DZ0, ECHO, END, FALL, FRESH, FS, GONE, GONE_D,
   NFL, PTS_END, REB, SETTLE, SHEET_FADE, SOLID, SOLID_D, TOPZ, T_BEAM1, T_SCAN, T_SCAN0, cameraDeg, phase, scrollOrbit,
-  sheetT, smoothOrbit,
+  sheetT, slewOrbit,
 } from '../lib/macheta-timeline.js';
 import { C0, CP, OX, OY, SHIFT, SP, UNIT, camera, createTower } from './macheta-tower.js';
 
@@ -415,7 +415,7 @@ import { C0, CP, OX, OY, SHIFT, SP, UNIT, camera, createTower } from './macheta-
     try {
       var dt = lastNow ? now - lastNow : 16.7;
       lastNow = now;
-      orb = smoothOrbit(orb, scrollOrbit(w.scrollY || 0, R), dt);
+      orb = slewOrbit(orb, scrollOrbit(w.scrollY || 0, R), dt);
       // primul ciclu merge pe ceasul animațiilor CSS; după END, ceasul buclei avansează doar cu cadrele desenate
       var tw = (d.timeline && d.timeline.currentTime != null ? d.timeline.currentTime : now) - t0;
       // (după o absență lungă în ciclul 1, ceasul se oprește la END, în pas cu CSS-ul, nu sare cicluri)
@@ -451,13 +451,16 @@ import { C0, CP, OX, OY, SHIFT, SP, UNIT, camera, createTower } from './macheta-
     base = 1.05 * dpr;
     lift = LIFT[mq.matches ? 1 : 0];
   }
-  // R: scroll-ul la care jumătatea de sus a turnului a intrat sub meniu (mijlocul turnului atinge baza meniului): toată
-  // rotirea se vede cât turnul e încă în ecran. Citit doar la încărcare și la redimensionare, niciodată pe scroll.
+  // R = min(ieșirea hero-ului, ieșirea scenei), cu minim 400 px. „Ieșirea” e scroll-ul la care partea de jos a elementului
+  // ajunge sub meniu (sus + înălțime − `--nav-h`). Bucla se oprește când scena nu mai e vizibilă (ADR-0021), deci rotirea
+  // trebuie să se încheie până atunci: altfel pe mobil (scena iese înaintea hero-ului) se văd doar ~22° din 40°. Fără
+  // secțiune (marcaj schimbat), hero-ul = scena. Citit doar la încărcare și la redimensionare, niciodată pe scroll.
   function measure() {
-    var top = parseFloat(w.getComputedStyle(root).getPropertyValue('--nav-h')) || 0;
-    var b = stage.getBoundingClientRect(), y = w.scrollY || 0;
-    var mid = (OY - BLV * lift - 0.5 * TOWER_TOP * SP) / (1000 * MODEL_RATIO);
-    R = Math.max(80, b.top + y + mid * b.height - top);
+    var nav = parseFloat(w.getComputedStyle(root).getPropertyValue('--nav-h')) || 0;
+    var y = w.scrollY || 0;
+    var exit = function (el) { var b = el.getBoundingClientRect(); return b.top + y + b.height - nav; };
+    var hero = (scene.closest && scene.closest('section')) || stage;
+    R = Math.max(400, Math.min(exit(hero), exit(stage)));
   }
 
   function init() {
