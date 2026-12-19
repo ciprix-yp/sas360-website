@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { infiniteOffenders } from './motion-guard-helpers.mjs';
-import { MOTION_CLASS, REVEAL, REVEALED_CLASS, initMotion } from '../src/lib/motion-system.ts';
+import { MEDIA, MOTION_CLASS, REVEAL, REVEALED_CLASS, initMotion } from '../src/lib/motion-system.ts';
 
 // Contract pe sursă pentru sistemul comun de mișcare (src/lib/motion-system.ts, global.css, BaseLayout), ADR-0009.
 // Măsurătoarea reală (hover, capturi) se face în browser; aici se păzesc atributele, clasele și garanțiile de accesibilitate.
@@ -198,4 +198,55 @@ test('WCAG 2.2.2 (ADR-0014): fără animații infinite, repeat -1, yoyo, video c
     }
   }
   assert.deepEqual(offenders, [], `mișcare automată fără control de pauză (vezi ADR-0014 în docs/DECISIONS.md): ${offenders.join('; ')}`);
+});
+
+// Fotografiile decorative: tiparul A (baleiaj, `data-reveal-media`) și C (triptic, `data-reveal-media-group`), ADR-0022.
+test('foto A: cortina 0,9 s power4.out, linia de 1 px, imaginea 1,06→1 în 1,2 s; totul ≤ 1,2 s, fără buclă', () => {
+  assert.deepEqual(MEDIA.curtain, { duration: 0.9, ease: 'power4.out' });
+  assert.deepEqual(MEDIA.image, { from: 1.06, duration: 1.2, ease: 'power3.out' });
+  assert.deepEqual(MEDIA.scan, { fadeIn: 0.12, fadeOut: 0.3, fadeOutAt: 0.75 });
+  assert.ok(MEDIA.image.duration <= 1.2 && MEDIA.curtain.duration <= 1.2);
+  assert.match(LIB, /fromTo\(curtain, \{ scaleY: 1 \}, \{ scaleY: 0, transformOrigin: '50% 100%'/);
+  assert.match(LIB, /fromTo\(img, \{ scale: MEDIA\.image\.from \}, \{ scale: 1, [^}]*clearProps: 'transform' \}/);
+  assert.match(LIB, /fromTo\(scan, \{ y: 0 \}, \{ y: h,/);
+  // înălțimea pentru linie se citește o singură dată, înainte de timeline-ul panoului
+  assert.equal(LIB.match(/getBoundingClientRect\(\)\.height/g)?.length, 1);
+  // fără clip-path, paralaxă sau efect la hover pe fotografii
+  assert.doesNotMatch(LIB.slice(LIB.indexOf('export const MEDIA'), LIB.indexOf('export function initMotion')), /clip-?path|parallax|mouseenter|mouseover|hover/i);
+});
+
+test('foto A: același mecanism ca [data-reveal] (REVEAL.start, once: true, „deja în ecran” = stare finală, is-revealed la final)', () => {
+  assert.match(LIB, /querySelectorAll<HTMLElement>\('\[data-reveal-media\]'\)/);
+  assert.match(LIB, /pendingMedias = medias\.filter\(\(el\) => !settled\(el\)\)/);
+  assert.match(LIB, /ScrollTrigger\.create\(\{ trigger: el, start: REVEAL\.start, once: true, onEnter: \(\) => revealMedia\(el\) \}\)/);
+  assert.match(LIB, /gsap\.timeline\(\{ onComplete: \(\) => frame\.classList\.add\(REVEALED_CLASS\) \}\)/);
+  // marcarea „deja în ecran” se face înainte de js-motion, ca la celelalte
+  assert.ok(LIB.indexOf('pendingMedias = medias.filter') < LIB.indexOf('classList.add(MOTION_CLASS)'));
+  // iese devreme la reduced-motion, deci cortina rămâne la valorile implicite (scaleY 0)
+  assert.ok(LIB.indexOf('if (prefersReducedMotion()) return;') < LIB.indexOf("'[data-reveal-media]'"));
+});
+
+test('foto C: un singur declanșator pe container, trei panouri decalate 0 / 110 / 190 ms, cortine 0,8 s, imagini 1,1 s', () => {
+  assert.deepEqual(MEDIA.triptych, { curtain: 0.8, image: 1.1, delays: [0, 0.11, 0.19] });
+  assert.ok(MEDIA.triptych.image <= 1.2 && MEDIA.triptych.delays.at(-1) + MEDIA.triptych.curtain <= 1.2);
+  assert.match(LIB, /ScrollTrigger\.create\(\{ trigger: el, start: REVEAL\.start, once: true, onEnter: \(\) => revealMediaGroup\(el\) \}\)/);
+  assert.match(LIB, /gsap\.timeline\(\{ onComplete: \(\) => group\.classList\.add\(REVEALED_CLASS\) \}\)/);
+  assert.equal(LIB.match(/ScrollTrigger\.create\(\{ trigger: el, start: REVEAL\.start, once: true, onEnter: \(\) => revealMediaGroup/g)?.length, 1);
+});
+
+test('foto: CSS-ul — cortina și linia sunt scaleY(0)/opacity 0 implicit; acoperă imaginea doar sub html.js-motion, screen și no-preference', () => {
+  const body = (selector) => {
+    const at = CSS.indexOf(`\n${selector} {`);
+    assert.notEqual(at, -1, selector);
+    return CSS.slice(at, CSS.indexOf('}', at));
+  };
+  for (const sel of ['.photo-curtain,\n.photo-scan']) {
+    assert.match(body(sel), /transform: scaleY\(0\);\s*opacity: 0;/);
+  }
+  const block = CSS.match(/@media screen and \(prefers-reduced-motion: no-preference\) \{\s*html\.js-motion \[data-reveal-media\]:not\(\.is-revealed\) \.photo-curtain,\s*html\.js-motion \[data-reveal-media-group\]:not\(\.is-revealed\) \.photo-curtain \{([^}]*)\}/);
+  assert.ok(block, 'regula de pornire a cortinei');
+  assert.match(block[1], /transform: scaleY\(1\);/);
+  assert.match(block[1], /opacity: 1;/);
+  // doar transform și opacity în regulile fotografiilor
+  assert.doesNotMatch(CSS.slice(CSS.indexOf('.photo {'), CSS.indexOf('.svc-section--band > .section-container > h2')), /clip-path|filter:|transition/);
 });

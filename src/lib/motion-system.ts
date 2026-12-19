@@ -6,6 +6,8 @@
 //   data-reveal-stagger[="s"]   un container; copiii cu [data-reveal-item] (sau, dacă nu există, copiii direcți) apar cu
 //                               decalaj între ei (implicit REVEAL.stagger, sau "s" secunde). Elementele care intră în
 //                               viewport împreună (un rând de carduri) apar împreună, decalat.
+//   data-reveal-media           o fotografie (tiparul A: cortină + linie de scanare + imagine), vezi `MEDIA` mai jos.
+//   data-reveal-media-group     tripticul de fotografii (tiparul C), un singur declanșator pe container.
 //   data-reveal-y="px"          distanța de urcare, pe element sau pe containerul stagger (implicit REVEAL.y).
 //
 // Standardul pentru pagini noi este REVEAL (y 28, 0,65 s, power3.out, start „top 88%”, stagger 0,08 s); o secțiune cu
@@ -50,10 +52,55 @@ function alreadyReached(el: HTMLElement): boolean {
   return el.getBoundingClientRect().top < window.innerHeight;
 }
 
+/**
+ * Fotografiile decorative (src/components/Photo.astro). Tiparul A (`data-reveal-media`, o poză într-o secțiune): cortina
+ * culorii paginii se ridică (scaleY 1→0, 0,9 s, power4.out), o linie de 1 px o însoțește de sus în jos, iar imaginea
+ * se așază (scale 1,06→1, 1,2 s, power3.out). Tiparul C (`data-reveal-media-group`, tripticul de pe /tehnologii/): trei
+ * panouri cu aceeași cortină (0,8 s) și imagine (1,1 s), decalate cu 0 / 0,11 / 0,19 s; linia doar pe panoul care o are.
+ * Doar transform și opacity; fără buclă, cel mult 1,2 s. Starea inițială (cortina peste imagine) e în CSS, sub
+ * html.js-motion; la final cortina rămâne la scaleY 0, iar clasa is-revealed scoate regula CSS de pornire.
+ */
+export const MEDIA = {
+  curtain: { duration: 0.9, ease: 'power4.out' },
+  image: { from: 1.06, duration: 1.2, ease: 'power3.out' },
+  scan: { fadeIn: 0.12, fadeOut: 0.3, fadeOutAt: 0.75 },
+  triptych: { curtain: 0.8, image: 1.1, delays: [0, 0.11, 0.19] },
+} as const;
+
+/** Un panou foto: cortina, imaginea și (opțional) linia de scanare animate pe `tl`, de la momentul `at`. */
+function revealPanel(tl: gsap.core.Timeline, frame: HTMLElement, at: number, curtainDuration: number, imageDuration: number): void {
+  const curtain = frame.querySelector<HTMLElement>('.photo-curtain');
+  const scan = frame.querySelector<HTMLElement>('.photo-scan');
+  const img = frame.querySelector<HTMLElement>('img');
+  const h = frame.getBoundingClientRect().height; // citită o singură dată, înainte de animație
+  if (curtain) tl.fromTo(curtain, { scaleY: 1 }, { scaleY: 0, transformOrigin: '50% 100%', duration: curtainDuration, ease: MEDIA.curtain.ease }, at);
+  if (scan) {
+    tl.fromTo(scan, { y: 0 }, { y: h, duration: curtainDuration, ease: MEDIA.curtain.ease }, at)
+      .fromTo(scan, { opacity: 0 }, { opacity: 1, duration: MEDIA.scan.fadeIn, ease: 'none' }, at)
+      .to(scan, { opacity: 0, duration: MEDIA.scan.fadeOut, ease: 'power1.out' }, at + MEDIA.scan.fadeOutAt);
+  }
+  if (img) tl.fromTo(img, { scale: MEDIA.image.from }, { scale: 1, duration: imageDuration, ease: MEDIA.image.ease, clearProps: 'transform' }, at);
+}
+
+function revealMedia(frame: HTMLElement): void {
+  const tl = gsap.timeline({ onComplete: () => frame.classList.add(REVEALED_CLASS) });
+  revealPanel(tl, frame, 0, MEDIA.curtain.duration, MEDIA.image.duration);
+}
+
+function revealMediaGroup(group: HTMLElement): void {
+  const tl = gsap.timeline({ onComplete: () => group.classList.add(REVEALED_CLASS) });
+  Array.from(group.querySelectorAll<HTMLElement>('.photo')).forEach((panel, i) => {
+    const at = MEDIA.triptych.delays[Math.min(i, MEDIA.triptych.delays.length - 1)] ?? 0;
+    revealPanel(tl, panel, at, MEDIA.triptych.curtain, MEDIA.triptych.image);
+  });
+}
+
 export function initMotion(): void {
   if (prefersReducedMotion()) return;
 
   const singles = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+  const medias = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal-media]'));
+  const mediaGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal-media-group]'));
   const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal-stagger]')).map((group) => {
     const explicit = Array.from(group.querySelectorAll<HTMLElement>('[data-reveal-item]'));
     const items = explicit.length > 0 ? explicit : Array.from(group.children).filter((c): c is HTMLElement => c instanceof HTMLElement);
@@ -64,7 +111,7 @@ export function initMotion(): void {
     const stagger = group.dataset.revealStagger !== undefined && Number.isFinite(parsed) && parsed > 0 ? parsed : REVEAL.stagger;
     return { items, stagger };
   });
-  if (singles.length === 0 && groups.every((g) => g.items.length === 0)) return;
+  if (singles.length === 0 && medias.length === 0 && mediaGroups.length === 0 && groups.every((g) => g.items.length === 0)) return;
 
   // Ce e deja în viewport rămâne vizibil: se marchează ÎNAINTE de js-motion, deci nu trece niciodată prin opacity 0.
   const settled = (el: HTMLElement): boolean => {
@@ -73,6 +120,8 @@ export function initMotion(): void {
     return true;
   };
   const pendingSingles = singles.filter((el) => !settled(el));
+  const pendingMedias = medias.filter((el) => !settled(el));
+  const pendingMediaGroups = mediaGroups.filter((el) => !settled(el));
   const pendingGroups = groups.map(({ items, stagger }) => ({ items: items.filter((el) => !settled(el)), stagger }));
 
   gsap.registerPlugin(ScrollTrigger);
@@ -100,6 +149,12 @@ export function initMotion(): void {
 
   pendingSingles.forEach((el) => {
     ScrollTrigger.create({ trigger: el, start: REVEAL.start, once: true, onEnter: () => reveal([el], 0) });
+  });
+  pendingMedias.forEach((el) => {
+    ScrollTrigger.create({ trigger: el, start: REVEAL.start, once: true, onEnter: () => revealMedia(el) });
+  });
+  pendingMediaGroups.forEach((el) => {
+    ScrollTrigger.create({ trigger: el, start: REVEAL.start, once: true, onEnter: () => revealMediaGroup(el) });
   });
   pendingGroups.forEach(({ items, stagger }) => {
     if (items.length === 0) return;
