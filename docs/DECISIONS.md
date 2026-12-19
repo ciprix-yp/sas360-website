@@ -32,9 +32,12 @@ Din prototipul `proto/meniu` (commit `7b6c40f`) s-au comparat trei variante de d
 ### Consecințe
 - Paginile fără CTA în hero (legale, 404) nu au apel în primul ecran pe mobil.
 - Fără JS, sub prag, antetul rămâne doar cu sigla (fără „Meniu” și fără CTA); linkurile sunt în lista „Pagini” din subsol.
-- La navigarea cu meniul deschis, planșa dispare instant, nu animat (măsurat, estetic, acceptat).
+- La navigarea cu meniul deschis, planșa dispare instant, nu animat (măsurat; acceptat de echipă, de confirmat de operator).
+- Focusul care pleacă din document (`relatedTarget` nul: bara browserului, altă fereastră) nu închide planșa, ca la orice planșă modală;
+  focusul pe un element real din afara antetului (de exemplu un skip-link) o închide. `html` are `scrollbar-gutter: stable`, ca blocarea
+  derulării să nu mute pagina cu lățimea barei.
 - Cu 2 elemente planșa are mult spațiu gol; rămâne sobră (opțional, ulterior: e-mailul și telefonul din subsol, nu CTA).
-- De verificat pe iPhone: View Transitions la navigare (panoul e în `#navbar`, cu `view-transition-name`), derularea sub planșă, `100dvh` (iOS 15.4+).
+- De verificat pe iPhone: View Transitions la navigare (panoul e în `#navbar`, cu `view-transition-name`), blocarea derulării sub planșă, `100dvh` (iOS 15.4+).
 - Safari < 16.4 ignoră `width <`: CTA-ul rămâne în antet (degradare sigură).
 
 ---

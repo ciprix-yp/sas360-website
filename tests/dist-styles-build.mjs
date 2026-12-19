@@ -722,6 +722,15 @@ test('dist: cortina animă doar `transform` și `opacity` (visibility comută di
   assert.deepEqual([...new Set([...frames[1].matchAll(/([\w-]+):[^;}]+/g)].map((m) => m[1]))], ['opacity']);
 });
 
+test('dist: cât cortina e deschisă `html` are overflow hidden; `scrollbar-gutter: stable` pe html (ADR-0024)', () => {
+  const dir = openBuild();
+  const cssDir = join(dir, '_astro');
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+  const rules = cssRules(css);
+  assert.ok(rules.some((r) => r.selector.includes('html:has(.nav-panel.is-sheet.is-open)') && r.body.includes('overflow:hidden')), 'blocarea derulării');
+  assert.ok(rules.some((r) => r.selector === 'html' && r.body.includes('scrollbar-gutter:stable')), 'scrollbar-gutter pe html');
+});
+
 test('dist: CSS-ul final are tokenii și cele șase @font-face, fără Barlow și fără paleta veche', () => {
   const dir = openBuild();
   const cssDir = join(dir, '_astro');

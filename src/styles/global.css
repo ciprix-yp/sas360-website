@@ -237,6 +237,7 @@ section[id] {
 @layer base {
   html {
     scroll-behavior: auto; /* Lenis handles smooth scroll */
+    scrollbar-gutter: stable; /* cortina meniului pune `overflow: hidden` pe html: fără rezervă, pagina ar sări cu lățimea barei (ADR-0024) */
     -webkit-font-smoothing: antialiased;
   }
 

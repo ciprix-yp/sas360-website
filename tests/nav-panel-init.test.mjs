@@ -57,6 +57,28 @@ test('focusout din antet spre un element din afara lui (Tab după ultimul link) 
   assert.deepEqual([s.panel.open, s.button.attrs['aria-expanded'], s.doc.activeElement], [false, 'false', s.link]);
 });
 
+test('focusul care pleacă din document (relatedTarget nul: bara browserului, altă fereastră) nu închide planșa', () => {
+  const s = setup();
+  s.button.dispatchEvent(evt('click'));
+  s.navbar.dispatchEvent(evt('focusout', { relatedTarget: null }));
+  assert.deepEqual([s.panel.open, s.button.attrs['aria-expanded']], [true, 'true']);
+});
+
+test('închiderea cu planșa deja închisă (Esc, apoi trecerea peste prag) nu apelează onChange și nu atinge `inert`', () => {
+  const main = { inert: false };
+  const calls = [];
+  const s = setup(3, false, { background: [main], onChange: (open) => calls.push(open) });
+  s.doc.dispatchEvent(evt('keydown', { key: 'Escape' }));
+  s.mq.dispatchEvent(evt('change', { matches: true }));
+  s.api.hide();
+  assert.deepEqual([calls, main.inert], [[], false]);
+  s.mq.dispatchEvent(evt('change', { matches: false }));
+  s.button.dispatchEvent(evt('click'));
+  s.doc.dispatchEvent(evt('keydown', { key: 'Escape' }));
+  s.doc.dispatchEvent(evt('keydown', { key: 'Escape' }));
+  assert.deepEqual(calls, [true, false], 'o singură pereche deschis/închis');
+});
+
 test('întreruperea: un al doilea tap în timpul deschiderii închide imediat (starea nu așteaptă animația)', () => {
   const s = setup();
   s.button.dispatchEvent(evt('click'));
