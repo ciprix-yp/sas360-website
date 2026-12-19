@@ -27,13 +27,13 @@ Vrei să renovezi o casă, să extinzi o clădire sau să pregătești un proiec
 
 La SAS 360, în Satu Mare, documentăm clădirile prin scanare 3D și pregătim relevee și date pentru proiectare, cu echipamente proprii. Pentru proiectarea de arhitectură colaborăm cu un arhitect cu drept de semnătură.
 
-## De la clădirea existentă la date pentru proiectare
+## De la clădirea existentă la date pentru proiectare {#de-la-cladire-la-date}
 
 Planurile lipsesc, sunt incomplete sau nu mai reflectă modificările făcute în timp? Înainte să proiectezi, este important să cunoști dimensiunile și configurația spațiului asupra căruia vei interveni.
 
 Oferim arhitecților, inginerilor și administratorilor o bază măsurată pentru proiectele lor. Autoritățile publice pot utiliza aceste date și pentru documentarea clădirilor și a patrimoniului, planificare și pregătirea proiectelor.
 
-## Releveu și documentarea clădirilor prin scanare 3D
+## Releveu și documentarea clădirilor prin scanare 3D {#releveu}
 
 Releveul este reprezentarea grafică a unei clădiri existente, realizată pe baza măsurătorilor: în funcție de scop, poate include planuri, secțiuni și fațade.
 
@@ -74,7 +74,7 @@ Spune-ne ce vrei să realizezi și, dacă le cunoști, suprafața aproximativă 
 4. **Verificăm rezultatul.** Controlăm datele și documentăm condițiile și limitele măsurătorilor.
 5. **Livrăm și explicăm.** Primești rezultatele și înțelegi ce informații conțin și cum le poți utiliza.
 
-## Ce poate arăta scanarea 3D și care sunt limitele ei
+## Ce poate arăta scanarea 3D și care sunt limitele ei {#limite}
 
 Scanarea laser documentează suprafețele vizibile și accesibile. Zonele ascunse de mobilier, finisaje sau plafoane false nu pot fi măsurate direct dacă nu sunt expuse.
 

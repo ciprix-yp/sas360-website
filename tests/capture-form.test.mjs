@@ -155,3 +155,4 @@ import './nor-build.mjs';
 
 // Pagina /tehnologii/ pe dist (text = fișierul de conținut, SEO, CTA, mișcare, legături).
 import './tehnologii-build.mjs';
+import './foto-build.mjs'; // fotografiile generice pe dist (src/lib/foto.ts), în serie cu restul

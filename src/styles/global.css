@@ -498,6 +498,82 @@ section[id] {
   }
 }
 
+/* Fotografiile decorative (src/components/Photo.astro, `alt=""`): cadrul are aspect-ratio din clasa photo--*, deci
+   rezervă locul înainte de încărcare (CLS 0). Cortina și linia de scanare stau la valorile implicite (scaleY 0,
+   opacity 0): fără JS, cu reduced-motion sau la tipărire imaginea e direct în starea finală. Starea de pornire
+   (cortina acoperă imaginea) există doar sub html.js-motion, ca la [data-reveal]; tweenurile sunt în
+   src/lib/motion-system.ts (tiparul A, `data-reveal-media`, și tiparul C, `data-reveal-media-group`). Fără clip-path:
+   doar transform și opacity. */
+.photo {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border-radius: var(--radius-field);
+  background: var(--color-surface-alt);
+}
+.photo--3x2 { aspect-ratio: 3 / 2; }
+.photo--4x3 { aspect-ratio: 4 / 3; }
+.photo--4x5 { aspect-ratio: 4 / 5; }
+.photo--16x9 { aspect-ratio: 16 / 9; }
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-curtain,
+.photo-scan {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+/* Doar cortina pornește de la scaleY(0); linia de scanare își animă `y` și opacitatea, deci n-are voie să aibă scaleY(0)
+   (altfel înălțimea ei de 1 px ar rămâne 0 și linia nu s-ar vedea niciodată). */
+.photo-curtain {
+  inset-block: 0;
+  background: var(--color-surface);
+  transform: scaleY(0);
+}
+.photo-scan {
+  top: 0;
+  height: 1px;
+  background: var(--color-accent);
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  html.js-motion [data-reveal-media]:not(.is-revealed) .photo-curtain,
+  html.js-motion [data-reveal-media-group]:not(.is-revealed) .photo-curtain {
+    transform: scaleY(1);
+    opacity: 1;
+    transform-origin: 50% 100%;
+  }
+}
+/* Tripticul de pe /tehnologii/: 3 coloane pe orice lățime, decalaj de 8 px. */
+.photo-triptych {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 46rem;
+  margin-top: 28px;
+}
+/* Pe paginile de serviciu: poza din corp nu depășește coloana de text; poza 4:5 e mai îngustă. */
+.svc-body .photo {
+  max-width: 40em;
+}
+.svc-photo-band {
+  width: 100%;
+}
+@media (min-width: 60rem) {
+  /* Bandă lată: pe ambele coloane, sub rândul titlu + text; titlul și textul rămân pe primul rând. */
+  .svc-section--band > .section-container > h2 { grid-area: 1 / 1; }
+  .svc-section--band > .section-container > .svc-body { grid-area: 1 / 2; }
+  .svc-section--band > .section-container > .svc-photo-band { grid-area: 2 / 1 / 3 / -1; }
+  /* Coloana laterală: poza sub titlu, textul pe înălțimea ambelor rânduri. */
+  .svc-section--side > .section-container > h2 { grid-area: 1 / 1; }
+  .svc-section--side > .section-container > .svc-photo-side { grid-area: 2 / 1; align-self: start; max-width: 24rem; }
+  .svc-section--side > .section-container > .svc-body { grid-area: 1 / 2 / 3 / 3; align-content: start; }
+}
+
 /* Tranziții între pagini (View Transitions cross-document, doar CSS, fără JS și fără ClientRouter). Doar fără
    prefers-reduced-motion; browserele fără suport ignoră regula și navighează ca până acum. Pagina veche iese cu opacity
    în 160 ms (ease-exit), cea nouă intră în 240 ms (ease-signature); antetul are nume propriu și stă pe loc (un antet
