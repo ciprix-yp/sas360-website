@@ -11,9 +11,9 @@
 //   data-reveal-hero            media din hero: rulează la încărcare, în loc de „deja în ecran: fără animație”.
 //   data-reveal-y="px"          suprascrie urcarea din plan (de regulă nu se folosește).
 //
-// O secțiune = un declanșator (capul ei, „top 85%”); vezi `planSection` și `CHOREO`: ce e în primul ecran al secțiunii intră
+// O secțiune = un declanșator (capul ei, „top 96%”); vezi `planSection` și `CHOREO`: ce e în primul ecran al secțiunii intră
 // din el, în ordinea titlu -> text + media -> listă; ce e dedesubt intră pe loturi (ScrollTrigger.batch).
-// Standardul pentru pagini noi este REVEAL (y 24 titlu / 12 text, 0,6 s, power4.out, start „top 85%”, decalaj 0,08 s); o secțiune cu
+// Standardul pentru pagini noi este REVEAL (y 24 titlu / 12 text, 0,6 s, power4.out, start „top 96%”, decalaj 0,08 s); o secțiune cu
 // coregrafie proprie (scena-semnătură, ADR-0009) își păstrează valorile locale.
 // Starea ascunsă (opacity: 0) se aplică în CSS DOAR sub html.js-motion, pusă de acest script după ce GSAP s-a încărcat,
 // doar pe ecran și fără prefers-reduced-motion: fără JS, la tipărire, cu reduced-motion sau dacă scriptul nu rulează,
@@ -47,9 +47,14 @@ export const REVEAL = {
   ySupport: MOTION.riseSupport,
   duration: MOTION.enter,
   ease: MOTION.ease,
-  start: 'top 85%',
-  /** Fracțiunea din înălțimea viewportului la care „start” se declanșează (85%); nu se folosește la „deja vizibil”. */
-  startRatio: 0.85,
+  start: 'top 96%',
+  /**
+   * Fracțiunea din înălțimea viewportului la care „start” se declanșează (96%); nu se folosește la „deja vizibil”.
+   * 96%, nu 85%: cu ~500 px/s, banda 85-100% înseamnă ~270 ms în care titlul stă în ecran, ascuns, înainte de declanșator
+   * (golul „în ecran, dar invizibil”); banda 96-100% îl reduce la ~70 ms, deci decalajul planului (cel mult 160 ms până la
+   * primul rând al listei) nu mai împinge golul peste 300 ms. La 92% primul rând al unei liste lipite de titlu ajungea la 367 ms.
+   */
+  startRatio: 0.96,
   stagger: MOTION.beat,
 } as const;
 
@@ -86,7 +91,9 @@ export const CHOREO = {
   /** Primul ecran al secțiunii: cât din înălțimea viewportului sub vârful capului. Cu ~500 px/s, 35% e conținutul care ajunge în ecran cât rulează planul. */
   firstScreen: 0.35,
   /** Lotul de sub primul ecran: cel mult două decalaje (0 și 1 bătaie). */
-  batchStart: 'top 85%',
+  batchStart: 'top 96%',
+  /** Fereastra de adunare a lotului (implicit GSAP: 0,1 s, care se adună la golul „în ecran, dar invizibil”). */
+  batchInterval: 0.04,
 } as const;
 
 const ms = (n: number): number => Math.round(n * 1000) / 1000;
@@ -118,8 +125,8 @@ function offsetFor(el: HTMLElement, planned: number): number {
 }
 
 /**
- * Elementul e vizibil acum (oriunde în viewport, inclusiv banda 88-100% de jos) sau deasupra lui (ancoră, scroll
- * restaurat): se vede deja la prima desenare, deci nu are voie să fie ascuns. `startRatio` (88%) rămâne doar pentru
+ * Elementul e vizibil acum (oriunde în viewport, inclusiv banda 96-100% de jos) sau deasupra lui (ancoră, scroll
+ * restaurat): se vede deja la prima desenare, deci nu are voie să fie ascuns. `startRatio` (96%) rămâne doar pentru
  * momentul declanșării aparițiilor la scroll.
  */
 function alreadyReached(el: HTMLElement): boolean {
@@ -234,7 +241,7 @@ export function initMotion(): void {
     );
   }
 
-  // Un declanșator pe secțiune: capul (primul `lead`, altfel primul bloc) la 85%. Primul ecran al secțiunii intră din el, planificat.
+  // Un declanșator pe secțiune: capul (primul `lead`, altfel primul bloc) la 96%. Primul ecran al secțiunii intră din el, planificat.
   const sections = new Map<Element, Pending[]>();
   pending.forEach((b) => {
     const key = b.el.closest('section') ?? b.el.parentElement ?? b.el;
@@ -263,6 +270,7 @@ export function initMotion(): void {
       rest.map((b) => b.el),
       {
         start: CHOREO.batchStart,
+        interval: CHOREO.batchInterval,
         once: true,
         onEnter: (batch) =>
           (batch as HTMLElement[]).forEach((el, i) => {

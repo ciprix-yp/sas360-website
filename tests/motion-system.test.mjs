@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { infiniteOffenders } from './motion-guard-helpers.mjs';
-import { MEDIA, MOTION_CLASS, REVEAL, REVEALED_CLASS, initMotion } from '../src/lib/motion-system.ts';
+import { CHOREO, MEDIA, MOTION_CLASS, REVEAL, REVEALED_CLASS, initMotion } from '../src/lib/motion-system.ts';
 
 // Contract pe sursă pentru sistemul comun de mișcare (src/lib/motion-system.ts, global.css, BaseLayout), ADR-0009.
 // Măsurătoarea reală (hover, capturi) se face în browser; aici se păzesc atributele, clasele și garanțiile de accesibilitate.
@@ -33,7 +33,12 @@ test('valorile standard ale aparițiilor la scroll', () => {
   assert.match(LIB, /ySupport: MOTION\.riseSupport,/);
   assert.match(LIB, /duration: MOTION\.enter,/);
   assert.match(LIB, /ease: MOTION\.ease,/);
-  assert.match(LIB, /start: 'top 85%'/);
+  assert.match(LIB, /start: 'top 96%'/);
+  assert.equal(REVEAL.startRatio, 0.96);
+  // golul „în ecran, dar invizibil” (lot 3): declanșatorul secțiunii și al lotului sunt aproape de muchia de jos, lotul se adună repede
+  assert.equal(CHOREO.batchStart, 'top 96%');
+  assert.ok(CHOREO.batchInterval <= 0.05);
+  assert.match(LIB, /interval: CHOREO\.batchInterval,/);
   assert.match(LIB, /stagger: MOTION\.beat/);
   assert.match(LIB, /once: true/);
   assert.deepEqual(
@@ -141,7 +146,7 @@ test('paragrafele legale nu se animă individual: data-reveal doar pe secțiuni 
   }
 });
 
-test('alreadyReached: tot ce e în viewport (inclusiv banda 85-100%) rămâne vizibil; 85% doar pentru start', () => {
+test('alreadyReached: tot ce e în viewport (inclusiv banda 96-100%) rămâne vizibil; 96% doar pentru start', () => {
   assert.match(LIB, /function alreadyReached\(el: HTMLElement\): boolean \{\s*return el\.getBoundingClientRect\(\)\.top < window\.innerHeight;/);
   assert.doesNotMatch(LIB, /innerHeight \* REVEAL\.startRatio/);
 });
