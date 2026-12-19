@@ -8,6 +8,45 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0022 — Fotografii generice de atmosferă: decorative, fără mențiune pe site, cu două tipare de mișcare
+
+**Data:** 2026-12-19 · **Stare:** acceptat · **A decis:** operatorul („Aprob, integrează”) · **Completează:** ADR-0014 (durata mișcării)
+
+### Context
+Paginile aprobate (Acasă, servicii, tehnologii) sunt text pe fond deschis. Operatorul a ales 11 fotografii generice de atmosferă
+(clădiri, teren, subsol, plan tehnic), nu fotografii cu oameni sau cu lucrări ale firmei. Slotul „Cum lucrăm” de pe Acasă a rămas
+fără poză: fotografia propusă avea sigla unei firme și nu a putut fi decupată.
+
+### Decizie
+- **Licență și evidență:** doar fotografii cu licență liberă, fără obligația de atribuire. Pe site și în repo-ul public nu apare
+  nicio mențiune (credit, sursă, autor, identificatori); registrul licențelor stă în repo-ul intern.
+- **Tratament de culoare:** saturație 45–75 %, negru ridicat la grafit, alb rece, contrast moderat, ca fotografiile să stea lângă
+  paleta manualului; WebP fără metadate, în două lățimi (640 și 960, 1152 sau 1280).
+- **Decorative:** `alt=""` pe toate. Sunt fotografii de atmosferă; sensul îl poartă textul din jur (W3C WAI, „Decorative images”),
+  iar un text alternativ descriptiv ar încărca cititoarele de ecran fără să spună ceva despre serviciu. Învelișul e `<div class="photo …">`,
+  nu `<figure>` (o `figure` fără legendă și fără text alternativ e anunțată goală), fără `figcaption`; cortina și linia de scanare sunt `aria-hidden`.
+- **Textul paginilor nu se schimbă.** Pozele se pun din șablon, după harta din `src/lib/foto.ts` (pagină → id de secțiune →
+  poziție). Un id din hartă fără secțiune oprește build-ul. Pe paginile de serviciu s-au adăugat chei `{#id}` titlurilor secțiunilor
+  cu poză (nu schimbă textul vizibil).
+- **Mișcare, doar două tipare, în `initMotion()` și `global.css` (niciun fișier nou):**
+  A, baleiajul (`data-reveal-media`): cortina culorii paginii scaleY 1→0 în 0,9 s (`power4.out`), o linie de 1 px care o însoțește,
+  imaginea scale 1,06→1 în 1,2 s. C, tripticul de pe /tehnologii/ (`data-reveal-media-group`): trei panouri decalate 0 / 110 / 190 ms,
+  un singur declanșator. Coperțile din cardurile de pe Acasă nu au tween propriu (intră cu cardul). Fără paralaxă, fără zoom la hover,
+  fără legende animate (nu au fost demonstrate). Doar `transform` și `opacity`; ≤ 1,2 s, fără buclă; reduced-motion și fără JS = imaginea
+  direct în starea finală. Garda WCAG 2.2.2 (ADR-0014) rămâne neschimbată.
+- **Încărcarea:** `lazy` + `decoding="async"` peste tot; doar fotografia care intră în primul ecran (măsurat pe 390×844 și 1440×900)
+  primește `eager` + `fetchpriority="high"` și nu se animă.
+
+### Opțiuni respinse
+Fotografii cu oameni ai firmei (nu există încă materiale aprobate); alt descriptiv pe fiecare poză (zgomot pentru cititoarele de ecran);
+paralaxă pe banda 16:9 (nedemonstrată, neverificată pe Safari); `clip-path` pentru dezvăluire (repictează imaginea la fiecare cadru).
+
+### Consecințe
+**Costuri:** 22 de fișiere WebP (~0,9 MB), încărcate lazy. **Câștig:** pagini mai puțin „text pe fond gol”, fără risc de licență sau
+de text alternativ înșelător. Înlocuirea unei poze = același nume + variantă nouă (`v2`) și dimensiunile în `src/lib/foto.ts`.
+
+---
+
 ## ADR-0021 — Bucla „dronă”: scena Macheta rulează în buclă, cu cameră care orbitează turnul
 
 **Data:** 2026-12-19 · **Stare:** acceptat, cu excepție asumată de la WCAG 2.2.2 · **A decis:** operatorul · **Schimbă:** ADR-0020

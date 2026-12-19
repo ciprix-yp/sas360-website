@@ -167,6 +167,22 @@ Text de lucru; toate sunt dotarea proprie a firmei.
 | Sistem de geoscanare montat pe cărucior | Topografie | rândul serviciului, Tehnologii |
 | Robot patruped | Tehnologii | Tehnologii |
 
+## Fotografii de atmosferă
+
+Unsprezece fotografii generice (ADR-0022), pe cinci pagini; toate decorative, deci fără text alternativ, legendă sau credit.
+Culoarea e trasă spre paleta manualului: saturație moderată, negru ridicat la grafit, alb rece.
+
+| Pagina | Unde | Mișcare |
+|---|---|---|
+| Acasă | coperta cardurilor 01 și 02, deasupra titlului | intră cu cardul |
+| /servicii/ | sub titlul grupării (Arhitectură, Topografie) | baleiaj (A) |
+| /servicii/arhitectura/ | după primul paragraf al secțiunii de relevee; în coloana titlului la „limite”; înaintea listei „util atunci când” | baleiaj (A) |
+| /servicii/topografie/ | bandă 16:9 pe ambele coloane sub „Cunoaște terenul”; la GNSS RTK; la georadar | baleiaj (A) |
+| /tehnologii/ | triptic 4:5 în introducere | triptic (C) |
+
+Poziția fiecărei poze e în `src/lib/foto.ts`. Baleiajul: cortina culorii paginii se ridică, o linie de 1 px o însoțește, imaginea se
+așază (≤ 1,2 s, o singură dată). Fără paralaxă, fără zoom la hover. Secțiunea „Cum lucrăm” de pe Acasă rămâne fără poză.
+
 ## Tipografie, grilă, mișcare, fonturi
 
 Scara tipografică, grila, spațierea, pragurile și tokenii de mișcare sunt în `implementare-B.md` §1. Pe scurt:
