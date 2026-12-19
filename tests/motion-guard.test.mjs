@@ -165,6 +165,27 @@ test('v2 (cod real): niciun cubic-bezier( și nicio durată literală de tranzi�
   assert.deepEqual(offenders, [], `valori de mișcare literale: folosește tokenii din @theme (global.css): ${offenders.join('; ')}`);
 });
 
+// Lenis <-> GSAP (v2, pasul 9): GSAP e deja încărcat pe toate paginile pe care rulează Lenis (BaseLayout încarcă și
+// initMotion, care importă gsap), deci ticker-ul GSAP conduce Lenis: un singur driver rAF pentru scroll.
+test('v2 (cod real): BaseLayout are un singur driver de scroll (gsap.ticker -> lenis.raf), fără rAF propriu; window.lenis rămâne expus', () => {
+  const layout = readFileSync(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8');
+  const code = layout.replace(/\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g, '');
+  assert.ok(!code.includes('requestAnimationFrame'), 'BaseLayout nu mai are bucla rAF proprie');
+  assert.equal(code.match(/lenis\.raf\(/g)?.length, 1, 'lenis.raf apelat într-un singur loc');
+  assert.match(code, /gsap\.ticker\.add\(\(time: number\) => lenis\.raf\(time \* 1000\)\)/);
+  assert.match(code, /lenis\.on\('scroll', ScrollTrigger\.update\)/);
+  assert.match(code, /gsap\.ticker\.lagSmoothing\(0\)/);
+  assert.match(code, /\['lenis'\] = lenis/);
+  // reduced-motion: nimic din toate astea nu rulează fără Lenis (ramura `if (!prefersReducedMotion)`)
+  const branch = code.indexOf('if (!prefersReducedMotion)');
+  assert.ok(branch !== -1 && branch < code.indexOf('new Lenis(') && branch < code.indexOf('gsap.ticker.add'));
+  // nimeni altcineva nu conduce Lenis
+  const others = ['src/components/NavBar.astro', 'src/lib/nav-panel-init.js', 'src/lib/nav-layout.js', 'src/lib/motion-system.ts'].filter((f) =>
+    /lenis\.raf\(/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')),
+  );
+  assert.deepEqual(others, [], 'alt driver rAF pentru scroll');
+});
+
 test('v2 (cod real): TS-ul din src/lib nu are cubic-bezier( (curbele GSAP vin din MOTION.ease)', () => {
   const offenders = sourceFiles('src/lib', ['.ts']).filter((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '').includes('cubic-bezier('));
   assert.deepEqual(offenders, []);

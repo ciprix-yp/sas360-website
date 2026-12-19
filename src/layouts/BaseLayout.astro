@@ -130,6 +130,8 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
     <!-- Lenis smooth scroll — inițializat global -->
     <script>
       import Lenis from 'lenis';
+      import gsap from 'gsap';
+      import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
       const prefersReducedMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)'
@@ -144,11 +146,12 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
           smoothWheel: true,
         });
 
-        function raf(time: number) {
-          lenis.raf(time);
-          requestAnimationFrame(raf);
-        }
-        requestAnimationFrame(raf);
+        // Un singur driver de scroll: ticker-ul GSAP conduce Lenis (fără rAF propriu), iar ScrollTrigger citește
+        // poziția netezită la fiecare eveniment de scroll al lui Lenis (sistemul de mișcare v2).
+        gsap.registerPlugin(ScrollTrigger);
+        lenis.on('scroll', ScrollTrigger.update);
+        gsap.ticker.add((time: number) => lenis.raf(time * 1000));
+        gsap.ticker.lagSmoothing(0);
 
         // Expune lenis global pentru componente GSAP
         (window as unknown as Record<string, unknown>)['lenis'] = lenis;
