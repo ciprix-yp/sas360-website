@@ -62,8 +62,19 @@
   aspect-ratio: 1;
   transform-origin: 50% 50%;
 }
+/* Orbita dronei (ADR-0021, prototip): `--orb` (pus de macheta-nor.js pe `.sheets`) rotește foile în jurul axei turnului
+   (TOWER.center = (−45, −40) unități de plan = (−4,5cqw, −4cqw) față de centrul foii); la 0deg transformarea e cea de hero.
+   Muchia fiecărei foi e un strat separat (`.sheet-edge`), deplasat pe ecran în jos cu |EDGE_OFFSET| · cos 56° =
+   7,03 × 0,559 = 3,931 unități SVG = 3,931 × 95/460 = 0,8118cqw, deci rămâne dedesubt la orice unghi. */
 [data-scene="macheta"] .sheet {
-  transform: translateY(calc(var(--k) * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg);
+  transform: translateY(calc(var(--k) * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg) translate(-4.5cqw, -4cqw) rotateZ(var(--orb, 0deg)) translate(4.5cqw, 4cqw);
+}
+[data-scene="macheta"] .sheet-edge {
+  transform: translateY(calc(var(--k) * var(--lift) * -1 + 0.8118cqw)) rotateX(56deg) rotateZ(-40deg) translate(-4.5cqw, -4cqw) rotateZ(var(--orb, 0deg)) translate(4.5cqw, 4cqw);
+}
+/* La orice unghi diferit de hero, turnul e desenat live pe canvas; SVG-ul se ascunde în același cadru */
+[data-scene="macheta"] .orb-on .bld {
+  visibility: hidden;
 }
 [data-scene="macheta"] .sheet svg {
   display: block;
@@ -223,13 +234,16 @@
 [data-scene="macheta"].is-playing .tag { animation: macheta-fade var(--t-base) var(--ease-signature) 500ms both; }
 /* Cu nor (`.nor-on`), timpii din storyboard-B.json (ADR-0020): foile de la 3300 ms, de jos în sus, cu pași care se strâng
    (0, 84, 156, 216, 264, 300 ms: un val, nu un metronom); clădirea 3450 (+ 450 = 3900), etichetele 3950 și 4030 (+ 240). */
-[data-scene="macheta"].is-playing .macheta-stage.nor-on .sheet { animation-delay: calc(3300ms + var(--k) * (90ms - var(--k) * 6ms)); }
-[data-scene="macheta"].is-playing .macheta-stage.nor-on .bld { animation-delay: 3450ms; }
-[data-scene="macheta"].is-playing .macheta-stage.nor-on .tag-volum { animation-delay: 3950ms; }
-[data-scene="macheta"].is-playing .macheta-stage.nor-on .tag-teren { animation-delay: 4030ms; }
+/* ADR-0021 (prototip): terenul devine plin devreme, după tura razei (650 ms + k(80 − 6k): 650 … 900, + 500 = 1400 ms), ca
+   turnul să se nască pe un teren solid; turnul plin e desenat pe canvas etaj cu etaj, deci SVG-ul `.bld` nu apare în timpul
+   nașterii (întârziere mare; la `is-done` animația dispare și `.bld` e plin; fără `nor-on` revine întârzierea de 300 ms). */
+[data-scene="macheta"].is-playing .macheta-stage.nor-on .sheet { animation-delay: calc(650ms + var(--k) * (80ms - var(--k) * 6ms)); }
+[data-scene="macheta"].is-playing .macheta-stage.nor-on .bld { animation-delay: 99s; }
+[data-scene="macheta"].is-playing .macheta-stage.nor-on .tag-volum { animation-delay: 4350ms; }
+[data-scene="macheta"].is-playing .macheta-stage.nor-on .tag-teren { animation-delay: 4420ms; }
 /* `.bplane` (gol) nu primește opacity (preserve-3d). `macheta-hold` are transform identic la capete și durează cât
    demonstrația (END din macheta-nor.js, verificat în tests/macheta-nor.test.mjs): `animationend` e semnalul de final al porții. */
-[data-scene="macheta"].is-playing .bplane { animation: macheta-hold 4500ms linear both; }
+[data-scene="macheta"].is-playing .bplane { animation: macheta-hold 4800ms linear both; }
 @keyframes macheta-hold {
   from, to { transform: translateY(calc(5 * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg); }
 }

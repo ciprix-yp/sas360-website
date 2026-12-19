@@ -25,6 +25,15 @@ export const SHEET_PATHS = [
   'M275.3 190C276.5 201.2 271.6 215.5 264.5 225C257.5 234.5 244.2 242 233 247.2C221.8 252.3 209.2 254.5 197.5 255.8C185.8 257.2 173.7 257.5 162.7 255.2C151.7 252.9 139.9 248.5 131.5 242.3C123.2 236 116.6 226.6 112.8 217.9C109 209.1 108.2 199.1 108.7 190C109.3 180.9 111.6 171.5 116 163.5C120.5 155.5 127.3 147.2 135.4 141.9C143.5 136.7 154.7 133.3 164.6 131.9C174.5 130.5 184.9 131.9 195 133.4C205.2 134.9 215.2 136.8 225.6 140.9C235.9 145 248.9 149.9 257.2 158C265.4 166.2 274 178.8 275.3 190Z',
 ];
 
+/**
+ * Camera „dronă” (ADR-0021, prototip): rotirea în jurul axei verticale a turnului (TOWER.center), în grade față de THETA_DEG.
+ * `birth`: unghiul de la care pornește nașterea; camera ajunge lin (ease-out cubic) la 0 până la `birthMs`.
+ * `orbit`: amplitudinea orbitei la scroll: unghi = THETA_DEG + orbit × clamp(scrollY / R, 0, 1), R = scroll-ul la care
+ * secțiunea hero iese din ecran. Același sens ca la naștere: drona continuă drumul început la încărcare.
+ * `smoothMs`: constanta de timp a amortizării (filtru exponențial de ordinul 1, fără depășire).
+ */
+export const CAMERA = { birth: -32, birthMs: 4600, orbit: 90, smoothMs: 120 };
+
 /** Numărul de nivele de ridicare al planului clădirii (la nivelul foii de sus). */
 export const BUILDING_LEVEL = 5;
 

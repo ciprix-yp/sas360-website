@@ -7,7 +7,7 @@
 // src/lib/macheta-building.js, aceeași funcție `buildingSvg()` ca în posterul static.
 import '../styles/macheta.css';
 import { t, type Lang } from '../lib/i18n';
-import { EDGE_OFFSET, SHEET_PATHS, SHEET_VIEWBOX } from '../lib/macheta-geometry.js';
+import { SHEET_PATHS, SHEET_VIEWBOX } from '../lib/macheta-geometry.js';
 import { buildingSvg } from '../lib/macheta-building.js';
 
 interface Props {
@@ -17,7 +17,6 @@ interface Props {
 const { lang = 'ro' } = Astro.props;
 const { min, size } = SHEET_VIEWBOX;
 const viewBox = `${min} ${min} ${size} ${size}`;
-const edgeTransform = `translate(${EDGE_OFFSET.x} ${EDGE_OFFSET.y})`;
 const building = buildingSvg();
 ---
 
@@ -25,14 +24,24 @@ const building = buildingSvg();
   <div class="macheta-stage">
     <div class="model" data-model>
       <div aria-hidden="true">
-        {SHEET_PATHS.map((d, k) => (
-          <div class="sheet" data-el={`sheet-${k}`} data-k={k} style={`--k:${k}`}>
-            <svg viewBox={viewBox} focusable="false">
-              <path class="edge" transform={edgeTransform} d={d} />
-              <path class="face" d={d} />
-            </svg>
-          </div>
-        ))}
+        <!-- Foile (ADR-0021): muchia și fața sunt straturi separate, ca muchia să rămână dedesubt la orice unghi al dronei;
+             `--orb` (pus pe `.sheets` de macheta-nor.js) le rotește în compozitor -->
+        <div class="sheets">
+          {SHEET_PATHS.map((d, k) => (
+            <Fragment>
+              <div class="sheet sheet-edge" data-k={k} style={`--k:${k}`}>
+                <svg viewBox={viewBox} focusable="false">
+                  <path class="edge" d={d} />
+                </svg>
+              </div>
+              <div class="sheet" data-el={`sheet-${k}`} data-k={k} style={`--k:${k}`}>
+                <svg viewBox={viewBox} focusable="false">
+                  <path class="face" d={d} />
+                </svg>
+              </div>
+            </Fragment>
+          ))}
+        </div>
         <div class="bplane" data-el="building"></div>
         <svg class="bld" viewBox="0 0 1000 900" aria-hidden="true" focusable="false" set:html={building} />
       </div>
