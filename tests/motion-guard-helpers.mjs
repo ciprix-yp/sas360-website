@@ -137,7 +137,14 @@ export function literalMotionOffenders(where, css) {
   let text = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const isAstro = where.endsWith('.astro');
   // În .astro: comentariile HTML și cele `//` (JS din frontmatter / <script>) nu sunt cod; `(?<!:)` lasă în pace `https://`.
-  if (isAstro) text = text.replace(/<!--[\s\S]*?-->/g, '').replace(/(?<!:)\/\/.*/g, '');
+  if (isAstro) {
+    // Repetat până la stabilizare: `<!<!-- x -->-- y -->` nu lasă un comentariu nou după o trecere (CodeQL js/incomplete-multi-character-sanitization).
+    for (let prev = ''; prev !== text; ) {
+      prev = text;
+      text = text.replace(/<!--[\s\S]*?-->/g, '');
+    }
+    text = text.replace(/(?<!:)\/\/.*/g, '');
+  }
   // scoate blocurile @theme (sursa tokenilor)
   for (let at = text.indexOf('@theme'); at !== -1; at = text.indexOf('@theme')) {
     const open = text.indexOf('{', at);

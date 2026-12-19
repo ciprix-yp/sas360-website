@@ -159,6 +159,8 @@ test('v2 (fixture, lot 3): comentariile HTML și // din .astro nu se scanează; 
   assert.deepEqual(literalMotionOffenders('a.astro', '<!-- .a{transition:opacity .3s} -->\n<p>x</p>'), []);
   assert.deepEqual(literalMotionOffenders('a.astro', '<style>\n// .a{transition:opacity .3s}\n.b{color:red}\n</style>'), []);
   assert.equal(literalMotionOffenders('a.astro', '<!-- ok -->\n<style>.a{transition:opacity .3s}</style>').length, 1);
+  // comentarii imbricate/împletite: după ștergere nu rămâne un comentariu nou care să ascundă sau să arate cod
+  assert.deepEqual(literalMotionOffenders('a.astro', '<!<!-- x -->-- .a{transition:opacity .3s} -->'), []);
   assert.equal(literalMotionOffenders('a.astro', '<style>@import "https://x.test/a.css";.a{transition:opacity .3s}</style>').length, 1);
 });
 
