@@ -44,7 +44,17 @@ static, pauză în afara ecranului și cu tabul ascuns, plasa la orice eroare). 
 | Buton de pauză | respins de operator (scena rămâne curată) |
 
 ### Consecințe
-Chunk-ul scriptului crește (M = 21.286 B, G = 9.451 B; plafoane în `tests/nor-build.mjs`). Cronologia se schimbă într-un singur loc.
+Chunk-ul scriptului crește; mărimea măsurată și plafoanele sunt în `tests/nor-build.mjs` (sursa unică). Cronologia se schimbă
+într-un singur loc.
+
+### Raportul cu ADR-0014 și reevaluarea
+- **Excepția de la ADR-0014:** macheta este excepția de la regula „o buclă cere control de pauză” (ADR-0014); restul site-ului
+  rămâne sub ADR-0014 (fără animații infinite, fără buton global de pauză).
+- **Declanșator de reevaluare:** un client din sectorul public, un audit de accesibilitate sau o cerință a finanțatorului.
+  La oricare dintre ele se revine la rularea unică ≤ 5 s (varianta din ADR-0020) sau se adaugă un control de pauză.
+- **Garda:** garda `infinite` din `tests/motion-system.test.mjs` caută doar `infinite` în CSS/sursă și nu poate prinde o buclă
+  JS (rAF); bucla e acoperită de testele din `tests/macheta-nor.test.mjs` (oprire în afara ecranului și cu tabul ascuns, 0 rAF,
+  oprire la eroare, ceasul și camera fără salt, inclusiv după o absență lungă în ciclul 1).
 
 ---
 
@@ -90,7 +100,7 @@ Chunk-ul norului: 11.717 B minificat, 5.576 B gzip (plafoane 13.312 / 6.336 în 
 
 ## ADR-0019 — Macheta se naște dintr-un nor de puncte: canvas desenat cu rAF, 2,8 s, o singură rulare
 
-**Data:** 2026-12-18 · **Stare:** acceptat · **A decis:** Ciprian (opțiunea „Macheta se naște din nor”, „încercăm până marți, cu plasă”) · **Schimbă:** ADR-0009 (excepție), ADR-0014 (durata)
+**Data:** 2026-12-18 · **Stare:** parțial înlocuit de ADR-0021 (rularea unică ≤ 5 s) · **A decis:** Ciprian (opțiunea „Macheta se naște din nor”, „încercăm până marți, cu plasă”) · **Schimbă:** ADR-0009 (excepție), ADR-0014 (durata)
 
 ### Context
 Demonstrația din scena „Macheta” (foi care se ridică, clădirea care coboară) era corectă, dar generică. Prototipul „Macheta se
@@ -298,7 +308,7 @@ ulterior, doar cu consimțământ (banner conform legii), printr-un ADR nou.
 
 ## ADR-0014 — Fără butonul „Pauză animații”
 
-**Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Înlocuiește:** partea „butonul de pauză păstrat” din ADR-0009 și decizia internă D13 („butonul de pauză rămâne comutator cu etichetă fixă”)
+**Data:** 2026-12-16 · **Stare:** parțial înlocuit de ADR-0021 (rularea unică ≤ 5 s) · **A decis:** Ciprian (client) · **Înlocuiește:** partea „butonul de pauză păstrat” din ADR-0009 și decizia internă D13 („butonul de pauză rămâne comutator cu etichetă fixă”)
 
 ### Context
 Clientul a cerut: „aș vrea să scoateți acel buton de pauză animații… animațiile merg și gata”. Butonul exista

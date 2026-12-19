@@ -140,9 +140,9 @@
   pointer-events: none;
 }
 
-/* Demonstrația (4500 ms, o singură rulare): macheta stă de la început în poza finală; norul de puncte construiește terenul
-   și turnul, apoi apar din opacitate foile pline, clădirea (`.bld`) și etichetele (muchiile foilor sunt în `.sheet`, deci
-   apar odată cu ele).
+/* Demonstrația (ciclul 1, END = 4800 ms din src/lib/macheta-timeline.js; apoi bucla rulează în JS, ADR-0021): macheta stă de
+   la început în poza finală; norul de puncte construiește terenul și turnul, apoi apar din opacitate foile pline și clădirea
+   (`.bld`) (muchiile foilor sunt în `.sheet`, deci apar odată cu ele).
    Plasa de siguranță: fără clasa `nor-on` (pusă de macheta-nor.js pe `.macheta-stage` cât rulează norul), adică dacă
    scriptul nu se încarcă, nu poate citi o culoare, nu are `Path2D` sau se oprește mai devreme, întârzierile sunt scurte
    și macheta apare aproape imediat (cel mai târziu la ≈ 750 ms), ca înainte de nor. Între moduri se schimbă doar

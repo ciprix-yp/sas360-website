@@ -1,4 +1,4 @@
-// Norul de puncte pe dist-ul real (ADR-0019, ADR-0020): chunk-ul scriptului (mărime, conținut, paginile care îl încarcă),
+// Norul de puncte pe dist-ul real (ADR-0021, care schimbă ADR-0019 și ADR-0020): chunk-ul scriptului (mărime, conținut, paginile care îl încarcă),
 // concordanța duratei cu CSS-ul și lungimile de animație din CSS-ul construit. NU are sufixul .test.mjs: e importat din
 // capture-form.test.mjs, ca build-urile `astro build` să ruleze în serie. Logica scriptului: tests/macheta-nor.test.mjs.
 import test from 'node:test';
@@ -46,7 +46,7 @@ test('nor: END din src/lib/macheta-timeline.js = durata lui macheta-hold din CSS
   assert.ok(sheetRule, 'regula foilor cu nor-on lipsește din sursa CSS');
   assert.deepEqual(sheetRule.slice(1, 4).map(Number), [SHEET_FILL.start, SHEET_FILL.step, SHEET_FILL.curve], 'SHEET_FILL ≠ întârzierile din CSS');
   // Durata din regula `.bplane` care folosește macheta-hold: sursa scrie `animation: macheta-hold 4800ms linear both`, iar
-  // lightningcss `animation:4.5s linear both macheta-hold` (ordinea valorilor diferă), deci durata se caută ca token de timp.
+  // lightningcss `animation:4.8s linear both macheta-hold` (ordinea valorilor diferă), deci durata se caută ca token de timp.
   const holdMs = (css, label) => {
     const rule = innermostRules(css).find((r) => r.selector.includes('.bplane') && /animation:[^;]*\bmacheta-hold\b/.test(r.decls));
     assert.ok(rule, `${label}: regula .bplane cu macheta-hold lipsește`);
@@ -280,7 +280,7 @@ test('nor: apariția foilor (și a clădirii, fără nor) se termină cel târzi
 // `infinite` global NU se verifică pe dist: Tailwind generează acolo teme și clase din fixturile testelor (`--animate-spin`,
 // `.animate-[spin_1s_linear_infinite]`) care nu sunt folosite de nicio pagină. Garda globală e pe sursă
 // (tests/motion-system.test.mjs: src/** și public/js/**, WCAG 2.2.2, ADR-0014); aici doar macheta, a cărei animație e a noastră.
-test('nor: regulile machetei din CSS-ul construit nu au `infinite` și rulează o singură dată', { timeout: 300_000 }, () => {
+test('nor (doar CSS-ul construit; bucla JS e în tests/macheta-nor.test.mjs, ADR-0021): regulile machetei nu au `infinite`, iar animațiile CSS rulează o singură dată', { timeout: 300_000 }, () => {
   const rules = cssFiles(openBuild()).flatMap(innermostRules).filter((r) => r.selector.includes('data-scene=macheta'));
   assert.ok(rules.length > 10);
   for (const r of rules) assert.doesNotMatch(r.decls, /infinite/i, r.selector);
