@@ -8,6 +8,40 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0023 — Pagina Tehnologii: robotul și georadarul, imagini generate cu AI, cu legenda „Imagine generată cu AI”
+
+**Data:** 2026-12-19 · **Stare:** acceptat · **A decis:** operatorul (a generat imaginile și a cerut înlocuirea ilustrațiilor) · **Completează:** ADR-0022 (regula că fotografiile generice nu poartă mențiune nu se aplică aici: imaginile sunt informative, nu decorative)
+
+### Context
+Robotul patruped Unitree Go2 și georadarul VIY5-300 pe Cart-46 nu apar în nicio fotografie a firmei. Până acum aveau ilustrații
+tehnice SVG izometrice („Ilustrație: SAS 360”). Operatorul a generat două imagini realiste cu AI (PNG 1672×941, 16:9), cu manifest
+C2PA al generatorului, care arată echipamentele în context: robotul cu norul de puncte colorat al scanării, georadarul pe un pavaj
+de piatră lângă ruine.
+
+### Decizie
+- **Imaginile generate cu AI înlocuiesc ilustrațiile** la robot și la georadar. Scanerul SLAM și receptorul GNSS rămân fotografii
+  de la workshop („Foto: SAS 360”).
+- **Etichetă vizibilă „Imagine generată cu AI”**, ca legendă (`figcaption`) sub fiecare dintre cele două imagini. Motivul:
+  Regulamentul UE privind IA, art. 50(4), aplicabil din 2 august 2026: o imagine realistă generată cu AI, care seamănă cu obiecte
+  reale, se marchează ca generată. Legenda e un tip nou (`ai`) în `CAPTIONS` din `src/lib/technologies.ts`, același mecanism ca
+  pentru fotografii; nu se scrie de mână în slot.
+- **Informative, nu decorative:** `alt` descriptiv în română, cu diacritice corecte, spre deosebire de fotografiile din ADR-0022.
+- **Prelucrare:** WebP fără metadate, 640×360 și 1280×720, plafoane 70 KB / 180 KB (`<img>` simplu, `srcset`, `width`/`height` din
+  antetul fișierului, fără CLS). Fotografiile de pe pagină (din telefon) n-au primit niciun tratament de culoare, deci imaginile AI
+  au doar o reducere ușoară de saturație (×0,85), ca să nu iasă în evidență: portocaliul georadarului și curcubeul norului de
+  puncte rămân recognoscibile. Imaginea robotului, cu textură densă de puncte, a cerut și o estompare mică (0,6 px) ca să încapă în plafon.
+- **Originalele cu C2PA** (PNG-urile de 1672×941) se păstrează în repo-ul intern, nu în cel public; WebP-urile publice n-au
+  metadate, deci manifestul nu călătorește cu ele, iar marcarea o face legenda vizibilă.
+- **Înlocuit și șters (cod mort):** componentele `RobotIllustration.astro` și `GeoradarIllustration.astro`, geometria
+  `src/lib/iso.ts`, regulile CSS `.ill` și animația de desenare a liniilor (`ill-draw`, `ill-show`), ramura `ilustratie` din
+  `technologies.ts`, `tests/ill-draw*.mjs` și testele izometriei. Textul paginii nu s-a schimbat.
+
+### Consecințe
+- Dacă ajunge o fotografie reală a robotului sau a georadarului, slotul trece la `kind: 'foto'` și legenda se schimbă odată cu el.
+- Orice imagine nouă generată cu AI și realistă se adaugă tot ca `kind: 'ai'`, ca să primească automat legenda.
+
+---
+
 ## ADR-0022 — Fotografii generice de atmosferă: decorative, fără mențiune pe site, cu două tipare de mișcare
 
 **Data:** 2026-12-19 · **Stare:** acceptat · **A decis:** operatorul („Aprob, integrează”) · **Completează:** ADR-0014 (durata mișcării)
