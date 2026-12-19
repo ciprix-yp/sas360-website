@@ -147,8 +147,12 @@ test('panoul „Meniu”: tranzițiile animă doar transform și opacity (visibi
 test('panoul „Meniu”: închis e ascuns cu visibility (fără focus), deschiderea ≤ 450 ms, închiderea mai scurtă', () => {
   assert.match(NAV_CSS, /\.nav-panel\.is-sheet \{[^}]*visibility: hidden;[^}]*transition: visibility 0s linear var\(--menu-out\);/);
   assert.match(NAV_CSS, /\.nav-panel\.is-sheet\.is-open \{[^}]*visibility: visible;/);
-  const menuIn = Number(/--menu-in: (\d+)ms;/.exec(NAV_CSS)?.[1]);
-  const menuOut = Number(/--menu-out: (\d+)ms;/.exec(NAV_CSS)?.[1]);
+  // duratele sunt tokeni în @theme (global.css): NavBar le referă prin var()
+  assert.match(NAV_CSS, /--menu-in: var\(--t-sheet-open\);/);
+  assert.match(NAV_CSS, /--menu-out: var\(--t-sheet-close\);/);
+  const GLOBAL_CSS = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  const menuIn = Number(/--t-sheet-open: (\d+)ms;/.exec(GLOBAL_CSS)?.[1]);
+  const menuOut = Number(/--t-sheet-close: (\d+)ms;/.exec(GLOBAL_CSS)?.[1]);
   const lead = Number(/--lead: (\d+)ms;/.exec(NAV_CSS)?.[1]);
   const step = Number(/--step: (\d+)ms;/.exec(NAV_CSS)?.[1]);
   assert.ok(menuIn <= 450, `deschiderea: ${menuIn} ms`);
@@ -159,7 +163,7 @@ test('panoul „Meniu”: închis e ascuns cu visibility (fără focus), deschid
 
 test('panoul „Meniu”: mișcarea redusă îl face să apară doar din opacitate, fără deplasări', () => {
   const reduced = NAV_CSS.split('@media (prefers-reduced-motion: reduce)')[1];
-  assert.match(reduced, /\.nav-panel\.is-sheet \{\s*opacity: 0;\s*transition: opacity 120ms linear, visibility 0s linear 120ms;/);
+  assert.match(reduced, /\.nav-panel\.is-sheet \{\s*opacity: 0;\s*transition: opacity var\(--t-sheet-item-out\) linear, visibility 0s linear var\(--t-sheet-item-out\);/);
   assert.match(reduced, /\.is-sheet li \{\s*transform: none !important;\s*transition: none !important;/);
 });
 

@@ -212,6 +212,19 @@
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --t-fast: 180ms;
   --t-base: 240ms;
+  /* Sistemul de mișcare v2. Oglindit în `MOTION` din src/lib/motion-system.ts (în secunde pentru GSAP); paritatea o
+     păzește tests/motion-tokens.test.mjs. `--ease-signature` = GSAP power4.out, singura curbă de intrare. */
+  --t-enter: 600ms; /* intrarea oricărui text sau bloc */
+  --t-media: 900ms; /* cortina ȘI imaginea fotografiilor: se termină împreună */
+  --t-exit: 160ms; /* ieșirea paginii (View Transition) */
+  --rise-lead: 24px; /* urcarea titlului */
+  --rise-support: 12px; /* urcarea textului, rândurilor, faptelor */
+  --beat: 80ms; /* decalajul dintre roluri */
+  /* Meniul „Cortina” (ADR-0024): duratele aprobate. */
+  --t-sheet-open: 380ms;
+  --t-sheet-close: 200ms;
+  --t-sheet-item: 260ms; /* linkurile care intră */
+  --t-sheet-item-out: 120ms; /* linkurile și planșa la ieșire / mișcare redusă */
 }
 
 /* Înălțimea antetului fix (NavBar.astro), sursa unică pentru tot ce trebuie să stea sub el (padding-ul de sus al
@@ -474,7 +487,7 @@ section[id] {
     padding: 0.5rem 1rem;
     font-weight: 500;
     z-index: 9999;
-    transition: top 0.2s;
+    transition: top var(--t-base);
   }
 
   .skip-link:focus {
@@ -593,13 +606,13 @@ section[id] {
     from { opacity: 0; }
   }
   ::view-transition-old(root) {
-    animation: vt-fade-out 160ms var(--ease-exit) both;
+    animation: vt-fade-out var(--t-exit) var(--ease-exit) both;
   }
   ::view-transition-new(root) {
-    animation: vt-fade-in 240ms var(--ease-signature) both;
+    animation: vt-fade-in var(--t-base) var(--ease-signature) both;
   }
   ::view-transition-group(site-header) {
-    animation-duration: 240ms;
+    animation-duration: var(--t-base);
     animation-timing-function: var(--ease-signature);
   }
   /* `pageEnter` (paginile legale și 404) își face intrarea cu opacity + urcare de 0,6 s: peste fade-ul de pagină ar

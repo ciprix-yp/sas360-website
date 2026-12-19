@@ -21,6 +21,20 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
+/**
+ * Tokenii de mișcare v2, în SECUNDE și pixeli pentru GSAP. Oglinda lui `@theme` din src/styles/global.css
+ * (`--t-enter`, `--t-media`, `--rise-lead`, `--rise-support`, `--beat`, `--ease-signature`); tests/motion-tokens.test.mjs
+ * păzește paritatea. `ease` = curba CSS `--ease-signature` cubic-bezier(0.22, 1, 0.36, 1), adică GSAP `power4.out`.
+ */
+export const MOTION = {
+  ease: 'power4.out',
+  enter: 0.6,
+  media: 0.9,
+  riseLead: 24,
+  riseSupport: 12,
+  beat: 0.08,
+} as const;
+
 /** Valorile standard ale aparițiilor pe paginile noi. */
 export const REVEAL = {
   y: 28,

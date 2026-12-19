@@ -1100,9 +1100,9 @@ test('dist: @view-transition doar în prefers-reduced-motion: no-preference, cu 
   assert.ok(!outside.includes('@view-transition'), '@view-transition în afara blocului no-preference');
   assert.match(declsForSelectors(withVt[0], ['#navbar']) ?? '', /(^|;)view-transition-name:\s*site-header(;|$)/, 'antetul are view-transition-name');
   assert.ok(withVt[0].includes('::view-transition-old(root)') && withVt[0].includes('::view-transition-new(root)'));
-  // minificatorul scrie 160ms ca .16s
-  assert.match(declsForSelectors(withVt[0], ['::view-transition-old(root)']) ?? '', /(?:160ms|\.16s)/);
-  assert.match(declsForSelectors(withVt[0], ['::view-transition-new(root)']) ?? '', /(?:240ms|\.24s)/);
+  // duratele sunt tokeni din @theme: ieșirea --t-exit (160 ms), intrarea --t-base (240 ms)
+  assert.match(declsForSelectors(withVt[0], ['::view-transition-old(root)']) ?? '', /var\(--t-exit\)/);
+  assert.match(declsForSelectors(withVt[0], ['::view-transition-new(root)']) ?? '', /var\(--t-base\)/);
   // pageEnter: pagina care își face singură intrarea nu mai face fade de rădăcină (fără animație dublă)
   const own = declsForSelectors(withVt[0], ['html:has(.page-enter)::view-transition-new(root)']);
   assert.notEqual(own, null, 'regula ::view-transition-new(root) cu :has(.page-enter) în blocul no-preference');
