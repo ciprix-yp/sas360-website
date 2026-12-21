@@ -98,6 +98,12 @@ const currentOf = (path: string) =>
   #navbar:has(.nav-panel.is-open) {
     background-color: var(--color-surface);
   }
+  /* Fără JavaScript clasa `is-scrolled` nu vine niciodată: fundalul e plin de la început, ca textul să nu treacă pe sub siglă. */
+  @media (scripting: none) {
+    #navbar {
+      background-color: var(--color-surface);
+    }
+  }
   .nav-line {
     opacity: 0;
     transition: opacity var(--t-base) var(--ease-signature);

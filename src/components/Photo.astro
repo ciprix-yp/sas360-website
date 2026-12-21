@@ -25,7 +25,7 @@ const files = fotoFiles(foto);
 const hook = motion === 'reveal' ? { 'data-reveal-media': '' } : {};
 const curtain = motion !== 'none';
 ---
-<div class:list={['photo', ratioClass(foto), extra]} {...hook}>
+<div class:list={['photo', ratioClass(foto), extra]} data-foto={foto} {...hook}>
   <img
     src={files.src}
     srcset={srcsetOf(files)}

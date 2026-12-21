@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { openBuild } from './legal-build.mjs';
 import { htmlText } from './html-helpers.mjs';
 import { declsForSelectors, mediaBodies } from './motion-guard-helpers.mjs';
-import { EAGER_FOTO, HOME_COVERS, PLACEMENTS, TRIPTIC, fotoFiles } from '../src/lib/foto.ts';
+import { EAGER_FOTO, HOME_COVERS, PLACEMENTS, TRIPTIC, fotoFiles, panelSizes } from '../src/lib/foto.ts';
 import { srcsetOf } from '../src/lib/technologies.ts';
 
 const read = (rel) => readFileSync(join(openBuild(), rel), 'utf8');
@@ -17,9 +17,9 @@ const names = (list) => [...list].sort((a, b) => a.localeCompare(b));
 /** Pagina din dist → fotografiile așteptate, în ordinea din hartă. */
 const PAGES = {
   'index.html': Object.values(HOME_COVERS),
-  'servicii/index.html': Object.values(PLACEMENTS.servicii).flat().map((p) => p.foto),
-  'servicii/arhitectura/index.html': Object.values(PLACEMENTS.arhitectura).flat().map((p) => p.foto),
-  'servicii/topografie/index.html': Object.values(PLACEMENTS.topografie).flat().map((p) => p.foto),
+  'servicii/index.html': Object.values(PLACEMENTS.servicii).map((p) => p.foto),
+  'servicii/arhitectura/index.html': Object.values(PLACEMENTS.arhitectura).map((p) => p.foto),
+  'servicii/topografie/index.html': Object.values(PLACEMENTS.topografie).map((p) => p.foto),
   'tehnologii/index.html': [...TRIPTIC],
 };
 
@@ -57,6 +57,31 @@ test('foto dist: lista albă eager — coperta /servicii/ #arhitectura și tript
   assert.deepEqual(eagerIn('servicii/arhitectura/index.html'), []);
   assert.deepEqual(eagerIn('servicii/topografie/index.html'), []);
   assert.deepEqual(eagerIn('tehnologii/index.html'), names(TRIPTIC));
+});
+
+/** Secțiunile cu cadrul „Panoul” dintr-o pagină: id, clase și etichetele copiilor direcți ai containerului, în ordine. */
+const panelsOf = (html) => [...html.matchAll(/<section\b([^>]*\bphoto-panel\b[^>]*)>([\s\S]*?)<\/section\b[^>]*>/gi)].map((m) => ({
+  id: m[1].match(/\sid="([^"]+)"/)?.[1],
+  classes: (m[1].match(/\sclass="([^"]*)"/)?.[1] ?? '').split(' '),
+  body: m[2],
+}));
+
+test('foto dist: „Panoul” — fiecare poză din hartă stă în secțiunea ei, după titlu și înaintea textului (nu între paragrafe), cu partea alternată', { timeout: 300_000 }, () => {
+  for (const key of ['servicii', 'arhitectura', 'topografie']) {
+    const file = key === 'servicii' ? 'servicii/index.html' : `servicii/${key}/index.html`;
+    const panels = panelsOf(read(file));
+    assert.deepEqual(names(panels.map((p) => p.id)), names(Object.keys(PLACEMENTS[key])), file);
+    panels.forEach((p, i) => {
+      assert.equal(p.classes.includes('photo-panel--end'), i % 2 === 1, `${file} #${p.id}: partea`);
+      const at = ['<h2', 'photo-panel-media', 'class="svc-body"'].map((s) => p.body.indexOf(s));
+      assert.ok(at[0] !== -1 && at[0] < at[1] && at[1] < at[2], `${file} #${p.id}: titlu, poză, text (${at})`);
+      const imgs = fotoImgs(p.body);
+      assert.deepEqual(imgs.map(nameOf), [PLACEMENTS[key][p.id].foto], `${file} #${p.id}: poza din hartă`);
+      const { width, height } = fotoFiles(nameOf(imgs[0]));
+      assert.ok(imgs[0].includes(` sizes="${panelSizes(width / height)}"`), `${file} #${p.id}: sizes`);
+      assert.ok(!p.body.slice(at[2]).includes('<img'), `${file} #${p.id}: nicio poză în corpul textului`);
+    });
+  }
 });
 
 test('foto dist: decorative, deci în <div class="photo …">, nu în <figure>; cortina și linia sunt aria-hidden; fără figcaption nou', { timeout: 300_000 }, () => {

@@ -8,6 +8,35 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0026 — „Panoul”: același cadru pentru toate pozele
+
+**Data:** 2026-12-21 · **Stare:** acceptat (lansare 21.12) · **A decis:** operatorul („B, Panoul”, din trei direcții prototipate) · **Modifică:** ADR-0022 (tiparele A, B și D, colțurile rotunjite) · **Completează:** ADR-0025
+
+### Context
+Pozele stăteau în coloana de text, fiecare cu alt tipar (bandă, lateral, pereche), cu colțuri rotunjite și lățimi diferite. Operatorul a respins
+integrarea lor cu textul și a cerut un singur cadru vizual, pe toate paginile cu poze.
+
+### Decizie
+- **Panoul:** poza pornește din marginea ecranului, iar textul stă pe un panou de culoarea paginii care îi decupează colțul. Fără umbre, chenare sau colțuri rotunjite.
+- **Alternanța** (stânga, dreapta) vine din ordinea secțiunilor cu poză (`panelClasses`), nu din hartă. Harta `PLACEMENTS` spune doar ce poză are o secțiune.
+- **Geometria** (`src/styles/photo-panel.css`): coloane de grilă, fără lățimi în `vw`, ca bara de derulare vizibilă să nu producă derulare orizontală.
+  De la 60rem poza rămâne lipită (`position: sticky`) cât se citește textul secțiunii; sub 60rem stă deasupra textului.
+- **Panoul e un pseudo-element static:** titlul se mișcă la intrare (ADR-0025), decupajul nu.
+- **Punctul de interes** al fiecărei poze stă în `global.css`, pe `data-foto` (CSP nu permite stiluri inline).
+- **`sizes`** se calculează din geometria panoului și din raportul pozei (`panelSizes`): de la 60rem, o poză mai lată decât cadrul se desenează mai lată
+  decât el. Sub 60rem rămâne `100vw`, ca un telefon cu DPR 3 să ia varianta de 1280, nu pe cea de 1920.
+- **Trei lățimi** (640 / 1280 / 1920, respectiv 640 / 960 / 1440) la pozele din panouri; `top-subsol` rămâne la două (sursa nu are mai multă claritate).
+
+### Opțiuni respinse
+- **A și C** din prototip (`proto/cadre-foto`, doar ca referință).
+- **Păstrarea tiparelor pe secțiune:** fiecare poză nouă ar fi cerut o decizie de așezare.
+
+### Consecințe
+- O poză nouă înseamnă un rând în `PLACEMENTS` și, dacă e nevoie, un punct de interes.
+- Nu s-a verificat în Safari și nici pe un iPhone real (doar Chrome headless).
+
+---
+
 ## ADR-0025 — Sistemul de mișcare v2: un singur set de jetoane, coregrafie pe secțiune, hero static
 
 **Data:** 2026-12-19 · **Stare:** acceptat (lansare 22.12) · **A decis:** operatorul a aprobat planul din audit („Aplică tot, cu recomandările”); interpretările echipei sunt marcate mai jos · **Modifică:** ADR-0009 (standardul REVEAL), ADR-0021 (orbita), ADR-0022 (durata imaginii, tripticul la încărcare) · **Completează:** ADR-0014, ADR-0024

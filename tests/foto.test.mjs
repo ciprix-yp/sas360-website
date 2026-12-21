@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FOTO_NAMES, HOME_COVERS, PLACEMENTS, SIZES, TRIPTIC, assertPlacements, fotoFiles, fotoSrc, placementsOf, ratioClass, sectionClass, segments } from '../src/lib/foto.ts';
+import { FOTO_NAMES, HOME_COVERS, PLACEMENTS, TRIPTIC, assertPlacements, fotoFiles, fotoSrc, panelClasses, panelSizes, placementOf, ratioClass } from '../src/lib/foto.ts';
 import { srcsetOf } from '../src/lib/technologies.ts';
 
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
@@ -24,10 +24,12 @@ export function webpSize(buf) {
   throw new Error(`chunk WebP necunoscut: ${kind}`);
 }
 
-test('foto: 11 fotografii, 22 de fișiere în public/img/foto/, fără slotul renunțat', () => {
+test('foto: 11 fotografii, 29 de fișiere în public/img/foto/ (7 poze de panou au a treia lățime), fără slotul renunțat', () => {
   assert.equal(FOTO_NAMES.length, 11);
+  const large = FOTO_NAMES.filter((n) => fotoFiles(n).variants.length === 3);
+  assert.deepEqual(large.sort(), ['acasa-arh', 'acasa-top', 'arh-limite', 'arh-planuri', 'arh-renovare', 'top-gnss', 'top-teren']);
   const expected = FOTO_NAMES.flatMap((n) => fotoFiles(n).variants.map((v) => v.src.split('/').at(-1))).sort();
-  assert.equal(expected.length, 22);
+  assert.equal(expected.length, 29);
   assert.deepEqual(readdirSync(join(PUBLIC, 'img', 'foto')).sort(), expected);
   assert.ok(!FOTO_NAMES.some((n) => n.startsWith('acasa-proces')));
 });
@@ -42,7 +44,9 @@ test('foto: fiecare fișier are dimensiunile declarate (antetul WebP) și raport
       assert.deepEqual([v.width, v.height], [real.width, real.height], `${name} ${v.src}`);
       assert.ok(Math.abs(v.width / v.height - ratios[ratioClass(name)]) < 0.01, `${name}: raport`);
     }
-    assert.match(srcsetOf(files), /^\S+\.640\.webp 640w, \S+\.\d+\.webp \d+w$/, name);
+    assert.match(srcsetOf(files), /^\S+\.640\.webp 640w(?:, \S+\.\d+\.webp \d+w){1,2}$/, name);
+    const widths = files.variants.map((v) => v.width);
+    assert.deepEqual(widths, [...new Set(widths)].sort((a, b) => a - b), `${name}: lățimi crescătoare, fără dubluri`);
   }
   // top-subsol are varianta mare de 1152, nu de 1280.
   assert.equal(fotoFiles('top-subsol').width, 1152);
@@ -51,7 +55,7 @@ test('foto: fiecare fișier are dimensiunile declarate (antetul WebP) și raport
 
 test('foto: harta plasează fiecare fotografie exact o dată (în afară de coperțile reutilizate pe /servicii/ și Acasă)', () => {
   const placed = [
-    ...Object.values(PLACEMENTS).flatMap((page) => Object.values(page).flat().map((p) => p.foto)),
+    ...Object.values(PLACEMENTS).flatMap((page) => Object.values(page).map((p) => p.foto)),
     ...TRIPTIC,
     ...Object.values(HOME_COVERS),
   ];
@@ -59,27 +63,45 @@ test('foto: harta plasează fiecare fotografie exact o dată (în afară de cope
   const once = placed.filter((n) => !Object.values(HOME_COVERS).includes(n));
   assert.equal(new Set(once).size, once.length, 'fără dubluri în afara coperților');
   assert.equal(TRIPTIC.length, 3);
-  assert.ok(SIZES.inline.length > 0 && SIZES.band.length > 0);
 });
 
 test('foto: un id din hartă fără secțiune pe pagină oprește build-ul, cu mesaj clar', () => {
   const ids = Object.keys(PLACEMENTS.arhitectura);
-  const sections = ids.map((id) => ({ id, blocks: [1, 2, 3, 4] }));
+  const sections = ids.map((id) => ({ id }));
   assert.doesNotThrow(() => assertPlacements('arhitectura', sections));
   assert.throws(() => assertPlacements('arhitectura', sections.slice(1)), /secțiunea „de-la-cladire-la-date”, dar secțiunea nu există/);
-  assert.throws(() => assertPlacements('arhitectura', sections.map((s) => ({ ...s, blocks: [] }))), /cere 1 blocuri/);
   // Hub-ul verifică doar serviciile publicabile.
-  assert.doesNotThrow(() => assertPlacements('servicii', [{ id: 'arhitectura', blocks: [] }], ['arhitectura']));
-  assert.throws(() => assertPlacements('servicii', [{ id: 'arhitectura', blocks: [] }], ['arhitectura', 'topografie']), /„topografie”/);
+  assert.doesNotThrow(() => assertPlacements('servicii', [{ id: 'arhitectura' }], ['arhitectura']));
+  assert.throws(() => assertPlacements('servicii', [{ id: 'arhitectura' }], ['arhitectura', 'topografie']), /„topografie”/);
 });
 
-test('foto: segmentele pun poza după numărul cerut de blocuri; clasa de layout vine din hartă', () => {
-  const blocks = ['a', 'b', 'c'];
-  const segs = segments(blocks, placementsOf('arhitectura', 'releveu', 'inline'));
-  assert.deepEqual(segs.map((s) => [s.blocks, s.photo?.foto ?? null]), [[['a', 'b'], 'arh-renovare'], [['c'], null]]);
-  assert.deepEqual(segments(blocks, []).map((s) => s.blocks), [blocks]);
-  assert.equal(sectionClass('topografie', 'cunoaste-terenul'), 'svc-section--band');
-  assert.equal(sectionClass('arhitectura', 'limite'), 'svc-section--side');
-  assert.equal(sectionClass('arhitectura', 'releveu'), '');
-  assert.equal(sectionClass('arhitectura', 'inexistent'), '');
+test('foto: o secțiune are cel mult o poză; panourile alternează stânga / dreapta în ordinea din pagină', () => {
+  assert.equal(placementOf('arhitectura', 'releveu')?.foto, 'arh-renovare');
+  assert.equal(placementOf('arhitectura', 'inexistent'), null);
+  assert.deepEqual([...panelClasses(['a', 'b', 'c'])], [['a', 'photo-panel'], ['b', 'photo-panel photo-panel--end'], ['c', 'photo-panel']]);
+  assert.equal(panelClasses([]).size, 0);
+});
+
+test('foto: `sizes` din panou = lățimea la care se desenează poza (cadrul de cel puțin 1,32; o poză mai lată e decupată pe laterale)', () => {
+  assert.equal(panelSizes(1.32), '(min-width: 89rem) calc(50vw + 97px), (min-width: 60rem) 58vw, 100vw');
+  assert.equal(panelSizes(4 / 5), panelSizes(1.32), 'o poză înaltă se întinde pe lățimea cadrului');
+  assert.equal(panelSizes(16 / 9), '(min-width: 89rem) calc(68vw + 131px), (min-width: 60rem) 78vw, 100vw');
+});
+
+test('foto: un telefon de 390 px cu DPR 3 nu ia varianta de 1.920 (100vw = 1.170 px, prima variantă suficientă e cea de cel mult 1.440)', () => {
+  for (const p of Object.values(PLACEMENTS).flatMap((page) => Object.values(page))) {
+    const files = fotoFiles(p.foto);
+    assert.ok(panelSizes(files.width / files.height).endsWith(', 100vw'), p.foto);
+    const picked = files.variants.find((v) => v.width >= 390 * 3) ?? files.variants.at(-1);
+    assert.ok(picked.width <= 1440, `${p.foto}: ${picked.width}`);
+  }
+});
+
+test('foto: CSS-ul — panoul nu folosește lățimi în vw (bara de derulare), iar punctele de interes sunt pe fotografii existente', () => {
+  const css = readFileSync(new URL('../src/styles/photo-panel.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /(?:^|[\s;{])(?:width|min-width|max-width|margin[a-z-]*)\s*:[^;]*vw/m);
+  const global = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  const focus = [...global.matchAll(/\[data-foto="([a-z0-9-]+)"\]/g)].map((m) => m[1]);
+  assert.ok(focus.includes('acasa-arh'), 'decupajul fără pata întunecată');
+  for (const name of focus) assert.ok(FOTO_NAMES.includes(name), name);
 });
