@@ -134,6 +134,7 @@ export function panelSizes(ratio: number): string {
 
 /** `sizes` în afara panoului: coperțile de pe Acasă și tripticul. */
 export const SIZES = {
-  home: '(min-width: 45rem) 38rem, 100vw',
+  // Cadru 4:3 cu o poză 3:2, deci desenată cu 12,5 % mai lată decât cardul (628 px din grila de 80rem, altfel ~45vw).
+  home: '(min-width: 89rem) 707px, (min-width: 45rem) 51vw, 100vw',
   triptic: '(min-width: 48rem) 16rem, 33vw',
 } as const;

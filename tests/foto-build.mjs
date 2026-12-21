@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { openBuild } from './legal-build.mjs';
 import { htmlText } from './html-helpers.mjs';
 import { declsForSelectors, mediaBodies } from './motion-guard-helpers.mjs';
-import { EAGER_FOTO, HOME_COVERS, PLACEMENTS, TRIPTIC, fotoFiles, panelSizes } from '../src/lib/foto.ts';
+import { EAGER_FOTO, HOME_COVERS, PLACEMENTS, SIZES, TRIPTIC, fotoFiles, panelSizes } from '../src/lib/foto.ts';
 import { srcsetOf } from '../src/lib/technologies.ts';
 
 const read = (rel) => readFileSync(join(openBuild(), rel), 'utf8');
@@ -82,6 +82,18 @@ test('foto dist: „Panoul” — fiecare poză din hartă stă în secțiunea e
       assert.ok(!p.body.slice(at[2]).includes('<img'), `${file} #${p.id}: nicio poză în corpul textului`);
     });
   }
+});
+
+test('foto dist: Acasă — perechea de carduri are poza prima, apoi panoul (numărul și pictograma), titlul și textul; `sizes` al cardului', { timeout: 300_000 }, () => {
+  const rows = [...read('index.html').matchAll(/<li\b[^>]*\bclass="service-row"[^>]*>([\s\S]*?)<\/li\b[^>]*>/gi)].map((m) => m[1]);
+  assert.equal(rows.length, 2);
+  rows.forEach((row, i) => {
+    const at = ['<img', 'class="service-top"', '<h3', '<p>'].map((s) => row.indexOf(s));
+    assert.ok(at[0] !== -1 && at.every((n, k) => k === 0 || n > at[k - 1]), `cardul ${i + 1}: poză, panou, titlu, text (${at})`);
+    const [img] = fotoImgs(row);
+    assert.equal(nameOf(img), Object.values(HOME_COVERS)[i]);
+    assert.ok(img.includes(` sizes="${SIZES.home}"`), img);
+  });
 });
 
 test('foto dist: decorative, deci în <div class="photo …">, nu în <figure>; cortina și linia sunt aria-hidden; fără figcaption nou', { timeout: 300_000 }, () => {
