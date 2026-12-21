@@ -52,7 +52,7 @@ Reprezinți o școală sau un grup și vrei să discutăm despre o activitate? [
 
 ## Cum participi {#cum-participi}
 
-1. **Alege workshopul din calendar.** Dacă nu e nicio dată potrivită, alege în formular „Vreau să aflu data următoare”.
+1. **Alege workshopul din calendar.** Dacă nu e nicio dată potrivită, alege în formular „Anunță-mă când stabiliți data”.
 2. **Trimite cererea.** Formularul îl completează un adult: participantul, un profesor, un reprezentant al școlii sau un părinte. Spune-ne în mesaj câte persoane vin, cu aproximație, iar pentru un grup de elevi, și intervalul de vârstă. Nu scrie nume sau alte date personale ale copiilor.
 3. **Așteaptă confirmarea.** Îți răspundem în cel mult două zile lucrătoare. Cererea nu rezervă automat un loc: înscrierea e valabilă după ce ți-o confirmăm.
 

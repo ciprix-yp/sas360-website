@@ -8,9 +8,15 @@
 
 export const TIME_ZONE = 'Europe/Bucharest';
 
+import { WORKSHOP_NEXT } from './lead-contract.js';
+
 export interface WorkshopLike {
   /** `AAAA-LL-ZZ`. */
   readonly data: string;
+  /** `HH:MM`, opțional: departajează workshopurile din aceeași zi. */
+  readonly oraStart?: string | undefined;
+  /** Id-ul intrării: ultimul criteriu de ordine. */
+  readonly id?: string | undefined;
 }
 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -37,11 +43,62 @@ export interface Grouped<T> {
   readonly past: T[];
 }
 
-/** Împarte workshopurile în „ce urmează” (crescător după dată) și „au avut loc” (descrescător); ordinea relativă la dată egală rămâne cea de intrare. */
+const cmp = (a: string, b: string): number => Number(a > b) - Number(a < b);
+
+/** Ordinea cronologică: data, apoi `oraStart` (fără oră înaintea celor cu oră), apoi id. Comparare lexicografică (formatele sunt fixe). */
+export function compareWorkshops(a: WorkshopLike, b: WorkshopLike): number {
+  return cmp(a.data, b.data) || cmp(a.oraStart ?? '', b.oraStart ?? '') || cmp(a.id ?? '', b.id ?? '');
+}
+
+/** Împarte workshopurile în „ce urmează” (cronologic, vezi `compareWorkshops`) și „au avut loc” (ordinea inversă). */
 export function groupWorkshops<T extends WorkshopLike>(items: readonly T[], today: string): Grouped<T> {
-  const upcoming = items.filter((w) => isUpcoming(w.data, today)).sort((a, b) => a.data.localeCompare(b.data));
-  const past = items.filter((w) => !isUpcoming(w.data, today)).sort((a, b) => b.data.localeCompare(a.data));
+  const upcoming = items.filter((w) => isUpcoming(w.data, today)).sort(compareWorkshops);
+  const past = items.filter((w) => !isUpcoming(w.data, today)).sort((a, b) => compareWorkshops(b, a));
   return { upcoming, past };
+}
+
+/** Un element cu zi opțională (opțiune din formular, rând din calendar): ce a trecut de `today` iese. */
+export function partitionExpired<T extends { readonly day: string | undefined }>(items: readonly T[], today: string): { keep: T[]; expired: T[] } {
+  const keep: T[] = [];
+  const expired: T[] = [];
+  for (const item of items) (item.day !== undefined && !isUpcoming(item.day, today) ? expired : keep).push(item);
+  return { keep, expired };
+}
+
+export interface RegisterCandidate extends WorkshopLike {
+  /** Id-ul din formular (`workshop-AAAA-LL-ZZ[-sufix]`). */
+  readonly formId: string;
+  readonly inscrieri: string;
+}
+
+/** Primul workshop încă deschis (azi sau mai târziu, înscrieri `deschis`), în ordine cronologică; `undefined` dacă nu mai e niciunul. Folosită la build și în browser. */
+export function firstOpenWorkshop<T extends RegisterCandidate>(items: readonly T[], today: string): T | undefined {
+  return items.filter((w) => w.inscrieri === 'deschis' && isUpcoming(w.data, today)).sort(compareWorkshops)[0];
+}
+
+/** Linkul spre formular: preselectează workshopul dat; fără workshop duce la opțiunea fără dată. */
+export function registerHref(formId?: string): string {
+  return `?workshop=${formId ?? WORKSHOP_NEXT}#inscriere`;
+}
+
+const wallFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+const wallClock = (instant: number): string => {
+  const p = Object.fromEntries(wallFormat.formatToParts(new Date(instant)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+};
+
+/** `startDate` pentru JSON-LD: `AAAA-LL-ZZ` fără oră, `AAAA-LL-ZZTHH:MM:00+02:00|+03:00` cu oră (offset-ul Europe/Bucharest la acea zi). */
+export function startDateIso(day: string, start?: string): string {
+  if (!ISO_DAY.test(day)) throw new RangeError(`startDateIso: zi invalidă (${day})`);
+  if (start === undefined) return day;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)) throw new RangeError(`startDateIso: oră invalidă (${start})`);
+  const [y, mo, d] = day.split('-').map(Number) as [number, number, number];
+  const [h, mi] = start.split(':').map(Number) as [number, number];
+  const wall = `${day}T${start}`;
+  const asUtc = Date.UTC(y, mo - 1, d, h, mi);
+  // Vara (+3) întâi: la ora repetată din toamnă se ia prima apariție; la ora inexistentă din primăvară rămâne iarna.
+  const offset = [3, 2].find((hours) => wallClock(asUtc - hours * 3_600_000) === wall) ?? 2;
+  return `${wall}:00+0${offset}:00`;
 }
 
 const MONTHS = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'] as const;

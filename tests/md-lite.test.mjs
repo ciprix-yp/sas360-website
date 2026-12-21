@@ -70,6 +70,14 @@ test('md-lite: căile codate %2F, %5C și %2E sunt respinse, indiferent de majus
   assert.deepEqual(parseInline('[x](/a%20b/)')[0]?.type, 'link');
 });
 
+test('md-lite: căile care se normalizează la „//gazdă” (protocol-relativ) sunt respinse; linkul intern normal rămâne', () => {
+  for (const href of ['/.//evil.ro', '/..//evil.ro', '/a/..//evil.ro']) {
+    assert.throws(() => parseInline(`[x](${href})`), /href nepermis/, href);
+  }
+  assert.deepEqual(parseInline('[x](/servicii/arhitectura/#cerere)')[0], { type: 'link', text: 'x', href: '/servicii/arhitectura/#cerere' });
+  assert.equal(parseInline('[x](/a/./b/)')[0]?.href, '/a/b/');
+});
+
 test('md-lite: RESERVED_IDS cuprinde fiecare id static din NavBar, Footer și BaseLayout', () => {
   for (const file of ['components/NavBar.astro', 'components/Footer.astro', 'layouts/BaseLayout.astro']) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');

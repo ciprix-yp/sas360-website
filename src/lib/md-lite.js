@@ -39,7 +39,8 @@ function internalHref(href) {
       url = null;
     }
   }
-  if (url === null || url.origin !== SITE_ORIGIN) throw new Error(`md-lite: href nepermis „${href}”`);
+  // `/.//evil.ro` se normalizează la `//evil.ro` (protocol-relativ): după normalizare calea nu începe cu două bare.
+  if (url === null || url.origin !== SITE_ORIGIN || url.pathname.startsWith('//')) throw new Error(`md-lite: href nepermis „${href}”`);
   return url.pathname + url.search + url.hash;
 }
 
