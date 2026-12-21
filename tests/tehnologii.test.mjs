@@ -135,17 +135,20 @@ test('imaginile: fiecare slot are secțiune și alt; fișierele sunt în public/
   assert.equal(activePhoto('inexistent'), null);
 });
 
-test('fotografiile WebP: 640 și 1280 de pixeli, raport 4:3, fără metadate, sub 60 KB la 1280, srcset potrivit', () => {
+test('fotografiile WebP: 640 și 1280 de pixeli (scanerul: 952, cât are decupajul), raport 4:3, fără metadate, sub 60 KB la varianta mare, srcset potrivit', () => {
+  const LARGE = { 'scaner-slam': [952, 714], 'receptor-gnss': [1280, 960] };
   for (const [id, slot] of Object.entries(PHOTO_SLOTS).filter(([, s]) => s.kind === 'foto')) {
-    assert.deepEqual(slot.photo.variants.map((v) => [v.width, v.height]), [[640, 480], [1280, 960]], id);
+    assert.deepEqual(slot.photo.variants.map((v) => [v.width, v.height]), [[640, 480], LARGE[id]], id);
     for (const v of slot.photo.variants) {
       const buf = readFileSync(join(PUBLIC, v.src));
       assert.deepEqual(webpMetadata(buf), [], `${id} ${v.width}: chunk-uri în afară de VP8`);
       assert.equal(buf.readUInt32LE(4) + 8, buf.length, `${id} ${v.width}: lungime RIFF`);
-      if (v.width === 1280) assert.ok(buf.length < 60 * 1024, `${id}: ${buf.length} B`);
+      assert.ok(buf.length < 60 * 1024, `${id}: ${buf.length} B`);
     }
-    assert.match(srcsetOf(slot.photo), /^\S+\.640\.webp 640w, \S+\.1280\.webp 1280w$/);
+    assert.match(srcsetOf(slot.photo), /^\S+\.640\.webp 640w, \S+\.(?:952\.webp 952w|1280\.webp 1280w)$/);
   }
+  // Decupajul fără scaune și cu literele de pe carcasă estompate e v2; v1 nu mai ajunge pe pagină.
+  assert.equal(PHOTO_SLOTS['scaner-slam'].photo.src, '/img/tehnologii/scaner-slam-01.v2.952.webp');
 });
 
 test('imaginile AI: fără legendă vizibilă, alt cu mențiunea AI, 16:9 (640x360 și 1280x720), fără metadate, sub plafoane (70 KiB la 640, 180 KiB la 1280), alt descriptiv în română', () => {

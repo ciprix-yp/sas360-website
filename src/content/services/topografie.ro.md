@@ -4,7 +4,7 @@ description: "Cauți un topograf în Satu Mare? Realizăm ridicări topografice,
 slug: "topografie"
 sursa: derivat
 stare: aprobat
-aprobatLa: 2026-12-15
+aprobatLa: 2026-12-21
 grupa: topografie
 ordine: 2
 problema: "Ai nevoie de poziții și cote măsurate în teren, de informații despre ce se află sub suprafață sau de geometria unui teren ori a unei construcții, înainte de proiectare sau de execuție."
@@ -25,13 +25,13 @@ limite:
 
 Cauți un topograf în Satu Mare pentru un proiect de construcție sau ai nevoie de informații despre un teren înainte să intervii? Te ajutăm să obții măsurătorile topografice și datele necesare pentru a pregăti lucrările.
 
-La SAS 360 realizăm ridicări topografice, scanări 3D și investigații cu georadarul, folosind echipamente proprii. Îți oferim date spațiale și interpretări care te ajută să înțelegi terenul și, unde e cazul, ce se află sub suprafață.
+La SAS 360 realizăm ridicări topografice, scanări 3D și investigații cu georadarul, folosind echipamente proprii. Primești coordonate și cote măsurate și, dacă stabilim împreună, planul topografic. Pentru subsol, primești profile georadar interpretate, cu limitele investigației.
 
 ## Cunoaște terenul înainte de a interveni {#cunoaste-terenul}
 
 Poate ai nevoie de coordonate și cote pentru proiectare, de indicii privind rețelele îngropate înaintea unor săpături sau de reprezentarea digitală a unui teren ori a unei construcții.
 
-Stabilim împreună ce informații sunt necesare și alegem metoda potrivită. Sprijinim firmele de construcții și infrastructură, proiectanții și autoritățile publice cu date pentru planificarea lucrărilor și administrarea terenurilor și a construcțiilor.
+Stabilim împreună ce informații sunt necesare și alegem metoda potrivită. Lucrăm pentru proprietari de terenuri, firme de construcții și infrastructură, arhitecți, ingineri și autorități publice.
 
 ## Ridicări topografice și poziționare cu GNSS RTK {#gnss-rtk}
 

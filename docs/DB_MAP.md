@@ -98,22 +98,23 @@ doar cu consimțământ. Nu conțin date personale.
 
 | Nume (orientativ) | Al cui | Scop | Categorie | Acord |
 |---|---|---|---|---|
-| cookie-ul bannerului | site | ține minte alegerea, dacă există banner; existența lui o decide juristul, după testul practic de la lansare (ADR-0015) | strict necesar | nu |
+| cookie-ul bannerului | site | ține minte alegerea, dacă există banner; la lansare nu există banner (varianta fără Google Analytics avizată de jurist, ADR-0015), deci nici cookie-ul | strict necesar | nu |
 | `_ga`, `_ga_<id>` | Google | nu există la lansare (fără GA4, ADR-0015) | — | — |
 | Cloudflare Web Analytics | Cloudflare | statistici | de confirmat în testul de la lansare | după Cloudflare, nu folosește cookie-uri sau localStorage |
 | Turnstile | Cloudflare | verificare anti-bot | strict necesar | nu (de confirmat dacă scrie ceva în browser) |
 | token-ul editorului (M4) | GitHub, în `localStorage`, doar la editori | sesiunea editorului | strict necesar | nu |
 
-Tabelul final din politica de cookies îl decide juristul. Testul practic de la lansare (browser curat, DevTools → Application → Cookies și Local Storage) e condiție necesară, nu suficientă: ghidul EDPB 2/2023 include în art. 5(3) ePrivacy și accesul prin JS sau pixeli, nu doar cookie-urile.
+Nota de stare, 18.12.2026: juristul a avizat varianta scurtă a politicii de cookies, fără tabel (ADR-0015). Testul practic de la lansare (browser curat, DevTools → Application → Cookies și Local Storage) e condiție necesară, nu suficientă: ghidul EDPB 2/2023 include în art. 5(3) ePrivacy și accesul prin JS sau pixeli, nu doar cookie-urile.
 
 ## Retenție și temei legal
 
 | Date | Temei (GDPR art. 6) | Retenție | Ștergere |
 |---|---|---|---|
-| cererea din formular | (1)(b) demersuri înainte de un contract, la cererea persoanei | după politica firmei (de stabilit în politica de confidențialitate) | din inboxul Zoho, de firmă |
+| cererea din formular | politica publicată (`src/lib/legal-ro.js`, secțiunea 3): (1)(a) acordul, pentru răspunsul la mesaj; (1)(b) demersuri înainte de un contract, doar pentru propunere sau contract; (1)(c) obligația legală, pentru facturi și documente cerute de lege; (1)(f) interes legitim, pentru protecția anti-robot | 12 luni de la ultimul mesaj, dacă nu duce la un contract (secțiunea 6); datele din contracte și facturi, cât timp cere legea | din inboxul Zoho, de firmă |
+| e-mailurile procesate de Resend | politica publicată, secțiunile 3 și 6 | 30 de zile | de Resend, la expirare |
 | IP-ul (Turnstile, limită de rată) | (1)(f) interes legitim: protecția formularului | tranzitoriu, nestocat de noi | — |
 | statistici GA4 | nu există la lansare (ADR-0015); dacă revine: (1)(a) consimțământ | — | — |
-| statistici Cloudflare Web Analytics | de stabilit cu juristul (fără cookie-uri, după Cloudflare; de confirmat la lansare) | retenția Cloudflare | — |
+| statistici Cloudflare Web Analytics | nota de stare, 18.12.2026: textul avizat nu pomenește Cloudflare Web Analytics; decizia proiectului e lansarea cu textul avizat neschimbat, iar completarea politicii se cere juristului după lansare (fără cookie-uri, după Cloudflare; de confirmat la lansare) | retenția Cloudflare | — |
 
 ## Acces
 

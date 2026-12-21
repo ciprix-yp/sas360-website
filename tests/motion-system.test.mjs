@@ -280,6 +280,10 @@ test('foto: CSS-ul — cortina și linia sunt scaleY(0)/opacity 0 implicit; acop
   assert.ok(block, 'regula de pornire a cortinei');
   assert.match(block[1], /transform: scaleY\(1\);/);
   assert.match(block[1], /opacity: 1;/);
-  // doar transform și opacity în regulile fotografiilor
-  assert.doesNotMatch(CSS.slice(CSS.indexOf('.photo {'), CSS.indexOf('.svc-section--band > .section-container > h2')), /clip-path|filter:|transition/);
+  // doar transform și opacity în regulile fotografiilor, inclusiv în cadrul „Panoul”
+  const from = CSS.indexOf('.photo {');
+  const to = CSS.indexOf('/* Tranziții între pagini');
+  assert.ok(from !== -1 && to > from, 'blocul fotografiilor din global.css');
+  const panel = readFileSync(new URL('../src/styles/photo-panel.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(CSS.slice(from, to) + panel, /clip-path|filter:|transition/);
 });

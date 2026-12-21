@@ -1,5 +1,6 @@
 ---
 import '../styles/servicii.css';
+import '../styles/photo-panel.css';
 import '../styles/tehnologii.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NavBar from '../components/NavBar.astro';
@@ -12,9 +13,9 @@ import { interestHref } from '../lib/home-links.js';
 import { getContent, pageMeta } from '../lib/content';
 import { parsePage } from '../lib/md-lite.js';
 import { pageBreadcrumbs } from '../lib/seo';
-import { PHOTO_SIZES, activePhoto, splitSection, srcsetOf } from '../lib/technologies';
+import { activePhoto, splitSection, srcsetOf } from '../lib/technologies';
 import Photo from '../components/Photo.astro';
-import { SIZES, TRIPTIC } from '../lib/foto';
+import { SIZES, TRIPTIC, panelClasses, panelSizes } from '../lib/foto';
 
 // Pagina Tehnologii (echipamentele firmei). Textul: src/content/pages/technologies.ro.md (aprobarea paginii, garda D9),
 // adus din ciorna copywriterului fără marcaje; linkurile din ciornă nu stau în fișier, ci se aleg aici din cheile și
@@ -48,7 +49,9 @@ const equipment = page.sections.filter((s) => s.id !== CLOSING);
 const closing = page.sections.find((s) => s.id === CLOSING);
 
 // Prima imagine de echipament a paginii (foto sau AI) nu e lazy; celelalte sunt.
-const firstPhotoId = equipment.find((s) => activePhoto(s.id) !== null)?.id;
+const withPhoto = equipment.filter((s) => activePhoto(s.id) !== null).map((s) => s.id);
+const firstPhotoId = withPhoto[0];
+const panels = panelClasses(withPhoto);
 
 const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.technologies'))];
 ---
@@ -65,6 +68,9 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
           <p class="eyebrow">{t(lang, 'nav.menu.technologies')}</p>
           <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
           <MdBlocks blocks={page.intro} />
+          <div class="svc-actions">
+            <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{t(lang, 'cta.discuss')}</a>
+          </div>
         </div>
         <div class="photo-triptych" data-reveal-media-group data-reveal-hero>
           {TRIPTIC.map((foto, i) => <Photo foto={foto} sizes={SIZES.triptic} motion="member" eager scan={i === TRIPTIC.length - 1} />)}
@@ -79,25 +85,29 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
       const Frame = visual?.caption ? 'figure' : 'div';
       const see = seeLinks[s.id];
       return (
-        <section id={s.id} class="svc-section tech-section" aria-labelledby={`${s.id}-title`}>
+        <section id={s.id} class:list={['svc-section tech-section', panels.get(s.id)]} aria-labelledby={`${s.id}-title`}>
           <div class="section-container">
             <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
-            <div class="svc-body">
-              {visual && (
-                <Frame class="tech-figure" data-reveal data-reveal-role="media">
+            {visual && (
+              <Frame class="photo-panel-media tech-figure">
+                <div class="photo" data-reveal-media>
                   <img
                     src={visual.photo.src}
                     srcset={srcsetOf(visual.photo)}
-                    sizes={PHOTO_SIZES}
+                    sizes={panelSizes(visual.photo.width / visual.photo.height)}
                     alt={visual.alt}
                     width={visual.photo.width}
                     height={visual.photo.height}
                     loading={s.id === firstPhotoId ? 'eager' : 'lazy'}
                     decoding="async"
                   />
-                  {visual.caption !== null && <figcaption>{visual.caption}</figcaption>}
-                </Frame>
-              )}
+                  <span class="photo-curtain" aria-hidden="true"></span>
+                  <span class="photo-scan" aria-hidden="true"></span>
+                </div>
+                {visual.caption !== null && <figcaption data-reveal>{visual.caption}</figcaption>}
+              </Frame>
+            )}
+            <div class="svc-body">
               <MdBlocks blocks={intro} reveal />
               <div class="tech-facts" data-reveal-stagger>
                 {facts.map((f) => <div class="tech-fact"><MdBlocks blocks={f} /></div>)}

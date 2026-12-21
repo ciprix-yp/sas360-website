@@ -24,7 +24,7 @@
   "home.eyebrow": "Arhitectură și topografie",
   "home.title": "Dincolo de vizibil.",
   "home.body": "Transformăm realitatea fizică în informații utile proiectelor tale și tehnologia în oportunități pentru oameni.",
-  "home.intro": "Pregătești o renovare, o construcție sau o intervenție pe teren? La SAS 360, în Satu Mare, obții planuri și date măsurate despre clădiri și terenuri, pentru proiectare și planificarea lucrărilor.",
+  "home.intro": "Pregătești o renovare, o construcție sau o intervenție pe teren? SAS 360 realizează în Satu Mare relevee, ridicări topografice și investigații cu georadarul. Primești planuri și date măsurate pentru proiectul tău.",
   "home.ctaServices": "Descoperă serviciile",
 
   "scene.legendContours": "Curbe de nivel: relieful, strat cu strat",
@@ -152,6 +152,8 @@
   "footer.fundingProjectLabel": "Titlul proiectului:",
   "footer.fundingSmisLabel": "Cod SMIS:",
   "footer.copyright": "© {{AN_BUILD}} · {{NUME_SITE}} · Toate drepturile rezervate",
+  "footer.anpcSalAlt": "ANPC – Soluționarea Alternativă a Litigiilor (SAL)",
+  "footer.anpcLink": "ANPC – Autoritatea Națională pentru Protecția Consumatorilor",
   "footer.credit": "Site gândit și construit de {link}Deep Logic{/link}",
 
   "notFound.metaTitle": "Pagina nu a fost găsită | SAS 360",
