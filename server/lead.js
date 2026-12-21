@@ -440,9 +440,11 @@ async function resendErrorName(response) {
 /**
  * Trimite un email prin Resend. In afara productiei NU trimite niciodata (nici cu RESEND_API_KEY setat): doar logheaza,
  * fara date personale. Poarta e prima instructiune, inaintea citirii cheii.
- * O singura reincercare (dupa ~1 s, acelasi corp si aceeasi cheie de idempotenta) la timeout, eroare de retea sau 5xx;
- * niciodata pe 4xx (401/403/409/422/429). Buget per email: 8 s + 1 s + 8 s = 17 s; notificarea ruleaza sincron,
- * dupa siteverify (8 s): 8 + 17 = 25 s din cele 30 s ale clientului.
+ * Cel mult `maxAttempts` incercari (implicit 2: o singura reincercare dupa ~1 s, acelasi corp si aceeasi cheie de
+ * idempotenta, la timeout, eroare de retea sau 5xx; niciodata pe 4xx (401/403/409/422/429)).
+ * Buget per email cu 2 incercari: FETCH_TIMEOUT_MS + RETRY_DELAY_MS + FETCH_TIMEOUT_MS = 8 + 1 + 8 = 17 s; cu 1 incercare: 8 s.
+ * Notificarea ruleaza sincron, dupa siteverify (8 s); vezi `sendNotify` pentru totalul ei (cel mult 8 + 17 = 25 s din
+ * cele 30 s ale clientului, inclusiv retrimiterea ca text).
  * 409 la reincercare: daca primul apel a expirat la noi dar Resend il mai proceseaza, a doua cerere cu aceeasi cheie
  * poate primi 409. Pe NOTIFICARE e o eroare vizibila (cererea esueaza), niciodata succes fals. Doar confirmarea
  * (`dedupe409`) trateaza silentios cele doua 409 din IDEMPOTENCY_CONFLICTS.
@@ -454,6 +456,7 @@ async function sendEmail(
   { id, kind, to, replyTo, subject, text, html, mailHeaders, idempotencyKey, dedupe409 },
   environment,
   sleep = defaultSleep,
+  maxAttempts = 2,
 ) {
   if (environment !== 'production') {
     console.log(`lead: email ${kind} simulat (preview), nu a plecat nimic, id=${id}`);
@@ -480,7 +483,7 @@ async function sendEmail(
     try {
       response = await fetchFn(RESEND_URL, { method: 'POST', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers, body });
     } catch (error) {
-      if (attempt >= 2) throw error;
+      if (attempt >= maxAttempts) throw error;
       console.warn(`lead: Resend ${kind} fara raspuns (${error?.name ?? 'eroare'}), reincerc o data`);
       await sleep(RETRY_DELAY_MS);
       continue;
@@ -496,7 +499,7 @@ async function sendEmail(
     }
     console.error(['lead: Resend', kind, 'a raspuns', response.status, name].filter(Boolean).join(' '));
     // `attempt` pe eroare: sendNotify decide cu el daca mai are voie la o retrimitere fara html (doar daca a fost prima incercare).
-    if (response.status < 500 || attempt >= 2) throw Object.assign(new Error(`Resend HTTP ${response.status}`), { attempt, status: response.status });
+    if (response.status < 500 || attempt >= maxAttempts) throw Object.assign(new Error(`Resend HTTP ${response.status}`), { attempt, status: response.status });
     await sleep(RETRY_DELAY_MS);
   }
 }
@@ -507,8 +510,13 @@ const HTML_REJECTED_STATUSES = new Set([400, 422]);
 /**
  * Notificarea: HTML + text. Daca Resend o respinge cu 400/422 chiar de la prima incercare (deci nu a plecat nimic, fara
  * dublura), se retrimite O SINGURA data doar ca text, cu cheie de idempotenta proprie (aceeasi cheie cu alt corp ar da 409).
- * Niciodata la timeout, 5xx, 401/403/409/429. Bugetul de timp ramane cel de azi: retrimiterea vine doar dupa un raspuns
- * 4xx la prima incercare, deci nu se aduna cu o reincercare dupa timeout. Se loghează doar statusul.
+ * Niciodata la timeout, 5xx, 401/403/409/429. Retrimiterea ca text are O SINGURA incercare (`maxAttempts` 1), fara
+ * reincercare interna: cel mult 2 trimiteri ale notificarii. Timpul maxim, din constantele de mai sus:
+ *   siteverify (8 s) + max(prima trimitere cu 2 incercari: 8 + 1 + 8 = 17 s,
+ *                          prima incercare 8 s + retrimitere text 8 s = 16 s) = 8 + 17 = 25 s < 30 s (clientul renunta).
+ * Retrimiterea exista doar daca prima incercare a primit raspuns 400/422 (cel mult 8 s), deci nu se aduna cu pauza si
+ * cu a doua incercare a primei trimiteri. Compromis: daca varianta text da 5xx sau expira, cererea esueaza vizibil (500),
+ * fara a treia incercare. Se loghează doar statusul.
  */
 async function sendNotify(env, fetchFn, lead, sleep, renderHtml) {
   const mail = { id: lead.id, kind: 'notify', to: recipients(env.LEAD_NOTIFY_TO), replyTo: lead.email, ...notifyEmail(lead, renderHtml) };
@@ -518,7 +526,7 @@ async function sendNotify(env, fetchFn, lead, sleep, renderHtml) {
     if (!mail.html || error?.attempt !== 1 || !HTML_REJECTED_STATUSES.has(error?.status)) throw error;
     console.warn(`lead: Resend a respins notificarea cu HTML (${error.status}); retrimit o data ca text simplu`);
     const { html, ...textOnly } = mail;
-    return sendEmail(env, fetchFn, { ...textOnly, idempotencyKey: `lead-notify-${lead.id}-text` }, lead.environment, sleep);
+    return sendEmail(env, fetchFn, { ...textOnly, idempotencyKey: `lead-notify-${lead.id}-text` }, lead.environment, sleep, 1);
   }
 }
 

@@ -256,7 +256,21 @@ test('emoji la pozitiile 88, 89, 90 ale mesajului: html, subiect si text raman b
   // Numele lung de emoji: subiectul se taie pe code points, nu pe unitati UTF-16.
   const mail = notifyEmail({ ...ANA, name: '😀'.repeat(120), workshop: 'workshop-2027-02-13', interest: 'educatie' });
   assert.ok(mail.subject.isWellFormed() && [...mail.subject].length <= 180);
+  assert.equal([...mail.subject].filter((c) => c === '😀').length, 120, 'subiectul pastreaza toate cele 120 de emoji (un .slice(0, 180) pe unitati UTF-16 le-ar taia)');
+  assert.ok(!mail.subject.includes('\ufffd'), 'fara U+FFFD in subiect');
+  // Preheader: emoji la limita 90 ramane intreg; fara U+FFFD (toWellFormed ar masca un surogat izolat ca U+FFFD).
+  for (const pos of [88, 89, 90]) {
+    const out = html({ message: `${'a'.repeat(pos)}😀${'b'.repeat(40)}` });
+    const hidden = out.slice(out.indexOf('display:none'), out.indexOf('</div>'));
+    assert.ok(!out.includes('\ufffd') && out.isWellFormed(), `html fara U+FFFD, emoji la ${pos}`);
+    assert.equal(hidden.includes('😀'), pos < 90, `preheader de 90 code points, emoji la ${pos}`);
+  }
   assert.equal(truncate('a😀b', 2), 'a😀');
+  assert.equal(truncate('a😀b', 1), 'a');
+  assert.equal(truncate('😀😀😀', 2), '😀😀');
+  assert.equal(truncate('abc', 10), 'abc');
+  assert.equal(truncate(null, 5), '');
+  for (const s of [truncate('x'.repeat(89) + '😀', 90), truncate('x'.repeat(89) + '😀', 89 + 1)]) assert.ok(s.isWellFormed() && !s.includes('\ufffd'));
   assert.ok(safeHtmlWellFormed());
 });
 function safeHtmlWellFormed() {
@@ -275,9 +289,17 @@ function resendHarness(statuses) {
   const calls = [];
   const lines = [];
   let i = 0;
+  // Ceas simulat, in cazul cel mai rau: FIECARE apel (siteverify si fiecare trimitere a notificarii, expirat sau nu)
+  // consuma limita lui reala de 8 s, iar pauzele de reincercare se aduna. Confirmarea ruleaza in fundal si nu conteaza.
+  const clock = { ms: 0 };
+  const CALL_LIMIT_MS = 8000;
   const fetchFn = async (url, init) => {
-    if (new URL(String(url)).hostname === 'challenges.cloudflare.com') return new Response(JSON.stringify({ success: true, hostname: PROD_HOSTNAME }), { status: 200 });
+    if (new URL(String(url)).hostname === 'challenges.cloudflare.com') {
+      clock.ms += CALL_LIMIT_MS;
+      return new Response(JSON.stringify({ success: true, hostname: PROD_HOSTNAME }), { status: 200 });
+    }
     const body = JSON.parse(init.body);
+    if (body.to[0] === NOTIFY_TO) clock.ms += CALL_LIMIT_MS;
     const status = body.to[0] === NOTIFY_TO ? statuses[Math.min(i++, statuses.length - 1)] : 200;
     if (body.to[0] === NOTIFY_TO) calls.push({ body, key: init.headers['Idempotency-Key'], status });
     if (status === 'timeout') throw Object.assign(new Error('t'), { name: 'TimeoutError' });
@@ -289,15 +311,41 @@ function resendHarness(statuses) {
     const pending = [];
     try {
       const request = new Request(`${ORIGIN}/api/lead`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.7' }, body: JSON.stringify({ name: 'Ana Popescu', email: 'ana@example.com', interest: 'oferta', message: 'Mesaj', gdpr: true, turnstileToken: 'tok', hp_x7: '' }) });
-      const res = await handleLead(request, prodEnv(), { fetchFn, now: () => NOW, randomId: () => 'id-1', waitUntil: (p) => pending.push(p), sleep: async () => {} });
+      const res = await handleLead(request, prodEnv(), { fetchFn, now: () => NOW, randomId: () => 'id-1', waitUntil: (p) => pending.push(p), sleep: async (ms) => void (clock.ms += ms) });
       await Promise.all(pending);
       return res;
     } finally {
       Object.assign(console, { error: saved.e, warn: saved.w, log: saved.l });
     }
   };
-  return { calls, lines, run };
+  return { calls, lines, run, clock };
 }
+
+/** Retrimiterea text are O SINGURA incercare: 422 apoi timeout sau 5xx = eroare vizibila, exact 2 trimiteri, fara confirmare. */
+for (const second of ['timeout', 500]) {
+  test(`notificare: 422 apoi ${second} la varianta text => 500, exact 2 trimiteri (a doua fara html, cheia -text), fara confirmare`, async () => {
+    const h = resendHarness([422, second, 200]);
+    const res = await h.run();
+    assert.equal(res.status, 500);
+    assert.equal(h.calls.length, 2, 'fara a treia incercare');
+    assert.equal(typeof h.calls[0].body.html, 'string');
+    assert.ok(!('html' in h.calls[1].body));
+    assert.equal(h.calls[1].key, 'lead-notify-id-1-text');
+  });
+}
+
+test('timp maxim: sub 30 s (limita clientului) pe toate secventele, cu fiecare apel consumand limita lui de 8 s', async () => {
+  const rows = [];
+  for (const seq of [[422, 200], [422, 422], [422, 'timeout'], [422, 500], ['timeout', 422], [500, 422], ['timeout', 'timeout']]) {
+    const h = resendHarness([...seq, 200]);
+    await h.run();
+    rows.push([JSON.stringify(seq), h.clock.ms, h.calls.length]);
+    assert.ok(h.clock.ms < 30_000, `${JSON.stringify(seq)}: ${h.clock.ms} ms`);
+    assert.ok(h.calls.length <= 3 && h.calls.filter((c) => !('html' in c.body)).length <= 1);
+  }
+  assert.equal(Math.max(...rows.map((r) => r[1])), 25_000, 'maximul e 8 (siteverify) + 8 + 1 + 8 = 25 s');
+  assert.ok(rows.every(([, , n]) => n <= 2), 'cel mult 2 trimiteri ale notificarii in cazurile cu 422; 2 la timeout');
+});
 
 for (const status of [400, 422]) {
   test(`notificare: ${status} cu html apoi 200 => cererea reuseste; a doua trimitere fara html, text identic, cheie distincta`, async () => {
