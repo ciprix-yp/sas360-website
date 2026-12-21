@@ -1,5 +1,7 @@
 /* Pagina /workshopuri/: peste servicii.css (același sistem B). Calendarul e o listă cronologică între rigle, cu data ca
-   element grafic dominant (ziua mare în stânga, ca numerele de rând din tabelele tehnice). Doar tokeni din global.css. */
+   element grafic dominant (ziua mare în stânga, ca numerele de rând din tabelele tehnice). Doar tokeni din global.css.
+   Aceleași clase (`.ws-item`, `.ws-body`, `.ws-title`, `.ws-facts`, `.ws-status`) le folosește și blocul de proiect de pe
+   /implicare-sociala/ (src/components/ProjectBlock.astro), cu numărul de ordine în locul datei: un singur limbaj vizual. */
 
 /* Ținta #inscriere (învelișul formularului): același decalaj sub antet ca regula `section[id]` din global.css */
 .ws-register {
@@ -12,6 +14,7 @@
 }
 .ws-group[hidden],
 .ws-list[hidden],
+.ws-actions[hidden],
 .ws-empty[hidden] {
   display: none;
 }

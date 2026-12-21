@@ -23,7 +23,7 @@ test('fiecare cheie de meniu are etichetă în ro.json, cu textele cerute', () =
 });
 
 test('meniul din harta reală are Servicii, Tehnologii și Workshopuri (în ordinea din design), doar în RO', () => {
-  assert.deepEqual(menuItems(), [{ key: 'services', path: '/servicii/' }, { key: 'technologies', path: '/tehnologii/' }, { key: 'education', path: '/workshopuri/' }]);
+  assert.deepEqual(menuItems(), [{ key: 'services', path: '/servicii/' }, { key: 'technologies', path: '/tehnologii/' }, { key: 'education', path: '/workshopuri/' }, { key: 'socialImpact', path: '/implicare-sociala/' }]);
   assert.deepEqual(menuItems(ROUTES, 'en'), []);
 });
 

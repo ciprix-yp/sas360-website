@@ -43,7 +43,14 @@ const isLiveIn = (routes: RouteMap, key: string, lang: RouteLang): boolean =>
  * Colecțiile filtrate ca ciornele, dar fără cerința „cel puțin o intrare aprobată”: o listă poate fi legitim goală
  * (calendarul workshopurilor fără evenimente viitoare arată un mesaj, nu pică build-ul).
  */
-export const FILTERED_COLLECTIONS: readonly string[] = ['workshops'];
+export const FILTERED_COLLECTIONS: readonly string[] = ['workshops', 'implicare'];
+
+/**
+ * Colecțiile care alimentează o singură pagină (cheia rutei ei): ciornele lor nu se listează în producție, iar pagina
+ * aprobată fără nicio intrare aprobată ar apărea goală, deci build-ul se oprește (spre deosebire de `workshops`, unde
+ * lista goală e o stare normală).
+ */
+export const PAGE_COLLECTIONS = { implicare: 'socialImpact' } as const satisfies Partial<Record<CollectionName, string>>;
 
 /** Intrarea poate fi generată/listată pe țintă? În producție, ciornele din `services`, `projects` și `workshops` nu. */
 export function isPublishable(entry: GateEntry, target: SiteTarget): boolean {
@@ -107,6 +114,17 @@ export function gateProblems(entries: readonly GateEntry[], target: SiteTarget, 
         problems.push(
           `colecția „${collection}” (${lang.toUpperCase()}): ruta ${live.map((k) => `„${k}”`).join(', ')} e live, dar nu există nicio intrare aprobată; ` +
             'build-ul de producție s-ar publica fără conținut (ciornele nu se generează).',
+        );
+      }
+    }
+  }
+  for (const [collection, pageKey] of Object.entries(PAGE_COLLECTIONS)) {
+    for (const lang of ['ro', 'en'] as const) {
+      if (!isLiveIn(routes, pageKey, lang)) continue;
+      if (!entries.some((e) => e.collection === collection && e.lang === lang && isApproved(e))) {
+        problems.push(
+          `colecția „${collection}” (${lang.toUpperCase()}): pagina „${pageKey}” e live, dar nu există nicio intrare aprobată; ` +
+            'pagina s-ar publica fără proiecte (ciornele nu se listează în producție).',
         );
       }
     }

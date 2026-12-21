@@ -45,7 +45,7 @@ export const ROUTES = {
   technologies: { ro: live('/tehnologii/'), en: planned('/en/technologies/') },
   projects: { ro: planned('/proiecte/'), en: planned('/en/projects/') },
   project: { ro: planned('/proiecte/{slug}/'), en: planned('/en/projects/{slug}/') },
-  socialImpact: { ro: planned('/implicare-sociala/'), en: planned('/en/social-involvement/') },
+  socialImpact: { ro: live('/implicare-sociala/'), en: planned('/en/social-involvement/') },
   education: { ro: live('/workshopuri/'), en: planned('/en/workshops/') },
   contact: { ro: live('/contact/'), en: planned('/en/contact/') },
   funding: { ro: planned('/finantare/'), en: planned('/en/funding/') },

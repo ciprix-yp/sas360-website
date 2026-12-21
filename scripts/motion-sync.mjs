@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DIST = join(ROOT, 'dist');
-const PAGES = ['/', '/servicii/', '/servicii/arhitectura/', '/servicii/topografie/', '/tehnologii/', '/workshopuri/'];
+const PAGES = ['/', '/servicii/', '/servicii/arhitectura/', '/servicii/topografie/', '/tehnologii/', '/workshopuri/', '/implicare-sociala/'];
 const VIEWPORTS = [[390, 844], [1440, 900]];
 // leadMs = 2 cadre la 60 Hz. Cu 100 ms nu s-ar prinde un text pornit cu 0,2 s înaintea titlului: cu `power4.out` titlul ajunge la
 // opacitate 0,5 în ~80 ms, deci diferența măsurată e 50-83 ms (mutația „text la −0,2 s”). Pe build-ul curent diferența e 0.

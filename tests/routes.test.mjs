@@ -19,8 +19,9 @@ const SNAPSHOT = [
   ['technologies', '/tehnologii/', '/en/technologies/', 'live', 'planned'],
   ['projects', '/proiecte/', '/en/projects/', 'planned', 'planned'],
   ['project', '/proiecte/{slug}/', '/en/projects/{slug}/', 'planned', 'planned'],
-  // Lotul 1 workshopuri: `education` devine pagina Workshopuri (live); `socialImpact` își schimbă adresa (încă nepublicată) și rămâne planned până la pagina Implicare socială.
-  ['socialImpact', '/implicare-sociala/', '/en/social-involvement/', 'planned', 'planned'],
+  // Lotul 1 workshopuri: `education` devine pagina Workshopuri (live); `socialImpact` își schimbă adresa (nepublicată).
+  // Lotul 3a: pagina Implicare socială există, deci `socialImpact` (RO) trece pe live.
+  ['socialImpact', '/implicare-sociala/', '/en/social-involvement/', 'live', 'planned'],
   ['education', '/workshopuri/', '/en/workshops/', 'live', 'planned'],
   ['contact', '/contact/', '/en/contact/', 'live', 'planned'],
   ['funding', '/finantare/', '/en/funding/', 'planned', 'planned'],
@@ -75,7 +76,7 @@ test('perechi RO/EN: EN începe cu /en/, RO nu; același număr de segmente dina
 
 test('stări: doar RO e live; nicio rută EN live (ADR-0010)', () => {
   const live = liveRoutes().map((r) => `${r.key}:${r.lang}`).sort();
-  assert.deepEqual(live, ['404:ro', 'contact:ro', 'cookies:ro', 'education:ro', 'home:ro', 'privacy:ro', 'service:ro', 'services:ro', 'technologies:ro']);
+  assert.deepEqual(live, ['404:ro', 'contact:ro', 'cookies:ro', 'education:ro', 'home:ro', 'privacy:ro', 'service:ro', 'services:ro', 'socialImpact:ro', 'technologies:ro']);
   assert.equal(isLive('privacy', 'ro'), true);
   assert.equal(isLive('privacy', 'en'), false);
 });

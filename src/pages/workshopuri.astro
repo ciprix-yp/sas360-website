@@ -5,7 +5,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
 import MdBlocks from '../components/MdBlocks.astro';
-import { t } from '../lib/i18n';
+import { t, tf } from '../lib/i18n';
 import { absoluteUrl, event, pageBreadcrumbs } from '../lib/seo';
 import CaptureForm from '../components/CaptureForm.astro';
 import { WORKSHOP_NEXT, parseWorkshop } from '../lib/lead-contract.js';
@@ -22,6 +22,11 @@ const meta = await pageMeta('education', lang);
 const doc = (await getContent('pages', lang)).find((p) => p.key === 'education');
 if (!doc) throw new Error('src/content/pages/education.ro.md lipsește');
 const page = parsePage(doc.entry.body ?? '', doc.entry.filePath);
+// Secțiunea `#calendar` din text (titlul și rândul de introducere) stă deasupra listei; restul secțiunilor vin după calendar.
+const CALENDAR_ID = 'calendar';
+const calendarDoc = page.sections.find((s) => s.id === CALENDAR_ID);
+if (!calendarDoc) throw new Error(`${doc.entry.filePath}: lipsește secțiunea „{#${CALENDAR_ID}}”`);
+const textSections = page.sections.filter((s) => s.id !== CALENDAR_ID);
 
 // Id-ul pentru formular: numele fișierului fără sufixul de limbă (`workshop-2026-12-11.ro` -> `workshop-2026-12-11`); regula
 // e a contractului (src/lib/lead-contract.js), aceeași pe care o aplică serverul. Un nume de fișier greșit oprește build-ul.
@@ -66,8 +71,9 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
 
     <section id="calendar" class="svc-section ws-calendar" aria-labelledby="calendar-title" data-ws-calendar>
       <div class="section-container">
-        <h2 id="calendar-title" data-reveal>{t(lang, 'workshops.calendarTitle')}</h2>
+        <h2 id="calendar-title" data-reveal>{calendarDoc.title}</h2>
         <div class="svc-body">
+          <MdBlocks blocks={calendarDoc.blocks} reveal />
           <div class="ws-group" data-ws-group="upcoming">
             <h3 class="ws-group-title" data-reveal>{t(lang, 'workshops.upcomingTitle')}</h3>
             <ol class="ws-list" data-ws-list="upcoming" data-reveal-stagger hidden={upcoming.length === 0}>
@@ -82,19 +88,27 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
                     <h4 id={`ws-${w.id}`} class="ws-title">{w.title}</h4>
                     <p>{w.rezumat}</p>
                     <dl class="ws-facts">
-                      <div><dt>{t(lang, 'workshops.when')}</dt><dd>{dateParts(w.data).weekday}, {dateParts(w.data).long}{timeRange(w.oraStart, w.oraSfarsit) && `, ${timeRange(w.oraStart, w.oraSfarsit)}`}</dd></div>
+                      <div><dt>{t(lang, 'workshops.date')}</dt><dd>{dateParts(w.data).weekday}, {dateParts(w.data).long}</dd></div>
+                      {timeRange(w.oraStart, w.oraSfarsit) && <div><dt>{t(lang, 'workshops.time')}</dt><dd>{timeRange(w.oraStart, w.oraSfarsit)}</dd></div>}
                       <div><dt>{t(lang, 'workshops.where')}</dt><dd>{w.loc}</dd></div>
                       <div><dt>{t(lang, 'workshops.forWhom')}</dt><dd>{w.pentruCine}</dd></div>
+                      <div><dt>{t(lang, 'workshops.participation')}</dt><dd>{w.participare}</dd></div>
                     </dl>
                     <div class="ws-actions" data-ws-actions>
                       <span class="ws-status" data-status={w.inscrieri}>{w.inscrieri === 'deschis' ? t(lang, 'workshops.statusOpen') : t(lang, 'workshops.statusFull')}</span>
-                      <a class="btn btn-primary" href={registerHref(w)} aria-describedby={`ws-${w.id}`} data-cta-id="participa_educatie" data-cta-loc="calendar">{w.inscrieri === 'deschis' ? t(lang, 'workshops.register') : t(lang, 'workshops.waitlist')}</a>
+                      <a class="btn btn-primary" href={registerHref(w)} aria-label={w.inscrieri === 'deschis' ? tf(lang, 'workshops.registerLabel', { title: w.title, date: dateParts(w.data).long }) : undefined} data-cta-id="participa_educatie" data-cta-loc="calendar">{w.inscrieri === 'deschis' ? t(lang, 'workshops.register') : t(lang, 'workshops.waitlist')}</a>
+                    </div>
+                    {/* Ce primește workshopul când trece ziua lui (corecția din browser, scriptul de la sfârșit): starea „Încheiat” și linkul spre detalii. */}
+                    <div class="ws-actions" data-ws-ended hidden>
+                      <span class="ws-status" data-status="incheiat">{t(lang, 'workshops.statusEnded')}</span>
+                      {w.detalii && <a class="link" href={`#${w.detalii}`}>{t(lang, 'workshops.seeWhatWePresented')}</a>}
                     </div>
                   </div>
                 </li>
               ))}
             </ol>
             <div class="ws-empty" data-ws-empty data-reveal hidden={upcoming.length > 0}>
+              <h4 class="ws-title">{t(lang, 'workshops.emptyTitle')}</h4>
               <p>{t(lang, 'workshops.empty')}</p>
               <a class="btn btn-primary" href={registerHref()} data-cta-id="participa_educatie" data-cta-loc="calendar">{t(lang, 'workshops.emptyCta')}</a>
             </div>
@@ -116,7 +130,12 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
                     <dl class="ws-facts">
                       <div><dt>{t(lang, 'workshops.where')}</dt><dd>{w.loc}</dd></div>
                       <div><dt>{t(lang, 'workshops.forWhom')}</dt><dd>{w.pentruCine}</dd></div>
+                      <div><dt>{t(lang, 'workshops.participation')}</dt><dd>{w.participare}</dd></div>
                     </dl>
+                    <div class="ws-actions">
+                      <span class="ws-status" data-status="incheiat">{t(lang, 'workshops.statusEnded')}</span>
+                      {w.detalii && <a class="link" href={`#${w.detalii}`}>{t(lang, 'workshops.seeWhatWePresented')}</a>}
+                    </div>
                   </div>
                 </li>
               ))}
@@ -126,7 +145,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
       </div>
     </section>
 
-    {page.sections.map((s) => (
+    {textSections.map((s) => (
       <section id={s.id} class="svc-section" aria-labelledby={`${s.id}-title`}>
         <div class="section-container">
           <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
@@ -165,6 +184,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
       const expired = Array.from(upcomingList.querySelectorAll<HTMLElement>('li[data-ws-day]')).filter((li) => !isUpcoming(li.dataset.wsDay ?? '9999-12-31', today));
       for (const li of expired) {
         li.querySelector('[data-ws-actions]')?.remove();
+        li.querySelector<HTMLElement>('[data-ws-ended]')?.removeAttribute('hidden');
         li.classList.add('ws-item-past', 'is-revealed');
         // Cel mai recent întâi: se inserează înaintea primului element mai vechi.
         const day = li.dataset.wsDay ?? '';

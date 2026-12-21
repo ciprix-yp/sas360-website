@@ -17,7 +17,7 @@ const FORBIDDEN_KEYS = new Set(['vatID', 'taxID', 'streetAddress', 'postalCode']
 const SERVICE_PAGES = ['servicii/arhitectura/index.html', 'servicii/topografie/index.html'];
 const HOME = 'index.html';
 const SERVICE_SET = new Set(SERVICE_PAGES);
-const BREADCRUMB_ONLY = new Set(['servicii/index.html', 'contact/index.html', 'tehnologii/index.html', 'workshopuri/index.html']);
+const BREADCRUMB_ONLY = new Set(['servicii/index.html', 'contact/index.html', 'tehnologii/index.html', 'workshopuri/index.html', 'implicare-sociala/index.html']);
 const clean = (s) => s.replace(/\s+/g, ' ').trim();
 
 /** Toate paginile HTML din dist: calea relativă -> { html, nodes (JSON-LD parsat, un nod per bloc) }. */

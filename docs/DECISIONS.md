@@ -32,6 +32,12 @@ Singurul workshop real e cel din 11.12.2026 (trecut); nu există workshopuri vii
 - Textul paginii e provizoriu (din ciorna `educatie.md`, fără marcaje, fără oră, fără denumirea „Academy” și fără partenerul evenimentului); versiunea finală vine în lotul 3.
 - Ziua din Europe/Bucharest se calculează cu `Intl` (fus orar IANA); un browser fără ICU de fusuri ar cădea pe gruparea de la build.
 
+### Completare (lotul 3a, 2026-12-21)
+- **Rută:** `socialImpact` (RO) trece pe `live`; pagina `/implicare-sociala/` apare în meniu după Workshopuri, în sitemap și în `pnpm test:motion`. Textul: `pages/socialImpact.ro.md` (doar varianta fără nume a ciornei; numele instituțiilor beneficiare nu intră în repo-ul public). Cheia rutei e camelCase, deci `keyFromFilePath` acceptă camelCase (nu și majusculă la început).
+- **Proiecte:** colecția `implicare` (un fișier per proiect, `src/content/implicare/`), componenta `ProjectBlock.astro` cu aceleași clase ca rândul din calendar (`workshopuri.css`). Un câmp opțional fără valoare nu se afișează (`src/lib/implicare.ts`, schema respinge și șirurile goale). Starea (Planificat, În desfășurare, Scanare realizată, Încheiat) e text în chenar. Ciornele nu se listează în producție, iar pagina live fără nicio intrare aprobată oprește build-ul (`PAGE_COLLECTIONS`).
+- **Workshopuri:** textul paginii, microtextele calendarului (etichete, „Locuri ocupate”, „Încheiat”, „Vezi ce am prezentat”, numele accesibil al butonului) și titlul/descrierea Google vin din ciorna finală; câmp nou `participare` (și `detalii`, opțional) în colecția `workshops`.
+- Ambele pagini rămân `stare: de-validat` până la aprobarea lui Ciprian (producția pe `main` pică intenționat până atunci). Pozele vin în lotul 3b (secțiunile `#educatie` și `#cladiri`).
+
 ---
 
 ## ADR-0025 — Sistemul de mișcare v2: un singur set de jetoane, coregrafie pe secțiune, hero static

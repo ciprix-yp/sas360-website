@@ -20,6 +20,7 @@ const valid = {
   data: '2027-03-04',
   loc: 'Sala X',
   pentruCine: 'Elevi',
+  participare: 'Gratuită',
   inscrieri: 'deschis',
   rezumat: 'Rezumat',
 };
@@ -137,7 +138,7 @@ test('schema workshops: acceptă un workshop valid, cu sau fără oră', () => {
 });
 
 test('schema workshops: respinge câmpuri lipsă, valori greșite și ore incoerente', () => {
-  for (const field of ['slug', 'title', 'description', 'sursa', 'stare', 'data', 'loc', 'pentruCine', 'inscrieri', 'rezumat']) {
+  for (const field of ['slug', 'title', 'description', 'sursa', 'stare', 'data', 'loc', 'pentruCine', 'participare', 'inscrieri', 'rezumat']) {
     const { [field]: _omitted, ...rest } = valid;
     assert.equal(schema.safeParse(rest).success, false, `fără ${field}`);
   }

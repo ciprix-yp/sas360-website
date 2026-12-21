@@ -39,6 +39,9 @@ const isoDate = z.preprocess(
 
 export const INSCRIERI = ['deschis', 'complet'] as const;
 
+/** Stadiul unui proiect de implicare socială (etichetele: `social.etapa.<valoare>` în ro.json). */
+export const ETAPE = ['planificat', 'in-desfasurare', 'scanare-realizata', 'incheiat'] as const;
+
 /** Ora `HH:MM`, 00:00–23:59. */
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'ora în forma HH:MM');
 
@@ -117,6 +120,34 @@ export function makeSchemas<I extends z.ZodType>(image: () => I) {
           ctx.addIssue({ code: 'custom', path: ['beneficiar'], message: 'poate apărea doar când permisiune e true' });
         }
       }),
+    // Proiectele de pe pagina Implicare socială: câte un fișier per proiect, în `src/content/implicare/`. Câmpurile
+    // opționale lipsesc din pagină când nu au valoare (src/lib/implicare.ts); un șir gol sau doar cu spații nu trece.
+    implicare: z
+      .object({
+        slug,
+        title: z.string().trim().min(1),
+        ...common,
+        /** Id-ul secțiunii din `pages/socialImpact.ro.md` sub care apare proiectul. */
+        sectiune: slug,
+        /** Ordinea în pagină (crescător). */
+        ordine: z.number().int().nonnegative(),
+        /** Stadiul proiectului; nu se confundă cu `stare` (editorială). */
+        etapa: z.enum(ETAPE),
+        cand: z.string().trim().min(1),
+        unde: z.string().trim().min(1),
+        pentruCine: z.string().trim().min(1).optional(),
+        cuSprijinul: z.string().trim().min(1).optional(),
+        partener: z.string().trim().min(1).optional(),
+        /** Link intern opțional (calea trece prin parserul din md-lite la randare). */
+        linkText: z.string().trim().min(1).optional(),
+        linkHref: z.string().trim().min(1).optional(),
+      })
+      .superRefine((data, ctx) => {
+        approvalRule(data, ctx);
+        if ((data.linkText === undefined) !== (data.linkHref === undefined)) {
+          ctx.addIssue({ code: 'custom', path: ['linkHref'], message: 'linkText și linkHref apar împreună sau deloc' });
+        }
+      }),
     workshops: z
       .object({
         ...base,
@@ -129,6 +160,10 @@ export function makeSchemas<I extends z.ZodType>(image: () => I) {
         /** Localitatea (pentru `Event` JSON-LD; fără stradă, ADR-0016). */
         localitate: text.optional(),
         pentruCine: text,
+        /** Condiția de participare, afișată în calendar („gratuită” sau condiția stabilită). */
+        participare: text,
+        /** Id-ul secțiunii din pagină cu detalii despre workshop (`pages/education.ro.md`); linkul „Vezi ce am prezentat” la cele încheiate. */
+        detalii: slug.optional(),
         /** Starea înscrierilor; nu se confundă cu `stare` (editorială). */
         inscrieri: z.enum(INSCRIERI),
         rezumat: text,
@@ -145,5 +180,5 @@ export function makeSchemas<I extends z.ZodType>(image: () => I) {
   };
 }
 
-export const COLLECTIONS = ['pages', 'services', 'projects', 'workshops'] as const;
+export const COLLECTIONS = ['pages', 'services', 'projects', 'workshops', 'implicare'] as const;
 export type CollectionName = (typeof COLLECTIONS)[number];

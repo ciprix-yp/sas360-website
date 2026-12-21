@@ -1,0 +1,102 @@
+---
+import '../styles/servicii.css';
+import '../styles/workshopuri.css';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NavBar from '../components/NavBar.astro';
+import Footer from '../components/Footer.astro';
+import MdBlocks from '../components/MdBlocks.astro';
+import ProjectBlock from '../components/ProjectBlock.astro';
+import { t, homePath } from '../lib/i18n';
+import { contactHref } from '../i18n/menu';
+import { pathFor } from '../i18n/routes';
+import { interestHref } from '../lib/home-links.js';
+import { getContent, pageMeta } from '../lib/content';
+import { parseBlocks, parsePage } from '../lib/md-lite.js';
+import { pageBreadcrumbs } from '../lib/seo';
+
+// Pagina Implicare socială. Textul: src/content/pages/socialImpact.ro.md (aprobarea paginii, garda D9); proiectele:
+// colecția `implicare` (câte un fișier per proiect, `sectiune` = id-ul secțiunii din text sub care apare). Același
+// schelet ca Tehnologii/Workshopuri: hero static, secțiuni, `MdBlocks`, hook-urile de mișcare, tokenii v2. Blocul de
+// proiect refolosește limbajul vizual al rândului din calendar (ProjectBlock.astro, workshopuri.css).
+// Locuri pentru fotografii (lotul 3b): secțiunile #educatie și #cladiri; nu se randează nicio ramă goală.
+const lang = 'ro';
+const meta = await pageMeta('socialImpact', lang);
+const doc = (await getContent('pages', lang)).find((p) => p.key === 'socialImpact');
+if (!doc) throw new Error('src/content/pages/socialImpact.ro.md lipsește');
+const page = parsePage(doc.entry.body ?? '', doc.entry.filePath);
+
+const projects = (await getContent('implicare', lang))
+  .map(({ entry }) => ({ id: entry.id, ...entry.data, blocks: parseBlocks(entry.body ?? '', `src/content/implicare/${entry.id}.md`) }))
+  .sort((a, b) => a.ordine - b.ordine);
+const sectionIds = new Set(page.sections.map((s) => s.id));
+for (const p of projects) {
+  if (!sectionIds.has(p.sectiune)) throw new Error(`implicare/${p.id}: sectiunea „${p.sectiune}” nu există în pages/socialImpact.ro.md (${[...sectionIds].join(', ')})`);
+}
+
+// Numărul de ordine al proiectului pe pagină (coloana din stânga), în ordinea secțiunilor.
+const ordered = page.sections.flatMap((s) => projects.filter((p) => p.sectiune === s.id));
+const indexOf = new Map(ordered.map((p, i) => [p.id, i]));
+
+const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
+const collabHref = interestHref('colaborare', where);
+const workshopsHref = pathFor('education', lang);
+const CLOSING = 'colaborare';
+
+const pageJsonLd = [pageBreadcrumbs(lang, 'socialImpact', t(lang, 'nav.menu.socialImpact'))];
+---
+
+<BaseLayout lang={lang} {...meta} jsonLd={pageJsonLd}>
+  <NavBar lang={lang} />
+  <main id="main-content" tabindex="-1">
+    <section class="svc-hero" aria-labelledby="svc-title">
+      <div class="section-container">
+        <div class="svc-hero-copy">
+          <p class="eyebrow">{t(lang, 'nav.menu.socialImpact')}</p>
+          <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
+          <MdBlocks blocks={page.intro} />
+          <div class="svc-actions">
+            <a class="btn btn-primary" href={collabHref}>{t(lang, 'social.ctaCollab')}</a>
+            <a class="link" href={workshopsHref}>{t(lang, 'social.ctaWorkshops')}</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {page.sections.map((s) => {
+      const mine = projects.filter((p) => p.sectiune === s.id);
+      return (
+        <section id={s.id} class="svc-section" aria-labelledby={`${s.id}-title`}>
+          <div class="section-container">
+            <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
+            <div class="svc-body">
+              <MdBlocks blocks={s.blocks} reveal />
+              {mine.length > 0 && (
+                <ol class="ws-list" data-reveal-stagger>
+                  {mine.map((p) => (
+                    <ProjectBlock
+                      lang={lang}
+                      id={`proiect-${p.slug}`}
+                      title={p.title}
+                      project={p}
+                      index={indexOf.get(p.id) ?? 0}
+                      blocks={p.blocks}
+                      linkText={p.linkText}
+                      linkHref={p.linkHref}
+                    />
+                  ))}
+                </ol>
+              )}
+              {s.id === CLOSING && (
+                <div class="svc-actions" data-reveal>
+                  <a class="btn btn-primary" href={collabHref}>{t(lang, 'social.ctaCollab')}</a>
+                  <a class="link" href={workshopsHref}>{t(lang, 'social.ctaWorkshops')}</a>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+    })}
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>
