@@ -1,4 +1,4 @@
-// Sablonul HTML comun al emailurilor SAS 360 (confirmarea catre vizitator si notificarea catre echipa), ADR-0031.
+// Sablonul HTML comun al emailurilor SAS 360 (confirmarea catre vizitator si notificarea catre echipa), ADR-0028.
 // Fara dependente si fara date personale: ruleaza in Worker si in `node --test`. Regulile de siguranta sunt AICI:
 //  - orice valoare care vine de la vizitator trece prin `esc` (UN singur helper, valabil si pentru atribute);
 //  - `mailto:` / `tel:` se construiesc doar din valori validate (`mailHref`, `telHref`), altfel valoarea ramane text;

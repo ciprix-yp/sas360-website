@@ -1,4 +1,4 @@
-// Notificarea catre echipa (ADR-0031): varianta HTML (design E2) langa textul simplu, neschimbat. Fara retea, date fictive.
+// Notificarea catre echipa (ADR-0028): varianta HTML (design E2) langa textul simplu, neschimbat. Fara retea, date fictive.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

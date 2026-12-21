@@ -152,7 +152,7 @@ test('notificarea: interest, service, page și message ca TEXT SIMPLU; fără ht
   const { res, mails } = await send({ ...GOOD, service: 'nu-stiu', page: '/contact/', message: 'Rând 1\r\nRând 2' });
   assert.equal(res.status, 200);
   const notify = mails[0];
-  assert.equal(typeof notify.html, 'string', 'notificarea are și varianta HTML (ADR-0031), pe lângă textul simplu');
+  assert.equal(typeof notify.html, 'string', 'notificarea are și varianta HTML (ADR-0028), pe lângă textul simplu');
   assert.ok(!('headers' in notify), 'fără header-e personalizate');
   assert.match(notify.text, /Interes: oferta\n/);
   assert.match(notify.text, /Serviciu: nu-stiu\n/);

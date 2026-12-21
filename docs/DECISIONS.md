@@ -8,6 +8,32 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0028 — Emailurile formularului: designul E2 (antet grafit), HTML și pentru notificare, cu text ca plasă de siguranță
+
+**Data:** 2026-12-21 · **Stare:** acceptat · **A decis:** operatorul, varianta „E2, antet grafit” dintre două machete (E1 antet deschis, E2 antet grafit).
+
+### Context
+Emailurile (confirmarea către vizitator, notificarea către echipă) erau text sau HTML fără brand. Site-ul și formularul sunt live: o cerere pierdută e cel mai grav defect, deci orice schimbare trebuie să lase notificarea să plece chiar dacă HTML-ul nu se poate genera.
+
+### Decizie
+- **Design E2:** antet grafit cu logo (PNG 1200×256 afișat la 600×128, `public/img/email/email-antet-grafit.v1.png`, adresa absolută dintr-o singură constantă, `EMAIL_HEADER_IMG` în `server/email-html.js`), card de 600 px, mod întunecat pentru clientele care citesc `prefers-color-scheme`. Singura imagine permisă e antetul; fără fonturi web, pixeli, parametri în adrese sau resurse de la terți.
+- **Confirmarea:** textul aprobat, subiectul și varianta text rămân identice (teste litera cu litera). Adăugat doar în HTML: emailul și telefonul firmei în subsol, din `src/lib/contact.ts`; adresa din text devine link.
+- **Notificarea:** HTML nou (telefon și email apăsabile, mesajul într-un panou), plus textul simplu exact ca înainte. Etichetele de interes și serviciu vin din `src/i18n/ro.json` (aceleași ca în formular). Rândurile fără valoare la serviciu și companie lipsesc din HTML și rămân cu „-” în text. Workshopul apare cu dată românească și id; o valoare invalidă rămâne marcajul fix.
+- **Module:** `server/email-html.js` (cadru, `esc`, `mailHref`, `telHref`, `safeHtml`), `server/confirm-email.js`, `server/notify-email.js`; `server/lead.js` nu primește șablon.
+- **Siguranță:** un singur helper de escapare (text și atribute, scoate și caractere bidi/zero-width); `mailto:`/`tel:` doar din valori validate, cu partea locală codificată; fără telefon valid nu există link.
+- **Plasă de siguranță:** dacă generarea HTML aruncă, emailul pleacă ca text simplu, iar eroarea se loghează doar cu numele ei, fără date personale (`safeHtml`).
+- **Idempotența Resend:** cheia notificării e `lead-notify-<id cerere>` și id-ul e unic per cerere: după deploy, o notificare nu poate primi 409 din cauza corpului nou. Confirmarea are cheie pe casuță, 24 h: o casuță care a primit o confirmare cu corpul vechi în ultimele 24 h și trimite din nou după deploy primește 409 `invalid_idempotent_request`, tratat deja silențios (confirmarea se omite, cererea rămâne 200).
+
+### Opțiuni respinse
+- Antet deschis (E1): neales de operator.
+- Imagini de la terți sau SVG: nesuportate de clientele de email.
+- HTML în `lead.js`: ar fi mărit modulul de validare; șabloanele stau separat.
+
+### Consecințe
+HTML-ul are cca. 7–10 KB (sub 40 KB chiar la mesajul maxim). `server/notify-email.js` importă `src/i18n/ro.json` (cca. 15 KB în Worker); `server/confirm-email.js` importă `src/lib/contact.ts`.
+
+---
+
 ## ADR-0027 — Pagina Workshopuri: calendar cronologic, grupare la build corectată în browser, adrese noi pentru Workshopuri și Implicare socială
 
 **Data:** 2026-12-21 · **Stare:** acceptat; publicat 2026-12-21 (ambele pagini live, textele aprobate; vezi „Stare la publicare”) · **A decis:** cererea operatorului („încă două pagini acolo sus”: Workshopuri cu calendar și înscriere, Implicare socială); interpretările echipei sunt marcate mai jos · **Modifică:** ADR-0012 (adresele `education` și `socialImpact`), ADR-0024 (re-măsurarea antetului)
