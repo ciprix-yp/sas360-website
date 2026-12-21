@@ -6,7 +6,7 @@ import { handleLead, notifyEmail, oneLine } from '../server/lead.js';
 import { buildNotifyHtml, interestLabel, serviceLabel, workshopLabel } from '../server/notify-email.js';
 import { esc, mailHref, telHref, multiline, EMAIL_IMAGES, EMAIL_HEADER_IMG } from '../server/email-html.js';
 import { INTERESTS, SERVICES, MESSAGE_MAX_CHARS, NAME_MAX_CHARS, COMPANY_MAX_CHARS } from '../src/lib/lead-contract.js';
-import { decodeEntities } from './html-helpers.mjs';
+import { decodeEntities, stripHtmlComments } from './html-helpers.mjs';
 import { NOTIFY_TO, ORIGIN, PROD_HOSTNAME, prodEnv } from './lead-helpers.mjs';
 
 const RO = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
@@ -20,7 +20,9 @@ const ANA = {
 const html = (over = {}) => buildNotifyHtml({ ...ANA, ...over }, META);
 const hrefs = (h) => [...h.matchAll(/href="([^"]*)"/g)].map(([, v]) => decodeEntities(v));
 // Secventa de etichete, fara <br> (numarul lor depinde de randurile mesajului, nu de structura).
-const tagNames = (h) => [...h.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<\/?([a-z][a-z0-9]*)/gi)].map(([, n]) => n.toLowerCase()).filter((n) => n !== 'br');
+const tagNames = (h) => [...stripHtmlComments(h).matchAll(/<\/?([a-z][a-z0-9]*)/gi)].map(([, n]) => n.toLowerCase()).filter((n) => n !== 'br');
+/** Exista o eticheta reala cu acest nume (deschidere)? */
+const hasTag = (source, name) => tagNames(source).includes(name);
 const ALLOWED_TAGS = new Set(['html', 'head', 'meta', 'title', 'style', 'body', 'div', 'table', 'tr', 'td', 'p', 'span', 'strong', 'a', 'img', 'br']);
 
 test('textul simplu si subiectul notificarii raman EXACT cele de dinainte (litera cu litera)', () => {
@@ -87,7 +89,7 @@ test('workshop: data romaneasca + id; „fara data”; valoarea invalida ramane 
   for (const bad of ['nerecunoscut', 'workshop-<script>', 'x'.repeat(500), 'workshop-2027-02-13\r\nBcc: x']) {
     const out = html({ interest: 'educatie', service: null, workshop: bad });
     assert.ok(out.includes('valoare nerecunoscută'), bad.slice(0, 20));
-    assert.ok(!out.includes('<script') && !out.includes('Bcc: x') && !out.includes('xxxxxxxx'), 'valoarea primita nu ajunge in HTML');
+    assert.ok(!hasTag(out, 'script') && !out.includes('Bcc: x') && !out.includes('xxxxxxxx'), 'valoarea primita nu ajunge in HTML');
   }
   assert.equal(workshopLabel('altceva-ostil'), 'valoare nerecunoscută');
   // fara workshop (alt interes) nu exista rand
@@ -102,7 +104,7 @@ test('lista FIXA de linkuri si imagini; fara parametri in adrese, fara terti, fa
   assert.equal(EMAIL_IMAGES[0], EMAIL_HEADER_IMG);
   for (const u of [...h.matchAll(/(?:href|src)="([^"]+)"/g)].map(([, v]) => v).filter((v) => v.startsWith('http'))) assert.ok(!/[?#]/.test(u), u);
   assert.ok(!/<(link|script|iframe|object|embed|form|video|audio|svg|input)\b|@import|@font-face|url\(/i.test(h));
-  assert.equal((h.replace(/<!--[\s\S]*?-->/g, '').match(/<style>/g) ?? []).length, 1);
+  assert.equal((stripHtmlComments(h).match(/<style>/g) ?? []).length, 1);
   // Fara telefon valid: fara link tel:, doar emailul ramane link.
   for (const phone of [null, '', 'abc', '07 00', '+40 700 000 000', '+4070000000000000', 'tel:+40700']) {
     assert.deepEqual(hrefs(html({ phone, phoneInput: null })), ['mailto:ana@example.com'], String(phone));
@@ -146,8 +148,8 @@ test('valori ostile in nume, companie, mesaj, pagina, utm: escapate, structura n
     const names = tagNames(out);
     assert.deepEqual(names, tagNames(benign), `structura difera pentru ${JSON.stringify(v.slice(0, 30))}`);
     assert.ok(names.every((n) => ALLOWED_TAGS.has(n)));
-    assert.ok(!out.includes('<script') && !out.includes('<img src=x') && !out.includes('<svg') && !out.includes('<h1>'), 'nicio eticheta injectata');
-    const realTags = [...out.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<[a-z][^>]*>/gi)].map(([t]) => t);
+    assert.ok(!hasTag(out, 'script') && !out.includes('<img src=x') && !hasTag(out, 'svg') && !hasTag(out, 'h1'), 'nicio eticheta injectata');
+    const realTags = [...stripHtmlComments(out).matchAll(/<[a-z][^>]*>/gi)].map(([t]) => t);
     assert.ok(realTags.every((t) => !/\son[a-z]+\s*=/i.test(t) && !/javascript:/i.test(t)), 'fara atribute de eveniment in etichetele reale');
     assert.equal(out.split('</table>').length, benign.split('</table>').length, 'mesajul nu inchide panoul');
     assert.ok(!/[\u202a-\u202e\u2066-\u2069\u200b-\u200f\u2060-\u2064\ufeff]/.test(out), 'fara bidi/zero-width in HTML');
