@@ -512,7 +512,7 @@ section[id] {
   }
 }
 
-/* Fotografiile decorative (src/components/Photo.astro, `alt=""`): cadrul are aspect-ratio din clasa photo--*, deci
+/* Fotografiile decorative (src/components/Photo.astro, `alt=""`; excepția `soc-scoala` are text alternativ, ADR-0022): cadrul are aspect-ratio din clasa photo--*, deci
    rezervă locul înainte de încărcare (CLS 0). Cortina și linia de scanare stau la valorile implicite (scaleY 0,
    opacity 0): fără JS, cu reduced-motion sau la tipărire imaginea e direct în starea finală. Starea de pornire
    (cortina acoperă imaginea) există doar sub html.js-motion, ca la [data-reveal]; tweenurile sunt în

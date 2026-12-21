@@ -22,6 +22,10 @@ Emailurile (confirmarea către vizitator, notificarea către echipă) erau text 
 - **Module:** `server/email-html.js` (cadru, `esc`, `mailHref`, `telHref`, `safeHtml`), `server/confirm-email.js`, `server/notify-email.js`; `server/lead.js` nu primește șablon.
 - **Siguranță:** un singur helper de escapare (text și atribute, scoate și caractere bidi/zero-width); `mailto:`/`tel:` doar din valori validate, cu partea locală codificată; fără telefon valid nu există link.
 - **Plasă de siguranță:** dacă generarea HTML aruncă, emailul pleacă ca text simplu, iar eroarea se loghează doar cu numele ei, fără date personale (`safeHtml`).
+- **Respingerea HTML-ului de către Resend:** la notificare, dacă Resend răspunde 400 sau 422 chiar la prima încercare (corp respins sigur, nu a plecat nimic) și corpul avea `html`, se retrimite O SINGURĂ dată doar ca text, cu cheia `lead-notify-<id>-text` (aceeași cheie cu alt corp ar da 409). Niciodată la timeout, 5xx, 401, 403, 409 sau 429; după o reîncercare la timeout/5xx nu se mai retrimite, deci bugetul de timp rămâne cel de azi. Se loghează doar statusul. Confirmarea nu primește retrimitere.
+- **Taiere pe code points:** previzualizarea și subiectul se taie pe code points (nu unități UTF-16), iar `safeHtml` aplică `toWellFormed()`: un surogat izolat în corpul JSON ar putea fi respins de Resend și cererea s-ar pierde.
+- **Anti-phishing în HTML:** eticheta „Nume” deasupra numelui din titlu, iar „Mesajul vizitatorului:” deasupra panoului (textul simplu rămâne cu „Mesaj:”), ca un nume sau un mesaj să nu poată imita titlul cererii.
+- **Imaginea antetului nu se șterge niciodată:** emailurile deja trimise o încarcă de pe site. O schimbare de imagine = fișier nou (`.v2.png`), `.v1` rămâne în `public/img/email/`.
 - **Idempotența Resend:** cheia notificării e `lead-notify-<id cerere>` și id-ul e unic per cerere: după deploy, o notificare nu poate primi 409 din cauza corpului nou. Confirmarea are cheie pe casuță, 24 h: o casuță care a primit o confirmare cu corpul vechi în ultimele 24 h și trimite din nou după deploy primește 409 `invalid_idempotent_request`, tratat deja silențios (confirmarea se omite, cererea rămâne 200).
 
 ### Opțiuni respinse
@@ -241,7 +245,9 @@ fără poză: fotografia propusă avea sigla unei firme și nu a putut fi decupa
   nicio mențiune (credit, sursă, autor, identificatori); registrul licențelor stă în repo-ul intern.
 - **Tratament de culoare:** saturație 45–75 %, negru ridicat la grafit, alb rece, contrast moderat, ca fotografiile să stea lângă
   paleta manualului; WebP fără metadate, în două lățimi (640 și 960, 1152 sau 1280).
-- **Decorative:** `alt=""` pe toate. Sunt fotografii de atmosferă; sensul îl poartă textul din jur (W3C WAI, „Decorative images”),
+- **Excepție (21.12): `soc-scoala`.** Ilustrația proprie de pe „Implicare socială” (nor de puncte → releveu al unei școli) spune ceva,
+  deci poartă text alternativ (`foto.alt.socScoala`), nu `alt=""`; se randează prin `PanelPhoto.astro`, restul rămân decorative.
+- **Decorative:** `alt=""` pe toate, cu excepția de mai sus. Sunt fotografii de atmosferă; sensul îl poartă textul din jur (W3C WAI, „Decorative images”),
   iar un text alternativ descriptiv ar încărca cititoarele de ecran fără să spună ceva despre serviciu. Învelișul e `<div class="photo …">`,
   nu `<figure>` (o `figure` fără legendă și fără text alternativ e anunțată goală), fără `figcaption`; cortina și linia de scanare sunt `aria-hidden`.
 - **Textul paginilor nu se schimbă.** Pozele se pun din șablon, după harta din `src/lib/foto.ts` (pagină → id de secțiune →

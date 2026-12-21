@@ -1,4 +1,4 @@
-// Fotografiile generice de atmosferă (decorative, `alt=""`): ce fișiere există, pe ce pagină și în ce secțiune stă
+// Fotografiile generice de atmosferă (decorative, `alt=""`; excepție: `soc-scoala`, cu text alternativ, ADR-0022): ce fișiere există, pe ce pagină și în ce secțiune stă
 // fiecare. Pure, ca să se testeze fără Astro. Tipurile de fișier și `srcset` vin din `technologies.ts` (aceleași
 // `ImageFile` / `PhotoFiles` / `srcsetOf` ca la fotografiile echipamentelor), nu se dublează.
 //
