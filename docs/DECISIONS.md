@@ -29,7 +29,7 @@ Singurul workshop real e cel din 11.12.2026 (trecut); nu există workshopuri vii
 
 ### Consecințe
 - Un workshop mutat în trecut în browser nu primește animație de apariție (primește direct `is-revealed`).
-- Textul paginii e cel aprobat (fără oră, fără denumirea „Academy”, fără partenerul evenimentului).
+- Textul paginii e cel aprobat (fără oră și fără denumirea „Academy”; partenerul evenimentului din 11 decembrie, Skygrid, e numit în secțiunea workshopului din `education.ro.md`).
 - Ziua din Europe/Bucharest se calculează cu `Intl` (fus orar IANA); un browser fără ICU de fusuri ar cădea pe gruparea de la build.
 
 ### Completare (lotul 3a, 2026-12-21)
@@ -39,7 +39,7 @@ Singurul workshop real e cel din 11.12.2026 (trecut); nu există workshopuri vii
 
 ### Stare la publicare (2026-12-21)
 - Ambele pagini și intrările lor (`pages/education`, `pages/socialImpact`, cele 3 proiecte `implicare`, workshopul din 11.12) sunt `stare: aprobat`, `aprobatLa: 2026-12-21`, la cererea operatorului.
-- Pozele (ADR-0026, „Panoul”) stau în secțiunile `#educatie` și `#cladiri`; adresele `/workshopuri/` și `/implicare-sociala/` sunt în registrul `published-urls.json` (acum fiecare pagină live e înghețată) și în Lighthouse CI.
+- Pozele (ADR-0026, „Panoul”) stau, pe `/implicare-sociala/`, în secțiunile `#educatie`, `#cladiri` și `#ce-ne-propunem`, iar pe `/workshopuri/` în trei secțiuni (`#workshop-11-decembrie-2026`, `#ce-inveti`, `#pentru-cine`); adresele `/workshopuri/` și `/implicare-sociala/` sunt în registrul `published-urls.json` (acum fiecare pagină live e înghețată) și în Lighthouse CI.
 - Formatorii `Intl` din `workshops.ts` se creează la prima folosire; corecția din browser rămâne pe starea de la build dacă ziua nu se poate calcula. Ordinea la aceeași dată: `oraStart`, apoi id, identică la build și în browser. `startDate` din JSON-LD poartă offset-ul Europe/Bucharest, iar descrierea evenimentului e rezumatul afișat în pagină.
 ---
 
