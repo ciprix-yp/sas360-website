@@ -2,7 +2,8 @@
 slug: "workshop-elevi-arhitectura"
 title: "Tehnologie pe viu pentru elevi care studiază arhitectura"
 sursa: derivat
-stare: de-validat
+stare: aprobat
+aprobatLa: 2026-12-21
 sectiune: educatie
 ordine: 1
 etapa: incheiat

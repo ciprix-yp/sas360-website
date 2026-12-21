@@ -108,13 +108,13 @@ test('timeRange: fără oră, doar început, interval', () => {
 });
 
 test('eventEligible: doar viitor și cu toate câmpurile cerute', () => {
-  const full = { data: '2027-01-15', title: 'T', description: 'D', loc: 'L', localitate: 'Satu Mare' };
+  const full = { data: '2027-01-15', title: 'T', rezumat: 'D', loc: 'L', localitate: 'Satu Mare' };
   assert.equal(eventEligible(full, '2026-12-21'), true);
   assert.equal(eventEligible(full, '2027-01-15'), true, 'ziua evenimentului');
   assert.equal(eventEligible(full, '2027-01-16'), false, 'trecut');
   assert.equal(eventEligible({ ...full, localitate: undefined }, '2026-12-21'), false);
   assert.equal(eventEligible({ ...full, loc: '  ' }, '2026-12-21'), false);
-  assert.equal(eventEligible({ ...full, description: '' }, '2026-12-21'), false);
+  assert.equal(eventEligible({ ...full, rezumat: '' }, '2026-12-21'), false);
 });
 
 test('Event JSON-LD: câmpurile cerute, fără stradă, organizator prin @id; câmp gol aruncă', () => {
@@ -176,7 +176,7 @@ test('poarta de conținut: în producție ciornele workshops nu se listează, f�
 test('pagina Workshopuri: calendarul grupează la build și se corectează în browser cu aceeași funcție', () => {
   const src = readFileSync(new URL('../src/pages/workshopuri.astro', import.meta.url), 'utf8');
   assert.match(src, /groupWorkshops\(workshops, today\)/);
-  assert.equal((src.match(/bucharestDay\(new Date\(\)\)/g) ?? []).length, 2, 'la build și în browser');
+  assert.equal((src.match(/bucharestDay(?:OrNull)?\(new Date\(\)\)/g) ?? []).length, 2, 'la build și în browser');
   // Lotul 2: înscrierea e formularul din pagină; linkurile duc la #inscriere și preselectează workshopul.
   assert.match(src, /registerHref\(/, 'linkurile se construiesc cu registerHref din src/lib/workshops.ts');
   assert.match(readFileSync(new URL('../src/lib/workshops.ts', import.meta.url), 'utf8'), /`\?workshop=\$\{[^`]*\}#inscriere`/);

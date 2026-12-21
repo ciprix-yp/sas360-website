@@ -21,13 +21,26 @@ export interface WorkshopLike {
 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+// Formatorii se creează la prima folosire, nu la import: un browser fără fusuri IANA ar arunca RangeError și ar strica scriptul
+// oricărei pagini care importă modulul (ex. /contact/); apelanții din browser prind eroarea și rămân pe starea de la build.
+let dayFormat: Intl.DateTimeFormat | undefined;
+let wallFormat: Intl.DateTimeFormat | undefined;
 
 /** Ziua calendaristică (`AAAA-LL-ZZ`) a momentului dat, în Europe/Bucharest (ține cont de ora de vară). */
 export function bucharestDay(now: Date): string {
   if (Number.isNaN(now.getTime())) throw new RangeError('bucharestDay: dată invalidă');
+  dayFormat ??= new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
   const parts = Object.fromEntries(dayFormat.formatToParts(now).map((p) => [p.type, p.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+/** Ca `bucharestDay`, dar `null` când browserul nu poate calcula ziua (fus IANA nesuportat, dată invalidă): scripturile rămân pe starea de la build. */
+export function bucharestDayOrNull(now: Date): string | null {
+  try {
+    return bucharestDay(now);
+  } catch {
+    return null;
+  }
 }
 
 /** `true` dacă evenimentul e azi sau mai târziu (ziua lui nu s-a încheiat). Ambele argumente: `AAAA-LL-ZZ`; compararea lexicografică e corectă pe acest format. */
@@ -76,13 +89,19 @@ export function firstOpenWorkshop<T extends RegisterCandidate>(items: readonly T
   return items.filter((w) => w.inscrieri === 'deschis' && isUpcoming(w.data, today)).sort(compareWorkshops)[0];
 }
 
+/** Poziția în lista „au avut loc” (cel mai recent întâi) la care intră `item`: înaintea primului element mai vechi; ordinea e cea din build (`groupWorkshops`). */
+export function pastInsertIndex(existing: readonly WorkshopLike[], item: WorkshopLike): number {
+  const index = existing.findIndex((c) => compareWorkshops(c, item) < 0);
+  return index === -1 ? existing.length : index;
+}
+
 /** Linkul spre formular: preselectează workshopul dat; fără workshop duce la opțiunea fără dată. */
 export function registerHref(formId?: string): string {
   return `?workshop=${formId ?? WORKSHOP_NEXT}#inscriere`;
 }
 
-const wallFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 const wallClock = (instant: number): string => {
+  wallFormat ??= new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   const p = Object.fromEntries(wallFormat.formatToParts(new Date(instant)).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 };
@@ -141,12 +160,13 @@ export function timeRange(start?: string, end?: string): string | null {
 /** Câmpurile unui workshop care intră în `Event` JSON-LD; fiecare e cerută, altfel evenimentul nu primește JSON-LD. */
 export interface EventSource extends WorkshopLike {
   readonly title: string;
-  readonly description: string;
+  /** Textul afișat în pagină (`rezumat`): același text intră în JSON-LD. */
+  readonly rezumat: string;
   readonly loc: string;
   readonly localitate?: string | undefined;
 }
 
 /** Workshopul poate primi `Event` JSON-LD? Doar viitor (azi inclusiv) și cu toate câmpurile cerute nevide. */
 export function eventEligible(w: EventSource, today: string): boolean {
-  return isUpcoming(w.data, today) && [w.title, w.description, w.loc, w.localitate].every((v) => typeof v === 'string' && v.trim() !== '');
+  return isUpcoming(w.data, today) && [w.title, w.rezumat, w.loc, w.localitate].every((v) => typeof v === 'string' && v.trim() !== '');
 }

@@ -54,7 +54,7 @@ const formWorkshops = openUpcoming.map((w) => ({ id: w.formId, title: w.title, d
 const pageUrl = absoluteUrl('education', lang);
 const eventsJsonLd = upcoming
   .filter((w) => eventEligible(w, today))
-  .map((w) => event({ name: w.title, description: w.description, startDate: startDateIso(w.data, w.oraStart), locationName: w.loc, locality: w.localitate ?? '', url: pageUrl }));
+  .map((w) => event({ name: w.title, description: w.rezumat, startDate: startDateIso(w.data, w.oraStart), locationName: w.loc, locality: w.localitate ?? '', url: pageUrl }));
 const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.education')), ...eventsJsonLd];
 ---
 
@@ -85,7 +85,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
             <h3 class="ws-group-title" data-reveal>{t(lang, 'workshops.upcomingTitle')}</h3>
             <ol class="ws-list" data-ws-list="upcoming" data-reveal-stagger hidden={upcoming.length === 0}>
               {upcoming.map((w) => (
-                <li class="ws-item" data-ws-day={w.data} data-ws-form={w.formId} data-ws-status={w.inscrieri}>
+                <li class="ws-item" data-ws-day={w.data} data-ws-ora={w.oraStart ?? ''} data-ws-id={w.id} data-ws-form={w.formId} data-ws-status={w.inscrieri}>
                   <time class="ws-date" datetime={w.data}>
                     <span class="sr-only">{dateParts(w.data).long}</span>
                     <span class="ws-date-day" aria-hidden="true">{dateParts(w.data).day}</span>
@@ -126,7 +126,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
             <h3 class="ws-group-title" data-reveal>{t(lang, 'workshops.pastTitle')}</h3>
             <ol class="ws-list ws-list-past" data-ws-list="past" data-reveal-stagger>
               {past.map((w) => (
-                <li class="ws-item ws-item-past" data-ws-day={w.data}>
+                <li class="ws-item ws-item-past" data-ws-day={w.data} data-ws-ora={w.oraStart ?? ''} data-ws-id={w.id}>
                   <time class="ws-date" datetime={w.data}>
                     <span class="sr-only">{dateParts(w.data).long}</span>
                     <span class="ws-date-day" aria-hidden="true">{dateParts(w.data).day}</span>
@@ -177,15 +177,15 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
 
 <script>
   import { ctaClickHandler } from '../lib/cta-track.js';
-  import { bucharestDay, firstOpenWorkshop, partitionExpired, registerHref } from '../lib/workshops';
+  import { bucharestDayOrNull, firstOpenWorkshop, partitionExpired, pastInsertIndex, registerHref } from '../lib/workshops';
 
   document.addEventListener('click', ctaClickHandler(window as unknown as { dataLayer?: unknown[] }));
 
   // Corecția în browser: un workshop care a trecut de la build trece din „ce urmează” în „au avut loc”, cu ziua din
   // Europe/Bucharest (aceeași funcție ca la build). Fără JS rămâne gruparea de la build.
   const root = document.querySelector<HTMLElement>('[data-ws-calendar]');
-  if (root) {
-    const today = bucharestDay(new Date());
+  const today = bucharestDayOrNull(new Date());
+  if (root && today !== null) {
     const upcomingList = root.querySelector<HTMLElement>('[data-ws-list="upcoming"]');
     const pastList = root.querySelector<HTMLElement>('[data-ws-list="past"]');
     const pastGroup = root.querySelector<HTMLElement>('[data-ws-group="past"]');
@@ -196,10 +196,9 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
         li.querySelector('[data-ws-actions]')?.remove();
         li.querySelector<HTMLElement>('[data-ws-ended]')?.removeAttribute('hidden');
         li.classList.add('ws-item-past', 'is-revealed');
-        // Cel mai recent întâi: se inserează înaintea primului element mai vechi.
-        const day = li.dataset.wsDay ?? '';
-        const before = Array.from(pastList.children).find((c) => ((c as HTMLElement).dataset.wsDay ?? '') < day) ?? null;
-        pastList.insertBefore(li, before);
+        // Cel mai recent întâi, aceeași ordine ca la build (data, ora, id): se inserează înaintea primului element mai vechi.
+        const key = (el: Element) => ({ data: (el as HTMLElement).dataset.wsDay ?? '', oraStart: (el as HTMLElement).dataset.wsOra ?? '', id: (el as HTMLElement).dataset.wsId ?? '' });
+        pastList.insertBefore(li, pastList.children[pastInsertIndex(Array.from(pastList.children, key), key(li))] ?? null);
       }
       if (expired.length > 0) {
         pastGroup.hidden = false;

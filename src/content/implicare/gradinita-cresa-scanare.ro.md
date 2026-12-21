@@ -2,7 +2,8 @@
 slug: "gradinita-cresa-scanare"
 title: "O grădiniță și o creșă din Satu Mare"
 sursa: derivat
-stare: de-validat
+stare: aprobat
+aprobatLa: 2026-12-21
 sectiune: cladiri
 ordine: 2
 etapa: scanare-realizata

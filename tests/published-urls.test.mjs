@@ -9,8 +9,8 @@ import {
   unservedPublishedUrls,
 } from '../src/lib/published-urls.js';
 
-test('registrul adreselor publicate e un array valid, gol azi', () => {
-  assert.deepEqual([...PUBLISHED_URLS], []);
+test('registrul adreselor publicate e un array valid, cu cele 10 pagini live', () => {
+  assert.deepEqual([...PUBLISHED_URLS].sort(), ['/', '/contact/', '/implicare-sociala/', '/legal/confidentialitate/', '/legal/cookies/', '/servicii/', '/servicii/arhitectura/', '/servicii/topografie/', '/tehnologii/', '/workshopuri/']);
   assert.deepEqual(registryShapeProblems(PUBLISHED_URLS), []);
 });
 

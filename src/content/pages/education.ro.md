@@ -3,7 +3,8 @@ title: "Workshopuri de scanare 3D și robotică în Satu Mare | SAS 360"
 description: "Workshopuri SAS 360, din Satu Mare, despre scanare 3D, robotică și măsurători de teren. Află ce poți învăța, cui se adresează și cum te înscrii."
 slug: "workshopuri"
 sursa: derivat
-stare: de-validat
+stare: aprobat
+aprobatLa: 2026-12-21
 ---
 
 # Workshopuri de scanare 3D, robotică și măsurători de teren

@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compareWorkshops, firstOpenWorkshop, groupWorkshops, partitionExpired, registerHref, startDateIso } from '../src/lib/workshops.ts';
+import { bucharestDayOrNull, compareWorkshops, firstOpenWorkshop, groupWorkshops, partitionExpired, pastInsertIndex, registerHref, startDateIso } from '../src/lib/workshops.ts';
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 const w = (id, data, extra = {}) => ({ id, formId: id, data, inscrieri: 'deschis', ...extra });
@@ -85,16 +85,65 @@ test('M8: corecția din browser există: workshopurile expirate se mută în „
   const script = pageScript();
   assert.ok(script.includes("const { expired } = partitionExpired(Array.from(upcomingList.querySelectorAll<HTMLElement>('li[data-ws-day]'), (li) => ({ li, day: li.dataset.wsDay })), today);"));
   assert.ok(script.includes('for (const { li } of expired) {'));
-  assert.ok(script.includes('pastList.insertBefore(li, before);'));
+  assert.ok(script.includes('pastInsertIndex(Array.from(pastList.children, key), key(li))'), 'aceeași ordine ca la build');
   assert.ok(script.includes("li.querySelector('[data-ws-actions]')?.remove();"), 'butonul de înscriere dispare');
-  assert.ok(script.includes('const today = bucharestDay(new Date());'));
+  assert.ok(script.includes('const today = bucharestDayOrNull(new Date());'));
+  assert.ok(script.includes('if (root && today !== null) {'), 'fără ziua calculată rămâne starea de la build');
 });
 
 test('M7: opțiunea expirată iese din formular în browser', () => {
   const src = read('src/components/CaptureFormScript.astro');
-  assert.ok(src.includes('for (const { option } of partitionExpired(Array.from(workshopSelect.options, (option) => ({ option, day: option.dataset.wsDay })), today).expired) option.remove();'), 'opțiunea expirată se scoate efectiv');
+  assert.ok(src.includes('if (today !== null) for (const { option } of partitionExpired(Array.from(workshopSelect.options, (option) => ({ option, day: option.dataset.wsDay })), today).expired) option.remove();'), 'opțiunea expirată se scoate efectiv');
 });
 
 test('li din calendar poartă id-ul și starea pentru corecția din hero', () => {
-  assert.ok(read('src/pages/workshopuri.astro').includes('<li class="ws-item" data-ws-day={w.data} data-ws-form={w.formId} data-ws-status={w.inscrieri}>'));
+  assert.ok(read('src/pages/workshopuri.astro').includes(`<li class="ws-item" data-ws-day={w.data} data-ws-ora={w.oraStart ?? ''} data-ws-id={w.id} data-ws-form={w.formId} data-ws-status={w.inscrieri}>`));
+});
+
+test('m1: importul modulului nu aruncă atunci când Intl.DateTimeFormat aruncă RangeError; ziua rămâne null', async () => {
+  const Real = Intl.DateTimeFormat;
+  Intl.DateTimeFormat = function Broken() {
+    throw new RangeError('Invalid time zone specified: Europe/Bucharest');
+  };
+  try {
+    const mod = await import('../src/lib/workshops.ts?fara-fusuri');
+    assert.equal(typeof mod.bucharestDay, 'function', 'modulul s-a importat');
+    assert.equal(mod.bucharestDayOrNull(new Date('2026-12-21T10:00:00Z')), null);
+    assert.throws(() => mod.startDateIso('2027-01-15', '11:00'), RangeError);
+  } finally {
+    Intl.DateTimeFormat = Real;
+  }
+  assert.equal(bucharestDayOrNull(new Date('2026-12-21T10:00:00Z')), '2026-12-21');
+});
+
+test('m1: ambele scripturi prind lipsa zilei și rămân pe starea de la build', () => {
+  assert.ok(read('src/components/CaptureFormScript.astro').includes('const today = bucharestDayOrNull(new Date());'));
+  assert.ok(!/^const \w+ = new Intl\.DateTimeFormat/m.test(read('src/lib/workshops.ts')), 'niciun formator creat la import');
+});
+
+test('m2: inserarea din browser în „au avut loc” dă aceeași ordine ca build-ul (aceeași zi: ora, apoi id)', () => {
+  const all = [w('b', '2026-12-01', { oraStart: '09:00' }), w('a', '2026-12-01', { oraStart: '15:00' }), w('c', '2026-12-01', { oraStart: '15:00' }), w('d', '2026-11-30'), w('e', '2026-12-01')];
+  const expected = groupWorkshops(all, '2027-01-01').past.map((x) => x.id);
+  // Se pornește de la un singur element și se inserează pe rând, în orice ordine de intrare.
+  for (const order of [[...all], [...all].reverse(), [all[2], all[4], all[0], all[3], all[1]]]) {
+    const list = [];
+    for (const item of order) list.splice(pastInsertIndex(list, item), 0, item);
+    assert.deepEqual(list.map((x) => x.id), expected);
+  }
+  assert.equal(pastInsertIndex([], all[0]), 0);
+});
+
+test('m2: scriptul trimite data, ora și id-ul fiecărui <li> (ambele liste)', () => {
+  const src = read('src/pages/workshopuri.astro');
+  assert.equal((src.match(/data-ws-ora=\{w\.oraStart \?\? ''\} data-ws-id=\{w\.id\}/g) ?? []).length, 2);
+});
+
+test('m3: JSON-LD Event primește rezumatul afișat în pagină, nu description', () => {
+  assert.match(read('src/pages/workshopuri.astro'), /event\(\{ name: w\.title, description: w\.rezumat,/);
+  assert.ok(read('src/lib/workshops.ts').includes('[w.title, w.rezumat, w.loc, w.localitate]'));
+});
+
+test('M1: lighthouserc.json măsoară și paginile Workshopuri și Implicare socială', () => {
+  const urls = JSON.parse(read('lighthouserc.json')).ci.collect.url;
+  assert.ok(urls.includes('/workshopuri/index.html') && urls.includes('/implicare-sociala/index.html'));
 });

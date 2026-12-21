@@ -2,7 +2,8 @@
 slug: "liceu-scanare-2027"
 title: "Un liceu din Satu Mare"
 sursa: derivat
-stare: de-validat
+stare: aprobat
+aprobatLa: 2026-12-21
 sectiune: cladiri
 ordine: 3
 etapa: planificat

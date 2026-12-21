@@ -122,7 +122,8 @@ test('fișierele reale: fiecare proiect cade într-o secțiune existentă a pagi
     assert.ok(!seen.ordine.has(frontmatter.ordine) && !seen.slug.has(frontmatter.slug), `${f}: ordine sau slug duplicat`);
     seen.ordine.add(frontmatter.ordine);
     seen.slug.add(frontmatter.slug);
-    assert.equal(frontmatter.stare, 'de-validat', `${f}: rămâne de validat până aprobă Ciprian`);
+    assert.equal(frontmatter.stare, 'aprobat', `${f}: aprobat la 2026-12-21`);
+    assert.equal(String(frontmatter.aprobatLa instanceof Date ? frontmatter.aprobatLa.toISOString().slice(0, 10) : frontmatter.aprobatLa), '2026-12-21', `${f}: aprobatLa`);
   }
-  assert.equal(page.frontmatter.stare, 'de-validat');
+  assert.equal(page.frontmatter.stare, 'aprobat');
 });

@@ -10,7 +10,9 @@
         "/servicii/arhitectura/index.html",
         "/servicii/topografie/index.html",
         "/tehnologii/index.html",
-        "/contact/index.html"
+        "/contact/index.html",
+        "/workshopuri/index.html",
+        "/implicare-sociala/index.html"
       ],
       "numberOfRuns": 3,
       "settings": {

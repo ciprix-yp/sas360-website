@@ -49,7 +49,7 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
 <script>
   import { submitLead, guardScriptLoad, turnstileFailure, createSubmitButton, guardSubmit, clearConsentErrorOnCheck, preselectionFromSearch, preselectWorkshop, syncServiceGroup, trackLead, validateLeadForm } from '../lib/lead-form.js';
   import { cleanText, parseMessage, WORKSHOP_NEXT } from '../lib/lead-contract.js';
-  import { bucharestDay, partitionExpired } from '../lib/workshops';
+  import { bucharestDayOrNull, partitionExpired } from '../lib/workshops';
 
   const form = document.getElementById('capture-form') as HTMLFormElement | null;
   const successDiv = document.getElementById('form-success') as HTMLElement | null;
@@ -124,8 +124,9 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
     const workshopSelect = document.getElementById('field-workshop') as HTMLSelectElement | null;
     const workshopValues = () => (workshopSelect ? Array.from(workshopSelect.options, (o) => o.value) : []);
     if (workshopSelect) {
-      const today = bucharestDay(new Date());
-      for (const { option } of partitionExpired(Array.from(workshopSelect.options, (option) => ({ option, day: option.dataset.wsDay })), today).expired) option.remove();
+      // Fără ziua calculată (fus nesuportat) lista rămâne ca la build.
+      const today = bucharestDayOrNull(new Date());
+      if (today !== null) for (const { option } of partitionExpired(Array.from(workshopSelect.options, (option) => ({ option, day: option.dataset.wsDay })), today).expired) option.remove();
       const hasDates = Array.from(workshopSelect.options).some((o) => o.dataset.wsDay !== undefined);
       if (!hasDates) {
         workshopSelect.querySelector('[data-ws-choose]')?.remove();
