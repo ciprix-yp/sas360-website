@@ -4,7 +4,8 @@
 //
 // Dimensiunile de mai jos sunt cele reale ale fișierelor din `public/img/foto/` (le verifică `tests/foto.test.mjs` din
 // antetul WebP). Imaginile sunt decorative: sensul îl poartă textul din jur, deci nu există text alternativ, legendă
-// sau mențiune de sursă.
+// sau mențiune de sursă. Excepție: `soc-scoala` e o ilustrație proprie care spune ceva (nor de puncte -> releveu), deci
+// are `alt` descriptiv; textul lui stă în `ro.json` (`foto.alt.socScoala`) și e legat în PanelPhoto.astro.
 //
 // Toate pozele din secțiuni au același cadru, „Panoul” (ADR-0026, src/styles/photo-panel.css): harta spune doar ce poză
 // are o secțiune; partea (stânga / dreapta) vine din ordinea în pagină. Ce parte din poză se vede (punctul de interes)
@@ -36,7 +37,7 @@ const DEFS = {
   'ws-robot': { ratio: '4:3', widths: [640, 1280] },
   'ws-unghi': { ratio: '16:9', widths: [640, 1280, 1920] },
   'soc-macheta': { ratio: '3:2', widths: [640, 1280, 1920] },
-  'soc-lumina': { ratio: '16:9', widths: [640, 1280, 1920] },
+  'soc-scoala': { ratio: '3:2', widths: [640, 1280, 1920] },
   'soc-cerc': { ratio: '4:5', widths: [640, 960, 1440] },
 } as const satisfies Record<string, FotoDef>;
 
@@ -94,7 +95,7 @@ export const PLACEMENTS: Readonly<Record<FotoPage, Readonly<Record<string, Place
   implicare: {
     // Măsurat (puppeteer, 390×844): începe la ~810 px, deci în primul ecran (la 1440×900 începe la ~904 px, sub el).
     educatie: { foto: 'soc-macheta', eager: true },
-    cladiri: { foto: 'soc-lumina' },
+    cladiri: { foto: 'soc-scoala' },
     'ce-ne-propunem': { foto: 'soc-cerc' },
   },
 };
