@@ -264,7 +264,17 @@ section[id] {
     background-color: var(--color-surface);
     color: var(--color-fg);
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    /* `clip`, nu `hidden`: cât cortina meniului ține `overflow: hidden` pe html, `body` n-ar mai propaga overflow-ul către
+       viewport și `hidden` l-ar face contenitor de derulare, iar pozele `position: sticky` (.photo-panel-media) s-ar lipi
+       de el și ar sări din loc. `clip` taie fără să creeze contenitor de derulare (Safari 16+, iOS 16+). Contract:
+       tests/dist-styles-build.mjs. */
+    overflow-x: clip;
+  }
+  /* Safari < 16 nu cunoaște `clip`: acolo rămâne `hidden` (poza lipită poate sări cât e deschis meniul, pagina nu se trage lateral). */
+  @supports not (overflow: clip) {
+    body {
+      overflow-x: hidden;
+    }
   }
 
   *,

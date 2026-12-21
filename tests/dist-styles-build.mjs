@@ -732,6 +732,18 @@ test('dist: cât cortina e deschisă `html` are overflow hidden; `scrollbar-gutt
   assert.ok(rules.some((r) => r.selector === 'html' && r.body.includes('scrollbar-gutter:stable')), 'scrollbar-gutter pe html');
 });
 
+test('dist: `body` nu e contenitor de derulare (overflow-x: clip), altfel poza lipită sare cât cortina ține overflow hidden pe html', () => {
+  const dir = openBuild();
+  const cssDir = join(dir, '_astro');
+  const css = readdirSync(cssDir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(cssDir, f), 'utf8')).join('\n');
+  // fallback-ul pentru Safari < 16 (`@supports not (overflow: clip)`) e singurul loc unde `body` poate avea `hidden`
+  const main = css.replace(/@supports\s*not\s*\(\s*overflow\s*:\s*clip\s*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}/g, '');
+  const body = cssRules(main).filter((r) => r.selector === 'body');
+  assert.ok(body.some((r) => /overflow-x:clip(?![\w-])/.test(r.body)), 'body: overflow-x: clip');
+  for (const r of body) assert.ok(!/overflow(?:-[xy])?:(?:hidden|auto|scroll)/.test(r.body), `body nu devine contenitor de derulare: ${r.body}`);
+  assert.ok(/@supports\s*not\s*\(\s*overflow\s*:\s*clip\s*\)/.test(css), 'fallback pentru Safari < 16');
+});
+
 test('dist: CSS-ul final are tokenii și cele șase @font-face, fără Barlow și fără paleta veche', () => {
   const dir = openBuild();
   const cssDir = join(dir, '_astro');
