@@ -484,7 +484,7 @@ test('dist producție: linkurile din introducere și din corp spre o ciornă (ș
     keepDraft: ['services/topografie.ro.md'],
     mutate: (copy) => {
       const md = readFileSync(file(copy), 'utf8');
-      const intro = md.replace('Un releveu al casei', 'Un [releveu intro](/servicii/topografie/) al casei');
+      const intro = md.replace('Releveul casei', '[Releveul intro](/servicii/topografie/) casei');
       const body = intro.replace('nu pe estimări.', 'nu pe [estimări corp](/servicii/topografie/#ceva).');
       assert.notEqual(intro, md, 'mutația din introducere se aplică');
       assert.notEqual(body, intro, 'mutația din corp se aplică');
@@ -494,7 +494,7 @@ test('dist producție: linkurile din introducere și din corp spre o ciornă (ș
   try {
     const arhitectura = readFileSync(join(r.dir, 'servicii/arhitectura/index.html'), 'utf8');
     assert.ok(!arhitectura.includes('/servicii/topografie/'), 'niciun link spre ciorna topografie');
-    assert.ok(arhitectura.includes('Un releveu intro al casei'), 'introducerea: textul linkului rămâne');
+    assert.ok(arhitectura.includes('Releveul intro casei'), 'introducerea: textul linkului rămâne');
     assert.ok(arhitectura.includes('nu pe estimări corp.'), 'corpul: textul linkului rămâne');
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
@@ -508,7 +508,7 @@ test('dist producție: cu Topografie ciornă, linkurile din liste (ul, ol) devin
   const swaps = [
     ['ai nevoie de dimensiuni și suprafețe', 'ai nevoie de [dimensiuni](/servicii/topografie/) și suprafețe'], // item de listă cu `-`
     ['Discutăm scopul intervenției', '[Discutăm](/servicii/topografie/) scopul intervenției'], // item de listă numerotată
-    ['Un releveu al casei', 'Un [releveu](/servicii/) al casei'], // hub, în introducere
+    ['Releveul casei', '[Releveul](/servicii/) casei'], // hub, în introducere
     ['nu pe estimări.', 'nu pe [estimări](/contact/).'], // Contact, în corp
   ];
   const r = build({
@@ -529,7 +529,7 @@ test('dist producție: cu Topografie ciornă, linkurile din liste (ul, ol) devin
     assert.ok(!html.includes('/servicii/topografie/'), 'niciun link spre ciorna topografie');
     assert.ok(html.includes('ai nevoie de dimensiuni și suprafețe măsurate'), 'lista cu `-`: textul linkului rămâne');
     assert.ok(html.includes('Discutăm scopul intervenției'), 'lista numerotată: textul linkului rămâne');
-    assert.ok(html.includes('<a href="/servicii/">releveu</a>'), 'hub-ul rămâne link');
+    assert.ok(html.includes('<a href="/servicii/">Releveul</a>'), 'hub-ul rămâne link');
     assert.ok(html.includes('<a href="/contact/">estimări</a>'), 'Contact rămâne link');
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
@@ -828,7 +828,7 @@ test('dist: textele vechi (ofertă, „Scrie-ne.”, „Ce facem”, Academy, pa
   const PAGES_V2 = {
     'index.html': ['Arhitectură și topografie', 'Dincolo de vizibil.', 'Ce vrei să realizezi?', 'Înțelegem proiectul', 'Definim soluția și propunerea comercială', 'Măsurăm și prelucrăm datele', 'Verificăm rezultatul', 'Livrăm și explicăm', 'Tehnologie pentru oameni', 'Educație și acces la tehnologie', 'Să discutăm despre proiectul tău.', 'Discută cu noi', 'Descoperă serviciile'],
     'servicii/index.html': ['Servicii de arhitectură și topografie în Satu Mare', 'Înțelegem proiectul', 'Livrăm și explicăm', 'Spune-ne ce vrei să realizezi', 'Discută cu noi'],
-    'servicii/arhitectura/index.html': ['Servicii de arhitectură în Satu Mare', 'De la clădirea existentă la date pentru proiectare', 'Ce poate arăta scanarea 3D și care sunt limitele ei', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de topografie'],
+    'servicii/arhitectura/index.html': ['Releveu și servicii de arhitectură în Satu Mare', 'De la clădirea existentă la date pentru proiectare', 'Ce poate arăta scanarea 3D și care sunt limitele ei', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de topografie'],
     'servicii/topografie/index.html': ['Servicii de topografie în Satu Mare', 'Cunoaște terenul înainte de a interveni', 'Când ai nevoie de o ridicare topografică?', 'Limitele metodelor de măsurare și investigare', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de arhitectură'],
     'contact/index.html': ['Contact', 'Despre ce vrei să discutăm?', 'Altă întrebare', 'Domeniul proiectului', 'Verificare de securitate…'],
     '404.html': ['Pagina nu a fost găsită.', 'Înapoi la pagina principală'],

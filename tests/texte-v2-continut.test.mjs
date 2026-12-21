@@ -62,7 +62,7 @@ const PAGES = [
     file: 'src/content/services/arhitectura.ro.md',
     title: 'Releveu și arhitectură în Satu Mare, cu scanare 3D | SAS 360',
     description: 'Releveu pentru casa sau clădirea ta, prin scanare 3D, în Satu Mare: planuri, secțiuni și fațade pentru renovare, extindere sau proiectare.',
-    h1: 'Servicii de arhitectură în Satu Mare',
+    h1: 'Releveu și servicii de arhitectură în Satu Mare',
     h2s: [
       'De la clădirea existentă la date pentru proiectare',
       'Releveu și documentarea clădirilor prin scanare 3D',
@@ -74,7 +74,7 @@ const PAGES = [
       'Pentru cine lucrăm',
       'Hai să înțelegem proiectul tău',
     ],
-    firstParagraph: 'Vrei să renovezi o casă, să extinzi o clădire sau să pregătești un proiect de arhitectură? Un releveu al casei sau al clădirii existente îți oferă o bază măsurată pentru deciziile pe care urmează să le iei.',
+    firstParagraph: 'Vrei să renovezi o casă, să extinzi o clădire sau să pregătești un proiect de arhitectură? Releveul casei sau al clădirii îți arată, în planuri, secțiuni și fațade, cum este construcția azi și ce dimensiuni are.',
     steps: true,
   },
   {

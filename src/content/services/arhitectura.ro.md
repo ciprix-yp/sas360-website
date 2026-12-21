@@ -4,7 +4,7 @@ description: "Releveu pentru casa sau clădirea ta, prin scanare 3D, în Satu Ma
 slug: "arhitectura"
 sursa: derivat
 stare: aprobat
-aprobatLa: 2026-12-15
+aprobatLa: 2026-12-21
 grupa: arhitectura
 ordine: 1
 problema: "Ai nevoie de geometria reală a unei clădiri existente înainte să o proiectezi, să o renovezi sau să o administrezi, iar planurile vechi lipsesc sau nu mai corespund realității."
@@ -21,9 +21,9 @@ limite:
   - "Modelarea BIM se include doar dacă a fost stabilită și contractată separat ca parte a proiectului."
 ---
 
-# Servicii de arhitectură în Satu Mare
+# Releveu și servicii de arhitectură în Satu Mare
 
-Vrei să renovezi o casă, să extinzi o clădire sau să pregătești un proiect de arhitectură? Un releveu al casei sau al clădirii existente îți oferă o bază măsurată pentru deciziile pe care urmează să le iei.
+Vrei să renovezi o casă, să extinzi o clădire sau să pregătești un proiect de arhitectură? Releveul casei sau al clădirii îți arată, în planuri, secțiuni și fațade, cum este construcția azi și ce dimensiuni are.
 
 La SAS 360, în Satu Mare, documentăm clădirile prin scanare 3D și pregătim relevee și date pentru proiectare, cu echipamente proprii. Pentru proiectarea de arhitectură colaborăm cu un arhitect cu drept de semnătură.
 
@@ -58,7 +58,7 @@ Dacă proiectul necesită modelare BIM (modelarea informațională a construcți
 
 ## Proiectare de arhitectură
 
-Completăm serviciile de documentare a clădirilor cu proiectare de arhitectură, în colaborare cu un arhitect cu drept de semnătură. Echipa SAS 360 realizează scanarea, releveul și pregătirea datelor, folosind echipamentele proprii.
+Cauți un arhitect pentru un proiect în Satu Mare? Proiectarea de arhitectură o realizăm în colaborare cu un arhitect cu drept de semnătură. Echipa SAS 360 realizează scanarea, releveul și pregătirea datelor, cu echipamente proprii.
 
 ## De ce depinde costul unui releveu? {#de-ce-depinde-costul}
 
