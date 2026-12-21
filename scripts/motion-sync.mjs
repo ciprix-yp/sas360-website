@@ -203,6 +203,8 @@ for (const vp of VIEWPORTS) {
 }
 
 await browser.close();
+// `close()` așteaptă conexiunile keep-alive rămase deschise: se închid explicit, ca procesul să se termine singur.
+server.closeAllConnections();
 await new Promise((ok) => server.close(ok));
 
 console.log('pagină | lățime | animate | text-înaintea-H2 ms | pereche ms | gol ms');
@@ -216,3 +218,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log('\nmotion-sync: OK');
+// Plasă de siguranță: orice mâner rămas (proces Chrome, socket) nu mai ține procesul în viață după „OK”.
+process.exit(0);
