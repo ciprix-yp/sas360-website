@@ -13,7 +13,7 @@ export const MAX_BODY_BYTES = 16 * 1024;
 // Data publicarii politicii de confidentialitate = DATA_PUBLICARII din src/lib/firm.js. Se tine in pas cu ea;
 // tests/legal-consistency.test.mjs pica daca difera. Nu importam firm.js aici: serverul ruleaza in Worker,
 // separat de build-ul site-ului.
-export const CONSENT_VERSION = 'confidentialitate-{{DATA_PUBLICARII}}';
+export const CONSENT_VERSION = 'confidentialitate-2026-12-22';
 export const SOURCE = 'site';
 // ADR-0013: contractul câmpurilor are o singură sursă, partajată cu formularul (src/lib/lead-contract.js).
 export { INTERESTS, SERVICES, MESSAGE_MAX_CHARS, sanitizePage, parseWorkshop } from '../src/lib/lead-contract.js';

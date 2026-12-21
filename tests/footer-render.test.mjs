@@ -62,7 +62,10 @@ test('finanțarea cu date de test: apar exact valorile date; cu funding=null cel
   const html = await render({ lang: 'ro', funding: TEST_FUNDING });
   assert.deepEqual(paragraphs(cell(html, 'finantare')), ['Titlul proiectului: Proiect de test', 'Cod SMIS: 123456']);
   const none = await render({ lang: 'ro', funding: null });
-  assert.ok(!none.includes('id="finantare"') && !none.includes('<img'));
+  // singura imagine din subsol e pictograma ANPC SAL (tests/anpc-build.mjs); finanțarea nu are sigle
+  assert.ok(!none.includes('id="finantare"'));
+  assert.deepEqual(attrValues(none.slice(none.indexOf('<img')), 'src').slice(0, 1), ['/img/anpc/sal-pictograma.v1.png']);
+  assert.equal([...none.matchAll(/<img\b/g)].length, 1, 'o singură imagine în subsol');
   assert.ok(none.includes('mailto:'), 'restul celulelor rămân');
 });
 

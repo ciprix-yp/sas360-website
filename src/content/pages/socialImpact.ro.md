@@ -8,7 +8,7 @@ stare: de-validat
 
 # Implicare socială: tehnologie pentru oameni
 
-Pentru SAS 360, implicarea socială înseamnă să folosim tehnologia și ca să creăm ocazii de învățare, de muncă și de participare în comunitate. Le arătăm elevilor cum funcționează tehnologiile cu care lucrăm și ajutăm la documentarea digitală a unor clădiri pentru copii și elevi din Satu Mare.
+Pentru SAS 360, implicarea socială înseamnă să folosim tehnologia pentru a crea ocazii de învățare, de muncă și de participare în comunitate. Le arătăm elevilor cum funcționează tehnologiile cu care lucrăm și ajutăm la documentarea digitală a unor clădiri pentru copii și elevi din Satu Mare.
 
 Mai jos găsești fiecare proiect, cu stadiul lui, și separat ce ne propunem.
 
@@ -16,7 +16,7 @@ Mai jos găsești fiecare proiect, cu stadiul lui, și separat ce ne propunem.
 
 ## Clădiri pentru copii și elevi, documentate digital {#cladiri}
 
-Lucrăm la documentarea digitală a unor clădiri publice din Satu Mare, în vederea reabilitării lor. Lucrările sunt gratuite pentru beneficiar.
+Lucrăm la documentarea digitală a unor clădiri publice din Satu Mare, în vederea reabilitării lor. Nu cerem bani pentru aceste lucrări.
 
 Pentru fiecare clădire, colaborarea prevede două rezultate:
 
@@ -36,7 +36,7 @@ Acestea sunt intenții, nu rezultate. Ne propunem:
 
 ## Cum prezentăm rezultatele {#rezultate}
 
-Arătăm stadiul fiecărui proiect și publicăm un rezultat doar când îl putem documenta. Nu prezentăm numărul de vizualizări sau de aprecieri drept impact social. Datele despre participanți le comunicăm doar când avem temei și le protejăm.
+Arătăm stadiul fiecărui proiect și publicăm un rezultat doar când îl putem documenta. Nu prezentăm numărul de vizualizări sau de aprecieri drept impact social.
 
 ## Construim împreună {#colaborare}
 

@@ -8,7 +8,7 @@ ordine: 1
 etapa: incheiat
 cand: "11 decembrie 2026"
 unde: "Camera de Comerț din Satu Mare"
-pentruCine: "inclusiv elevi de liceu care studiază arhitectura"
+pentruCine: "printre participanți, elevi de liceu care studiază arhitectura"
 cuSprijinul: "asociația EduAct"
 partener: "Skygrid"
 linkText: "Vezi pagina Workshopuri"

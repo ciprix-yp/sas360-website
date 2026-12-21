@@ -4,7 +4,7 @@ description: "Releveu de clădire, măsurători topografice sau investigații cu
 slug: "servicii"
 sursa: derivat
 stare: aprobat
-aprobatLa: 2026-12-16
+aprobatLa: 2026-12-21
 ---
 
 # Servicii de arhitectură și topografie în Satu Mare
@@ -20,7 +20,7 @@ Planurile casei lipsesc sau nu mai corespund realității? Documentăm clădirea
 În funcție de lucrarea stabilită, poți primi:
 
 - **Releveu:** planuri, secțiuni și fațade realizate pe baza măsurătorilor suprafețelor vizibile și accesibile.
-- **Date pentru proiectare:** geometria măsurată a clădirii, inclusiv un nor de puncte — o reprezentare digitală formată din puncte măsurate în spațiu. Modelarea BIM, care organizează informațiile despre construcție într-un model digital, poate fi inclusă dacă o stabilim și o contractăm.
+- **Date pentru proiectare:** geometria măsurată a clădirii, inclusiv un nor de puncte, adică o reprezentare digitală formată din puncte măsurate în spațiu. Modelarea BIM, care organizează informațiile despre construcție într-un model digital, poate fi inclusă dacă o stabilim și o contractăm.
 - **Proiect de arhitectură:** realizat în colaborare cu un arhitect cu drept de semnătură.
 
 Pentru proprietari și administratori de clădiri, arhitecți, ingineri, firme de construcții și autorități publice.

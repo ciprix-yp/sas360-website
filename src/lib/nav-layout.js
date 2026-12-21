@@ -9,7 +9,7 @@
 // Butonul „Discută cu noi” nu face parte din meniu: e vizibil doar peste prag (când meniul stă în rând sau nu există
 // butonul „Meniu”). Sub prag pleacă din antet și rămâne în hero (ADR-0024).
 // Nota: pragurile de 480 și 1120 px au fost măsurate cu eticheta „Contact”, mai scurtă cu 45 px decât „Discută cu noi”.
-// Re-măsurat la 21.12 (ADR-0026), în Chrome, cu „Discută cu noi” și sigla completă: cu 3 elemente (Servicii, Tehnologii,
+// Re-măsurat la 21.12 (ADR-0027), în Chrome, cu „Discută cu noi” și sigla completă: cu 3 elemente (Servicii, Tehnologii,
 // Workshopuri) și cu 4 simulate (+ „Implicare socială”), la 1120, 1280 și 1440 px: fără depășire orizontală, fără rupere de rând,
 // butonul în interiorul containerului; liber între siglă și meniu cu 4 elemente: 227 px la 1120, 371 px la 1280, 499 px la 1440
 // (cu 3: 372 / 516 / 644). Pragul rămâne 1120 px. Planșa Cortina (1119, 768, 390 px) se deschide și se închide cu 3 și cu 4 elemente.

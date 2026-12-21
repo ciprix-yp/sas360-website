@@ -418,6 +418,11 @@ const contactLinkClass =
     color: var(--color-fg);
   }
 
+  /* `gap` din grila fieldset-ului nu se aplică după <legend> (nu e element-copil al grilei): 8 px ca la celelalte câmpuri. */
+  legend.form-label {
+    margin-bottom: 8px;
+  }
+
   .form-optional {
     margin-left: 0.25rem;
     font-weight: 400;

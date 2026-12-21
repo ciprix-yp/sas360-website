@@ -38,33 +38,34 @@ export interface PhotoSlot {
 
 // Fotografiile se exportă din telefon fără EXIF/GPS, rotite fizic (fără tagul Orientation) și decupate 4:3; imaginile AI
 // sunt 16:9. Doar WebP, în 640 și 1280 de pixeli lățime, ca `width`/`height` declarate să fie cele afișate și să nu apară
-// CLS. Rămâne `<img>` simplu, nu astro:assets.
-const photo = (name: string, ratio: readonly [number, number] = [4, 3]): PhotoFiles => {
-  const file = (width: number): ImageFile => ({ src: `/img/tehnologii/${name}.v1.${width}.webp`, width, height: (width * ratio[1]) / ratio[0] });
-  return { ...file(1280), variants: [file(640), file(1280)] };
+// CLS. Rămâne `<img>` simplu, nu astro:assets. `large` e lățimea celei mai mari variante, când decupajul e mai mic de 1280.
+const photo = (name: string, ratio: readonly [number, number] = [4, 3], large = 1280): PhotoFiles => {
+  const file = (width: number): ImageFile => ({ src: `/img/tehnologii/${name}.${width}.webp`, width, height: (width * ratio[1]) / ratio[0] });
+  return { ...file(large), variants: [file(640), file(large)] };
 };
 
 export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
   'robot-go2': {
     kind: 'ai',
     alt: 'Imagine generată cu AI: robotul patruped Unitree Go2, cu un senzor LiDAR montat pe spate, pe un teren pietros; în jur, norul de puncte colorat al scanării, care redă vegetația și o clădire.',
-    photo: photo('robot-go2', [16, 9]),
+    photo: photo('robot-go2.v1', [16, 9]),
   },
   'scaner-slam': {
     kind: 'foto',
     alt: 'Scanerul laser portabil SHARE SLAM, ținut de mâner, la workshopul SAS 360.',
-    photo: photo('scaner-slam-01'),
+    // v2: decupaj fără scaunele albastre și masă; literele de pe carcasă sunt estompate, fiindcă în panou poza se vede mai mare.
+    photo: photo('scaner-slam-01.v2', [4, 3], 952),
   },
   // Georadarul nu apare în nicio fotografie a firmei.
   georadar: {
     kind: 'ai',
     alt: 'Imagine generată cu AI: georadar pe un cărucior cu patru roți, cu antenă GNSS și unitate de control, pe un pavaj de piatră, lângă zidurile joase ale unor ruine.',
-    photo: photo('georadar', [16, 9]),
+    photo: photo('georadar.v1', [16, 9]),
   },
   'receptor-gnss': {
     kind: 'foto',
     alt: 'Receptorul GNSS RTK ținut în mână: inelul portocaliu, cele două camere și deschiderea laserului.',
-    photo: photo('receptor-gnss-05'),
+    photo: photo('receptor-gnss-05.v1'),
   },
 };
 
@@ -86,9 +87,6 @@ export function activePhoto(id: string, slots: Readonly<Record<string, PhotoSlot
 
 /** Atributul `srcset` al unei fotografii: variantele cu lățimea lor în pixeli. */
 export const srcsetOf = (photoFiles: PhotoFiles): string => photoFiles.variants.map((v) => `${v.src} ${v.width}w`).join(', ');
-
-/** `sizes` al fotografiilor: coloana de text are cel mult 40em (`.tech-figure img`), sub 48em ocupă tot ecranul. */
-export const PHOTO_SIZES = '(min-width: 48em) 40em, 100vw';
 
 export interface TechSection {
   /** Paragrafele de dinaintea primului „La ce îl folosim.” */

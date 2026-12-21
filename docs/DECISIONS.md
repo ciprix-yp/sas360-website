@@ -8,7 +8,7 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
-## ADR-0026 — Pagina Workshopuri: calendar cronologic, grupare la build corectată în browser, adrese noi pentru Workshopuri și Implicare socială
+## ADR-0027 — Pagina Workshopuri: calendar cronologic, grupare la build corectată în browser, adrese noi pentru Workshopuri și Implicare socială
 
 **Data:** 2026-12-21 · **Stare:** acceptat (lotul 1 din 3; formularul de înscriere și pagina Implicare socială urmează) · **A decis:** cererea operatorului („încă două pagini acolo sus”: Workshopuri cu calendar și înscriere, Implicare socială); interpretările echipei sunt marcate mai jos · **Modifică:** ADR-0012 (adresele `education` și `socialImpact`), ADR-0024 (re-măsurarea antetului)
 
@@ -37,6 +37,37 @@ Singurul workshop real e cel din 11.12.2026 (trecut); nu există workshopuri vii
 - **Proiecte:** colecția `implicare` (un fișier per proiect, `src/content/implicare/`), componenta `ProjectBlock.astro` cu aceleași clase ca rândul din calendar (`workshopuri.css`). Un câmp opțional fără valoare nu se afișează (`src/lib/implicare.ts`, schema respinge și șirurile goale). Starea (Planificat, În desfășurare, Scanare realizată, Încheiat) e text în chenar. Ciornele nu se listează în producție, iar pagina live fără nicio intrare aprobată oprește build-ul (`PAGE_COLLECTIONS`).
 - **Workshopuri:** textul paginii, microtextele calendarului (etichete, „Locuri ocupate”, „Încheiat”, „Vezi ce am prezentat”, numele accesibil al butonului) și titlul/descrierea Google vin din ciorna finală; câmp nou `participare` (și `detalii`, opțional) în colecția `workshops`.
 - Ambele pagini rămân `stare: de-validat` până la aprobarea lui Ciprian (producția pe `main` pică intenționat până atunci). Pozele vin în lotul 3b (secțiunile `#educatie` și `#cladiri`).
+---
+
+## ADR-0026 — „Panoul”: același cadru pentru toate pozele
+
+**Data:** 2026-12-21 · **Stare:** acceptat (lansare 21.12) · **A decis:** operatorul („B, Panoul”, din trei direcții prototipate) · **Modifică:** ADR-0022 (tiparele A, B și D, colțurile rotunjite) · **Completează:** ADR-0025
+
+### Context
+Pozele stăteau în coloana de text, fiecare cu alt tipar (bandă, lateral, pereche), cu colțuri rotunjite și lățimi diferite. Operatorul a respins
+integrarea lor cu textul și a cerut un singur cadru vizual, pe toate paginile cu poze.
+
+### Decizie
+- **Panoul:** poza pornește din marginea ecranului, iar textul stă pe un panou de culoarea paginii care îi decupează colțul. Fără umbre, chenare sau colțuri rotunjite.
+- **Alternanța** (stânga, dreapta) vine din ordinea secțiunilor cu poză (`panelClasses`), nu din hartă. Harta `PLACEMENTS` spune doar ce poză are o secțiune.
+- **Geometria** (`src/styles/photo-panel.css`): coloane de grilă, fără lățimi în `vw`, ca bara de derulare vizibilă să nu producă derulare orizontală.
+  De la 60rem poza rămâne lipită (`position: sticky`) cât se citește textul secțiunii; sub 60rem stă deasupra textului.
+- **Panoul e un pseudo-element static:** titlul se mișcă la intrare (ADR-0025), decupajul nu.
+- **Acasă:** perechea de servicii are poza sus, iar panoul cu numărul și pictograma îi decupează colțul din stânga jos.
+- **/tehnologii/:** echipamentele stau în același cadru, cu legendele și `alt`-urile neschimbate (legenda sub poză; pe telefon, primul rând din panou);
+  tripticul ocupă toată grila paginii. Poza scanerului e un decupaj nou (`scaner-slam-01.v2`), fără scaune și masă, cu literele de pe carcasă estompate.
+- **Punctul de interes** al fiecărei poze stă în CSS (`global.css`, pe `data-foto`; echipamentele în `tehnologii.css`), fiindcă CSP nu permite stiluri inline.
+- **`sizes`** se calculează din geometria panoului și din raportul pozei (`panelSizes`): de la 60rem, o poză mai lată decât cadrul se desenează mai lată
+  decât el. Sub 60rem rămâne `100vw`, ca un telefon cu DPR 3 să ia varianta de 1280, nu pe cea de 1920.
+- **Trei lățimi** (640 / 1280 / 1920, respectiv 640 / 960 / 1440) la pozele din panouri; `top-subsol` rămâne la două (sursa nu are mai multă claritate).
+
+### Opțiuni respinse
+- **A și C** din prototip (`proto/cadre-foto`, doar ca referință).
+- **Păstrarea tiparelor pe secțiune:** fiecare poză nouă ar fi cerut o decizie de așezare.
+
+### Consecințe
+- O poză nouă înseamnă un rând în `PLACEMENTS` și, dacă e nevoie, un punct de interes.
+- Nu s-a verificat în Safari și nici pe un iPhone real (doar Chrome headless).
 
 ---
 
@@ -168,7 +199,7 @@ de piatră lângă ruine.
 
 ## ADR-0022 — Fotografii generice de atmosferă: decorative, fără mențiune pe site, cu două tipare de mișcare
 
-**Data:** 2026-12-19 · **Stare:** acceptat, modificat 19.12 de ADR-0025 (imaginea 0,9 s, tripticul la încărcare) · **A decis:** operatorul („Aprob, integrează”) · **Completează:** ADR-0014 (durata mișcării)
+**Data:** 2026-12-19 · **Stare:** acceptat, modificat 19.12 de ADR-0025 (imaginea 0,9 s, tripticul la încărcare) și 21.12 de ADR-0026 (cadrul pozelor: „Panoul”) · **A decis:** operatorul („Aprob, integrează”) · **Completează:** ADR-0014 (durata mișcării)
 
 ### Context
 Paginile aprobate (Acasă, servicii, tehnologii) sunt text pe fond deschis. Operatorul a ales 11 fotografii generice de atmosferă
@@ -499,6 +530,10 @@ token valid.
 - Decizia despre banner o ia juristul. Testul practic de la lansare (browser curat, DevTools → Application → Cookies și Local
   Storage, după încărcare) e condiție necesară, nu suficientă: ghidul EDPB 2/2023 include în art. 5(3) ePrivacy și accesul prin
   JS sau pixeli, nu doar cookie-urile. Fără banner doar dacă și juristul confirmă.
+- **Nota de stare, 18.12.2026:** decizia despre banner e luată. La lansare: **fără banner, fără link „Setări cookies” și fără
+  Google Analytics**; juristul a avizat ciorna v1.2 fără modificări, iar paginile publică „varianta fără Google Analytics”
+  (politica de cookies = varianta scurtă; textul stă în `src/lib/legal-ro.js`, data publicării 22.12.2026). Testul practic de
+  la lansare rămâne verificare, nu decizie. Bannerul vine doar odată cu Google Analytics, cu text nou avizat și dată nouă.
 - Beacon-ul trimite `location.search`: formularul de captare are `method="post" action="/api/lead"`, ca fără JS datele să nu
   ajungă într-un URL cu GET.
 

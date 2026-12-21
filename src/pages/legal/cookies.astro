@@ -2,8 +2,9 @@
 import LegalDoc from '../../components/LegalDoc.astro';
 import { t } from '../../lib/i18n';
 import { pageMeta } from '../../lib/content';
+import { COOKIES_SECTIONS } from '../../lib/legal-ro.js';
 
-// Textul politicii de cookies a SAS 360 vine în M2 (aprobat de client); până atunci LegalDoc randează textul de rezervă.
+// Textul avizat (v1.2, „varianta scurtă”, fără Google Analytics) stă în src/lib/legal-ro.js.
 // Data = DATA_PUBLICARII din src/lib/firm.js. Titlul și descrierea vin din src/content/pages/cookies.ro.md; cheile din
 // ro.json sunt rezerva.
 const meta = await pageMeta('cookies', 'ro');
@@ -12,6 +13,7 @@ const doc = {
   description: meta.description ?? t('ro', 'legal.cookiesDescription'),
   noindex: meta.noindex,
   heading: t('ro', 'legal.cookiesTitle'),
+  sections: COOKIES_SECTIONS,
 };
 ---
 

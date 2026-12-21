@@ -94,7 +94,7 @@ test('dist: titlul și descrierea din <head> ale paginii Acasă sunt cele din sr
 });
 
 const SERVICE_PAGES = [
-  ['servicii/index.html', 'pages/services.ro.md', ['final']],
+  ['servicii/index.html', 'pages/services.ro.md', ['hero', 'final']],
   ['servicii/arhitectura/index.html', 'services/arhitectura.ro.md', ['hero', 'final']],
   ['servicii/topografie/index.html', 'services/topografie.ro.md', ['hero', 'final']],
 ];
@@ -137,7 +137,7 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
     const cross = page.lastIndexOf(`href="/servicii/${other}/"`);
     assert.ok(cross > page.indexOf('data-cta-loc="final"') && page.indexOf('data-cta-loc="final"') > 0, `${slug}: butonul final înaintea trimiterii spre ${other}`);
   }
-  assert.deepEqual(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).map((c) => c.loc), ['final'], 'hub: doar CTA-ul final (cardurile păstrează numai „Vezi serviciile de …”)');
+  assert.deepEqual(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).map((c) => c.loc), ['hero', 'final'], 'hub: CTA în hero (primul ecran pe mobil) și CTA final; cardurile păstrează numai „Vezi serviciile de …”');
   // Ordinea din ciornă: butonul final „Discută cu noi” vine înaintea trimiterii „Ai nevoie și de…”.
   for (const [slug, crossText] of [['arhitectura', 'Ai nevoie și de măsurători'], ['topografie', 'Ai nevoie de un releveu']]) {
     const page = readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8');
@@ -171,7 +171,8 @@ test('dist: fiecare CTA „Discută cu noi” are serviciul potrivit paginii (ma
     for (const a of found) assert.equal(a.href, href(service), `${page}: ${a.text}`);
   }
   for (const a of anchors('servicii/arhitectura/index.html').concat(anchors('servicii/topografie/index.html'))) assert.equal(a.text, 'Discută cu noi');
-  assert.deepEqual(anchors('servicii/index.html').map((a) => [a.text, a.href]), [['Discută cu noi', href('nu-stiu')]]);
+  // Hub: unul în hero (D1) și unul la final, cu aceeași destinație.
+  assert.deepEqual(anchors('servicii/index.html').map((a) => [a.text, a.href]), [['Discută cu noi', href('nu-stiu')], ['Discută cu noi', href('nu-stiu')]]);
   // Acasă: „Discută cu noi” → oferta cu serviciul `nu-stiu` (lotul copywriterului T23); linkul educațional → interes=educatie.
   assert.deepEqual(anchors('index.html').map((a) => [a.text, a.href]), [
     ['Discută cu noi', href('nu-stiu')],
@@ -484,7 +485,7 @@ test('dist producție: linkurile din introducere și din corp spre o ciornă (ș
     keepDraft: ['services/topografie.ro.md'],
     mutate: (copy) => {
       const md = readFileSync(file(copy), 'utf8');
-      const intro = md.replace('Un releveu al casei', 'Un [releveu intro](/servicii/topografie/) al casei');
+      const intro = md.replace('Releveul casei', '[Releveul intro](/servicii/topografie/) casei');
       const body = intro.replace('nu pe estimări.', 'nu pe [estimări corp](/servicii/topografie/#ceva).');
       assert.notEqual(intro, md, 'mutația din introducere se aplică');
       assert.notEqual(body, intro, 'mutația din corp se aplică');
@@ -494,7 +495,7 @@ test('dist producție: linkurile din introducere și din corp spre o ciornă (ș
   try {
     const arhitectura = readFileSync(join(r.dir, 'servicii/arhitectura/index.html'), 'utf8');
     assert.ok(!arhitectura.includes('/servicii/topografie/'), 'niciun link spre ciorna topografie');
-    assert.ok(arhitectura.includes('Un releveu intro al casei'), 'introducerea: textul linkului rămâne');
+    assert.ok(arhitectura.includes('Releveul intro casei'), 'introducerea: textul linkului rămâne');
     assert.ok(arhitectura.includes('nu pe estimări corp.'), 'corpul: textul linkului rămâne');
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
@@ -508,7 +509,7 @@ test('dist producție: cu Topografie ciornă, linkurile din liste (ul, ol) devin
   const swaps = [
     ['ai nevoie de dimensiuni și suprafețe', 'ai nevoie de [dimensiuni](/servicii/topografie/) și suprafețe'], // item de listă cu `-`
     ['Discutăm scopul intervenției', '[Discutăm](/servicii/topografie/) scopul intervenției'], // item de listă numerotată
-    ['Un releveu al casei', 'Un [releveu](/servicii/) al casei'], // hub, în introducere
+    ['Releveul casei', '[Releveul](/servicii/) casei'], // hub, în introducere
     ['nu pe estimări.', 'nu pe [estimări](/contact/).'], // Contact, în corp
   ];
   const r = build({
@@ -529,7 +530,7 @@ test('dist producție: cu Topografie ciornă, linkurile din liste (ul, ol) devin
     assert.ok(!html.includes('/servicii/topografie/'), 'niciun link spre ciorna topografie');
     assert.ok(html.includes('ai nevoie de dimensiuni și suprafețe măsurate'), 'lista cu `-`: textul linkului rămâne');
     assert.ok(html.includes('Discutăm scopul intervenției'), 'lista numerotată: textul linkului rămâne');
-    assert.ok(html.includes('<a href="/servicii/">releveu</a>'), 'hub-ul rămâne link');
+    assert.ok(html.includes('<a href="/servicii/">Releveul</a>'), 'hub-ul rămâne link');
     assert.ok(html.includes('<a href="/contact/">estimări</a>'), 'Contact rămâne link');
   } finally {
     rmSync(r.dir, { recursive: true, force: true });
@@ -828,7 +829,7 @@ test('dist: textele vechi (ofertă, „Scrie-ne.”, „Ce facem”, Academy, pa
   const PAGES_V2 = {
     'index.html': ['Arhitectură și topografie', 'Dincolo de vizibil.', 'Ce vrei să realizezi?', 'Înțelegem proiectul', 'Definim soluția și propunerea comercială', 'Măsurăm și prelucrăm datele', 'Verificăm rezultatul', 'Livrăm și explicăm', 'Tehnologie pentru oameni', 'Educație și acces la tehnologie', 'Să discutăm despre proiectul tău.', 'Discută cu noi', 'Descoperă serviciile'],
     'servicii/index.html': ['Servicii de arhitectură și topografie în Satu Mare', 'Înțelegem proiectul', 'Livrăm și explicăm', 'Spune-ne ce vrei să realizezi', 'Discută cu noi'],
-    'servicii/arhitectura/index.html': ['Servicii de arhitectură în Satu Mare', 'De la clădirea existentă la date pentru proiectare', 'Ce poate arăta scanarea 3D și care sunt limitele ei', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de topografie'],
+    'servicii/arhitectura/index.html': ['Releveu și servicii de arhitectură în Satu Mare', 'De la clădirea existentă la date pentru proiectare', 'Ce poate arăta scanarea 3D și care sunt limitele ei', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de topografie'],
     'servicii/topografie/index.html': ['Servicii de topografie în Satu Mare', 'Cunoaște terenul înainte de a interveni', 'Când ai nevoie de o ridicare topografică?', 'Limitele metodelor de măsurare și investigare', 'Hai să înțelegem proiectul tău', 'Discută cu noi', 'Descoperă serviciile de arhitectură'],
     'contact/index.html': ['Contact', 'Despre ce vrei să discutăm?', 'Altă întrebare', 'Domeniul proiectului', 'Verificare de securitate…'],
     '404.html': ['Pagina nu a fost găsită.', 'Înapoi la pagina principală'],
@@ -974,7 +975,16 @@ test('dist T23: Servicii are S1 și G1, linkurile spre detalii, listele și un s
   const hrefs = new Set([...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((m) => decodeEntities(m[1])));
   for (const href of ['/servicii/arhitectura/', '/servicii/topografie/', '/contact/?interes=oferta&serviciu=nu-stiu']) assert.ok(hrefs.has(href), href);
   assert.equal((html.match(/data-cta-loc="final"/g) ?? []).length, 1, 'butonul final apare o singură dată');
-  assert.equal((html.match(/data-cta-id="solicita_oferta"/g) ?? []).length, 1, 'un singur buton de ofertă în pagină (antetul are alt id)');
+  // D1 (audit 21.12): pe mobil primul ecran nu avea niciun buton („Discută cu noi” scos din antet, ADR-0024). Intenția: exact
+  // două butoane de ofertă, același text și aceeași destinație: unul în hero (înaintea primei secțiuni), unul la final.
+  assert.equal((html.match(/data-cta-id="solicita_oferta"/g) ?? []).length, 2, 'două butoane de ofertă: hero și final (antetul are alt id)');
+  assert.equal((html.match(/data-cta-loc="hero"/g) ?? []).length, 1, 'butonul din hero apare o singură dată');
+  const offerTags = (html.match(/<a [^>]*data-cta-id="solicita_oferta"[^>]*>[^<]*<\/a>/g) ?? []);
+  assert.deepEqual(offerTags.map((a) => decodeEntities(a.match(/href="([^"]*)"/)?.[1] ?? '')), ['/contact/?interes=oferta&serviciu=nu-stiu', '/contact/?interes=oferta&serviciu=nu-stiu'], 'aceeași destinație');
+  assert.ok(offerTags.every((a) => a.includes('class="btn btn-primary"') && a.endsWith('>Discută cu noi</a>')), 'aceeași componentă și același text');
+  const heroEnd = html.indexOf('</section>', html.indexOf('class="svc-hero"'));
+  assert.ok(html.indexOf('data-cta-loc="hero"') > html.indexOf('class="svc-hero"') && html.indexOf('data-cta-loc="hero"') < heroEnd, 'butonul din hero stă în secțiunea hero');
+  assert.ok(html.indexOf('data-cta-loc="final"') > html.indexOf('id="arhitectura"'), 'butonul final stă după secțiunile de grupări');
   assert.equal((html.match(/<ul class="svc-rows/g) ?? []).length, 2, 'două liste cu buline (Arhitectură, Topografie)');
   assert.equal((html.match(/<ol[\s>]/g) ?? []).length, 1, 'lista cu cei cinci pași');
 });
@@ -1042,20 +1052,22 @@ test('dist: sigla din antet nu se îngustează la nicio lățime (regula de baz�
   assert.match(narrowDecls(css, '.nav-cta') ?? '', /(^|;)padding-inline:calc\(var\(--spacing\) \* 2\)(;|$)/, 'butonul „Discută cu noi”: padding de 8 px');
 });
 
-// Subsolul sub 375 px: Pagini și Contact pe rânduri separate (două coloane lasă ~100 px pentru e-mail și telefon). Pragul e
-// exclusiv (`width<23.4375rem`): la 375 px aspectul nu se schimbă. Regula se caută în corpul blocului media din build.
-/** Corpurile blocurilor @media cu `width < 23.4375rem` (forma `width<23.4375rem` din CSS-ul minificat; regexul nu prinde alt `max-width`). */
-export const footerNarrowBodies = (css) => mediaBodies(css, /(?:width\s*<\s*23\.4375rem)/);
+// Subsolul sub 412 px: Pagini și Contact pe rânduri separate (două coloane lasă ~100 px pentru e-mail și telefon; la 390 px
+// e-mailul se rupea în „contact@ / sas360.ro”). Pragul e exclusiv (`width<25.75rem`): la 412 px aspectul nu se schimbă.
+// Regula se caută în corpul blocului media din build.
+/** Corpurile blocurilor @media cu `width < 25.75rem` (forma `width<25.75rem` din CSS-ul minificat; regexul nu prinde alt `max-width`). */
+export const footerNarrowBodies = (css) => mediaBodies(css, /(?:width\s*<\s*25\.75rem)/);
 
-test('ajutor: footerNarrowBodies prinde doar pragul exclusiv de 23.4375rem', () => {
-  assert.deepEqual(footerNarrowBodies('@media (width<23.4375rem){.a{x:1}}'), ['.a{x:1}']);
-  assert.deepEqual(footerNarrowBodies('@media (width<=23.4375rem){.a{x:1}}@media (min-width:23.4375rem){.b{y:2}}'), []);
+test('ajutor: footerNarrowBodies prinde doar pragul exclusiv de 25.75rem', () => {
+  assert.deepEqual(footerNarrowBodies('@media (width<25.75rem){.a{x:1}}'), ['.a{x:1}']);
+  assert.deepEqual(footerNarrowBodies('@media (width<=25.75rem){.a{x:1}}@media (min-width:25.75rem){.b{y:2}}'), []);
 });
 
-test('dist: sub 375 px (width<23.4375rem) subsolul pune Pagini și Contact pe toată lățimea; telefonul are white-space:nowrap', () => {
+test('dist: sub 412 px (width<25.75rem) subsolul pune Pagini și Contact pe toată lățimea; telefonul are white-space:nowrap și aer deasupra', () => {
   const css = builtCss(openBuild());
+  assert.match(declsForSelectors(css, ['.cell-contact li+li']) ?? '', /(^|;)margin-top:\.75rem(;|$)/, '„Telefon” are 12 px deasupra, sub e-mail');
   const bodies = footerNarrowBodies(css);
-  assert.ok(bodies.length > 0, 'blocul media width<23.4375rem al subsolului lipsește din CSS-ul din build');
+  assert.ok(bodies.length > 0, 'blocul media width<25.75rem al subsolului lipsește din CSS-ul din build');
   // Toate declarațiile regulilor care conțin selectorul (grupat cu altul sau singur), unite.
   const decls = (selector) =>
     bodies
@@ -1067,6 +1079,56 @@ test('dist: sub 375 px (width<23.4375rem) subsolul pune Pagini și Contact pe to
   assert.match(decls('.cell-contact'), /(^|;)grid-column:1\/-1(;|$)/, 'Contact pe toată lățimea');
   assert.match(decls('.cell-pages'), /(^|;)border-right:0(;|$)/, 'Pagini fără linia din dreapta');
   assert.match(declsForSelectors(css, ['.cell-phone']) ?? '', /(^|;)white-space:nowrap(;|$)/, 'telefonul nu se rupe');
+});
+
+// Audit de design 21.12 (D2–D6, D9): detalii de execuție, păzite pe CSS-ul și HTML-ul din build.
+test('dist D2: linkul din cardurile de servicii are lățimea textului (justify-self:start), ca linia de sub el să nu se întindă', () => {
+  assert.match(declsForSelectors(builtCss(openBuild()), ['.service-row>.link']) ?? '', /(^|;)justify-self:start(;|$)/);
+});
+
+test('dist D3: textul îngroșat de pe /servicii/ și /tehnologii/ cere Inter 500 (cel încărcat), nu 600 sintetizat', () => {
+  const css = builtCss(openBuild());
+  for (const selector of ['.svc-rows strong', '.tech-fact strong']) {
+    assert.match(declsForSelectors(css, [selector]) ?? '', /(^|;)font-weight:500(;|$)/, selector);
+  }
+  // Inter există doar la 400 și 500 (global.css): nicio regulă cu Inter (font-sans) nu cere mai mult.
+  const faces = [...css.matchAll(/@font-face\{[^}]*\}/g)]
+    .filter((m) => m[0].match(/font-family:"?([^;}"]+)/)?.[1] === 'Inter')
+    .map((m) => m[0].match(/font-weight:(\d+)/)?.[1]);
+  assert.deepEqual(faces.toSorted((a, b) => Number(a) - Number(b)), ['400', '500'], 'fonturile Inter încărcate');
+});
+
+test('dist D4: de la 40rem butonul „Discută cu noi” din antet are 12 px de margine în plus (24 px până la ultimul link)', () => {
+  const bodies = mediaBodies(builtCss(openBuild()), /(?:min-width:\s*40rem|width\s*>=\s*40rem)/);
+  const decls = bodies.map((b) => declsForSelectors(b, ['.nav-cta'])).filter((d) => d !== null).join(';');
+  assert.match(decls, /(^|;)margin-inline-start:\.75rem(;|$)/);
+});
+
+test('dist D5: <legend class="form-label"> are 8 px sub el (gap nu se aplică după legend)', () => {
+  assert.match(declsForSelectors(builtCss(openBuild()), ['legend.form-label']) ?? '', /(^|;)margin-bottom:8px(;|$)/);
+});
+
+test('dist D6: eticheta de deasupra titlului nu primește culoarea și lățimea paragrafului din hero (rămâne cyan)', () => {
+  const css = builtCss(openBuild());
+  const rule = declsForSelectors(css, ['.svc-hero-copy p:not(.eyebrow)']);
+  assert.ok(rule !== null && /max-width:36em/.test(rule) && /color:var\(--color-fg-muted\)/.test(rule), 'regula paragrafelor exclude .eyebrow');
+  assert.equal(declsForSelectors(css, ['.svc-hero-copy p']), null, 'fără regula veche, care bătea .eyebrow');
+});
+
+test('dist D9: „Servicii” e activ în meniu pe paginile din secțiune: page pe /servicii/, true pe /servicii/<slug>/, fără pe Acasă', () => {
+  const dir = openBuild();
+  const link = (page, path) => {
+    const header = readFileSync(join(dir, page), 'utf8');
+    const nav = header.slice(header.indexOf('<header id="navbar"'), header.indexOf('</header>'));
+    return (nav.match(/<a [^>]*>/g) ?? []).find((a) => a.startsWith(`<a href="${path}"`)) ?? '';
+  };
+  assert.ok(link('servicii/index.html', '/servicii/').includes('aria-current="page"'));
+  for (const slug of ['arhitectura', 'topografie']) assert.ok(link(`servicii/${slug}/index.html`, '/servicii/').includes('aria-current="true"'), slug);
+  assert.ok(!link('index.html', '/servicii/').includes('aria-current'), 'Acasă');
+  assert.ok(!link('servicii/arhitectura/index.html', '/tehnologii/').includes('aria-current'), 'Tehnologii nu e activ pe Arhitectură');
+  assert.ok(link('tehnologii/index.html', '/tehnologii/').includes('aria-current="page"'));
+  const css = builtCss(dir);
+  assert.match(declsForSelectors(css, ['.nav-panel a[aria-current]']) ?? '', /color:var\(--color-fg\)/, 'stilul activ acoperă și aria-current="true"');
 });
 
 test('dist: starea de start a machetei (foi și clădire cu opacity 0) există doar sub .motion-ok; implicit macheta e în starea finală', () => {

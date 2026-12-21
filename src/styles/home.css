@@ -15,35 +15,64 @@
   max-width: 44rem;
 }
 
-/* Servicii: tabel tehnic cu rigle, două rânduri */
+/* Servicii: pereche de carduri cu cadrul „Panoul” (ADR-0026): poza sus, iar panoul cu numărul, titlul și textul îi
+   decupează colțul din stânga jos. Decupajul (::before) face parte din card, deci intră odată cu el (data-reveal-item). */
 .services {
   border-top: 1px solid var(--color-line);
 }
 .service-rows {
   display: grid;
+  gap: 56px 24px;
   margin: 40px 0 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--color-rule);
+}
+.service-row {
+  --notch: 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--notch);
+  grid-template-rows: auto var(--notch);
+  align-content: start;
+}
+.service-row::before {
+  content: "";
+  grid-area: 2 / 1 / 3 / 2;
+  z-index: 1;
+  background: var(--color-surface);
+}
+.service-row > .photo {
+  grid-area: 1 / 1 / 3 / -1;
+  aspect-ratio: 4 / 3;
+}
+.service-row > .service-top {
+  grid-area: 2 / 1 / 3 / 2;
+  z-index: 2;
+  padding-right: 24px;
+}
+.service-row > :is(h3, p, .link) {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+}
+.service-row > h3 {
+  margin-top: 4px;
 }
 @media (min-width: 45rem) {
   .service-rows {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .service-row + .service-row {
-    border-left: 1px solid var(--color-line);
-    padding-left: 24px;
+}
+/* Pe telefon poza iese până la marginile ecranului, ca în secțiunile cu „Panoul”; textul rămâne pe marginea paginii. */
+@media not all and (min-width: 45rem) {
+  .service-row > .photo {
+    margin-inline: calc(var(--margin) * -1);
   }
-  .service-row:first-child {
-    padding-right: 24px;
+  .service-row::before {
+    margin-left: calc(var(--margin) * -1);
   }
 }
-.service-row {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  padding-block: 22px 26px;
-  border-bottom: 1px solid var(--color-line);
+/* Linkul „Vezi serviciile…” are lățimea textului (nu a cardului): linia de sub el, inclusiv la hover, nu iese din text. */
+.service-row > .link {
+  justify-self: start;
 }
 .service-top {
   display: flex;

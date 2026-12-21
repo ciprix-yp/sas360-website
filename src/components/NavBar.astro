@@ -21,6 +21,11 @@ const ctaHref = contactHref(`${homePath(lang)}#contact`, undefined, lang);
 const items = menuItems(undefined, lang);
 const here = Astro.url.pathname;
 const labels = menuLabels(lang);
+// `aria-current="page"` doar pe pagina exactă; elementul-părinte al secțiunii în care ne aflăm (Servicii pe
+// /servicii/arhitectura/) primește `aria-current="true"` (WAI-ARIA: „true” = elementul curent dintr-un set). Rutele din
+// hartă se termină cu „/”, deci prefixul e o secțiune întreagă, nu un nume care doar începe la fel.
+const currentOf = (path: string) =>
+  path === here ? 'page' : path !== homePath(lang) && path.endsWith('/') && here.startsWith(path) ? 'true' : undefined;
 ---
 
 <header id="navbar" class="fixed top-0 left-0 right-0 z-50" data-nav-count={items.length}>
@@ -58,7 +63,7 @@ const labels = menuLabels(lang);
         <ul>
           {items.map((item) => (
             <li>
-              <a href={item.path} class="tap-link" aria-current={item.path === here ? 'page' : undefined}>{labels[item.key]}</a>
+              <a href={item.path} class="tap-link" aria-current={currentOf(item.path)}>{labels[item.key]}</a>
             </li>
           ))}
         </ul>
@@ -92,6 +97,12 @@ const labels = menuLabels(lang);
   #navbar.is-scrolled,
   #navbar:has(.nav-panel.is-open) {
     background-color: var(--color-surface);
+  }
+  /* Fără JavaScript clasa `is-scrolled` nu vine niciodată: fundalul e plin de la început, ca textul să nu treacă pe sub siglă. */
+  @media (scripting: none) {
+    #navbar {
+      background-color: var(--color-surface);
+    }
   }
   .nav-line {
     opacity: 0;
@@ -167,6 +178,13 @@ const labels = menuLabels(lang);
   .nav-cta,
   .menu-button {
     flex: none;
+  }
+  /* De la 640 px, între ultimul link din meniu și butonul „Discută cu noi” stau cel puțin 24 px (12 px de gap + 12 px),
+     cât între linkuri (`.nav-panel ul { gap: 1.5rem }`). Sub 640 px rândul e strâns și rămân 12 px. */
+  @media (min-width: 40rem) {
+    .nav-cta {
+      margin-inline-start: 0.75rem;
+    }
   }
   .menu-button[hidden] {
     display: none;
@@ -246,11 +264,11 @@ const labels = menuLabels(lang);
     transition: transform var(--t-base) var(--ease-signature);
   }
   .nav-panel a:hover,
-  .nav-panel a[aria-current="page"] {
+  .nav-panel a[aria-current] {
     color: var(--color-fg);
   }
   .nav-panel:not(.is-sheet) a:hover::after,
-  .nav-panel:not(.is-sheet) a[aria-current="page"]::after {
+  .nav-panel:not(.is-sheet) a[aria-current]::after {
     transform: scaleX(1);
   }
 
@@ -368,7 +386,7 @@ const labels = menuLabels(lang);
     line-height: 1.2;
     color: var(--color-fg);
   }
-  .is-sheet a[aria-current="page"] {
+  .is-sheet a[aria-current] {
     color: var(--color-accent);
   }
 

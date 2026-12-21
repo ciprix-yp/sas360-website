@@ -61,7 +61,7 @@ test('workshopuri: textele finale ale calendarului (etichete, stare „Încheiat
   const html = read(openBuild(), 'workshopuri/index.html');
   const main = mainOf(html);
   const text = collapse(htmlText(main, ' '));
-  for (const needle of ['Calendarul workshopurilor', 'Pentru fiecare workshop vezi data, ora, locul', 'Locul', 'Participare', 'Gratuită', 'Încheiat', 'Vezi ce am prezentat', 'inclusiv elevi de liceu care studiază arhitectura', 'Workshopul din 11 decembrie 2026']) {
+  for (const needle of ['Calendarul workshopurilor', 'Pentru fiecare workshop vezi data, ora, locul', 'Locul', 'Participare', 'Gratuită', 'Încheiat', 'Vezi ce am prezentat', 'printre participanți, elevi de liceu care studiază arhitectura', 'Workshopul din 11 decembrie 2026']) {
     assert.ok(text.includes(needle), needle);
   }
   assert.ok(main.includes('href="#workshop-11-decembrie-2026"'));

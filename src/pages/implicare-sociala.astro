@@ -1,13 +1,14 @@
 ---
 import '../styles/servicii.css';
+import '../styles/photo-panel.css';
 import '../styles/workshopuri.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
 import MdBlocks from '../components/MdBlocks.astro';
 import ProjectBlock from '../components/ProjectBlock.astro';
-import Photo from '../components/Photo.astro';
-import { SIZES, assertPlacements, placementsOf, sectionClass, segments } from '../lib/foto';
+import PanelPhoto from '../components/PanelPhoto.astro';
+import { assertPlacements, panelClasses, placementOf } from '../lib/foto';
 import { t, homePath } from '../lib/i18n';
 import { contactHref } from '../i18n/menu';
 import { pathFor } from '../i18n/routes';
@@ -31,6 +32,7 @@ const projects = (await getContent('implicare', lang))
   .sort((a, b) => a.ordine - b.ordine);
 // Fotografiile paginii (src/lib/foto.ts): un id din hartă fără secțiune oprește build-ul.
 assertPlacements('implicare', page.sections);
+const panels = panelClasses(page.sections.filter((s) => placementOf('implicare', s.id)).map((s) => s.id));
 const sectionIds = new Set(page.sections.map((s) => s.id));
 for (const p of projects) {
   if (!sectionIds.has(p.sectiune)) throw new Error(`implicare/${p.id}: sectiunea „${p.sectiune}” nu există în pages/socialImpact.ro.md (${[...sectionIds].join(', ')})`);
@@ -68,35 +70,12 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'socialImpact', t(lang, 'nav.menu.soci
     {page.sections.map((s) => {
       const mine = projects.filter((p) => p.sectiune === s.id);
       return (
-        <section id={s.id} class={`svc-section ${sectionClass('implicare', s.id)}`.trim()} aria-labelledby={`${s.id}-title`}>
+        <section id={s.id} class:list={['svc-section', panels.get(s.id)]} aria-labelledby={`${s.id}-title`}>
           <div class="section-container">
             <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
-            {placementsOf('implicare', s.id, 'band').concat(placementsOf('implicare', s.id, 'side')).map((p) => (
-              <Photo foto={p.foto} sizes={SIZES[p.layout]} eager={p.eager} class={`svc-photo-${p.layout}`} />
-            ))}
+            <PanelPhoto placement={placementOf('implicare', s.id)} />
             <div class="svc-body">
-              {segments(s.blocks, placementsOf('implicare', s.id, 'inline')).map((seg) => (
-                <>
-                  <MdBlocks blocks={seg.blocks} reveal />
-                  {seg.photo && <Photo foto={seg.photo.foto} sizes={SIZES.inline} eager={seg.photo.eager} />}
-                </>
-              ))}
-              {mine.length > 0 && (
-                <ol class="ws-list" data-reveal-stagger>
-                  {mine.map((p) => (
-                    <ProjectBlock
-                      lang={lang}
-                      id={`proiect-${p.slug}`}
-                      title={p.title}
-                      project={p}
-                      index={indexOf.get(p.id) ?? 0}
-                      blocks={p.blocks}
-                      linkText={p.linkText}
-                      linkHref={p.linkHref}
-                    />
-                  ))}
-                </ol>
-              )}
+              <MdBlocks blocks={s.blocks} reveal />
               {s.id === CLOSING && (
                 <div class="svc-actions" data-reveal>
                   <a class="btn btn-primary" href={collabHref}>{t(lang, 'social.ctaCollab')}</a>
@@ -105,6 +84,25 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'socialImpact', t(lang, 'nav.menu.soci
               )}
             </div>
           </div>
+          {/* Fișele de proiect sunt late (dată + patru rânduri de fapte): în panou ar rămâne înghesuite, deci stau sub panou, pe toată grila. */}
+          {mine.length > 0 && (
+            <div class="ws-below">
+              <ol class="ws-list" data-reveal-stagger>
+                {mine.map((p) => (
+                  <ProjectBlock
+                    lang={lang}
+                    id={`proiect-${p.slug}`}
+                    title={p.title}
+                    project={p}
+                    index={indexOf.get(p.id) ?? 0}
+                    blocks={p.blocks}
+                    linkText={p.linkText}
+                    linkHref={p.linkHref}
+                  />
+                ))}
+              </ol>
+            </div>
+          )}
         </section>
       );
     })}

@@ -3,10 +3,11 @@
 import { FIRM_FIELDS } from './firm.js';
 
 /**
- * @typedef {{ type: 'text', text: string } | { type: 'firm', name: string } | { type: 'link', text: string, href: string, external: boolean }} LegalSegment
+ * @typedef {{ type: 'text', text: string } | { type: 'strong', text: string } | { type: 'firm', name: string } | { type: 'link', text: string, href: string, external: boolean }} LegalSegment
  */
 
-const TOKEN = /\{([A-Z_]+)\}|\[([^\]]+)\]\(([^)\s]+)\)/g;
+// `**text**` = îngroșat (grupul 4); un `**` neînchis nu se potrivește și rămâne text literal.
+const TOKEN = /\{([A-Z_]+)\}|\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*/g;
 const ALLOWED_HREF = /^(https:\/\/|mailto:|tel:)/;
 
 /**
@@ -22,12 +23,15 @@ export function parseLegalText(source) {
   for (const m of source.matchAll(TOKEN)) {
     const index = m.index ?? 0;
     if (index > last) out.push(textSegment(source.slice(last, index)));
-    if (m[1] !== undefined) {
+    if (m[4] !== undefined) {
+      out.push({ type: 'strong', text: textSegment(m[4]).text });
+    } else if (m[1] !== undefined) {
       if (!FIRM_FIELDS.includes(/** @type {never} */ (m[1]))) throw new Error(`legal-text: câmp necunoscut „{${m[1]}}”`);
       out.push({ type: 'firm', name: m[1] });
     } else {
       const href = m[3] ?? '';
       if (!ALLOWED_HREF.test(href)) throw new Error(`legal-text: href nepermis „${href}”`);
+      if ((m[2] ?? '').includes('**')) throw new Error(`legal-text: îngroșat în textul unui link „${m[0]}”`);
       if (href === '' || /[()\s]/.test(href)) throw new Error(`legal-text: href invalid „${m[0]}”`);
       out.push({ type: 'link', text: m[2] ?? '', href, external: href.startsWith('https://') });
     }
@@ -38,13 +42,13 @@ export function parseLegalText(source) {
 }
 
 /**
- * Un segment de text nu are voie să conțină resturi de marcaj (`{`, `}`, `[`, `]`): înseamnă un marcaj greșit
+ * Un segment de text nu are voie să conțină resturi de marcaj (`{`, `}`, `[`, `]`, `**`; un `*` singur e permis): înseamnă un marcaj greșit
  * (ex. `{firma_cui}`, `[x]()`, `[x]( https://…)`), care altfel ar apărea tăcut ca text literal în pagină.
  * @param {string} text
  * @returns {LegalSegment}
  */
 function textSegment(text) {
-  const stray = text.match(/[{}[\]]/);
+  const stray = text.match(/[{}[\]]|\*\*/);
   if (stray) {
     const at = stray.index ?? 0;
     throw new Error(`legal-text: marcaj greșit lângă „${text.slice(Math.max(0, at - 20), at + 30)}”`);

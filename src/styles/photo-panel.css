@@ -1,0 +1,94 @@
+/* „Panoul”: cadrul unic al pozelor din secțiuni (ADR-0026). Poza iese până la marginea ecranului, iar panoul cu titlul și
+   textul, de culoarea paginii, îi decupează un colț. Pe desktop poza stă în stânga sau, cu `--end`, în dreapta (alternanța
+   vine din `panelClasses`, src/lib/foto.ts) și rămâne pe loc cât se citește un text lung.
+   Markup: section.svc-section.photo-panel > .section-container > h2 + .photo-panel-media + .svc-body (copii direcți).
+   Panoul e pseudo-elementul ::before, așezat în grilă: nu se mișcă odată cu animația de intrare a titlului.
+   `.photo-panel-media` e chiar cadrul `.photo` sau, la pozele cu legendă, `figure`-ul care îl conține.
+   Fără lățimi în vw (bara de derulare vizibilă ar lăți pagina): marginile ecranului sunt coloane ale grilei. */
+
+.svc-section.photo-panel {
+  --photo-h: min(74vw, 30rem);
+  --notch: 56px; /* cât urcă panoul peste poză pe ecrane înguste */
+  padding-top: 0;
+  border-top: 0;
+}
+.svc-section.photo-panel > .section-container {
+  max-width: none;
+  padding: 0;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr) 64px;
+  grid-template-rows: calc(var(--photo-h) - var(--notch)) var(--notch) auto auto;
+}
+.photo-panel > .section-container::before {
+  content: "";
+  grid-area: 2 / 1 / 5 / 2;
+  z-index: 1;
+  background: var(--color-surface);
+}
+.photo-panel > .section-container > .photo-panel-media {
+  grid-area: 1 / 1 / 3 / -1;
+  min-width: 0;
+  margin: 0;
+}
+.photo-panel .photo {
+  height: var(--photo-h);
+  aspect-ratio: auto;
+}
+.photo-panel > .section-container > h2 {
+  grid-area: 2 / 1 / 4 / 2;
+  z-index: 2;
+  padding: 28px 16px 24px var(--margin);
+}
+.photo-panel > .section-container > .svc-body {
+  grid-area: 4 / 1 / 5 / -1;
+  z-index: 2;
+  padding-inline: var(--margin);
+}
+
+@media (min-width: 60rem) {
+  .svc-section.photo-panel {
+    --photo-h: min(43vw, 47.5rem, 100svh);
+    --inset: clamp(32px, 4vw, 56px); /* de la muchia panoului la text */
+    padding-top: 0;
+  }
+  /* Marginea paginii = coloana laterală + golul de 24 px, deci titlurile cad pe aceeași verticală ca în restul paginii. */
+  .svc-section.photo-panel > .section-container {
+    grid-template-columns: minmax(calc(var(--margin) - 24px), 1fr) repeat(12, minmax(0, calc((80rem - 11 * 24px) / 12))) minmax(calc(var(--margin) - 24px), 1fr);
+    grid-template-rows: minmax(112px, 1fr) auto auto;
+    column-gap: 24px;
+  }
+  .photo-panel > .section-container::before {
+    grid-area: 2 / 8 / 4 / -1;
+  }
+  .photo-panel > .section-container > .photo-panel-media {
+    grid-area: 1 / 1 / 4 / 9;
+    position: sticky;
+    top: 0;
+    align-self: start;
+  }
+  .photo-panel > .section-container > h2 {
+    grid-area: 2 / 8 / 3 / 14;
+    padding: var(--inset) 0 28px var(--inset);
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+    letter-spacing: var(--text-h2--letter-spacing);
+  }
+  .photo-panel > .section-container > .svc-body {
+    grid-area: 3 / 8 / 4 / 14;
+    padding: 0 0 0 var(--inset);
+  }
+  .photo-panel--end > .section-container::before {
+    grid-area: 2 / 1 / 4 / 8;
+  }
+  .photo-panel--end > .section-container > .photo-panel-media {
+    grid-area: 1 / 7 / 4 / -1;
+  }
+  .photo-panel--end > .section-container > h2 {
+    grid-area: 2 / 2 / 3 / 8;
+    padding: var(--inset) var(--inset) 28px 0;
+  }
+  .photo-panel--end > .section-container > .svc-body {
+    grid-area: 3 / 2 / 4 / 8;
+    padding: 0 var(--inset) 0 0;
+  }
+}

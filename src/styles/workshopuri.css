@@ -27,7 +27,6 @@
   line-height: var(--text-mono--line-height);
   letter-spacing: var(--text-mono--letter-spacing);
   font-weight: 400;
-  text-transform: uppercase;
   color: var(--color-accent);
 }
 
@@ -79,7 +78,6 @@
   font-size: var(--text-mono);
   line-height: var(--text-mono--line-height);
   letter-spacing: var(--text-mono--letter-spacing);
-  text-transform: uppercase;
 }
 .ws-date-year {
   font-family: var(--font-mono);
@@ -110,12 +108,17 @@
 
 .ws-facts {
   display: grid;
-  gap: 6px;
+  gap: 14px; /* sub 40rem fiecare pereche are aer: etichetă deasupra, valoare dedesubt */
   margin: 0;
 }
 .ws-facts > div {
   display: grid;
-  gap: 2px 16px;
+  gap: 4px 16px;
+}
+@media (min-width: 40rem) {
+  .ws-facts {
+    gap: 6px;
+  }
 }
 @media (min-width: 40rem) {
   .ws-facts > div {
@@ -127,7 +130,6 @@
   font-size: var(--text-mono-xs);
   line-height: var(--text-mono-xs--line-height);
   letter-spacing: var(--text-mono-xs--letter-spacing);
-  text-transform: uppercase;
   color: var(--color-fg-muted);
 }
 .ws-facts dd {
@@ -148,7 +150,6 @@
   font-size: var(--text-mono-xs);
   line-height: var(--text-mono-xs--line-height);
   letter-spacing: var(--text-mono-xs--letter-spacing);
-  text-transform: uppercase;
   padding: 4px 10px;
   border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-field);
@@ -167,4 +168,32 @@
 .svc-body .ws-empty p {
   max-width: 36em;
   color: var(--color-fg);
+}
+
+/* Numărul de ordine al unui proiect: mono discret, ca numerotarea „Cum lucrăm”, nu ziua mare din calendar. */
+.ws-project-number .ws-date-day {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--text-mono--line-height);
+  letter-spacing: var(--text-mono--letter-spacing);
+  font-weight: 400;
+}
+
+/* Lista de proiecte sub panoul unei secțiuni (Implicare socială): pe toată grila paginii, aliniată cu marginea ei. */
+.ws-below {
+  max-width: calc(80rem + 2 * var(--margin));
+  margin: 0 auto;
+  padding: 24px var(--margin) 0;
+}
+.ws-below > .ws-list {
+  margin: 0;
+}
+.ws-below .ws-body p {
+  max-width: 48em;
+  color: var(--color-fg-muted);
+}
+@media (min-width: 60rem) {
+  .ws-below {
+    padding-top: 48px;
+  }
 }
