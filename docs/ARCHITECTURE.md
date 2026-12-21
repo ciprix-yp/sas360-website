@@ -273,6 +273,7 @@ Nu se întreține de mână.
 | Cache | resursele cu hash sau versiune în nume: o oră, fără `immutable` (regulile din `_headers` se aplică și unui 404 din prefix; un 404 nu trebuie memorat un an); HTML: cache scurt la margine |
 | Limitarea abuzului | Turnstile, câmp-capcană, verificarea originii, limită de corp; regula WAF de rată dacă planul gratuit o permite |
 | Lucru în fundal | confirmarea către vizitator prin `waitUntil`, după ce notificarea a reușit |
+| Emailuri | notificarea și confirmarea au text simplu + HTML (design E2, ADR-0028); șabloane în `server/email-html.js`, `notify-email.js`, `confirm-email.js`; dacă HTML-ul nu se generează, emailul pleacă ca text |
 | Mișcare și accesibilitate | animații doar pe `transform`/`opacity`; reduced-motion tratat în JS; fără buton de pauză (ADR-0014: nicio animație nu rulează peste 5 s, WCAG 2.2.2) |
 
 ## Slăbiciuni acceptate

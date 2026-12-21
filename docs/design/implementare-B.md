@@ -381,7 +381,7 @@ Contractul (ADR-0013, implementat în M1 odată cu formularul; aici doar ce atin
   `service`, `message` (obligatoriu, cel mult 2000 de code points, doar `\n` ca să nu fie caractere de control) și `page`
   (cale relativă pe site, pusă la build din `Astro.url.pathname`; serverul o înlocuiește cu „-” dacă nu e o cale validă, fără
   să respingă cererea). Listele sunt în `src/lib/lead-form.js` și `server/lead.js`, iar `tests/lead-contract.test.mjs` le
-  compară. Notificarea trece toate valorile ca text simplu (fără corp `html`).
+  compară. Notificarea trece toate valorile ca text simplu și, din ADR-0028, în plus ca HTML (valori escapate, panou pentru mesaj).
 - Serverul primește `service` doar la `interest=oferta` și doar cu una din cele trei valori; altfel îl ignoră.
 - **Preselecția din URL** (`?interes=…&serviciu=…`, canonical `/contact/`) e intrare din afară: scriptul bifează
   radio-ul care are exact acea valoare, dacă există, și nu scrie niciodată parametrul în DOM sau în text. Fără

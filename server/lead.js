@@ -6,6 +6,8 @@
 import { isValidEmail } from '../src/lib/email.js';
 import { parsePhone, assumedRomanianPrefix } from '../src/lib/phone.js';
 import { buildConfirmEmail, confirmIdempotencyKey } from './confirm-email.js';
+import { oneLine, truncate, safeHtml } from './email-html.js';
+import { buildNotifyHtml, workshopLabel } from './notify-email.js';
 import { INTERESTS, SERVICES, NAME_MAX_CHARS, COMPANY_MAX_CHARS, cleanText, parseMessage, sanitizePage, parseWorkshop, workshopDay, WORKSHOP_NEXT, WORKSHOP_UNRECOGNIZED } from '../src/lib/lead-contract.js';
 
 // 16 KB: un mesaj de 2000 de caractere poate ajunge la 8000 de octeți (4 octeți pe caracter) înainte de JSON și celelalte câmpuri.
@@ -100,8 +102,9 @@ export function rejectOtherPaths(request) {
   return pathname === LEAD_PATH ? null : fail('not_found', 404);
 }
 
-/** Un singur rand, fara CR/LF si fara caractere de control (subiecte de email). */
-export const oneLine = (value) => String(value ?? '').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim();
+// `oneLine` (un singur rand, fara CR/LF si fara caractere de control) traieste in server/email-html.js, langa restul
+// ajutoarelor de email; se reexporta de aici ca sa nu se schimbe importurile existente.
+export { oneLine };
 
 /**
  * Mediul cererii, dupa URL-ul ei parsat (nu dupa prefixe/sufixe de sir).
@@ -254,14 +257,13 @@ export function parseLead(payload) {
   };
 }
 
-/** Rândul „Workshop” din notificare: doar un id validat (parseWorkshop) ajunge în text; orice altă valoare dă rândul fix. */
-function workshopLabel(workshop) {
-  if (workshop === WORKSHOP_NEXT) return 'fără dată (vrea să afle data următorului)';
-  return parseWorkshop(workshop) === null ? 'valoare nerecunoscută' : workshop;
-}
-
-/** Emailul pentru echipa: doar text (nu HTML), subiect pe un singur rand. */
-export function notifyEmail(lead) {
+/**
+ * Emailul pentru echipa: text simplu (neschimbat) + HTML (server/notify-email.js), subiect pe un singur rand.
+ * Daca HTML-ul nu se poate genera, intoarce doar textul: cererea ajunge oricum la echipa.
+ * @param {object} lead
+ * @param {(lead: object, meta: { consentVersion: string, source: string }) => string} [renderHtml] doar pentru teste
+ */
+export function notifyEmail(lead, renderHtml = buildNotifyHtml) {
   // Previewul nu trimite niciodata email (poarta din sendEmail), deci nu exista variante de test.
   // Workshop: subiect propriu (ziua vine din id-ul deja validat, nu din text liber); numele trece prin oneLine ca la celelalte.
   const day = workshopDay(lead.workshop);
@@ -271,7 +273,7 @@ export function notifyEmail(lead) {
       : day !== null
         ? `[sas360] Înscriere workshop (${day}): ${lead.name}`
         : `[sas360] Cerere nouă (${lead.interest}): ${lead.name}`;
-  const subject = oneLine(heading).slice(0, 180);
+  const subject = truncate(oneLine(heading), 180); // pe code points: un emoji nu se rupe (surogat izolat = corp respins)
   // Telefon normalizat; daca normalizarea a presupus +40, si textul introdus (un numar strain in format national nu se pierde).
   const introdus = lead.phone && lead.phoneInput ? ` (introdus: ${oneLine(lead.phoneInput)})` : '';
   const phoneLine = lead.phone ? `${oneLine(lead.phone)}${introdus}` : '-';
@@ -293,19 +295,20 @@ export function notifyEmail(lead) {
     `Limba formularului: ${lead.lang === 'en' ? 'EN' : 'RO'}`, // notificarea ramane in romana, indiferent de limba formularului
     `ID: ${lead.id}`,
     '',
-    // Mesajul vine ca text simplu (fără html în corp); fiecare rând începe cu `> `, ca un rând al vizitatorului să nu
+    // Textul simplu al mesajului (varianta HTML, separat, îl pune într-un panou escapat); fiecare rând începe cu `> `, ca un rând al vizitatorului să nu
     // poată imita un rând al notificării (de ex. „Email: …”). Nu ajunge în niciun header.
     'Mesaj:',
     ...(lead.message ? lead.message.split('\n').map((line) => `> ${line}`) : ['-']),
     '',
     'Răspunde direct la acest email ca să-i scrii persoanei (Reply-To).',
   ];
-  return { subject, text: lines.join('\n') };
+  const html = safeHtml('notificarii', () => renderHtml(lead, { consentVersion: CONSENT_VERSION, source: SOURCE }));
+  return { subject, text: lines.join('\n'), ...(html ? { html } : {}) };
 }
 
 /** Confirmarea catre vizitator: text fix (RO/EN dupa `lang`), fara campurile lui. Continutul e in server/confirm-email.js. */
-export function confirmEmail(lang = 'ro', replyTo) {
-  return buildConfirmEmail(lang, replyTo);
+export function confirmEmail(lang = 'ro', replyTo, renderHtml) {
+  return buildConfirmEmail(lang, replyTo, renderHtml);
 }
 
 const addressList = (value) => String(value || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -437,9 +440,11 @@ async function resendErrorName(response) {
 /**
  * Trimite un email prin Resend. In afara productiei NU trimite niciodata (nici cu RESEND_API_KEY setat): doar logheaza,
  * fara date personale. Poarta e prima instructiune, inaintea citirii cheii.
- * O singura reincercare (dupa ~1 s, acelasi corp si aceeasi cheie de idempotenta) la timeout, eroare de retea sau 5xx;
- * niciodata pe 4xx (401/403/409/422/429). Buget per email: 8 s + 1 s + 8 s = 17 s; notificarea ruleaza sincron,
- * dupa siteverify (8 s): 8 + 17 = 25 s din cele 30 s ale clientului.
+ * Cel mult `maxAttempts` incercari (implicit 2: o singura reincercare dupa ~1 s, acelasi corp si aceeasi cheie de
+ * idempotenta, la timeout, eroare de retea sau 5xx; niciodata pe 4xx (401/403/409/422/429)).
+ * Buget per email cu 2 incercari: FETCH_TIMEOUT_MS + RETRY_DELAY_MS + FETCH_TIMEOUT_MS = 8 + 1 + 8 = 17 s; cu 1 incercare: 8 s.
+ * Notificarea ruleaza sincron, dupa siteverify (8 s); vezi `sendNotify` pentru totalul ei (cel mult 8 + 17 = 25 s din
+ * cele 30 s ale clientului, inclusiv retrimiterea ca text).
  * 409 la reincercare: daca primul apel a expirat la noi dar Resend il mai proceseaza, a doua cerere cu aceeasi cheie
  * poate primi 409. Pe NOTIFICARE e o eroare vizibila (cererea esueaza), niciodata succes fals. Doar confirmarea
  * (`dedupe409`) trateaza silentios cele doua 409 din IDEMPOTENCY_CONFLICTS.
@@ -451,6 +456,7 @@ async function sendEmail(
   { id, kind, to, replyTo, subject, text, html, mailHeaders, idempotencyKey, dedupe409 },
   environment,
   sleep = defaultSleep,
+  maxAttempts = 2,
 ) {
   if (environment !== 'production') {
     console.log(`lead: email ${kind} simulat (preview), nu a plecat nimic, id=${id}`);
@@ -477,7 +483,7 @@ async function sendEmail(
     try {
       response = await fetchFn(RESEND_URL, { method: 'POST', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers, body });
     } catch (error) {
-      if (attempt >= 2) throw error;
+      if (attempt >= maxAttempts) throw error;
       console.warn(`lead: Resend ${kind} fara raspuns (${error?.name ?? 'eroare'}), reincerc o data`);
       await sleep(RETRY_DELAY_MS);
       continue;
@@ -492,19 +498,37 @@ async function sendEmail(
       return false;
     }
     console.error(['lead: Resend', kind, 'a raspuns', response.status, name].filter(Boolean).join(' '));
-    if (response.status < 500 || attempt >= 2) throw new Error(`Resend HTTP ${response.status}`);
+    // `attempt` pe eroare: sendNotify decide cu el daca mai are voie la o retrimitere fara html (doar daca a fost prima incercare).
+    if (response.status < 500 || attempt >= maxAttempts) throw Object.assign(new Error(`Resend HTTP ${response.status}`), { attempt, status: response.status });
     await sleep(RETRY_DELAY_MS);
   }
 }
 
-const sendNotify = (env, fetchFn, lead, sleep) =>
-  sendEmail(
-    env,
-    fetchFn,
-    { id: lead.id, kind: 'notify', to: recipients(env.LEAD_NOTIFY_TO), replyTo: lead.email, ...notifyEmail(lead) },
-    lead.environment,
-    sleep,
-  );
+/** Statusurile prin care Resend respinge SIGUR un corp (nu a plecat nimic): singurele la care se retrimite fara html. */
+const HTML_REJECTED_STATUSES = new Set([400, 422]);
+
+/**
+ * Notificarea: HTML + text. Daca Resend o respinge cu 400/422 chiar de la prima incercare (deci nu a plecat nimic, fara
+ * dublura), se retrimite O SINGURA data doar ca text, cu cheie de idempotenta proprie (aceeasi cheie cu alt corp ar da 409).
+ * Niciodata la timeout, 5xx, 401/403/409/429. Retrimiterea ca text are O SINGURA incercare (`maxAttempts` 1), fara
+ * reincercare interna: cel mult 2 trimiteri ale notificarii. Timpul maxim, din constantele de mai sus:
+ *   siteverify (8 s) + max(prima trimitere cu 2 incercari: 8 + 1 + 8 = 17 s,
+ *                          prima incercare 8 s + retrimitere text 8 s = 16 s) = 8 + 17 = 25 s < 30 s (clientul renunta).
+ * Retrimiterea exista doar daca prima incercare a primit raspuns 400/422 (cel mult 8 s), deci nu se aduna cu pauza si
+ * cu a doua incercare a primei trimiteri. Compromis: daca varianta text da 5xx sau expira, cererea esueaza vizibil (500),
+ * fara a treia incercare. Se loghează doar statusul.
+ */
+async function sendNotify(env, fetchFn, lead, sleep, renderHtml) {
+  const mail = { id: lead.id, kind: 'notify', to: recipients(env.LEAD_NOTIFY_TO), replyTo: lead.email, ...notifyEmail(lead, renderHtml) };
+  try {
+    return await sendEmail(env, fetchFn, mail, lead.environment, sleep);
+  } catch (error) {
+    if (!mail.html || error?.attempt !== 1 || !HTML_REJECTED_STATUSES.has(error?.status)) throw error;
+    console.warn(`lead: Resend a respins notificarea cu HTML (${error.status}); retrimit o data ca text simplu`);
+    const { html, ...textOnly } = mail;
+    return sendEmail(env, fetchFn, { ...textOnly, idempotencyKey: `lead-notify-${lead.id}-text` }, lead.environment, sleep, 1);
+  }
+}
 
 /** Doar numele/mesajul erorilor proprii; nimic din raspunsuri sau din obiecte care ar putea contine adrese. */
 const safeErrorLabel = (error) => {
@@ -516,10 +540,10 @@ const safeErrorLabel = (error) => {
  * Confirmarea catre vizitator: best-effort, dupa ce notificarea a reusit. Dedupe prin cheia de idempotenta
  * Resend derivata din emailul normalizat (24 h). Nu arunca niciodata si nu logheaza adrese.
  */
-async function sendConfirm(env, fetchFn, lead, sleep) {
+async function sendConfirm(env, fetchFn, lead, sleep, renderHtml) {
   try {
     const replyTo = recipients(env.LEAD_NOTIFY_TO)[0];
-    const { headers, ...mail } = confirmEmail(lead.lang, replyTo);
+    const { headers, ...mail } = confirmEmail(lead.lang, replyTo, renderHtml);
     await sendEmail(
       env,
       fetchFn,
@@ -614,7 +638,7 @@ export function normalizeEmail(email) {
  * Procesarea unei cereri POST /api/lead.
  * @param {Request} request
  * @param {Record<string, any>} env  TURNSTILE_SECRET_KEY, LEAD_NOTIFY_TO, LEAD_FROM (obligatorii), RESEND_API_KEY (obligatoriu in productie), LEAD_CONFIRM (optional), SITE_ENV (`preview` doar in previews.vars; in productie lipseste)
- * @param {{ waitUntil?: (p: Promise<unknown>) => void, fetchFn?: typeof fetch, now?: () => Date, randomId?: () => string, sleep?: (ms: number) => Promise<void> }} [deps]
+ * @param {{ waitUntil?: (p: Promise<unknown>) => void, fetchFn?: typeof fetch, now?: () => Date, randomId?: () => string, sleep?: (ms: number) => Promise<void>, renderNotifyHtml?: (lead: object, meta: object) => string, renderConfirmHtml?: (...args: any[]) => string }} [deps] `render*Html`: doar pentru teste
  * @returns {Promise<Response>}
  */
 export async function handleLead(request, env, deps = {}) {
@@ -690,13 +714,13 @@ export async function handleLead(request, env, deps = {}) {
     emailKey: normalizeEmail(parsed.lead.email),
   };
   try {
-    await sendNotify(env, fetchFn, lead, sleep);
+    await sendNotify(env, fetchFn, lead, sleep, deps.renderNotifyHtml);
   } catch (error) {
     console.error(`lead: notificarea a esuat (${safeErrorLabel(error)})`);
     return fail('server', 500);
   }
   // 7. Confirmarea catre vizitator pleaca DOAR dupa o notificare reusita, in fundal (nu intarzie si nu schimba raspunsul).
   // Dedupe-ul e cheia de idempotenta Resend (max. o confirmare / 24 h / casuta). Oprire: LEAD_CONFIRM (vezi confirmWanted).
-  if (confirmWanted(env, lead)) waitUntil(sendConfirm(env, fetchFn, lead, sleep));
+  if (confirmWanted(env, lead)) waitUntil(sendConfirm(env, fetchFn, lead, sleep, deps.renderConfirmHtml));
   return okResponse();
 }

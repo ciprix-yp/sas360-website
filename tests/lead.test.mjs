@@ -246,7 +246,13 @@ test('notificarea e sincrona: daca Resend cade, cererea esueaza (500); la 5xx se
   assert.equal(resendCalls(down.fetchFn).length, 2, 'o reincercare la 5xx');
   const rejected = setup({}, { resend: () => 422 });
   assert.equal((await quiet(() => rejected.run(makeRequest(validBody())))).res.status, 500);
-  assert.equal(resendCalls(rejected.fetchFn).length, 1, 'fara reincercare la 4xx');
+  // 400/422 = corp respins sigur: o singura retrimitere fara html (ADR-0028), nu o reincercare cu acelasi corp.
+  assert.equal(resendCalls(rejected.fetchFn).length, 2, '422: o retrimitere doar ca text');
+  for (const status of [401, 403, 409, 429]) {
+    const other = setup({}, { resend: () => status });
+    assert.equal((await quiet(() => other.run(makeRequest(validBody())))).res.status, 500);
+    assert.equal(resendCalls(other.fetchFn).length, 1, `fara reincercare la ${status}`);
+  }
   const flaky = setup({}, { resend: (n) => (n === 1 ? 503 : 200) });
   assert.equal((await quiet(() => flaky.run(makeRequest(validBody())))).res.status, 200);
 });
