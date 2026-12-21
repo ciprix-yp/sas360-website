@@ -5,6 +5,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
 import MdBlocks from '../components/MdBlocks.astro';
+import Photo from '../components/Photo.astro';
+import { SIZES, assertPlacements, placementsOf, sectionClass, segments } from '../lib/foto';
 import { t, tf } from '../lib/i18n';
 import { absoluteUrl, event, pageBreadcrumbs } from '../lib/seo';
 import CaptureForm from '../components/CaptureForm.astro';
@@ -27,6 +29,8 @@ const CALENDAR_ID = 'calendar';
 const calendarDoc = page.sections.find((s) => s.id === CALENDAR_ID);
 if (!calendarDoc) throw new Error(`${doc.entry.filePath}: lipsește secțiunea „{#${CALENDAR_ID}}”`);
 const textSections = page.sections.filter((s) => s.id !== CALENDAR_ID);
+// Fotografiile paginii (src/lib/foto.ts): un id din hartă fără secțiune oprește build-ul.
+assertPlacements('workshopuri', textSections);
 
 // Id-ul pentru formular: numele fișierului fără sufixul de limbă (`workshop-2026-12-11.ro` -> `workshop-2026-12-11`); regula
 // e a contractului (src/lib/lead-contract.js), aceeași pe care o aplică serverul. Un nume de fișier greșit oprește build-ul.
@@ -146,11 +150,19 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
     </section>
 
     {textSections.map((s) => (
-      <section id={s.id} class="svc-section" aria-labelledby={`${s.id}-title`}>
+      <section id={s.id} class={`svc-section ${sectionClass('workshopuri', s.id)}`.trim()} aria-labelledby={`${s.id}-title`}>
         <div class="section-container">
           <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
+          {placementsOf('workshopuri', s.id, 'band').concat(placementsOf('workshopuri', s.id, 'side')).map((p) => (
+            <Photo foto={p.foto} sizes={SIZES[p.layout]} eager={p.eager} class={`svc-photo-${p.layout}`} />
+          ))}
           <div class="svc-body">
-            <MdBlocks blocks={s.blocks} reveal />
+            {segments(s.blocks, placementsOf('workshopuri', s.id, 'inline')).map((seg) => (
+              <>
+                <MdBlocks blocks={seg.blocks} reveal />
+                {seg.photo && <Photo foto={seg.photo.foto} sizes={SIZES.inline} eager={seg.photo.eager} />}
+              </>
+            ))}
           </div>
         </div>
       </section>

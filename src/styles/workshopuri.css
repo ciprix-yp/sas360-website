@@ -38,6 +38,11 @@
   list-style: none;
   border-top: 1px solid var(--color-rule);
 }
+/* Lista de proiecte din corpul unei secțiuni (Implicare socială): spațiu în plus față de blocul de deasupra, ca bordura
+   ei de sus să nu se citească drept continuarea listei dinainte. */
+.svc-body > .ws-list {
+  margin-top: 16px;
+}
 .ws-item {
   display: grid;
   grid-template-columns: 4.5rem minmax(0, 1fr);

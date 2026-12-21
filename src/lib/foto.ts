@@ -28,6 +28,12 @@ const DEFS = {
   'teh-cladire': { ratio: '4:5', widths: [640, 960] },
   'teh-teren': { ratio: '4:5', widths: [640, 960] },
   'teh-subsol': { ratio: '4:5', widths: [640, 960] },
+  'ws-receptor': { ratio: '4:3', widths: [640, 960] },
+  'ws-robot': { ratio: '4:3', widths: [640, 1280] },
+  'ws-unghi': { ratio: '16:9', widths: [640, 1280] },
+  'soc-macheta': { ratio: '3:2', widths: [640, 1280] },
+  'soc-lumina': { ratio: '16:9', widths: [640, 1280] },
+  'soc-cerc': { ratio: '4:5', widths: [640, 960] },
 } as const satisfies Record<string, FotoDef>;
 
 export type FotoName = keyof typeof DEFS;
@@ -66,7 +72,7 @@ export interface Placement {
   readonly eager?: boolean;
 }
 
-export type FotoPage = 'servicii' | 'arhitectura' | 'topografie';
+export type FotoPage = 'servicii' | 'arhitectura' | 'topografie' | 'workshopuri' | 'implicare';
 
 const at = (foto: FotoName, n: number, extra: Partial<Placement> = {}): Placement => ({ foto, at: n, layout: 'inline', ...extra });
 
@@ -86,6 +92,19 @@ export const PLACEMENTS: Readonly<Record<FotoPage, Readonly<Record<string, reado
     'cunoaste-terenul': [{ foto: 'top-teren', at: 0, layout: 'band' }],
     'gnss-rtk': [at('top-gnss', 3)],
     georadar: [at('top-subsol', 1)],
+  },
+  // /workshopuri/: ws-receptor are rezoluție slabă, deci stă mic, în coloana titlului.
+  workshopuri: {
+    'workshop-11-decembrie-2026': [{ foto: 'ws-receptor', at: 0, layout: 'side' }],
+    'ce-inveti': [at('ws-robot', 2)],
+    'pentru-cine': [{ foto: 'ws-unghi', at: 0, layout: 'band' }],
+  },
+  // /implicare-sociala/: `educatie` nu are blocuri de text proprii (doar proiectele), deci poza stă înaintea listei.
+  implicare: {
+    // Măsurat (puppeteer, 390×844): începe la ~810 px, deci în primul ecran (la 1440×900 începe la ~904 px).
+    educatie: [at('soc-macheta', 0, { eager: true })],
+    cladiri: [{ foto: 'soc-lumina', at: 0, layout: 'band' }],
+    'ce-ne-propunem': [{ foto: 'soc-cerc', at: 0, layout: 'side' }],
   },
 };
 

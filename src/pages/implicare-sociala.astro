@@ -6,6 +6,8 @@ import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
 import MdBlocks from '../components/MdBlocks.astro';
 import ProjectBlock from '../components/ProjectBlock.astro';
+import Photo from '../components/Photo.astro';
+import { SIZES, assertPlacements, placementsOf, sectionClass, segments } from '../lib/foto';
 import { t, homePath } from '../lib/i18n';
 import { contactHref } from '../i18n/menu';
 import { pathFor } from '../i18n/routes';
@@ -18,7 +20,6 @@ import { pageBreadcrumbs } from '../lib/seo';
 // colecția `implicare` (câte un fișier per proiect, `sectiune` = id-ul secțiunii din text sub care apare). Același
 // schelet ca Tehnologii/Workshopuri: hero static, secțiuni, `MdBlocks`, hook-urile de mișcare, tokenii v2. Blocul de
 // proiect refolosește limbajul vizual al rândului din calendar (ProjectBlock.astro, workshopuri.css).
-// Locuri pentru fotografii (lotul 3b): secțiunile #educatie și #cladiri; nu se randează nicio ramă goală.
 const lang = 'ro';
 const meta = await pageMeta('socialImpact', lang);
 const doc = (await getContent('pages', lang)).find((p) => p.key === 'socialImpact');
@@ -28,6 +29,8 @@ const page = parsePage(doc.entry.body ?? '', doc.entry.filePath);
 const projects = (await getContent('implicare', lang))
   .map(({ entry }) => ({ id: entry.id, ...entry.data, blocks: parseBlocks(entry.body ?? '', `src/content/implicare/${entry.id}.md`) }))
   .sort((a, b) => a.ordine - b.ordine);
+// Fotografiile paginii (src/lib/foto.ts): un id din hartă fără secțiune oprește build-ul.
+assertPlacements('implicare', page.sections);
 const sectionIds = new Set(page.sections.map((s) => s.id));
 for (const p of projects) {
   if (!sectionIds.has(p.sectiune)) throw new Error(`implicare/${p.id}: sectiunea „${p.sectiune}” nu există în pages/socialImpact.ro.md (${[...sectionIds].join(', ')})`);
@@ -65,11 +68,19 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'socialImpact', t(lang, 'nav.menu.soci
     {page.sections.map((s) => {
       const mine = projects.filter((p) => p.sectiune === s.id);
       return (
-        <section id={s.id} class="svc-section" aria-labelledby={`${s.id}-title`}>
+        <section id={s.id} class={`svc-section ${sectionClass('implicare', s.id)}`.trim()} aria-labelledby={`${s.id}-title`}>
           <div class="section-container">
             <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
+            {placementsOf('implicare', s.id, 'band').concat(placementsOf('implicare', s.id, 'side')).map((p) => (
+              <Photo foto={p.foto} sizes={SIZES[p.layout]} eager={p.eager} class={`svc-photo-${p.layout}`} />
+            ))}
             <div class="svc-body">
-              <MdBlocks blocks={s.blocks} reveal />
+              {segments(s.blocks, placementsOf('implicare', s.id, 'inline')).map((seg) => (
+                <>
+                  <MdBlocks blocks={seg.blocks} reveal />
+                  {seg.photo && <Photo foto={seg.photo.foto} sizes={SIZES.inline} eager={seg.photo.eager} />}
+                </>
+              ))}
               {mine.length > 0 && (
                 <ol class="ws-list" data-reveal-stagger>
                   {mine.map((p) => (

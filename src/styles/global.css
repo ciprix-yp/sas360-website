@@ -581,6 +581,10 @@ section[id] {
 .svc-photo-band {
   width: 100%;
 }
+/* Poza din coloana laterală: și sub 60rem (unde stă după titlu) rămâne îngustă, ca o 4:5 să încapă în ecran. */
+.svc-photo-side {
+  max-width: 24rem;
+}
 @media (min-width: 60rem) {
   /* Bandă lată: pe ambele coloane, sub rândul titlu + text; titlul și textul rămân pe primul rând. */
   .svc-section--band > .section-container > h2 { grid-area: 1 / 1; }

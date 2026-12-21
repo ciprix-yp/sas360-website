@@ -24,10 +24,10 @@ export function webpSize(buf) {
   throw new Error(`chunk WebP necunoscut: ${kind}`);
 }
 
-test('foto: 11 fotografii, 22 de fișiere în public/img/foto/, fără slotul renunțat', () => {
-  assert.equal(FOTO_NAMES.length, 11);
+test('foto: 17 fotografii, 34 de fișiere în public/img/foto/, fără slotul renunțat', () => {
+  assert.equal(FOTO_NAMES.length, 17);
   const expected = FOTO_NAMES.flatMap((n) => fotoFiles(n).variants.map((v) => v.src.split('/').at(-1))).sort();
-  assert.equal(expected.length, 22);
+  assert.equal(expected.length, 34);
   assert.deepEqual(readdirSync(join(PUBLIC, 'img', 'foto')).sort(), expected);
   assert.ok(!FOTO_NAMES.some((n) => n.startsWith('acasa-proces')));
 });
