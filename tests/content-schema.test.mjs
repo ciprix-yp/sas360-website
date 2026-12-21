@@ -59,9 +59,9 @@ test('fixture-urile sunt marcate ca exemple', () => {
   for (const f of fixtures) assert.match(f.data.title, /^(Exemplu|Example)/, f.filePath);
 });
 
-test('colecțiile D9: pages, services, projects (și schemele lor)', () => {
-  assert.deepEqual([...COLLECTIONS], ['pages', 'services', 'projects']);
-  assert.deepEqual(Object.keys(schemas), ['pages', 'services', 'projects']);
+test('colecțiile D9: pages, services, projects, workshops, implicare (și schemele lor)', () => {
+  assert.deepEqual([...COLLECTIONS], ['pages', 'services', 'projects', 'workshops', 'implicare']);
+  assert.deepEqual(Object.keys(schemas), ['pages', 'services', 'projects', 'implicare', 'workshops']);
 });
 
 test('slug cu diacritice sau majuscule e respins', () => {
@@ -101,6 +101,12 @@ test('keyFromFilePath: cheia trebuie să fie kebab-case (fără puncte, majuscul
   }
   assert.throws(() => keyFromFilePath('pages/x.ro.en.md'), /Cheie invalidă în numele fișierului/);
   assert.equal(keyFromFilePath('pages/despre-noi.ro.md'), 'despre-noi');
+  // Cheia rutei `socialImpact` (camelCase) e și numele fișierului paginii; majuscula la început rămâne respinsă.
+  assert.equal(keyFromFilePath('pages/socialImpact.ro.md'), 'socialImpact');
+  assert.equal(keyFromFilePath('pages/404.ro.md'), '404');
+  for (const bad of ['pages/SocialImpact.ro.md', 'pages/social_impact.ro.md', 'pages/social--impact.ro.md', 'pages/social-.ro.md']) {
+    assert.throws(() => keyFromFilePath(bad), /invalid/, bad);
+  }
 });
 
 test('getContent: fără fallback la entry.id, cere filePath', () => {

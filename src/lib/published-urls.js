@@ -3,8 +3,8 @@
 // Conține, ca array de căi (ex. `"/servicii/scanare-3d/"`), adresele care au fost publicate în producție. O adresă din
 // registru e „înghețată”: nu dispare și nu-și schimbă calea fără aprobare explicită. Dacă o pagină se mută sau se
 // șterge, adresa veche rămâne în registru și trebuie să aibă un redirect 301 în `public/_redirects`.
-// Azi registrul e gol: nicio pagină nouă nu a fost încă publicată. Adresa se adaugă în registru în commit-ul care
-// publică pagina (la merge în `main`), nu înainte.
+// Registrul conține toate adresele paginilor live. Adresa se adaugă în registru în commit-ul care publică pagina
+// (la merge în `main`), nu înainte.
 //
 // Garda (tests/links-build.mjs): fiecare adresă din registru e fie o pagină generată în `dist/`, fie are un redirect
 // 301 în `public/_redirects`, cu sursa EXACT ca adresa din registru. Harta de rute (src/i18n/routes.ts) se schimbă liber doar pentru adresele din afara registrului.

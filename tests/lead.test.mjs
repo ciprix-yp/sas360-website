@@ -336,7 +336,7 @@ test('injectie de header: CR/LF din nume nu ajung in subiect; notificarea e text
 
 test('campuri extra ignorate: momentul acordului, sursa si versiunea consimtamantului le pune serverul', () => {
   const { lead } = parseLead({ ...validBody(), consentAt: '1999', source: 'evil', consent_version: 'x' });
-  assert.deepEqual(Object.keys(lead).sort(), ['company', 'email', 'interest', 'lang', 'message', 'name', 'page', 'phone', 'phoneInput', 'service', 'utm_campaign', 'utm_medium', 'utm_source']);
+  assert.deepEqual(Object.keys(lead).sort(), ['company', 'email', 'interest', 'lang', 'message', 'name', 'page', 'phone', 'phoneInput', 'service', 'utm_campaign', 'utm_medium', 'utm_source', 'workshop']);
   const { text } = notifyEmail({ ...lead, consentAt: NOW.toISOString(), id: 'i' });
   assert.ok(text.includes(`Acord GDPR: ${NOW.toISOString()} (${CONSENT_VERSION})`), text);
   assert.match(text, /Sursa: site/);

@@ -1,0 +1,199 @@
+/* Pagina /workshopuri/: peste servicii.css (același sistem B). Calendarul e o listă cronologică între rigle, cu data ca
+   element grafic dominant (ziua mare în stânga, ca numerele de rând din tabelele tehnice). Doar tokeni din global.css.
+   Aceleași clase (`.ws-item`, `.ws-body`, `.ws-title`, `.ws-facts`, `.ws-status`) le folosește și blocul de proiect de pe
+   /implicare-sociala/ (src/components/ProjectBlock.astro), cu numărul de ordine în locul datei: un singur limbaj vizual. */
+
+/* Ținta #inscriere (învelișul formularului): același decalaj sub antet ca regula `section[id]` din global.css */
+.ws-register {
+  scroll-margin-top: max(0px, calc(var(--nav-h) - 3.5rem));
+}
+
+.ws-group {
+  display: grid;
+  gap: 20px;
+}
+.ws-group[hidden],
+.ws-list[hidden],
+.ws-actions[hidden],
+.ws-empty[hidden] {
+  display: none;
+}
+.ws-group + .ws-group {
+  margin-top: 16px;
+}
+.ws-group-title {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--text-mono--line-height);
+  letter-spacing: var(--text-mono--letter-spacing);
+  font-weight: 400;
+  color: var(--color-accent);
+}
+
+.ws-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-rule);
+}
+/* Lista de proiecte din corpul unei secțiuni (Implicare socială): spațiu în plus față de blocul de deasupra, ca bordura
+   ei de sus să nu se citească drept continuarea listei dinainte. */
+.svc-body > .ws-list {
+  margin-top: 16px;
+}
+.ws-item {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  column-gap: 16px;
+  padding-block: 20px;
+  border-bottom: 1px solid var(--color-line);
+}
+@media (min-width: 40rem) {
+  .ws-item {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    column-gap: 28px;
+    padding-block: 28px;
+  }
+}
+
+/* Data: ziua mare (Space Grotesk), luna în mono sub ea, anul discret. */
+.ws-date {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 2px;
+  color: var(--color-fg);
+}
+.ws-date-day {
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+}
+.ws-date-month {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--text-mono--line-height);
+  letter-spacing: var(--text-mono--letter-spacing);
+}
+.ws-date-year {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-xs);
+  line-height: var(--text-mono-xs--line-height);
+  color: var(--color-fg-muted);
+}
+.ws-item-past .ws-date-day {
+  color: var(--color-fg-muted);
+}
+
+.ws-body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ws-title {
+  font-family: var(--font-display);
+  font-size: var(--text-title-s);
+  line-height: var(--text-title-s--line-height);
+  font-weight: 600;
+  color: var(--color-fg);
+  overflow-wrap: break-word;
+}
+.svc-body .ws-body p {
+  max-width: 40em;
+}
+
+.ws-facts {
+  display: grid;
+  gap: 14px; /* sub 40rem fiecare pereche are aer: etichetă deasupra, valoare dedesubt */
+  margin: 0;
+}
+.ws-facts > div {
+  display: grid;
+  gap: 4px 16px;
+}
+@media (min-width: 40rem) {
+  .ws-facts {
+    gap: 6px;
+  }
+}
+@media (min-width: 40rem) {
+  .ws-facts > div {
+    grid-template-columns: 8rem minmax(0, 1fr);
+  }
+}
+.ws-facts dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-xs);
+  line-height: var(--text-mono-xs--line-height);
+  letter-spacing: var(--text-mono-xs--letter-spacing);
+  color: var(--color-fg-muted);
+}
+.ws-facts dd {
+  margin: 0;
+  color: var(--color-fg);
+  overflow-wrap: break-word;
+}
+
+.ws-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 4px;
+}
+.ws-status {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-xs);
+  line-height: var(--text-mono-xs--line-height);
+  letter-spacing: var(--text-mono-xs--letter-spacing);
+  padding: 4px 10px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-field);
+  color: var(--color-fg);
+}
+
+/* Fără evenimente viitoare: mesaj cu îndemnul de înscriere, nu un gol. */
+.ws-empty {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  padding: 20px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-field);
+}
+.svc-body .ws-empty p {
+  max-width: 36em;
+  color: var(--color-fg);
+}
+
+/* Numărul de ordine al unui proiect: mono discret, ca numerotarea „Cum lucrăm”, nu ziua mare din calendar. */
+.ws-project-number .ws-date-day {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: var(--text-mono--line-height);
+  letter-spacing: var(--text-mono--letter-spacing);
+  font-weight: 400;
+}
+
+/* Lista de proiecte sub panoul unei secțiuni (Implicare socială): pe toată grila paginii, aliniată cu marginea ei. */
+.ws-below {
+  max-width: calc(80rem + 2 * var(--margin));
+  margin: 0 auto;
+  padding: 24px var(--margin) 0;
+}
+.ws-below > .ws-list {
+  margin: 0;
+}
+.ws-below .ws-body p {
+  max-width: 48em;
+  color: var(--color-fg-muted);
+}
+@media (min-width: 60rem) {
+  .ws-below {
+    padding-top: 48px;
+  }
+}

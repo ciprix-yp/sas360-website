@@ -1,0 +1,61 @@
+---
+// Bloc de proiect (pagina Implicare socială): un rând în limbajul vizual al calendarului de workshopuri
+// (`.ws-item` din src/styles/workshopuri.css): numărul de ordine în locul datei, titlul, rândurile de fapte și textul.
+// Stilul e reutilizat, nu duplicat. Un câmp opțional fără valoare nu apare (src/lib/implicare.ts). Starea e text
+// (etichetă în chenar), nu doar culoare. Datele vin din colecția `implicare` (src/content/implicare/).
+import MdBlocks from './MdBlocks.astro';
+import MdInline from './MdInline.astro';
+import { t } from '../lib/i18n';
+import { projectFacts, rowNumber, type ProjectData } from '../lib/implicare';
+import { parseInline, type Block, type Inline } from '../lib/md-lite.js';
+
+interface Props {
+  lang: 'ro' | 'en';
+  /** Id-ul HTML al titlului (unic în pagină). */
+  id: string;
+  title: string;
+  project: ProjectData;
+  /** Poziția în pagină, de la 0 (numărul din stânga). */
+  index: number;
+  /** Textul proiectului, deja parsat (md-lite). */
+  blocks: readonly Block[];
+  linkText?: string | undefined;
+  linkHref?: string | undefined;
+}
+
+const { lang, id, title, project, index, blocks, linkText, linkHref } = Astro.props;
+const facts = projectFacts(project);
+// Linkul trece prin parserul md-lite (doar căi interne): un href extern sau cu trucuri aruncă la build.
+const link: Inline[] | null = linkText !== undefined && linkHref !== undefined && linkText.trim() !== '' && linkHref.trim() !== '' ? parseInline(`[${linkText.trim()}](${linkHref.trim()})`) : null;
+// Cheile se scriu literal, ca testul i18n să le găsească.
+const labels: Record<string, string> = {
+  etapa: t(lang, 'social.state'),
+  cand: t(lang, 'social.when'),
+  unde: t(lang, 'social.where'),
+  pentruCine: t(lang, 'social.forWhom'),
+  cuSprijinul: t(lang, 'social.support'),
+  partener: t(lang, 'social.partner'),
+};
+const etapaLabel: Record<string, string> = {
+  planificat: t(lang, 'social.etapa.planificat'),
+  'in-desfasurare': t(lang, 'social.etapa.in-desfasurare'),
+  'scanare-realizata': t(lang, 'social.etapa.scanare-realizata'),
+  incheiat: t(lang, 'social.etapa.incheiat'),
+};
+---
+<li class="ws-item ws-project" data-project={project.etapa}>
+  <span class="ws-date ws-project-number" aria-hidden="true"><span class="ws-date-day">{rowNumber(index)}</span></span>
+  <div class="ws-body">
+    <h3 id={id} class="ws-title">{title}</h3>
+    <dl class="ws-facts">
+      {facts.map((f) => (
+        <div>
+          <dt>{labels[f.key]}</dt>
+          <dd>{f.key === 'etapa' ? <span class="ws-status" data-status={f.value}>{etapaLabel[f.value]}</span> : f.value}</dd>
+        </div>
+      ))}
+    </dl>
+    <MdBlocks blocks={blocks} />
+    {link && <p class="ws-project-link"><MdInline segments={link} /></p>}
+  </div>
+</li>

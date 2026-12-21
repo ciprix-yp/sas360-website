@@ -6,6 +6,12 @@ import { SLUG_PATTERN } from './content-schemas.ts';
 
 export type ContentLang = RouteLang;
 
+/**
+ * Cheia din numele fișierului: kebab-case sau camelCase (cheile din harta de rute, ca `socialImpact`, se scriu așa; fișierul
+ * paginii poartă cheia rutei, altfel garda de conținut n-ar găsi `pages/<cheie>.ro.md`). Nu începe cu literă mare.
+ */
+const KEY_PATTERN = /^[a-z0-9][a-z0-9]*(?:(?:-[a-z0-9]+)|(?:[A-Z][a-z0-9]*))*$/;
+
 const FILE_RE = /(?:^|\/)([^/]+)\.(ro|en)\.md$/;
 
 /** Limba din numele fișierului (`*.ro.md` / `*.en.md`); aruncă la orice alt nume. */
@@ -19,8 +25,8 @@ export function langFromFilePath(filePath: string): ContentLang {
 export function keyFromFilePath(filePath: string): string {
   const m = FILE_RE.exec(filePath);
   if (!m) throw new Error(`Nume de fișier de conținut invalid: „${filePath}” (se cere <cheie>.ro.md sau <cheie>.en.md)`);
-  if (!SLUG_PATTERN.test(m[1])) {
-    throw new Error(`Cheie invalidă în numele fișierului „${filePath}”: „${m[1]}” (kebab-case, litere mici, fără puncte)`);
+  if (!KEY_PATTERN.test(m[1])) {
+    throw new Error(`Cheie invalidă în numele fișierului „${filePath}”: „${m[1]}” (kebab-case sau camelCase ca cheile din harta de rute, fără majusculă la început, fără puncte)`);
   }
   return m[1];
 }

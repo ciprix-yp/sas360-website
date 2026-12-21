@@ -10,9 +10,18 @@ interface Props {
   lang?: Lang;
   /** Pe pagina de contact introducerea vine din pagină: secțiunea nu mai repetă eticheta și paragraful de deasupra formularului. */
   compact?: boolean;
+  /**
+   * `workshop` = înscrierea din pagina Workshopuri: interesul e fixat pe „educație”, grupurile de interes și serviciu nu apar,
+   * apare lista „Workshopul”. `contact` (implicit) = formularul existent, neschimbat.
+   */
+  variant?: 'contact' | 'workshop';
+  /** Doar pentru `variant="workshop"`: workshopurile viitoare cu înscrieri deschise (id, titlu, ziua `AAAA-LL-ZZ`, data afișată). */
+  workshops?: readonly { id: string; title: string; day: string; dateLong: string }[];
 }
 
-const { lang = 'ro', compact = false } = Astro.props;
+const { lang = 'ro', compact = false, variant = 'contact', workshops = [] } = Astro.props;
+const isWorkshop = variant === 'workshop';
+const hasWorkshops = workshops.length > 0;
 
 // Textul fiecărei opțiuni; listele de valori vin din src/lib/lead-contract.js (aceeași sursă ca serverul).
 const INTEREST_LABELS: Record<string, string> = {
@@ -54,14 +63,30 @@ const contactLinkClass =
   <div class="section-container contact-grid">
     <!-- Textul: coloanele 1–5 de la 960 px; pe mobil, deasupra formularului -->
     <div class="contact-copy">
-      {!compact && <p class="eyebrow">{t(lang, 'form.eyebrow')}</p>}
-      <h2 id="form-title" class="font-display text-h2 text-fg">
-        {compact ? t(lang, 'form.titleContact') : <RichText lang={lang} k="form.title" brClass="hidden md:block" />}
-      </h2>
-      {!compact && (
-        <p class="font-sans text-body text-fg-muted">
-          {hasTurnstileKey ? t(lang, 'form.intro') : t(lang, 'form.introDirect')}
-        </p>
+      {isWorkshop ? (
+        <Fragment>
+          <p class="eyebrow">{t(lang, 'workshopForm.eyebrow')}</p>
+          <h2 id="form-title" class="font-display text-h2 text-fg">
+            <span data-ws-when="dates" hidden={!hasWorkshops}>{t(lang, 'workshopForm.titleDates')}</span>
+            <span data-ws-when="empty" hidden={hasWorkshops}>{t(lang, 'workshopForm.titleEmpty')}</span>
+          </h2>
+          <p class="font-sans text-body text-fg-muted">
+            <span data-ws-when="dates" hidden={!hasWorkshops}>{t(lang, 'workshopForm.introDates')}</span>
+            <span data-ws-when="empty" hidden={hasWorkshops}>{t(lang, 'workshopForm.introEmpty')}</span>
+          </p>
+        </Fragment>
+      ) : (
+        <Fragment>
+          {!compact && <p class="eyebrow">{t(lang, 'form.eyebrow')}</p>}
+          <h2 id="form-title" class="font-display text-h2 text-fg">
+            {compact ? t(lang, 'form.titleContact') : <RichText lang={lang} k="form.title" brClass="hidden md:block" />}
+          </h2>
+          {!compact && (
+            <p class="font-sans text-body text-fg-muted">
+              {hasTurnstileKey ? t(lang, 'form.intro') : t(lang, 'form.introDirect')}
+            </p>
+          )}
+        </Fragment>
       )}
     </div>
 
@@ -142,7 +167,32 @@ const contactLinkClass =
           <p id="error-phone" class="field-error" hidden></p>
         </div>
 
+        {isWorkshop && (
+          <Fragment>
+            <!-- Înscriere la workshop: interesul e fixat pe „educație” (nu apar grupurile de interes și serviciu) -->
+            <input type="hidden" name="interest" value="educatie" />
+
+            <!-- Workshopul: doar workshopurile viitoare cu înscrieri deschise, plus „data următorului”; fără date, rămâne doar ultima, preselectată -->
+            <div class="form-field">
+              <label for="field-workshop" class="form-label">{t(lang, 'workshopForm.label')}</label>
+              <select id="field-workshop" name="workshop" class="form-input form-select" required aria-required="true" aria-describedby="workshop-help" data-help-id="workshop-help">
+                {hasWorkshops && <option value="" data-ws-choose>{t(lang, 'workshopForm.choose')}</option>}
+                {workshops.map((w) => (
+                  <option value={w.id} data-ws-day={w.day}>{`${w.title}, ${w.dateLong}`}</option>
+                ))}
+                <option value="urmatoarea-data" selected={!hasWorkshops}>{t(lang, 'workshopForm.optionNext')}</option>
+              </select>
+              <div id="workshop-help" class="form-hint ws-help">
+                <p data-ws-help="date">{t(lang, 'workshopForm.helpDate')}</p>
+                <p data-ws-help="next">{t(lang, 'workshopForm.helpNext')}</p>
+              </div>
+              <p id="error-workshop" class="field-error" hidden></p>
+            </div>
+          </Fragment>
+        )}
+
         <!-- Interes -->
+        {!isWorkshop && (
         <fieldset class="form-field">
           <legend id="interest-legend" class="form-label">{t(lang, 'form.interestLabel')}</legend>
           <div class="choices choices-4" role="radiogroup" aria-labelledby="interest-legend">
@@ -158,8 +208,10 @@ const contactLinkClass =
           ))}
           <p id="error-interest" class="field-error" hidden></p>
         </fieldset>
+        )}
 
         <!-- Serviciul (opțional): doar la „Ofertă”; la celelalte interese grupul e ascuns și dezactivat, deci valoarea nu pleacă -->
+        {!isWorkshop && (
         <fieldset class="form-field" id="service-group" hidden disabled>
           <legend id="service-legend" class="form-label">
             {t(lang, 'form.serviceLabel')}
@@ -177,6 +229,7 @@ const contactLinkClass =
             <p id={`service-help-${value}`} class="form-hint choice-help" data-help-for={value}>{SERVICE_HELP[value]}</p>
           ))}
         </fieldset>
+        )}
 
         <!-- Mesaj (obligatoriu) -->
         <div class="form-field">
@@ -196,8 +249,17 @@ const contactLinkClass =
             data-help-id="message-help"
           ></textarea>
           <div id="message-help" class="form-hint message-help">
-            <p>{t(lang, 'form.messageHelpProject')}</p>
-            <p><RichText lang={lang} k="form.messageHelpEducation" strongClass="text-fg" /></p>
+            {isWorkshop ? (
+              <Fragment>
+                <p data-ws-help="date"><RichText lang={lang} k="workshopForm.messageHelpDate" strongClass="text-fg" /></p>
+                <p data-ws-help="next"><RichText lang={lang} k="workshopForm.messageHelpNext" strongClass="text-fg" /></p>
+              </Fragment>
+            ) : (
+              <Fragment>
+                <p>{t(lang, 'form.messageHelpProject')}</p>
+                <p><RichText lang={lang} k="form.messageHelpEducation" strongClass="text-fg" /></p>
+              </Fragment>
+            )}
           </div>
           <p id="error-message" class="field-error" hidden></p>
         </div>
@@ -275,7 +337,7 @@ const contactLinkClass =
           id="submit-btn"
           class="btn btn-primary form-submit"
         >
-          {t(lang, 'form.submit')}
+          {isWorkshop ? t(lang, 'workshopForm.submit') : t(lang, 'form.submit')}
         </button>
 
       </form>
@@ -283,12 +345,12 @@ const contactLinkClass =
       <!-- Stare succes (ascunsă inițial) -->
       <div id="form-success" class="form-success hidden bg-surface-alt border-l-[3px] border-accent" role="status" aria-live="polite" tabindex="-1">
         <p class="success-mark text-accent font-display" aria-hidden="true">✓</p>
-        <h3 class="font-display text-h3 text-fg">{t(lang, 'form.successTitle')}</h3>
-        <p class="font-sans text-fg-muted text-ui">
-          {t(lang, 'form.successBody')}
+        <h3 class="font-display text-h3 text-fg">{isWorkshop ? t(lang, 'workshopForm.successTitle') : t(lang, 'form.successTitle')}</h3>
+        <p class="font-sans text-fg-muted text-ui" id={isWorkshop ? 'success-body' : undefined}>
+          {isWorkshop ? t(lang, 'workshopForm.successBodyDate') : t(lang, 'form.successBody')}
         </p>
       </div>
-      <CaptureFormScript lang={lang} />
+      <CaptureFormScript lang={lang} {variant} />
       </Fragment>
       )}
 
@@ -579,6 +641,38 @@ const contactLinkClass =
   .form-field:has(input[value='topografie']:checked) .choice-help[data-help-for='topografie'],
   .form-field:has(input[value='nu-stiu']:checked) .choice-help[data-help-for='nu-stiu'] {
     display: block;
+  }
+
+  /* Lista „Workshopul” (varianta de înscriere): ca un câmp de text, cu o săgeată din două gradiente (fără imagini, doar tokeni) */
+  .form-select {
+    appearance: none;
+    padding-right: 44px;
+    text-overflow: ellipsis;
+    background-image: linear-gradient(45deg, transparent 50%, var(--color-fg-muted) 50%), linear-gradient(135deg, var(--color-fg-muted) 50%, transparent 50%);
+    background-position: calc(100% - 22px) 50%, calc(100% - 16px) 50%;
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+  }
+
+  .form-select[aria-invalid='true'] {
+    padding-right: 43px;
+  }
+
+  /* Ajutorul înscrierii: două texte (dată aleasă / fără dată); se vede cel care se potrivește opțiunii alese */
+  [data-ws-help] {
+    display: none;
+  }
+
+  #capture-form:has(#field-workshop option[value='urmatoarea-data']:checked) [data-ws-help='next'],
+  #capture-form:not(:has(#field-workshop option[value='urmatoarea-data']:checked)) [data-ws-help='date'] {
+    display: block;
+  }
+
+  /* Browsere fără :has(): ambele texte rămân vizibile */
+  @supports not selector(:has(*)) {
+    [data-ws-help] {
+      display: block;
+    }
   }
 
   /* Ajutorul mesajului: cele două texte (proiecte, activități educaționale) sunt paragrafe separate */

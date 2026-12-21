@@ -32,9 +32,9 @@ export const OTHER_PLACEHOLDERS = [
   'TITLU_PAGINA', 'TITLU_SITE', 'TITLU_SOCIAL',
 ];
 
-/** Marchează `aprobat` ciornele din `pages` și `services` ale unei copii a proiectului (poarta D9 le cere în producție). */
+/** Marchează `aprobat` ciornele din `pages`, `services` și `implicare` ale unei copii a proiectului (poarta D9 le cere în producție). */
 function approveDrafts(copy, keepDraft = []) {
-  for (const collection of ['pages', 'services']) {
+  for (const collection of ['pages', 'services', 'implicare']) {
     const dirPath = join(copy, 'src', 'content', collection);
     for (const name of readdirSync(dirPath)) {
       const file = join(dirPath, name);

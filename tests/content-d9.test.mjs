@@ -190,10 +190,11 @@ test('garda, producție: projects live fără intrări aprobate oprește build-u
 
 test('garda pe harta reală: paginile live (acasă, legale, 404, hub-ul servicii) cer fișierul lor din pages, iar serviciile cer o intrare aprobată', () => {
   const problems = gateProblems([], 'production');
-  assert.equal(problems.length, 8);
-  for (const file of ['home', 'privacy', 'cookies', '404', 'services', 'contact', 'technologies']) assert.ok(problems.some((p) => p.startsWith(`pages/${file}.ro.md lipsește`)), file);
+  assert.equal(problems.length, 11);
+  for (const file of ['home', 'privacy', 'cookies', '404', 'services', 'contact', 'technologies', 'education', 'socialImpact']) assert.ok(problems.some((p) => p.startsWith(`pages/${file}.ro.md lipsește`)), file);
   assert.ok(problems.some((p) => p.startsWith('colecția „services”')));
-  const all = [...['home', 'privacy', 'cookies', '404', 'services', 'contact', 'technologies'].map((key) => e('pages', key, 'aprobat')), e('services', 'arhitectura', 'aprobat')];
+  assert.ok(problems.some((p) => p.startsWith('colecția „implicare”')));
+  const all = [...['home', 'privacy', 'cookies', '404', 'services', 'contact', 'technologies', 'education', 'socialImpact'].map((key) => e('pages', key, 'aprobat')), e('services', 'arhitectura', 'aprobat'), e('implicare', 'proiect-exemplu', 'aprobat')];
   assert.deepEqual(gateProblems(all, 'production'), []);
 });
 
@@ -296,6 +297,9 @@ const OTHER_LIVE = {
   'pages/services.ro.md': '---\nslug: servicii\nstare: aprobat\n---\n',
   'pages/contact.ro.md': '---\nslug: contact\nstare: aprobat\n---\n',
   'pages/technologies.ro.md': '---\nslug: tehnologii\nstare: aprobat\n---\n',
+  'pages/education.ro.md': '---\nslug: workshopuri\nstare: aprobat\n---\n',
+  'pages/socialImpact.ro.md': '---\nslug: implicare-sociala\nstare: aprobat\n---\n',
+  'implicare/proiect-exemplu.ro.md': '---\nslug: proiect-exemplu\nstare: aprobat\n---\n',
   'services/arhitectura.ro.md': '---\nslug: arhitectura\nstare: aprobat\n---\n',
 };
 
@@ -304,6 +308,7 @@ test('check-content: harta reală, fără conținut, trece pe production, previe
   try {
     mkdirSync(join(root, 'pages'));
     mkdirSync(join(root, 'services'));
+    mkdirSync(join(root, 'implicare'));
     for (const [path, text] of Object.entries(OTHER_LIVE)) writeFileSync(join(root, path), text);
     writeFileSync(join(root, 'pages', 'privacy.ro.md'), '---\nslug: confidentialitate\nstare: aprobat\n---\n');
     assert.equal(run(root, { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' }).status, 0, 'aprobat pe production');
