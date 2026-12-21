@@ -1,0 +1,171 @@
+---
+import '../styles/servicii.css';
+import '../styles/workshopuri.css';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NavBar from '../components/NavBar.astro';
+import Footer from '../components/Footer.astro';
+import MdBlocks from '../components/MdBlocks.astro';
+import { t, homePath } from '../lib/i18n';
+import { contactHref } from '../i18n/menu';
+import { absoluteUrl, event, pageBreadcrumbs } from '../lib/seo';
+import { interestHref } from '../lib/home-links.js';
+import { getContent, pageMeta } from '../lib/content';
+import { parsePage } from '../lib/md-lite.js';
+import { bucharestDay, dateParts, eventEligible, groupWorkshops, timeRange } from '../lib/workshops';
+
+// Pagina Workshopuri: calendar cronologic (lista, nu grila de lună: puține evenimente, citit ușor pe telefon) și textul
+// paginii. Textul: src/content/pages/education.ro.md (aprobarea paginii, garda D9); evenimentele: colecția `workshops`.
+// Site-ul e static: grupa „ce urmează” / „au avut loc” se decide la build cu ziua din Europe/Bucharest și se corectează în
+// browser cu aceeași funcție (script de la sfârșit); fără JS pagina rămâne corectă ca la build (src/lib/workshops.ts).
+const lang = 'ro';
+const meta = await pageMeta('education', lang);
+const doc = (await getContent('pages', lang)).find((p) => p.key === 'education');
+if (!doc) throw new Error('src/content/pages/education.ro.md lipsește');
+const page = parsePage(doc.entry.body ?? '', doc.entry.filePath);
+
+const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
+// Înscrierea trimite deocamdată la formularul de contact, cu interesul „educație” preselectat.
+const registerHref = interestHref('educatie', where);
+
+const workshops = (await getContent('workshops', lang)).map(({ entry }) => ({ ...entry.data, id: entry.id }));
+const today = bucharestDay(new Date());
+const { upcoming, past } = groupWorkshops(workshops, today);
+
+const pageUrl = absoluteUrl('education', lang);
+const eventsJsonLd = upcoming
+  .filter((w) => eventEligible(w, today))
+  .map((w) => event({ name: w.title, description: w.description, startDate: w.oraStart === undefined ? w.data : `${w.data}T${w.oraStart}:00`, locationName: w.loc, locality: w.localitate ?? '', url: pageUrl }));
+const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.education')), ...eventsJsonLd];
+---
+
+<BaseLayout lang={lang} {...meta} jsonLd={pageJsonLd}>
+  <NavBar lang={lang} />
+  <main id="main-content" tabindex="-1">
+    <section class="svc-hero" aria-labelledby="svc-title">
+      <div class="section-container">
+        <div class="svc-hero-copy">
+          <p class="eyebrow">{t(lang, 'nav.menu.education')}</p>
+          <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
+          <MdBlocks blocks={page.intro} />
+          <div class="svc-actions">
+            <a class="btn btn-primary" href={registerHref} data-cta-id="participa_educatie" data-cta-loc="hero">{t(lang, 'workshops.register')}</a>
+            <a class="link" href="#calendar">{t(lang, 'workshops.calendarTitle')}</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calendar" class="svc-section ws-calendar" aria-labelledby="calendar-title" data-ws-calendar>
+      <div class="section-container">
+        <h2 id="calendar-title" data-reveal>{t(lang, 'workshops.calendarTitle')}</h2>
+        <div class="svc-body">
+          <div class="ws-group" data-ws-group="upcoming">
+            <h3 class="ws-group-title" data-reveal>{t(lang, 'workshops.upcomingTitle')}</h3>
+            <ol class="ws-list" data-ws-list="upcoming" data-reveal-stagger hidden={upcoming.length === 0}>
+              {upcoming.map((w) => (
+                <li class="ws-item" data-ws-day={w.data}>
+                  <time class="ws-date" datetime={w.data} aria-label={dateParts(w.data).long}>
+                    <span class="ws-date-day" aria-hidden="true">{dateParts(w.data).day}</span>
+                    <span class="ws-date-month" aria-hidden="true">{dateParts(w.data).month}</span>
+                    <span class="ws-date-year" aria-hidden="true">{dateParts(w.data).year}</span>
+                  </time>
+                  <div class="ws-body">
+                    <h4 id={`ws-${w.id}`} class="ws-title">{w.title}</h4>
+                    <p>{w.rezumat}</p>
+                    <dl class="ws-facts">
+                      <div><dt>{t(lang, 'workshops.when')}</dt><dd>{dateParts(w.data).weekday}, {dateParts(w.data).long}{timeRange(w.oraStart, w.oraSfarsit) && `, ${timeRange(w.oraStart, w.oraSfarsit)}`}</dd></div>
+                      <div><dt>{t(lang, 'workshops.where')}</dt><dd>{w.loc}</dd></div>
+                      <div><dt>{t(lang, 'workshops.forWhom')}</dt><dd>{w.pentruCine}</dd></div>
+                    </dl>
+                    <div class="ws-actions" data-ws-actions>
+                      <span class="ws-status" data-status={w.inscrieri}>{w.inscrieri === 'deschis' ? t(lang, 'workshops.statusOpen') : t(lang, 'workshops.statusFull')}</span>
+                      <a class="btn btn-primary" href={registerHref} aria-describedby={`ws-${w.id}`} data-cta-id="participa_educatie" data-cta-loc="calendar">{w.inscrieri === 'deschis' ? t(lang, 'workshops.register') : t(lang, 'workshops.waitlist')}</a>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div class="ws-empty" data-ws-empty data-reveal hidden={upcoming.length > 0}>
+              <p>{t(lang, 'workshops.empty')}</p>
+              <a class="btn btn-primary" href={registerHref} data-cta-id="participa_educatie" data-cta-loc="calendar">{t(lang, 'workshops.emptyCta')}</a>
+            </div>
+          </div>
+
+          <div class="ws-group" data-ws-group="past" hidden={past.length === 0}>
+            <h3 class="ws-group-title" data-reveal>{t(lang, 'workshops.pastTitle')}</h3>
+            <ol class="ws-list ws-list-past" data-ws-list="past" data-reveal-stagger>
+              {past.map((w) => (
+                <li class="ws-item ws-item-past" data-ws-day={w.data}>
+                  <time class="ws-date" datetime={w.data} aria-label={dateParts(w.data).long}>
+                    <span class="ws-date-day" aria-hidden="true">{dateParts(w.data).day}</span>
+                    <span class="ws-date-month" aria-hidden="true">{dateParts(w.data).month}</span>
+                    <span class="ws-date-year" aria-hidden="true">{dateParts(w.data).year}</span>
+                  </time>
+                  <div class="ws-body">
+                    <h4 id={`ws-${w.id}`} class="ws-title">{w.title}</h4>
+                    <p>{w.rezumat}</p>
+                    <dl class="ws-facts">
+                      <div><dt>{t(lang, 'workshops.where')}</dt><dd>{w.loc}</dd></div>
+                      <div><dt>{t(lang, 'workshops.forWhom')}</dt><dd>{w.pentruCine}</dd></div>
+                    </dl>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {page.sections.map((s) => (
+      <section id={s.id} class="svc-section" aria-labelledby={`${s.id}-title`}>
+        <div class="section-container">
+          <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
+          <div class="svc-body">
+            <MdBlocks blocks={s.blocks} reveal />
+          </div>
+        </div>
+      </section>
+    ))}
+
+    <section class="svc-nu-stiu" aria-label={t(lang, 'workshops.register')}>
+      <div class="section-container" data-reveal>
+        <a class="btn btn-primary" href={registerHref} data-cta-id="participa_educatie" data-cta-loc="final">{t(lang, 'workshops.register')}</a>
+      </div>
+    </section>
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>
+
+<script>
+  import { ctaClickHandler } from '../lib/cta-track.js';
+  import { bucharestDay, isUpcoming } from '../lib/workshops';
+
+  document.addEventListener('click', ctaClickHandler(window as unknown as { dataLayer?: unknown[] }));
+
+  // Corecția în browser: un workshop care a trecut de la build trece din „ce urmează” în „au avut loc”, cu ziua din
+  // Europe/Bucharest (aceeași funcție ca la build). Fără JS rămâne gruparea de la build.
+  const root = document.querySelector<HTMLElement>('[data-ws-calendar]');
+  if (root) {
+    const today = bucharestDay(new Date());
+    const upcomingList = root.querySelector<HTMLElement>('[data-ws-list="upcoming"]');
+    const pastList = root.querySelector<HTMLElement>('[data-ws-list="past"]');
+    const pastGroup = root.querySelector<HTMLElement>('[data-ws-group="past"]');
+    const empty = root.querySelector<HTMLElement>('[data-ws-empty]');
+    if (upcomingList && pastList && pastGroup && empty) {
+      const expired = Array.from(upcomingList.querySelectorAll<HTMLElement>('li[data-ws-day]')).filter((li) => !isUpcoming(li.dataset.wsDay ?? '9999-12-31', today));
+      for (const li of expired) {
+        li.querySelector('[data-ws-actions]')?.remove();
+        li.classList.add('ws-item-past', 'is-revealed');
+        // Cel mai recent întâi: se inserează înaintea primului element mai vechi.
+        const day = li.dataset.wsDay ?? '';
+        const before = Array.from(pastList.children).find((c) => ((c as HTMLElement).dataset.wsDay ?? '') < day) ?? null;
+        pastList.insertBefore(li, before);
+      }
+      if (expired.length > 0) {
+        pastGroup.hidden = false;
+        empty.hidden = upcomingList.children.length > 0;
+      }
+    }
+  }
+</script>

@@ -125,6 +125,37 @@ export function service({ name, description, url }: ServiceInput): JsonLdNode {
   };
 }
 
+export interface EventInput {
+  name: string;
+  description: string;
+  /** Ziua de început, `AAAA-LL-ZZ` (sau data-oră ISO 8601 când ora e sigură). */
+  startDate: string;
+  /** Numele locului (fără stradă, ADR-0016). */
+  locationName: string;
+  /** Localitatea. */
+  locality: string;
+  url: string;
+}
+
+/** Eveniment (workshop) organizat de afacere. Toate câmpurile sunt cerute: lipsa uneia aruncă, nu emite un nod incomplet. */
+export function event({ name, description, startDate, locationName, locality, url }: EventInput): JsonLdNode {
+  for (const [field, value] of Object.entries({ name, description, startDate, locationName, locality, url })) {
+    if (value.trim() === '') throw new Error(`event: ${field} nu poate fi gol`);
+  }
+  return {
+    '@context': CONTEXT,
+    '@type': 'Event',
+    name,
+    description,
+    startDate,
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: { '@type': 'Place', name: locationName, address: { '@type': 'PostalAddress', addressLocality: locality, addressCountry: 'RO' } },
+    organizer: { '@id': BUSINESS_ID },
+    url,
+  };
+}
+
 /** Site-ul, în limba paginii; editorul e afacerea (referită prin `@id`, emisă pe aceeași pagină). */
 export function webSite(lang: Lang): JsonLdNode {
   return {

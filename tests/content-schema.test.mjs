@@ -59,9 +59,9 @@ test('fixture-urile sunt marcate ca exemple', () => {
   for (const f of fixtures) assert.match(f.data.title, /^(Exemplu|Example)/, f.filePath);
 });
 
-test('colecțiile D9: pages, services, projects (și schemele lor)', () => {
-  assert.deepEqual([...COLLECTIONS], ['pages', 'services', 'projects']);
-  assert.deepEqual(Object.keys(schemas), ['pages', 'services', 'projects']);
+test('colecțiile D9: pages, services, projects, workshops (și schemele lor)', () => {
+  assert.deepEqual([...COLLECTIONS], ['pages', 'services', 'projects', 'workshops']);
+  assert.deepEqual(Object.keys(schemas), ['pages', 'services', 'projects', 'workshops']);
 });
 
 test('slug cu diacritice sau majuscule e respins', () => {

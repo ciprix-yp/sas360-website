@@ -37,6 +37,11 @@ const isoDate = z.preprocess(
   z.string().refine(isRealDate, 'dată calendaristică reală, în forma AAAA-LL-ZZ'),
 );
 
+export const INSCRIERI = ['deschis', 'complet'] as const;
+
+/** Ora `HH:MM`, 00:00–23:59. */
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'ora în forma HH:MM');
+
 const text = z.string().min(1);
 const textList = z.array(text);
 
@@ -112,8 +117,33 @@ export function makeSchemas<I extends z.ZodType>(image: () => I) {
           ctx.addIssue({ code: 'custom', path: ['beneficiar'], message: 'poate apărea doar când permisiune e true' });
         }
       }),
+    workshops: z
+      .object({
+        ...base,
+        /** Ziua evenimentului (calendar București), `AAAA-LL-ZZ`. */
+        data: isoDate,
+        /** Ora de început / de sfârșit, `HH:MM`, opționale (un workshop fără oră sigură nu o publică). */
+        oraStart: hhmm.optional(),
+        oraSfarsit: hhmm.optional(),
+        loc: text,
+        /** Localitatea (pentru `Event` JSON-LD; fără stradă, ADR-0016). */
+        localitate: text.optional(),
+        pentruCine: text,
+        /** Starea înscrierilor; nu se confundă cu `stare` (editorială). */
+        inscrieri: z.enum(INSCRIERI),
+        rezumat: text,
+      })
+      .superRefine((data, ctx) => {
+        approvalRule(data, ctx);
+        if (data.oraSfarsit !== undefined && data.oraStart === undefined) {
+          ctx.addIssue({ code: 'custom', path: ['oraSfarsit'], message: 'cere și oraStart' });
+        }
+        if (data.oraStart !== undefined && data.oraSfarsit !== undefined && data.oraSfarsit <= data.oraStart) {
+          ctx.addIssue({ code: 'custom', path: ['oraSfarsit'], message: 'trebuie să fie după oraStart' });
+        }
+      }),
   };
 }
 
-export const COLLECTIONS = ['pages', 'services', 'projects'] as const;
+export const COLLECTIONS = ['pages', 'services', 'projects', 'workshops'] as const;
 export type CollectionName = (typeof COLLECTIONS)[number];

@@ -16,8 +16,8 @@
   "nav.menu.services": "Servicii",
   "nav.menu.technologies": "Tehnologii",
   "nav.menu.projects": "Proiecte",
-  "nav.menu.socialImpact": "Impact social",
-  "nav.menu.education": "Academy",
+  "nav.menu.socialImpact": "Implicare socială",
+  "nav.menu.education": "Workshopuri",
 
   "cta.discuss": "Discută cu noi",
 
@@ -159,6 +159,19 @@
   "notFound.title": "Pagina nu a fost găsită.",
   "notFound.body": "Este posibil ca adresa să fie incorectă sau pagina să fi fost mutată. Poți continua de pe pagina principală.",
   "notFound.cta": "Înapoi la pagina principală",
+
+  "workshops.calendarTitle": "Calendarul workshopurilor",
+  "workshops.upcomingTitle": "Ce urmează",
+  "workshops.pastTitle": "Au avut loc",
+  "workshops.empty": "Nu avem încă stabilit un workshop viitor. Scrie-ne și te anunțăm când fixăm următoarea dată.",
+  "workshops.emptyCta": "Scrie-ne",
+  "workshops.register": "Înscrie-te",
+  "workshops.waitlist": "Cere să fii anunțat",
+  "workshops.statusOpen": "Înscrieri deschise",
+  "workshops.statusFull": "Complet",
+  "workshops.forWhom": "Pentru cine",
+  "workshops.where": "Unde",
+  "workshops.when": "Când",
 
   "breadcrumb.home": "Acasă"
 }

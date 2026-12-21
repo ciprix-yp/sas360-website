@@ -75,6 +75,7 @@ test('sitemap: doar paginile RO live, fără 404, fără /en/ și fără alterna
   assert.deepEqual(locs.sort(), [
     'https://sas360.ro/', 'https://sas360.ro/contact/', 'https://sas360.ro/legal/confidentialitate/', 'https://sas360.ro/legal/cookies/',
     'https://sas360.ro/servicii/', 'https://sas360.ro/servicii/arhitectura/', 'https://sas360.ro/servicii/topografie/', 'https://sas360.ro/tehnologii/',
+    'https://sas360.ro/workshopuri/',
   ]);
   assert.ok(!/xhtml:link|\/en\/|404/.test(sitemap));
 });

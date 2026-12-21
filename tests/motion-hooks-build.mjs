@@ -74,6 +74,7 @@ test('mișcare: fiecare bloc de text din main (fără hero) are hook de mișcare
 test('mișcare: selectPages ia toate paginile *.html și exclude legalele, 404 și /contact/', () => {
   const all = ['index.html', '404.html', 'contact/index.html', 'legal/cookies/index.html', 'servicii/index.html', 'tehnologii/index.html', 'sitemap.xml', 'x/y.js'];
   assert.deepEqual(selectPages(all), ['index.html', 'servicii/index.html', 'tehnologii/index.html']);
+  assert.ok(selectPages([...all, 'workshopuri/index.html']).includes('workshopuri/index.html'));
   assert.ok(selectPages([...all, 'pagina-noua/index.html']).includes('pagina-noua/index.html'));
 });
 

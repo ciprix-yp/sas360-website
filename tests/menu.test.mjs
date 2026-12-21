@@ -13,17 +13,17 @@ const synthetic = (statuses) => ({
 });
 
 test('ordinea meniului D9', () => {
-  assert.deepEqual([...MENU_KEYS], ['about', 'services', 'technologies', 'projects', 'socialImpact', 'education']);
+  assert.deepEqual([...MENU_KEYS], ['about', 'services', 'technologies', 'projects', 'education', 'socialImpact']);
 });
 
 test('fiecare cheie de meniu are etichetă în ro.json, cu textele cerute', () => {
   const ro = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
   const labels = MENU_KEYS.map((k) => ro[`nav.menu.${k}`]);
-  assert.deepEqual(labels, ['Despre noi', 'Servicii', 'Tehnologii', 'Proiecte', 'Impact social', 'Academy']);
+  assert.deepEqual(labels, ['Despre noi', 'Servicii', 'Tehnologii', 'Proiecte', 'Workshopuri', 'Implicare socială']);
 });
 
-test('meniul din harta reală are Servicii și Tehnologii (în ordinea din design), doar în RO', () => {
-  assert.deepEqual(menuItems(), [{ key: 'services', path: '/servicii/' }, { key: 'technologies', path: '/tehnologii/' }]);
+test('meniul din harta reală are Servicii, Tehnologii și Workshopuri (în ordinea din design), doar în RO', () => {
+  assert.deepEqual(menuItems(), [{ key: 'services', path: '/servicii/' }, { key: 'technologies', path: '/tehnologii/' }, { key: 'education', path: '/workshopuri/' }]);
   assert.deepEqual(menuItems(ROUTES, 'en'), []);
 });
 

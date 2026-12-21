@@ -8,6 +8,32 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0026 — Pagina Workshopuri: calendar cronologic, grupare la build corectată în browser, adrese noi pentru Workshopuri și Implicare socială
+
+**Data:** 2026-12-21 · **Stare:** acceptat (lotul 1 din 3; formularul de înscriere și pagina Implicare socială urmează) · **A decis:** cererea operatorului („încă două pagini acolo sus”: Workshopuri cu calendar și înscriere, Implicare socială); interpretările echipei sunt marcate mai jos · **Modifică:** ADR-0012 (adresele `education` și `socialImpact`), ADR-0024 (re-măsurarea antetului)
+
+### Context
+Meniul are acum două elemente (Servicii, Tehnologii). Cererea adaugă încă două: Workshopuri (cheia `education`) și Implicare socială (cheia `socialImpact`). Adresele vechi (`/educatie/`, `/impact-social/`) nu fuseseră publicate, deci nu cer redirect.
+Singurul workshop real e cel din 11.12.2026 (trecut); nu există workshopuri viitoare, iar ora lui rămâne nepublicată (contradicție deschisă, V-29).
+
+### Decizie
+- **Rute:** `education` → `/workshopuri/` (`live`), `socialImpact` → `/implicare-sociala/` (`planned` până la lotul 3). Etichete: „Workshopuri”, „Implicare socială”. Ordinea meniului: …, Workshopuri, Implicare socială (`MENU_KEYS`: `education` înaintea lui `socialImpact`).
+- **Date:** colecția `workshops` (câte un fișier per workshop, schemă strictă: titlu, dată, oră de început/sfârșit opționale, loc, localitate, pentru cine, `inscrieri` = `deschis` | `complet`, rezumat, plus `stare` editorială). Câmpul de înscrieri nu se numește `stare`, ca să nu se confunde cu poarta editorială.
+  Ciornele `workshops` nu se listează în producție, dar o listă goală NU oprește build-ul (spre deosebire de `services`/`projects`): calendarul fără evenimente viitoare e o stare normală (`FILTERED_COLLECTIONS` în `content-gate.ts`). Textul paginii (`pages/education.ro.md`) trece prin aceeași poartă D9 și e `de-validat` până la lotul 3, deci producția pe `main` pică intenționat până la aprobare.
+- **Calendar:** listă cronologică, nu grilă de lună (puține evenimente, citit ușor pe telefon); data e elementul grafic dominant. Două grupe: „Ce urmează” și „Au avut loc”; cu zero evenimente viitoare apare un mesaj cu îndemnul de înscriere.
+- **Grupare:** site-ul e static, deci un workshop trece în trecut fără build nou. Gruparea se face la build și se corectează în browser cu aceeași funcție (`src/lib/workshops.ts`), după ziua din Europe/Bucharest (nu UTC, nu fusul vizitatorului). Granularitatea e ziua: workshopul din ziua curentă rămâne „ce urmează” până la sfârșitul zilei (interpretare a echipei: ora e opțională și nu mută un eveniment în trecut). Fără JS, pagina rămâne corectă ca la build.
+- **Înscriere:** butonul duce la `/contact/?interes=educatie` (funcțiile existente); lotul 2 îl mută pe formularul din pagină. Măsurare: `cta_id` `participa_educatie` (existent), `cta_loc` nou `calendar`.
+- **SEO:** `Event` JSON-LD (`event()` în `seo.ts`) doar pentru workshopuri viitoare cu toate câmpurile cerute (nume, descriere, dată, loc, localitate); fără stradă (ADR-0016).
+- **Antet:** cu 3 și cu 4 elemente (al 4-lea simulat) meniul stă în rând de la 1120 px; măsurat în Chrome la 1120, 1280 și 1440 px: fără depășire, fără rupere de rând, cu 227 px liberi între siglă și meniu la 4 elemente și 1120 px. Pragul rămâne 1120 px. Sub prag, planșa Cortina (390, 768, 1119 px) se deschide și se închide cu 3 și 4 elemente.
+- **Mișcare:** același schelet ca Tehnologii/Servicii (hero static, secțiuni, `data-reveal`, `data-reveal-stagger`, tokenii v2); `/workshopuri/` intră în lista paginilor din `pnpm test:motion`.
+
+### Consecințe
+- Un workshop mutat în trecut în browser nu primește animație de apariție (primește direct `is-revealed`).
+- Textul paginii e provizoriu (din ciorna `educatie.md`, fără marcaje, fără oră, fără denumirea „Academy” și fără partenerul evenimentului); versiunea finală vine în lotul 3.
+- Ziua din Europe/Bucharest se calculează cu `Intl` (fus orar IANA); un browser fără ICU de fusuri ar cădea pe gruparea de la build.
+
+---
+
 ## ADR-0025 — Sistemul de mișcare v2: un singur set de jetoane, coregrafie pe secțiune, hero static
 
 **Data:** 2026-12-19 · **Stare:** acceptat (lansare 22.12) · **A decis:** operatorul a aprobat planul din audit („Aplică tot, cu recomandările”); interpretările echipei sunt marcate mai jos · **Modifică:** ADR-0009 (standardul REVEAL), ADR-0021 (orbita), ADR-0022 (durata imaginii, tripticul la încărcare) · **Completează:** ADR-0014, ADR-0024

@@ -62,7 +62,7 @@ test('Acasă: textele vin din ciornă (cu limitele ei) și nu leagă rute planne
   assert.equal(ro['home.title'], 'Dincolo de vizibil.');
   assert.match(ro['services.architecture.body'], /colaborăm cu un arhitect cu drept de semnătură/);
   assert.match(ro['services.topography.body'], /colaborăm cu un specialist autorizat ANCPI/);
-  for (const link of ['/servicii/', '/tehnologii/', '/impact-social/', '/proiecte']) assert.ok(!INDEX.includes(`href="${link}`), link);
+  for (const link of ['/servicii/', '/tehnologii/', '/implicare-sociala/', '/proiecte']) assert.ok(!INDEX.includes(`href="${link}`), link);
   assert.doesNotMatch(JSON.stringify(ro), /\[(?:manual|Ciprian|ANAF|anunț)[^\]]*\]/);
 });
 

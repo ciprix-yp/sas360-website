@@ -39,10 +39,16 @@ const file = (e: GateEntry): string => `${e.collection}/${e.key}.${e.lang}.md`;
 const isLiveIn = (routes: RouteMap, key: string, lang: RouteLang): boolean =>
   Object.hasOwn(routes, key) && routes[key][lang].status === 'live';
 
-/** Intrarea poate fi generată/listată pe țintă? În producție, ciornele din `services` și `projects` nu. */
+/**
+ * Colecțiile filtrate ca ciornele, dar fără cerința „cel puțin o intrare aprobată”: o listă poate fi legitim goală
+ * (calendarul workshopurilor fără evenimente viitoare arată un mesaj, nu pică build-ul).
+ */
+export const FILTERED_COLLECTIONS: readonly string[] = ['workshops'];
+
+/** Intrarea poate fi generată/listată pe țintă? În producție, ciornele din `services`, `projects` și `workshops` nu. */
 export function isPublishable(entry: GateEntry, target: SiteTarget): boolean {
   if (target !== 'production') return true;
-  return !Object.hasOwn(DRAFT_COLLECTIONS, entry.collection) || isApproved(entry);
+  return !(Object.hasOwn(DRAFT_COLLECTIONS, entry.collection) || FILTERED_COLLECTIONS.includes(entry.collection)) || isApproved(entry);
 }
 
 /**
