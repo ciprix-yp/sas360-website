@@ -2,13 +2,17 @@
 // Poza unei secțiuni în cadrul „Panoul” (src/styles/photo-panel.css), din harta `PLACEMENTS`. Stă imediat după h2, copil
 // direct al `.section-container`; secțiunea primește clasa din `panelClasses`. Fără poză în hartă, nu randează nimic.
 import Photo from './Photo.astro';
-import { fotoFiles, panelSizes, type Placement } from '../lib/foto';
+import { fotoFiles, panelSizes, type FotoName, type Placement } from '../lib/foto';
+import { t } from '../lib/i18n';
 
 interface Props {
   placement: Placement | null;
 }
 
+// Singura poză cu text alternativ (ilustrație informativă); celelalte rămân decorative (`alt=""`).
+const ALT: Partial<Record<FotoName, string>> = { 'soc-scoala': t('ro', 'foto.alt.socScoala') };
+
 const { placement } = Astro.props;
 const files = placement && fotoFiles(placement.foto);
 ---
-{placement && files && <Photo foto={placement.foto} sizes={panelSizes(files.width / files.height)} eager={placement.eager} class="photo-panel-media" />}
+{placement && files && <Photo foto={placement.foto} sizes={panelSizes(files.width / files.height)} eager={placement.eager} alt={ALT[placement.foto] ?? ''} class="photo-panel-media" />}
