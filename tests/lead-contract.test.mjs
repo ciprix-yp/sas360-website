@@ -152,7 +152,7 @@ test('notificarea: interest, service, page și message ca TEXT SIMPLU; fără ht
   const { res, mails } = await send({ ...GOOD, service: 'nu-stiu', page: '/contact/', message: 'Rând 1\r\nRând 2' });
   assert.equal(res.status, 200);
   const notify = mails[0];
-  assert.ok(!('html' in notify), 'corpul notificării nu are html');
+  assert.equal(typeof notify.html, 'string', 'notificarea are și varianta HTML (ADR-0031), pe lângă textul simplu');
   assert.ok(!('headers' in notify), 'fără header-e personalizate');
   assert.match(notify.text, /Interes: oferta\n/);
   assert.match(notify.text, /Serviciu: nu-stiu\n/);
@@ -170,11 +170,11 @@ test('payload-uri ostile: HTML/script în mesaj ajunge doar ca text, în corpul 
   assert.ok(notify.text.includes(message.split('\n').map((line) => `> ${line}`).join('\n')), 'mesajul e păstrat ca text, cu `> ` pe fiecare rând');
   // Un rând al vizitatorului nu poate imita un rând al notificării: „Subject:” / „Bcc:” apar doar cu prefix.
   assert.ok(!/^(Subject|Bcc|Email|Nume): /m.test(notify.text.split('Mesaj:\n')[1]), 'niciun rând din mesaj fără prefix');
-  assert.ok(!('html' in notify));
+  assert.ok(!notify.html.includes('<script') && !notify.html.includes('<img src=x'), 'în HTML mesajul e escapat, nu brut');
   assert.ok(!notify.subject.includes('script') && !notify.subject.includes('injectat'));
   assert.ok(!/[\r\n]/.test(notify.subject));
   assert.ok(!/[\r\n]/.test(notify.reply_to));
-  for (const key of Object.keys(notify)) assert.ok(['from', 'to', 'reply_to', 'subject', 'text'].includes(key), `cheie neașteptată: ${key}`);
+  for (const key of Object.keys(notify)) assert.ok(['from', 'to', 'reply_to', 'subject', 'text', 'html'].includes(key), `cheie neașteptată: ${key}`);
 });
 
 test('payload-uri ostile: CRLF în nume și în email se resping înainte de Turnstile și de orice email', async () => {

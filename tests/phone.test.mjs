@@ -164,7 +164,7 @@ test('end-to-end: 200 cu telefon valid; Resend primește telefonul în text; con
   assert.deepEqual(json, { ok: true });
   const notify = resend.find((m) => m.to[0] === 'inbox@example.org');
   assert.ok(notify.text.split('\n').includes('Telefon: +40733987654 (introdus: 0733 987 654)'));
-  assert.ok(!('html' in notify), 'notificarea rămâne doar text');
+  assert.ok(notify.html.includes('href="tel:+40733987654"'), 'în HTML, telefonul validat devine link tel:');
   const confirm = resend.find((m) => m.to[0] === 'ion@firmata.ro');
   assert.ok(confirm, 'confirmarea pleacă');
   assert.ok(!JSON.stringify(confirm).includes('733987654'));

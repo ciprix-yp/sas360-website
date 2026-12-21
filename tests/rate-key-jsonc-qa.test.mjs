@@ -139,6 +139,9 @@ function runDeploy(wrangler) {
     cpSync(join(REPO, 'server'), join(root, 'server'), { recursive: true });
     mkdirSync(join(root, 'src'));
     cpSync(join(REPO, 'src', 'lib'), join(root, 'src', 'lib'), { recursive: true });
+    // server/notify-email.js importa etichetele formularului din src/i18n/ro.json.
+    mkdirSync(join(root, 'src', 'i18n'));
+    cpSync(join(REPO, 'src', 'i18n', 'ro.json'), join(root, 'src', 'i18n', 'ro.json'));
     writeFileSync(join(root, 'wrangler.jsonc'), wrangler);
     const r = spawnSync(process.execPath, [join(root, 'scripts', 'check-deploy.mjs')], {
       cwd: tmpdir(),

@@ -6,6 +6,8 @@
 import { isValidEmail } from '../src/lib/email.js';
 import { parsePhone, assumedRomanianPrefix } from '../src/lib/phone.js';
 import { buildConfirmEmail, confirmIdempotencyKey } from './confirm-email.js';
+import { oneLine, safeHtml } from './email-html.js';
+import { buildNotifyHtml, workshopLabel } from './notify-email.js';
 import { INTERESTS, SERVICES, NAME_MAX_CHARS, COMPANY_MAX_CHARS, cleanText, parseMessage, sanitizePage, parseWorkshop, workshopDay, WORKSHOP_NEXT, WORKSHOP_UNRECOGNIZED } from '../src/lib/lead-contract.js';
 
 // 16 KB: un mesaj de 2000 de caractere poate ajunge la 8000 de octeți (4 octeți pe caracter) înainte de JSON și celelalte câmpuri.
@@ -100,8 +102,9 @@ export function rejectOtherPaths(request) {
   return pathname === LEAD_PATH ? null : fail('not_found', 404);
 }
 
-/** Un singur rand, fara CR/LF si fara caractere de control (subiecte de email). */
-export const oneLine = (value) => String(value ?? '').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim();
+// `oneLine` (un singur rand, fara CR/LF si fara caractere de control) traieste in server/email-html.js, langa restul
+// ajutoarelor de email; se reexporta de aici ca sa nu se schimbe importurile existente.
+export { oneLine };
 
 /**
  * Mediul cererii, dupa URL-ul ei parsat (nu dupa prefixe/sufixe de sir).
@@ -254,14 +257,13 @@ export function parseLead(payload) {
   };
 }
 
-/** Rândul „Workshop” din notificare: doar un id validat (parseWorkshop) ajunge în text; orice altă valoare dă rândul fix. */
-function workshopLabel(workshop) {
-  if (workshop === WORKSHOP_NEXT) return 'fără dată (vrea să afle data următorului)';
-  return parseWorkshop(workshop) === null ? 'valoare nerecunoscută' : workshop;
-}
-
-/** Emailul pentru echipa: doar text (nu HTML), subiect pe un singur rand. */
-export function notifyEmail(lead) {
+/**
+ * Emailul pentru echipa: text simplu (neschimbat) + HTML (server/notify-email.js), subiect pe un singur rand.
+ * Daca HTML-ul nu se poate genera, intoarce doar textul: cererea ajunge oricum la echipa.
+ * @param {object} lead
+ * @param {(lead: object, meta: { consentVersion: string, source: string }) => string} [renderHtml] doar pentru teste
+ */
+export function notifyEmail(lead, renderHtml = buildNotifyHtml) {
   // Previewul nu trimite niciodata email (poarta din sendEmail), deci nu exista variante de test.
   // Workshop: subiect propriu (ziua vine din id-ul deja validat, nu din text liber); numele trece prin oneLine ca la celelalte.
   const day = workshopDay(lead.workshop);
@@ -300,12 +302,13 @@ export function notifyEmail(lead) {
     '',
     'Răspunde direct la acest email ca să-i scrii persoanei (Reply-To).',
   ];
-  return { subject, text: lines.join('\n') };
+  const html = safeHtml('notificarii', () => renderHtml(lead, { consentVersion: CONSENT_VERSION, source: SOURCE }));
+  return { subject, text: lines.join('\n'), ...(html ? { html } : {}) };
 }
 
 /** Confirmarea catre vizitator: text fix (RO/EN dupa `lang`), fara campurile lui. Continutul e in server/confirm-email.js. */
-export function confirmEmail(lang = 'ro', replyTo) {
-  return buildConfirmEmail(lang, replyTo);
+export function confirmEmail(lang = 'ro', replyTo, renderHtml) {
+  return buildConfirmEmail(lang, replyTo, renderHtml);
 }
 
 const addressList = (value) => String(value || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -497,11 +500,11 @@ async function sendEmail(
   }
 }
 
-const sendNotify = (env, fetchFn, lead, sleep) =>
+const sendNotify = (env, fetchFn, lead, sleep, renderHtml) =>
   sendEmail(
     env,
     fetchFn,
-    { id: lead.id, kind: 'notify', to: recipients(env.LEAD_NOTIFY_TO), replyTo: lead.email, ...notifyEmail(lead) },
+    { id: lead.id, kind: 'notify', to: recipients(env.LEAD_NOTIFY_TO), replyTo: lead.email, ...notifyEmail(lead, renderHtml) },
     lead.environment,
     sleep,
   );
@@ -516,10 +519,10 @@ const safeErrorLabel = (error) => {
  * Confirmarea catre vizitator: best-effort, dupa ce notificarea a reusit. Dedupe prin cheia de idempotenta
  * Resend derivata din emailul normalizat (24 h). Nu arunca niciodata si nu logheaza adrese.
  */
-async function sendConfirm(env, fetchFn, lead, sleep) {
+async function sendConfirm(env, fetchFn, lead, sleep, renderHtml) {
   try {
     const replyTo = recipients(env.LEAD_NOTIFY_TO)[0];
-    const { headers, ...mail } = confirmEmail(lead.lang, replyTo);
+    const { headers, ...mail } = confirmEmail(lead.lang, replyTo, renderHtml);
     await sendEmail(
       env,
       fetchFn,
@@ -614,7 +617,7 @@ export function normalizeEmail(email) {
  * Procesarea unei cereri POST /api/lead.
  * @param {Request} request
  * @param {Record<string, any>} env  TURNSTILE_SECRET_KEY, LEAD_NOTIFY_TO, LEAD_FROM (obligatorii), RESEND_API_KEY (obligatoriu in productie), LEAD_CONFIRM (optional), SITE_ENV (`preview` doar in previews.vars; in productie lipseste)
- * @param {{ waitUntil?: (p: Promise<unknown>) => void, fetchFn?: typeof fetch, now?: () => Date, randomId?: () => string, sleep?: (ms: number) => Promise<void> }} [deps]
+ * @param {{ waitUntil?: (p: Promise<unknown>) => void, fetchFn?: typeof fetch, now?: () => Date, randomId?: () => string, sleep?: (ms: number) => Promise<void>, renderNotifyHtml?: (lead: object, meta: object) => string, renderConfirmHtml?: (...args: any[]) => string }} [deps] `render*Html`: doar pentru teste
  * @returns {Promise<Response>}
  */
 export async function handleLead(request, env, deps = {}) {
@@ -690,13 +693,13 @@ export async function handleLead(request, env, deps = {}) {
     emailKey: normalizeEmail(parsed.lead.email),
   };
   try {
-    await sendNotify(env, fetchFn, lead, sleep);
+    await sendNotify(env, fetchFn, lead, sleep, deps.renderNotifyHtml);
   } catch (error) {
     console.error(`lead: notificarea a esuat (${safeErrorLabel(error)})`);
     return fail('server', 500);
   }
   // 7. Confirmarea catre vizitator pleaca DOAR dupa o notificare reusita, in fundal (nu intarzie si nu schimba raspunsul).
   // Dedupe-ul e cheia de idempotenta Resend (max. o confirmare / 24 h / casuta). Oprire: LEAD_CONFIRM (vezi confirmWanted).
-  if (confirmWanted(env, lead)) waitUntil(sendConfirm(env, fetchFn, lead, sleep));
+  if (confirmWanted(env, lead)) waitUntil(sendConfirm(env, fetchFn, lead, sleep, deps.renderConfirmHtml));
   return okResponse();
 }

@@ -4,10 +4,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { handleLead, normalizeEmail, confirmEmail } from '../server/lead.js';
-import { buildConfirmEmail, confirmIdempotencyKey, CONFIRM_FIRM, CONFIRM_COLORS } from '../server/confirm-email.js';
+import { readFileSync, existsSync } from 'node:fs';
+import { buildConfirmEmail, confirmIdempotencyKey, CONFIRM_FIRM } from '../server/confirm-email.js';
+import { EMAIL_COLORS, EMAIL_IMAGES, EMAIL_HEADER_IMG, SITE_URL } from '../server/email-html.js';
+import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../src/lib/contact.ts';
 import { emptyFirmFields, firmFileValues, FIRMA_STRADA_NUME } from '../src/lib/firm.js';
 import { normalizeForMatch } from '../src/lib/build-guards.js';
-import { decodeEntities, htmlText } from './html-helpers.mjs';
+import { decodeEntities, htmlText, stripHtmlComments } from './html-helpers.mjs';
 import { NOTIFY_TO, ORIGIN, PROD_HOSTNAME, prodEnv } from './lead-helpers.mjs';
 
 const NOW = new Date('2026-12-02T10:00:00.000Z');
@@ -44,8 +47,8 @@ function setup({ env = {}, resend } = {}) {
   const fullEnv = prodEnv(env);
   const deps = { fetchFn, now: () => NOW, randomId: () => `id-${(n += 1)}`, waitUntil: (p) => pending.push(p), sleep: async (ms) => void sleeps.push(ms) };
   /** Intoarce raspunsul DUPA handleLead, fara sa astepte waitUntil; `settle()` asteapta lucrul din fundal. */
-  const run = async (request = req()) => {
-    const res = await handleLead(request, fullEnv, deps);
+  const run = async (request = req(), extraDeps = {}) => {
+    const res = await handleLead(request, fullEnv, { ...deps, ...extraDeps });
     return { res, json: await res.json(), settle: () => Promise.all(pending) };
   };
   return { calls, run, sleeps };
@@ -94,7 +97,7 @@ test('lang=en => subiect si corp in engleza', async () => {
   const lines = c.text.split('\n');
   assert.equal(lines[0], 'Hello,');
   assert.ok(lines.includes('Thank you for contacting us! We received the details you sent through the form on sas360.ro.'));
-  assert.ok(c.html.startsWith('<!doctype html>\n<html lang="en">'));
+  assert.ok(c.html.startsWith('<!doctype html>\n<html lang="en" '));
   assert.ok(lines.includes('Privacy policy: https://sas360.ro/en/legal/privacy/'));
 });
 
@@ -134,10 +137,10 @@ test('adrese din domeniul propriu (domeniul primului destinatar, orice litere): 
   }
 });
 
-test('notificarea are exact cheile asteptate (fara html/headers): from, to, reply_to, subject, text', async () => {
+test('notificarea are exact cheile asteptate (fara headers): from, to, reply_to, subject, text, html', async () => {
   const s = setup();
   await (await s.run()).settle();
-  assert.deepEqual(Object.keys(s.calls[0].body).sort(), ['from', 'reply_to', 'subject', 'text', 'to']);
+  assert.deepEqual(Object.keys(s.calls[0].body).sort(), ['from', 'html', 'reply_to', 'subject', 'text', 'to']);
 });
 
 test('payload cu campuri ostile: nume/companie nu apar in corp, subiect, antete sau cheie la confirmare', async () => {
@@ -274,30 +277,90 @@ test('promisiunea waitUntil nu cade niciodata (chiar daca derivarea cheii arunca
 test('continut: html si text spun acelasi lucru; link-urile din html sunt si in text; fara resurse externe', () => {
   for (const lang of ['ro', 'en']) {
     const { text, html } = buildConfirmEmail(lang, NOTIFY_TO);
-    const plain = htmlText(html);
-    const blocks = plain.split('\n').map((l) => l.trim()).filter(Boolean);
     const textTokens = new Set(text.split(/\s+/));
+    const flat = flatText(html);
     for (const line of text.split('\n').filter((l) => l.length > 30 && !l.includes('http'))) {
-      assert.ok(blocks.some((b) => b.includes(line.trim()) || line.includes(b)), `${lang}: lipseste din html: ${line}`);
+      assert.ok(flat.includes(line.trim()), `${lang}: lipseste din html: ${line}`);
     }
-    for (const [, href] of html.matchAll(/href="([^"]+)"/g)) assert.ok(textTokens.has(decodeEntities(href)), `${lang}: ${href} lipseste din text`);
-    assert.ok(html.includes('max-width:560px'));
-    assert.ok(!/<(img|link|script|style|iframe)\b/i.test(html), 'fara imagini, fonturi, scripturi sau urmarire');
-    assert.ok(!/src=|url\(/i.test(html));
+    // Linkurile web sunt si in text; mailto:/tel: au lista lor fixa in testul urmator.
+    for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
+      const h = decodeEntities(href);
+      assert.ok(textTokens.has(h) || h.startsWith('mailto:') || h.startsWith('tel:'), `${lang}: ${href} lipseste din text`);
+    }
+    assert.ok(!/<(link|script|iframe|object|embed|form)\b/i.test(html), 'fara fonturi, scripturi, cadre sau formulare');
+    assert.equal((stripHtmlComments(html).match(/<style>/g) ?? []).length, 1, 'un singur bloc <style> (plus cel din comentariul conditional Outlook), cel al sablonului');
+    assert.ok(!/@import|@font-face|url\(/i.test(html), 'fara resurse in CSS');
   }
 });
 
-test('continut: linkurile = site, politica; fara telefon si WhatsApp (nu exista date de contact publice in M0)', () => {
-  for (const [lang, site, policy] of [
-    ['ro', 'https://sas360.ro/', 'https://sas360.ro/legal/confidentialitate/'],
-    ['en', 'https://sas360.ro/en/', 'https://sas360.ro/en/legal/privacy/'],
+test('continut: lista FIXA de linkuri si imagini permise; nimic altceva (fara pixel, fara parametri, fara terti)', () => {
+  const SIGN_ROS = 'https://sas360.ro/';
+  for (const [lang, expectedLinks] of [
+    ['ro', [`mailto:${NOTIFY_TO}`, `mailto:${NOTIFY_TO}`, SIGN_ROS, 'mailto:contact@sas360.ro', 'tel:+40744523220', 'https://sas360.ro/legal/confidentialitate/']],
+    ['en', [`mailto:${NOTIFY_TO}`, 'https://sas360.ro/en/', `mailto:${NOTIFY_TO}`, 'mailto:contact@sas360.ro', 'tel:+40744523220', 'https://sas360.ro/en/legal/privacy/']],
   ]) {
     const { text, html } = buildConfirmEmail(lang, NOTIFY_TO);
-    assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(([, h]) => decodeEntities(h)), [site, policy]);
-    assert.ok(!/wa\.me|tel:|WhatsApp/i.test(`${text}${html}`));
+    assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(([, h]) => decodeEntities(h)), expectedLinks, lang);
+    assert.deepEqual([...html.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g)].map(([, s]) => s), [...EMAIL_IMAGES], 'o singura imagine: antetul de pe domeniul propriu');
+    assert.equal((html.match(/<img\b/g) ?? []).length, 1);
+    for (const u of [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(([, v]) => v)) assert.ok(!/[?#]/.test(u), `fara parametri in adrese: ${u}`);
+    assert.ok(!/wa\.me|WhatsApp/i.test(`${text}${html}`));
+    assert.ok(!/tel:|0744/.test(text), 'varianta text nu are telefonul (textul aprobat ramane neschimbat)');
     assert.ok(text.includes(lang === 'ro' ? 'două zile lucrătoare' : 'two working days'));
     assert.ok(!text.includes('48'));
+    assert.ok(html.length < 40 * 1024, `HTML sub 40 KB (${html.length} B)`);
   }
+});
+
+test('confirmare: emailul si telefonul firmei vin din sursa unica (src/lib/contact.ts), nu sunt scrise de mana', () => {
+  const { html } = buildConfirmEmail('ro', NOTIFY_TO);
+  assert.ok(html.includes(`href="mailto:${CONTACT_EMAIL}"`) && html.includes(`>${CONTACT_EMAIL}</a>`));
+  assert.ok(html.includes(`href="tel:${CONTACT_TELEPHONE_INTL}"`) && html.includes(`>${CONTACT_TELEPHONE}</a>`));
+  assert.ok(html.includes('>E-mail</span>') && html.includes('>Telefon</span>'));
+  assert.ok(buildConfirmEmail('en', NOTIFY_TO).html.includes('>Email</span>'));
+  const src = readFileSync(new URL('../server/confirm-email.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes(CONTACT_EMAIL) && !src.includes(CONTACT_TELEPHONE), 'valorile nu sunt copiate in server/confirm-email.js');
+});
+
+test('confirmare: adresa din text se apasa doar daca e valida; invalida ramane text', () => {
+  const { html } = buildConfirmEmail('ro', NOTIFY_TO);
+  assert.ok(html.includes(`<a href="mailto:${NOTIFY_TO}"`));
+  for (const hostile of ['a b@x.ro?bcc=evil@x.ro', 'x@y.ro?cc=evil@x.ro', 'x%0Abcc:evil@x.ro', 'x@y.ro&subject=z']) {
+    const bad = buildConfirmEmail('ro', hostile).html;
+    const mailtos = [...bad.matchAll(/href="(mailto:[^"]*)"/g)].map(([, a]) => decodeEntities(a));
+    assert.deepEqual(mailtos, ['mailto:contact@sas360.ro'], `${hostile}: nicio legatura mailto din valoarea invalida`);
+  }
+  // O adresa valida, dar cu `%0A` in partea locala: se codifica, nu devine rand nou (si fara `?`/`&` in link).
+  const tricky = buildConfirmEmail('ro', 'a%0Ab@x.ro').html;
+  assert.ok(tricky.includes('href="mailto:a%250Ab@x.ro"'));
+});
+
+test('generarea HTML-ului esueaza => confirmarea pleaca totusi, ca text identic, cu eroarea logata fara date personale', async () => {
+  const boom = () => {
+    throw new TypeError(`ceva cu ${VISITOR}`);
+  };
+  const s = setup();
+  const out = await capture(async () => {
+    const r = await s.run(req(), { renderConfirmHtml: boom });
+    await r.settle();
+    return r;
+  });
+  assert.equal(out.result.res.status, 200);
+  assert.deepEqual(s.calls.map((c) => c.kind), ['notify', 'confirm']);
+  const c = s.calls[1].body;
+  assert.ok(!('html' in c), 'fara html, doar text');
+  assert.equal(c.text, buildConfirmEmail('ro', NOTIFY_TO).text);
+  assert.equal(c.subject, buildConfirmEmail('ro', NOTIFY_TO).subject);
+  const logged = out.lines.map(([, m]) => m).join('\n');
+  assert.ok(logged.includes('TypeError') && !logged.includes(VISITOR) && !logged.includes('ceva cu'), 'doar numele erorii, fara date personale');
+});
+
+test('SITE_URL din sablon = SITE_ORIGIN din src/lib/seo.ts (o singura adresa a site-ului)', () => {
+  const seo = readFileSync(new URL('../src/lib/seo.ts', import.meta.url), 'utf8');
+  const origin = /export const SITE_ORIGIN = '([^']+)'/.exec(seo)[1];
+  assert.equal(SITE_URL, `${origin}/`);
+  assert.equal(EMAIL_HEADER_IMG, `${origin}/img/email/email-antet-grafit.v1.png`);
+  assert.ok(existsSync(new URL('../public/img/email/email-antet-grafit.v1.png', import.meta.url)), 'PNG-ul exista in public/');
 });
 
 test('continut: subsolul legal apare doar cu campurile completate din firma; copia din server = firm.js', () => {
@@ -351,16 +414,23 @@ test('confirmare RO: subiectul și textul sunt cele din versiunea editorială v2
   const { subject, text, html } = buildConfirmEmail('ro', NOTIFY_TO);
   assert.equal(subject, 'Am primit mesajul tău – SAS 360');
   assert.equal(text, EXPECTED_RO_TEXT);
-  // HTML: titlul „SAS 360”, aceleași paragrafe, semnătura cu sloganul și linkul, subsolul legal.
-  assert.ok(html.includes('>SAS 360</p>'));
+  // HTML: aceleași paragrafe în aceeași ordine; în plus doar celulele de contact din subsol (E-mail, Telefon).
   assert.ok(html.includes(`<title>${subject}</title>`));
-  const plain = htmlText(html)
-    .split('\n').map((line) => line.trim()).filter(Boolean);
   const expected = EXPECTED_RO_TEXT.split('\n').filter((line) => line !== '' && line !== '--');
-  // Titlul „SAS 360” din antet și distanțierul sunt în plus față de text; restul liniilor apar în aceeași ordine.
-  const body = plain.filter((line) => line !== 'SAS 360' && line !== '&nbsp;');
-  assert.deepEqual(body, expected.filter((line) => !line.startsWith('Politica de confidențialitate:')).concat(['Politica de confidențialitate']));
+  const at = expected.findIndex((line) => line.startsWith('SAS 360 S.R.L.'));
+  const withContact = [...expected.slice(0, at), 'E-mail contact@sas360.ro Telefon 0744 523 220', ...expected.slice(at)];
+  const wanted = withContact.map((line) => (line.startsWith('Politica de confidențialitate:') ? 'Politica de confidențialitate' : line)).join(' ');
+  assert.equal(flatText(html), flatText(wanted));
 });
+
+/** Textul vizibil dintr-un HTML, cu spatii normalizate (fara previzualizarea ascunsa din inbox); `<br>` = spatiu, fara spatiu inainte de , si . */
+function flatText(source) {
+  let html = source;
+  const hidden = html.indexOf('display:none');
+  if (hidden !== -1) html = html.slice(0, html.lastIndexOf('<div', hidden)) + html.slice(html.indexOf('</div>', hidden) + 6);
+  const text = htmlText(stripHtmlComments(html).replaceAll('<br>', ' '), ' ');
+  return text.split(/\s+/).filter(Boolean).join(' ').replaceAll(' ,', ',').replaceAll(' .', '.');
+}
 
 // Textul EN de acum (nemodificat de revizia v2), înghețat literă cu literă.
 const EXPECTED_EN_TEXT = [
@@ -405,19 +475,19 @@ test('continut: texte cerute (RO/EN), fara marketing; limba necunoscuta => RO; a
   const en = buildConfirmEmail('en', NOTIFY_TO);
   assert.ok(en.text.includes(`If you did not fill in the form, please ignore this message or write to us at ${NOTIFY_TO} and we will delete your address from our records.`));
   for (const { html } of [ro, en]) {
-    assert.ok(html.includes('<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">'));
-    assert.ok(html.includes('>SAS 360</p>') && html.includes('height:3px'));
-    assert.equal(html.split('display:inline-block;padding:4px 0;').length - 1, 1, 'un link in lista cu tinta mai mare');
+    assert.ok(html.includes('<meta name="color-scheme" content="light dark">') && html.includes('<meta name="supported-color-schemes" content="light dark">'));
+    assert.ok(html.includes('alt="SAS 360"') && html.includes('max-width:600px'), 'antetul cu logo, in cardul de 600 px');
+    assert.ok(html.includes('@media (prefers-color-scheme:dark)') && html.includes('@media (max-width:480px)'));
   }
   assert.ok(en.text.includes('The SAS 360 team'));
   const enReply = `We will reply within two working days from ${NOTIFY_TO}.`;
-  assert.ok(en.text.includes(enReply) && en.html.includes(enReply), 'EN: acelasi text in text si html');
+  assert.ok(en.text.includes(enReply) && flatText(en.html).includes(enReply), 'EN: acelasi text in text si html');
   assert.deepEqual(buildConfirmEmail('xx', NOTIFY_TO), ro);
   assert.deepEqual(confirmEmail(undefined, NOTIFY_TO), ro);
   for (const bad of [undefined, '', '   ', null]) assert.throws(() => buildConfirmEmail('ro', bad), /replyTo/);
 });
 
-test('continut: contrast WCAG AA pentru text si linkuri pe fundalul deschis', () => {
+test('continut: contrast WCAG AA pentru text si linkuri, in modul luminos si in cel intunecat', () => {
   const lum = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -426,7 +496,12 @@ test('continut: contrast WCAG AA pentru text si linkuri pe fundalul deschis', ()
     const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
   };
-  for (const fg of [CONFIRM_COLORS.INK, CONFIRM_COLORS.MUTED, CONFIRM_COLORS.LINK]) {
-    for (const bg of [CONFIRM_COLORS.CARD_BG, CONFIRM_COLORS.PAGE_BG]) assert.ok(ratio(fg, bg) >= 4.5, `${fg} pe ${bg}: ${ratio(fg, bg).toFixed(2)}`);
-  }
+  const K = EMAIL_COLORS;
+  // [text, fundal]: luminos (card alb, panou tint, buton accent, antet/subsol grafit) si intunecat (clientii cu prefers-color-scheme)
+  const pairs = [
+    [K.ink, K.white], [K.steel, K.white], [K.accent, K.white], [K.ink, K.tint], [K.steel, K.tint], [K.white, K.accent], [K.accent, K.tint],
+    [K.onInk, K.ink], [K.onInkMuted, K.ink],
+    [K.dText, K.dCard], [K.dMuted, K.dCard], [K.dLink, K.dCard], [K.dText, K.dPanel], [K.dMuted, K.dPanel], [K.dLink, K.dPanel],
+  ];
+  for (const [fg, bg] of pairs) assert.ok(ratio(fg, bg) >= 4.5, `${fg} pe ${bg}: ${ratio(fg, bg).toFixed(2)}`);
 });
