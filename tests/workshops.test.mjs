@@ -178,7 +178,8 @@ test('pagina Workshopuri: calendarul grupează la build și se corectează în b
   assert.match(src, /groupWorkshops\(workshops, today\)/);
   assert.equal((src.match(/bucharestDay\(new Date\(\)\)/g) ?? []).length, 2, 'la build și în browser');
   // Lotul 2: înscrierea e formularul din pagină; linkurile duc la #inscriere și preselectează workshopul.
-  assert.match(src, /`\?workshop=\$\{[^`]*\}#inscriere`/);
+  assert.match(src, /registerHref\(/, 'linkurile se construiesc cu registerHref din src/lib/workshops.ts');
+  assert.match(readFileSync(new URL('../src/lib/workshops.ts', import.meta.url), 'utf8'), /`\?workshop=\$\{[^`]*\}#inscriere`/);
   assert.match(src, /<CaptureForm lang=\{lang\} variant="workshop" workshops=\{formWorkshops\} \/>/);
   assert.match(src, /hidden=\{upcoming\.length > 0\}/, 'mesajul „nu există evenimente viitoare” e în HTML-ul de build');
 });

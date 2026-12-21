@@ -1,6 +1,6 @@
 ---
 title: "Implicare socială și educație în Satu Mare | SAS 360"
-description: "Proiectele sociale SAS 360 în Satu Mare: tehnologie pe viu pentru elevi și scanarea 3D a unor clădiri pentru copii și elevi, gratuit pentru beneficiar."
+description: "Proiectele sociale SAS 360 în Satu Mare: tehnologie pe viu pentru elevi și scanarea 3D a unor clădiri pentru copii și elevi."
 slug: "implicare-sociala"
 sursa: derivat
 stare: de-validat
