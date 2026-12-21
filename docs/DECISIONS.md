@@ -14,7 +14,7 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ### Context
 Meniul are acum două elemente (Servicii, Tehnologii). Cererea adaugă încă două: Workshopuri (cheia `education`) și Implicare socială (cheia `socialImpact`). Adresele vechi (`/educatie/`, `/impact-social/`) nu fuseseră publicate, deci nu cer redirect.
-Singurul workshop real e cel din 11.12.2026 (trecut); nu există workshopuri viitoare, iar ora lui rămâne nepublicată (contradicție deschisă, V-29).
+Singurul workshop real e cel din 11.12.2026 (trecut); nu există workshopuri viitoare, iar ora lui rămâne nepublicată, fiindcă ora nu e confirmată.
 
 ### Decizie
 - **Rute:** `education` → `/workshopuri/` (`live`), `socialImpact` → `/implicare-sociala/` (`planned` până la lotul 3). Etichete: „Workshopuri”, „Implicare socială”. Ordinea meniului: …, Workshopuri, Implicare socială (`MENU_KEYS`: `education` înaintea lui `socialImpact`).

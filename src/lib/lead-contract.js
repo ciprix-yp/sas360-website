@@ -194,8 +194,10 @@ export function parseMessage(value) {
 
 /** Valoarea „Vreau să aflu data următorului workshop”: cerere fără dată. */
 export const WORKSHOP_NEXT = 'urmatoarea-data';
-/** Id de workshop: `workshop-AAAA-LL-ZZ`, cu sufix opțional de 1–8 litere mici sau cifre (`-b`, `-dimineata`). */
-const WORKSHOP_ID = /^workshop-(\d{4})-(\d{2})-(\d{2})(?:-[a-z0-9]{1,8})?$/;
+/** Marcaj intern: `workshop` a fost trimis, dar valoarea nu e recunoscută. Valoarea primită nu se păstrează. Nu e id valid. */
+export const WORKSHOP_UNRECOGNIZED = 'nerecunoscut';
+/** Id de workshop: `workshop-AAAA-LL-ZZ`, cu sufix opțional de 1–12 litere mici sau cifre (`-b`, `-dimineata`). Cu cei 19 de caractere ai datei și cratima, rămân sub WORKSHOP_MAX_LENGTH (32 ≤ 40). */
+const WORKSHOP_ID = /^workshop-(\d{4})-(\d{2})-(\d{2})(?:-[a-z0-9]{1,12})?$/;
 export const WORKSHOP_MAX_LENGTH = 40;
 
 /** `true` pentru o zi calendaristică reală (nu 2026-02-30). */
