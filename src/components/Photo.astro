@@ -15,28 +15,31 @@ interface Props {
   scan?: boolean;
   /** Intră în primul ecran: doar loading="eager" + fetchpriority="high" (animația o decide runtime-ul: „deja în ecran”). */
   eager?: boolean;
+  /** Text alternativ: doar pentru o ilustrație care spune ceva; implicit `""` (decorativă). */
+  alt?: string;
   class?: string;
 }
 
-const { foto, sizes, motion = 'reveal', scan = motion === 'reveal', eager = false, class: extra = '' } = Astro.props;
+const { foto, sizes, motion = 'reveal', scan = motion === 'reveal', eager = false, alt = '', class: extra = '' } = Astro.props;
 const files = fotoFiles(foto);
 // `eager` controlează doar loading/fetchpriority. Cortina și hook-ul rămân: o poză deja în ecran la rulare primește
 // is-revealed înainte de html.js-motion și apare direct în starea finală (fără niciun cadru cu cortina vizibilă).
 const hook = motion === 'reveal' ? { 'data-reveal-media': '' } : {};
 const curtain = motion !== 'none';
+const img = {
+  src: files.src,
+  srcset: srcsetOf(files),
+  sizes,
+  width: files.width,
+  height: files.height,
+  loading: eager ? 'eager' : 'lazy',
+  fetchpriority: eager ? 'high' : undefined,
+  decoding: 'async',
+} as const;
 ---
 <div class:list={['photo', ratioClass(foto), extra]} data-foto={foto} {...hook}>
-  <img
-    src={files.src}
-    srcset={srcsetOf(files)}
-    sizes={sizes}
-    width={files.width}
-    height={files.height}
-    alt=""
-    loading={eager ? 'eager' : 'lazy'}
-    fetchpriority={eager ? 'high' : undefined}
-    decoding="async"
-  />
+  {/* O valoare goală dintr-o expresie iese ca `alt` fără `=""`; poza decorativă păstrează `alt=""` literal. */}
+  {alt ? <img {...img} alt={alt} /> : <img {...img} alt="" />}
   {curtain && <span class="photo-curtain" aria-hidden="true"></span>}
   {curtain && scan && <span class="photo-scan" aria-hidden="true"></span>}
 </div>

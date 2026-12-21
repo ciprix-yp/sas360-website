@@ -11,6 +11,7 @@ import { declsForSelectors, mediaBodies } from './motion-guard-helpers.mjs';
 import { EAGER_FOTO, HOME_COVERS, PLACEMENTS, SIZES, TRIPTIC, fotoFiles, panelSizes } from '../src/lib/foto.ts';
 import { PHOTO_SLOTS, activePhoto, srcsetOf } from '../src/lib/technologies.ts';
 
+const RO = JSON.parse(readFileSync(new URL('../src/i18n/ro.json', import.meta.url), 'utf8'));
 const read = (rel) => readFileSync(join(openBuild(), rel), 'utf8');
 const names = (list) => [...list].sort((a, b) => a.localeCompare(b));
 
@@ -42,7 +43,9 @@ test('foto dist: fiecare pagină are fotografiile din hartă, cu width/height, a
       const name = nameOf(img);
       const files = fotoFiles(name);
       assert.ok(img.includes(` width="${files.width}"`) && img.includes(` height="${files.height}"`), `${file} ${name}: width/height`);
-      assert.match(img, /\salt=""/, `${file} ${name}: alt vid`);
+      // Doar ilustrația școlii are text alternativ (cel din ro.json); toate celelalte rămân decorative.
+      if (name === 'soc-scoala') assert.ok(img.includes(` alt="${RO['foto.alt.socScoala']}"`), `${file} ${name}: alt descriptiv`);
+      else assert.match(img, /\salt=""/, `${file} ${name}: alt vid`);
       assert.ok(img.includes(` srcset="${srcsetOf(files)}"`), `${file} ${name}: srcset`);
       assert.match(img, /\ssizes="[^"]+"/, `${file} ${name}: sizes`);
       assert.match(img, /\sdecoding="async"/, `${file} ${name}: decoding`);

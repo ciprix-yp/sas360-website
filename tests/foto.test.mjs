@@ -27,7 +27,7 @@ export function webpSize(buf) {
 test('foto: 17 fotografii, 45 de fișiere în public/img/foto/ (11 poze de panou au a treia lățime), fără slotul renunțat', () => {
   assert.equal(FOTO_NAMES.length, 17);
   const large = FOTO_NAMES.filter((n) => fotoFiles(n).variants.length === 3);
-  assert.deepEqual(large.sort(), ['acasa-arh', 'acasa-top', 'arh-limite', 'arh-planuri', 'arh-renovare', 'soc-cerc', 'soc-lumina', 'soc-macheta', 'top-gnss', 'top-teren', 'ws-unghi']);
+  assert.deepEqual(large.sort(), ['acasa-arh', 'acasa-top', 'arh-limite', 'arh-planuri', 'arh-renovare', 'soc-cerc', 'soc-macheta', 'soc-scoala', 'top-gnss', 'top-teren', 'ws-unghi']);
   const expected = FOTO_NAMES.flatMap((n) => fotoFiles(n).variants.map((v) => v.src.split('/').at(-1))).sort();
   assert.equal(expected.length, 45);
   assert.deepEqual(readdirSync(join(PUBLIC, 'img', 'foto')).sort(), expected);
