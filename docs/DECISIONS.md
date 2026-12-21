@@ -22,7 +22,10 @@ integrarea lor cu textul și a cerut un singur cadru vizual, pe toate paginile c
 - **Geometria** (`src/styles/photo-panel.css`): coloane de grilă, fără lățimi în `vw`, ca bara de derulare vizibilă să nu producă derulare orizontală.
   De la 60rem poza rămâne lipită (`position: sticky`) cât se citește textul secțiunii; sub 60rem stă deasupra textului.
 - **Panoul e un pseudo-element static:** titlul se mișcă la intrare (ADR-0025), decupajul nu.
-- **Punctul de interes** al fiecărei poze stă în `global.css`, pe `data-foto` (CSP nu permite stiluri inline).
+- **Acasă:** perechea de servicii are poza sus, iar panoul cu numărul și pictograma îi decupează colțul din stânga jos.
+- **/tehnologii/:** echipamentele stau în același cadru, cu legendele și `alt`-urile neschimbate (legenda sub poză; pe telefon, primul rând din panou);
+  tripticul ocupă toată grila paginii. Poza scanerului e un decupaj nou (`scaner-slam-01.v2`), fără scaune și masă, cu literele de pe carcasă estompate.
+- **Punctul de interes** al fiecărei poze stă în CSS (`global.css`, pe `data-foto`; echipamentele în `tehnologii.css`), fiindcă CSP nu permite stiluri inline.
 - **`sizes`** se calculează din geometria panoului și din raportul pozei (`panelSizes`): de la 60rem, o poză mai lată decât cadrul se desenează mai lată
   decât el. Sub 60rem rămâne `100vw`, ca un telefon cu DPR 3 să ia varianta de 1280, nu pe cea de 1920.
 - **Trei lățimi** (640 / 1280 / 1920, respectiv 640 / 960 / 1440) la pozele din panouri; `top-subsol` rămâne la două (sursa nu are mai multă claritate).
@@ -165,7 +168,7 @@ de piatră lângă ruine.
 
 ## ADR-0022 — Fotografii generice de atmosferă: decorative, fără mențiune pe site, cu două tipare de mișcare
 
-**Data:** 2026-12-19 · **Stare:** acceptat, modificat 19.12 de ADR-0025 (imaginea 0,9 s, tripticul la încărcare) · **A decis:** operatorul („Aprob, integrează”) · **Completează:** ADR-0014 (durata mișcării)
+**Data:** 2026-12-19 · **Stare:** acceptat, modificat 19.12 de ADR-0025 (imaginea 0,9 s, tripticul la încărcare) și 21.12 de ADR-0026 (cadrul pozelor: „Panoul”) · **A decis:** operatorul („Aprob, integrează”) · **Completează:** ADR-0014 (durata mișcării)
 
 ### Context
 Paginile aprobate (Acasă, servicii, tehnologii) sunt text pe fond deschis. Operatorul a ales 11 fotografii generice de atmosferă

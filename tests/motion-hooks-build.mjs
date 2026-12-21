@@ -14,7 +14,9 @@ const EXCLUDED = /^(?:404\.html|legal\/|contact\/)/;
 export const selectPages = (relPaths) => relPaths.filter((p) => p.endsWith('.html') && !EXCLUDED.test(p)).sort();
 
 // `div` cu un `a.btn` / `.link` copil direct (un rând de acțiuni) e un bloc ca `p`: se verifică la închidere.
-const BLOCKS = new Set(['p', 'ul', 'ol', 'h2', 'h3', 'figure', 'blockquote']);
+// `figure` la fel: cadrul „Panoul” (poziționat, `sticky`) nu se mișcă el, ci poza (`data-reveal-media`) și legenda din el;
+// de aceea și `figcaption` e bloc, iar o `figure` fără niciun hook înăuntru sau deasupra pică.
+const BLOCKS = new Set(['p', 'ul', 'ol', 'h2', 'h3', 'figcaption', 'blockquote']);
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'use', 'stop']);
 const HOOK = /\sdata-reveal(?:-item|-stagger|-media|-media-group)?(?=[\s=>/]|$)/;
 const CLASS_ATTR = /\sclass\s*=\s*(?:"([^"]*)"|'([^']*)')/;
@@ -44,7 +46,7 @@ export function unhookedBlocks(html) {
       const at = stack.findLastIndex((e) => e.tag === tag);
       if (at === -1) continue;
       const closed = stack[at];
-      if (tag === 'div' && closed.hasAction) report(closed, closed.raw);
+      if ((tag === 'div' && closed.hasAction) || (tag === 'figure' && !closed.hookedMedia)) report(closed, closed.raw);
       stack.length = at;
       continue;
     }
@@ -55,6 +57,8 @@ export function unhookedBlocks(html) {
     entry.sectionIndex = tag === 'section' ? sectionIndex : (stack.findLast((e) => e.tag === 'section')?.sectionIndex ?? -1);
     if (tag === 'h1' || cls.includes('svc-hero')) heroSections.add(entry.sectionIndex);
     if (parent?.tag === 'div' && ((tag === 'a' && cls.includes('btn')) || cls.includes('link'))) parent.hasAction = true;
+    // Doar poza contează pentru `figure`: o legendă animată lângă o poză statică tot pică.
+    if (/\sdata-reveal-media(?=[\s=>/]|$)/.test(` ${attrs}`)) for (const e of stack) if (e.tag === 'figure') e.hookedMedia = true;
     if (BLOCKS.has(tag)) report(entry, raw);
     if (!VOID.has(tag) && !raw.endsWith('/>')) stack.push(entry);
   }
@@ -82,6 +86,15 @@ test('mișcare: unhookedBlocks prinde un paragraf fără hook și lasă blocuril
     '<main><section><h1>hero</h1><p>hero</p></section><section><h2 data-reveal>t</h2><p>gol</p><div data-reveal><p>ok</p></div>' +
     '<ul data-reveal-stagger><li><p>rând</p></li></ul><br><p data-reveal-y="1">fără hook</p></section></main>';
   assert.equal(unhookedBlocks(html).length, 2);
+});
+
+test('mișcare: o figure trece dacă poza din ea are hook, iar legenda își are hook-ul ei; altfel pică', () => {
+  const wrap = (inner) => `<main><section><h1>t</h1></section><section>${inner}</section></main>`;
+  assert.equal(unhookedBlocks(wrap('<figure><div class="photo" data-reveal-media><img src="a"></div><figcaption data-reveal>f</figcaption></figure>')).length, 0);
+  assert.equal(unhookedBlocks(wrap('<figure data-reveal><img src="a"><figcaption>f</figcaption></figure>')).length, 0);
+  assert.equal(unhookedBlocks(wrap('<figure><div data-reveal-media><img src="a"></div><figcaption>f</figcaption></figure>')).length, 1, 'legenda');
+  assert.equal(unhookedBlocks(wrap('<figure><img src="a"><figcaption data-reveal>f</figcaption></figure>')).length, 1, 'poza');
+  assert.equal(unhookedBlocks(wrap('<figure><img src="a"></figure>')).length, 1);
 });
 
 test('mișcare (MINOR 3): hero-ul se recunoaște după svc-hero sau H1, nu după poziție', () => {

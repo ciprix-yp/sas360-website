@@ -9,7 +9,7 @@ import { openBuild } from './legal-build.mjs';
 import { htmlText } from './html-helpers.mjs';
 import { declsForSelectors, mediaBodies } from './motion-guard-helpers.mjs';
 import { EAGER_FOTO, HOME_COVERS, PLACEMENTS, SIZES, TRIPTIC, fotoFiles, panelSizes } from '../src/lib/foto.ts';
-import { srcsetOf } from '../src/lib/technologies.ts';
+import { PHOTO_SLOTS, activePhoto, srcsetOf } from '../src/lib/technologies.ts';
 
 const read = (rel) => readFileSync(join(openBuild(), rel), 'utf8');
 const names = (list) => [...list].sort((a, b) => a.localeCompare(b));
@@ -22,6 +22,9 @@ const PAGES = {
   'servicii/topografie/index.html': Object.values(PLACEMENTS.topografie).map((p) => p.foto),
   'tehnologii/index.html': [...TRIPTIC],
 };
+
+/** Câte imagini de echipament are /tehnologii/ (același cadru „Panoul”, alte fișiere). */
+const EQUIPMENT = Object.keys(PHOTO_SLOTS).filter((id) => activePhoto(id) !== null).length;
 
 /** Fotografiile care trebuie să fie eager (primul ecran), din hartă. */
 const EAGER = EAGER_FOTO;
@@ -100,7 +103,9 @@ test('foto dist: decorative, deci în <div class="photo …">, nu în <figure>; 
   for (const file of Object.keys(PAGES)) {
     const html = read(file);
     const frames = html.match(/<div\b[^>]*\bclass="(?:[^"]*\s)?photo(?:\s[^"]*)?"[^>]*>/gi) ?? [];
-    assert.equal(frames.length, PAGES[file].length, `${file}: un înveliș div.photo pe fotografie`);
+    assert.equal(frames.filter((f) => /\sdata-foto="/.test(f)).length, PAGES[file].length, `${file}: un înveliș div.photo pe fotografie`);
+    // Restul cadrelor .photo sunt doar imaginile echipamentelor de pe /tehnologii/ (au alt; testate în tehnologii-build.mjs).
+    assert.equal(frames.length - PAGES[file].length, file === 'tehnologii/index.html' ? EQUIPMENT : 0, `${file}: cadre în plus`);
     for (const m of html.matchAll(/<span\b[^>]*\bclass="photo-(?:curtain|scan)"[^>]*>/gi)) assert.match(m[0], /aria-hidden="true"/, `${file}: ${m[0]}`);
     // Cel puțin o cortină/linie există pe pagină (altfel verificarea aria-hidden ar trece goală).
     assert.ok(/class="photo-curtain"/.test(html) || file === 'index.html', `${file}: cortine`);
@@ -117,9 +122,15 @@ test('foto dist: tripticul are data-reveal-media-group și linia de scanare doar
   const teh = read('tehnologii/index.html');
   // Tripticul e eager (loading), dar hook-ul și cortinele rămân: „deja în ecran” îl pune la rulare direct în starea finală.
   assert.equal((teh.match(/data-reveal-media-group/g) ?? []).length, 1);
-  assert.equal((teh.match(/class="photo-scan"/g) ?? []).length, 1);
-  assert.equal((teh.match(/class="photo-curtain"/g) ?? []).length, 3);
-  assert.equal((teh.match(/data-reveal-media(?![-\w])/g) ?? []).length, 0, 'panourile nu au tween propriu');
+  const triptych = teh.slice(teh.indexOf('class="photo-triptych"'), teh.indexOf('</section', teh.indexOf('class="photo-triptych"')));
+  assert.equal((triptych.match(/class="photo-scan"/g) ?? []).length, 1);
+  assert.equal((triptych.match(/class="photo-curtain"/g) ?? []).length, 3);
+  assert.equal((triptych.match(/data-reveal-media(?![-\w])/g) ?? []).length, 0, 'panourile nu au tween propriu');
+  // Echipamentele intră ca pozele din celelalte panouri: câte o cortină, o linie și un baleiaj fiecare.
+  assert.equal((teh.match(/data-reveal-media(?![-\w])/g) ?? []).length, EQUIPMENT);
+  assert.equal((teh.match(/class="photo-scan"/g) ?? []).length, 1 + EQUIPMENT);
+  assert.equal((teh.match(/class="photo-curtain"/g) ?? []).length, 3 + EQUIPMENT);
+  assert.ok(triptych.includes(` sizes="${SIZES.triptic}"`), 'sizes al tripticului');
   const home = read('index.html');
   assert.equal((home.match(/data-reveal-media/g) ?? []).length, 0, 'coperțile de pe Acasă intră cu cardul');
   assert.equal((home.match(/class="photo-(?:curtain|scan)"/g) ?? []).length, 0);

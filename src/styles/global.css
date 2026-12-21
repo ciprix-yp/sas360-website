@@ -565,13 +565,18 @@ section[id] {
 @keyframes curtain-failsafe {
   to { opacity: 0; }
 }
-/* Tripticul de pe /tehnologii/: 3 coloane pe orice lățime, decalaj de 8 px. */
+/* Tripticul de pe /tehnologii/: 3 coloane pe orice lățime, pe toată grila paginii, cu golul grilei (8 px pe ecrane înguste). */
 .photo-triptych {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  max-width: 46rem;
-  margin-top: 28px;
+  margin-top: 40px;
+}
+@media (min-width: 60rem) {
+  .photo-triptych {
+    gap: 24px;
+    margin-top: 64px;
+  }
 }
 /* Punctul de interes al fiecărei poze, când cadrul o decupează (cadrul din secțiuni: src/styles/photo-panel.css). */
 [data-foto="arh-planuri"] img { object-position: 66% 50%; }

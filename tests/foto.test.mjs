@@ -48,6 +48,8 @@ test('foto: fiecare fișier are dimensiunile declarate (antetul WebP) și raport
     const widths = files.variants.map((v) => v.width);
     assert.deepEqual(widths, [...new Set(widths)].sort((a, b) => a - b), `${name}: lățimi crescătoare, fără dubluri`);
   }
+  // Poza eager de pe /servicii/ e elementul LCP pe desktop: varianta mare rămâne sub 80 KiB (cu 215 KB, LCP creștea cu ~0,3 s la 10 Mbps).
+  assert.ok(readFileSync(join(PUBLIC, fotoFiles('acasa-arh').src)).length < 80 * 1024, 'acasa-arh 1920: greutate');
   // top-subsol are varianta mare de 1152, nu de 1280.
   assert.equal(fotoFiles('top-subsol').width, 1152);
   assert.equal(fotoSrc('top-subsol', 1152), '/img/foto/top-subsol.v1.1152.webp');

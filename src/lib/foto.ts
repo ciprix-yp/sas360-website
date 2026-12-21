@@ -136,5 +136,6 @@ export function panelSizes(ratio: number): string {
 export const SIZES = {
   // Cadru 4:3 cu o poză 3:2, deci desenată cu 12,5 % mai lată decât cardul (628 px din grila de 80rem, altfel ~45vw).
   home: '(min-width: 89rem) 707px, (min-width: 45rem) 51vw, 100vw',
-  triptic: '(min-width: 48rem) 16rem, 33vw',
+  // Trei coloane pe toată grila de 80rem, cu goluri de 24 px (411 px fiecare).
+  triptic: '(min-width: 89rem) 411px, 33vw',
 } as const;

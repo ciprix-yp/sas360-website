@@ -1,5 +1,5 @@
-/* Pagina /tehnologii/: peste servicii.css (același sistem B). Fiecare echipament = titlul în stânga, în dreapta
-   (opțional) fotografia și apoi cele trei grupuri „La ce / Cum / Limite”, între rigle. Doar tokeni din global.css. */
+/* Pagina /tehnologii/: peste servicii.css (același sistem B). Fiecare echipament = poza în cadrul „Panoul” (ADR-0026),
+   iar în panou titlul și cele trei grupuri „La ce / Cum / Limite”, între rigle. Doar tokeni din global.css. */
 
 .tech-facts {
   display: grid;
@@ -21,26 +21,37 @@
   font-weight: 500;
 }
 
-/* Fotografia (când există): lățimea coloanei, înălțimea din atributele `width`/`height` (fără salt de pagină). */
-.tech-figure {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-}
-.tech-figure img {
-  display: block;
-  width: 100%;
-  max-width: 40em;
-  height: auto;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-field);
-}
+/* Imaginea echipamentului stă în cadrul „Panoul” (photo-panel.css). Punctul de interes: aparatul rămâne întreg în cadru,
+   în afara colțului acoperit de panou (imaginile de 16:9 pierd un sfert din lățime). */
+.tech-section#robot-go2 .photo img { object-position: 0 50%; }
+.tech-section#georadar .photo img { object-position: 100% 50%; }
 
+/* Legenda fotografiilor. Pe ecrane înguste e primul rând din panou, deasupra titlului; de la 60rem stă sub poză. */
 .tech-figure figcaption {
-  max-width: 40em;
+  position: relative;
+  z-index: 2;
+  margin: calc(var(--notch) * -1 + 20px) 64px 0 var(--margin);
   font-family: var(--font-mono);
   font-size: var(--text-mono);
   line-height: var(--text-mono--line-height);
   letter-spacing: var(--text-mono--letter-spacing);
   color: var(--color-fg-muted);
+}
+@media not all and (min-width: 60rem) {
+  .tech-section.photo-panel:has(figcaption) > .section-container > h2 {
+    padding-top: 52px;
+  }
+}
+@media (min-width: 60rem) {
+  .tech-figure {
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .tech-figure > .photo {
+    grid-column: 1 / -1;
+  }
+  .tech-figure figcaption {
+    grid-column: 2 / -1;
+    margin: 12px 0 0;
+  }
 }

@@ -11,7 +11,8 @@ import { decodeEntities, htmlText, stripElements } from './html-helpers.mjs';
 import { disallowedInlineScripts } from './dist-styles-build.mjs';
 import { imageSize } from './image-helpers.mjs';
 import { t } from '../src/lib/i18n.ts';
-import { CAPTIONS, PHOTO_SIZES, PHOTO_SLOTS, activePhoto, srcsetOf } from '../src/lib/technologies.ts';
+import { CAPTIONS, PHOTO_SLOTS, activePhoto, srcsetOf } from '../src/lib/technologies.ts';
+import { panelSizes } from '../src/lib/foto.ts';
 
 
 const read = (dir, rel) => readFileSync(join(dir, rel), 'utf8');
@@ -120,7 +121,7 @@ test('tehnologii: câte o imagine pe slot activ (numărul, tipul, alt-ul, dimens
   imgs.forEach((img, i) => {
     const { photo, alt } = visuals[i];
     assert.ok(img.includes(`srcset="${srcsetOf(photo)}"`), img);
-    assert.ok(img.includes(`sizes="${PHOTO_SIZES}"`), img);
+    assert.ok(img.includes(`sizes="${panelSizes(photo.width / photo.height)}"`), img);
     assert.ok(img.includes(`width="${photo.width}"`) && img.includes(`height="${photo.height}"`), img);
     // `width`/`height` din HTML = antetul WebP al fișierului cel mare; fiecare variantă din srcset are antetul egal cu declarația ei.
     const real = imageSize(readFileSync(join(dir, photo.src.replace(/^\//, ''))));
@@ -135,6 +136,15 @@ test('tehnologii: câte o imagine pe slot activ (numărul, tipul, alt-ul, dimens
   });
   // Prima imagine de echipament a paginii nu e lazy; următoarele sunt.
   imgs.forEach((img, i) => assert.ok(img.includes(`loading="${i === 0 ? 'eager' : 'lazy'}"`), img));
+
+  // Cadrul „Panoul” (ADR-0026): fiecare echipament are poza după titlu și înaintea textului, cu partea alternată.
+  const panels = [...main.matchAll(/<section\b([^>]*\bphoto-panel\b[^>]*)>([\s\S]*?)<\/section\b[^>]*>/gi)];
+  assert.deepEqual(panels.map((p) => p[1].match(/\sid="([^"]+)"/)?.[1]), sectionIds.filter((id) => activePhoto(id) !== null));
+  panels.forEach(([, attrs, body], i) => {
+    assert.equal(attrs.includes('photo-panel--end'), i % 2 === 1, attrs);
+    const at = ['<h2', 'photo-panel-media', '<img', 'class="svc-body"'].map((s) => body.indexOf(s));
+    assert.ok(at.every((n, k) => n !== -1 && (k === 0 || n > at[k - 1])), `${attrs}: titlu, poză, text (${at})`);
+  });
 
   // Legenda „Foto: SAS 360” sub fiecare fotografie, în același <figure>; imaginile AI n-au `figcaption`, iar `alt` începe cu mențiunea.
   const figures = main.match(/<figure\b[\s\S]*?<\/figure\b[^>]*>/gi) ?? [];
