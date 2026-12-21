@@ -3,7 +3,7 @@
 // din valori validate. Etichetele de interes si serviciu vin din textele formularului (src/i18n/ro.json), nu sunt copiate.
 import ro from '../src/i18n/ro.json' with { type: 'json' };
 import { parseWorkshop, workshopDay, WORKSHOP_NEXT } from '../src/lib/lead-contract.js';
-import { EMAIL_COLORS as C, DISPLAY, WRAP, esc, oneLine, mailHref, telHref, multiline, emailShell } from './email-html.js';
+import { EMAIL_COLORS as C, DISPLAY, WRAP, esc, oneLine, truncate, mailHref, telHref, multiline, emailShell } from './email-html.js';
 
 const INTEREST_KEYS = { oferta: 'form.interestOferta', educatie: 'form.interestEducatie', colaborare: 'form.interestColaborare', altceva: 'form.interestAltceva' };
 const SERVICE_KEYS = { arhitectura: 'form.serviceArhitectura', topografie: 'form.serviceTopografie', 'nu-stiu': 'form.serviceNuStiu' };
@@ -81,15 +81,16 @@ export function buildNotifyHtml(lead, { consentVersion, source }) {
   const rows = [
     `<tr><td class="px" style="padding:28px 40px 32px 40px;">
 <p class="acc" style="margin:0 0 4px 0;font-size:14px;line-height:20px;font-weight:bold;color:${C.accent};">Cerere nouă de pe site</p>
+<p class="m" style="margin:0 0 2px 0;font-size:13px;line-height:18px;color:${C.steel};">Nume</p>
 <p class="t h1" style="margin:0 0 14px 0;font-family:${DISPLAY};font-size:28px;line-height:1.2;font-weight:bold;color:${C.ink};${WRAP}">${esc(name)}</p>
 ${TABLE}${facts.map(factRow).join('')}</table>
 ${TABLE}${GAP}${button('Telefon', phoneHref, phone ? showPhone(phone) : '-', typed, Boolean(phoneHref))}${GAP}${button('Email', emailHref, email, '', !phoneHref && Boolean(emailHref))}</table>
-<p class="m" style="margin:26px 0 8px 0;font-size:14px;line-height:20px;color:${C.steel};">Mesaj:</p>
+<p class="m" style="margin:26px 0 8px 0;font-size:14px;line-height:20px;color:${C.steel};">Mesajul vizitatorului:</p>
 ${TABLE}<tr><td class="panel t" bgcolor="${C.tint}" style="background:${C.tint};padding:18px 20px;font-size:16px;line-height:25px;color:${C.ink};${WRAP}">${lead.message ? multiline(lead.message) : '-'}</td></tr></table>
 <p class="m" style="margin:16px 0 0 0;font-size:14px;line-height:22px;color:${C.steel};">Răspunde direct la acest email ca să-i scrii persoanei (Reply-To).</p>
 </td></tr>`,
     `<tr><td class="px ln" style="padding:16px 40px 24px 40px;border-top:1px solid ${C.line};">${TABLE}${tech.map(techRow).join('')}</table></td></tr>`,
   ];
-  const preheader = `Telefon: ${phone ? showPhone(phone) : '-'} · Mesaj: ${oneLine(lead.message).slice(0, 90)}`;
+  const preheader = `Telefon: ${phone ? showPhone(phone) : '-'} · Mesaj: ${truncate(oneLine(lead.message), 90)}`;
   return emailShell({ lang: 'ro', title: 'Cerere nouă de pe site', preheader, rows });
 }

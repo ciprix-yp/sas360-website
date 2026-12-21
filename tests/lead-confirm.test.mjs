@@ -505,3 +505,43 @@ test('continut: contrast WCAG AA pentru text si linkuri, in modul luminos si in 
   ];
   for (const [fg, bg] of pairs) assert.ok(ratio(fg, bg) >= 4.5, `${fg} pe ${bg}: ${ratio(fg, bg).toFixed(2)}`);
 });
+
+// ---- strictetea veche, readusa: paragrafe, zona de atins a linkului din lista (EN), previzualizarea ascunsa ----
+/** Paragrafele (`<p>`) din HTML, ca text plat. */
+const htmlParagraphs = (source) =>
+  stripHtmlComments(source)
+    .split('<p ')
+    .slice(1)
+    .map((part) => flatText(`<p ${part.slice(0, part.indexOf('</p>') + 4)}`))
+    .filter(Boolean);
+
+test('structura pe paragrafe: fiecare bloc de text e un <p> separat, in ordine (doua lipite pica)', () => {
+  for (const lang of ['ro', 'en']) {
+    const { text, html } = buildConfirmEmail(lang, NOTIFY_TO);
+    const expected = text.split('\n--\n')[0].split('\n\n').map((b) => b.trim()).filter(Boolean).map((b) => b.split('\n').join(' '));
+    assert.deepEqual(htmlParagraphs(html), expected.map((b) => flatText(b)), `${lang}: paragrafele HTML = blocurile textului`);
+  }
+});
+
+test('EN: linkul din lista si linkul din semnatura au zona de atins mare (display:inline-block, padding 4px)', () => {
+  const en = buildConfirmEmail('en', NOTIFY_TO).html;
+  const tap = 'display:inline-block;padding:4px 0;';
+  const listLink = en.slice(en.indexOf('<a href="https://sas360.ro/en/"'), en.indexOf('</a>', en.indexOf('<a href="https://sas360.ro/en/"')));
+  assert.ok(listLink.includes(tap), 'link Website (EN)');
+  const ro = buildConfirmEmail('ro', NOTIFY_TO).html;
+  const sign = ro.slice(ro.indexOf('<a href="https://sas360.ro/"'), ro.indexOf('</a>', ro.indexOf('<a href="https://sas360.ro/"')));
+  assert.ok(sign.includes(tap), 'link semnatura (RO)');
+});
+
+test('previzualizarea (preheader) e textul prevazut, escapat, pentru RO si EN', () => {
+  const hiddenText = (source) => {
+    const at = source.indexOf('display:none');
+    const open = source.indexOf('>', at) + 1;
+    const raw = source.slice(open, source.indexOf('</div>', at)).replaceAll('&#847;', '').replaceAll('&zwnj;', '').replaceAll('&nbsp;', '');
+    return decodeEntities(raw).trim();
+  };
+  assert.equal(hiddenText(buildConfirmEmail('ro', NOTIFY_TO).html), `Îți vom răspunde în cel mult două zile lucrătoare, de la adresa ${NOTIFY_TO}, pentru a clarifica solicitarea și următorul pas.`);
+  assert.equal(hiddenText(buildConfirmEmail('en', NOTIFY_TO).html), `We will reply within two working days from ${NOTIFY_TO}.`);
+  const hostile = buildConfirmEmail('ro', 'a<b>&"\'@x.ro').html;
+  assert.ok(!hostile.slice(hostile.indexOf('display:none'), hostile.indexOf('</div>')).includes('<b>'), 'preheader escapat');
+});

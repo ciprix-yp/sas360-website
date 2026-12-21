@@ -25,11 +25,17 @@ export const DISPLAY = "'Space Grotesk','Helvetica Neue',Arial,Helvetica,sans-se
 export const WRAP = 'word-break:break-word;overflow-wrap:anywhere;';
 
 // Caractere care nu au loc intr-un text afisat: control (fara \t \n), zero-width, marci si suprascrieri bidi, BOM.
+// U+200D (ZWJ) e scos INTENTIONAT (intra in \u200b-\u200f): in HTML nu avem nevoie de el, iar fara el un emoji compus
+// (familie, profesie) se afiseaza ca emoji separate, nu ascunde text. Validarea din src/lib/lead-contract.js
+// decide ce ZWJ trece la formular; aici e doar plasa de siguranta, deci alegem varianta stricta.
 const INVISIBLE = /[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
 const ENTITY = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' };
 
 /** SINGURUL helper de escapare: text si atribute (inclusiv ghilimele simple si duble). Scoate si caracterele invizibile. */
 export const esc = (value) => String(value ?? '').replace(INVISIBLE, '').replace(/[&<>"'`]/g, (c) => ENTITY[c]);
+
+/** Taie la cel mult `max` code points (nu unitati UTF-16): un emoji nu se rupe in doua si nu lasa un surogat izolat. */
+export const truncate = (value, max) => [...String(value ?? '')].slice(0, max).join('');
 
 /** Un singur rand, fara CR/LF si fara caractere de control (subiecte de email, valori scurte). */
 export const oneLine = (value) => String(value ?? '').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim();
@@ -92,7 +98,8 @@ ${rows.join('\n')}
 /** Rularea unui generator de HTML cu plasa de siguranta: la orice eroare intoarce `undefined` (emailul pleaca ca text simplu) si loga doar numele erorii. */
 export function safeHtml(label, render) {
   try {
-    return render();
+    // toWellFormed: plasa de siguranta, un surogat izolat in corpul JSON ar putea fi respins de Resend.
+    return render().toWellFormed();
   } catch (error) {
     console.error(`lead: HTML-ul ${label} nu s-a generat (${error?.name ?? 'eroare'}); emailul pleaca ca text simplu`);
     return undefined;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { handleLead, notifyEmail, oneLine } from '../server/lead.js';
 import { buildNotifyHtml, interestLabel, serviceLabel, workshopLabel } from '../server/notify-email.js';
-import { esc, mailHref, telHref, multiline, EMAIL_IMAGES, EMAIL_HEADER_IMG } from '../server/email-html.js';
+import { esc, mailHref, telHref, multiline, truncate, safeHtml, EMAIL_IMAGES, EMAIL_HEADER_IMG } from '../server/email-html.js';
 import { INTERESTS, SERVICES, MESSAGE_MAX_CHARS, NAME_MAX_CHARS, COMPANY_MAX_CHARS } from '../src/lib/lead-contract.js';
 import { decodeEntities, stripHtmlComments } from './html-helpers.mjs';
 import { NOTIFY_TO, ORIGIN, PROD_HOSTNAME, prodEnv } from './lead-helpers.mjs';
@@ -244,4 +244,125 @@ test('notificare normala cap-coada: text + html, subiect pe un rand, cheia de id
   assert.equal(typeof n.body.html, 'string');
   assert.ok(!/[\r\n]/.test(n.body.subject));
   assert.match(n.key, /^lead-notify-id-\d+$/, 'cheia notificarii = id-ul cererii (unic), nu continutul');
+});
+
+// ---- M1: taiere pe code points; nicio valoare a vizitatorului nu lasa un surogat izolat ----
+test('emoji la pozitiile 88, 89, 90 ale mesajului: html, subiect si text raman bine formate', () => {
+  for (const pos of [86, 88, 89, 90, 91]) {
+    const message = `${'a'.repeat(pos)}😀${'b'.repeat(40)}`;
+    const mail = notifyEmail({ ...ANA, message });
+    for (const [part, value] of [['html', mail.html], ['subject', mail.subject], ['text', mail.text]]) assert.ok(value.isWellFormed(), `${part}, emoji la ${pos}`);
+  }
+  // Numele lung de emoji: subiectul se taie pe code points, nu pe unitati UTF-16.
+  const mail = notifyEmail({ ...ANA, name: '😀'.repeat(120), workshop: 'workshop-2027-02-13', interest: 'educatie' });
+  assert.ok(mail.subject.isWellFormed() && [...mail.subject].length <= 180);
+  assert.equal(truncate('a😀b', 2), 'a😀');
+  assert.ok(safeHtmlWellFormed());
+});
+function safeHtmlWellFormed() {
+  return safeHtml('test', () => 'x\ud83dy') === 'x\ufffdy';
+}
+
+test('HTML: eticheta „Nume” deasupra titlului si „Mesajul vizitatorului:”; textul simplu ramane cu „Mesaj:”', () => {
+  const h = html();
+  assert.ok(h.indexOf('>Nume</p>') !== -1 && h.indexOf('>Nume</p>') < h.indexOf('>Ana Popescu</p>'));
+  assert.ok(h.includes('>Mesajul vizitatorului:</p>'));
+  assert.ok(notifyEmail(ANA).text.includes('\nMesaj:\n> '));
+});
+
+// ---- M2: retrimitere fara html doar la 400/422 de la prima incercare ----
+function resendHarness(statuses) {
+  const calls = [];
+  const lines = [];
+  let i = 0;
+  const fetchFn = async (url, init) => {
+    if (new URL(String(url)).hostname === 'challenges.cloudflare.com') return new Response(JSON.stringify({ success: true, hostname: PROD_HOSTNAME }), { status: 200 });
+    const body = JSON.parse(init.body);
+    const status = body.to[0] === NOTIFY_TO ? statuses[Math.min(i++, statuses.length - 1)] : 200;
+    if (body.to[0] === NOTIFY_TO) calls.push({ body, key: init.headers['Idempotency-Key'], status });
+    if (status === 'timeout') throw Object.assign(new Error('t'), { name: 'TimeoutError' });
+    return new Response(JSON.stringify({ name: status === 409 ? 'invalid_idempotent_request' : 'x' }), { status: status === 'timeout' ? 500 : status });
+  };
+  const run = async () => {
+    const saved = { e: console.error, w: console.warn, l: console.log };
+    console.error = console.warn = console.log = (...a) => lines.push(a.map(String).join(' '));
+    const pending = [];
+    try {
+      const request = new Request(`${ORIGIN}/api/lead`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.7' }, body: JSON.stringify({ name: 'Ana Popescu', email: 'ana@example.com', interest: 'oferta', message: 'Mesaj', gdpr: true, turnstileToken: 'tok', hp_x7: '' }) });
+      const res = await handleLead(request, prodEnv(), { fetchFn, now: () => NOW, randomId: () => 'id-1', waitUntil: (p) => pending.push(p), sleep: async () => {} });
+      await Promise.all(pending);
+      return res;
+    } finally {
+      Object.assign(console, { error: saved.e, warn: saved.w, log: saved.l });
+    }
+  };
+  return { calls, lines, run };
+}
+
+for (const status of [400, 422]) {
+  test(`notificare: ${status} cu html apoi 200 => cererea reuseste; a doua trimitere fara html, text identic, cheie distincta`, async () => {
+    const h = resendHarness([status, 200]);
+    const res = await h.run();
+    assert.equal(res.status, 200);
+    assert.equal(h.calls.length, 2);
+    const [first, second] = h.calls;
+    assert.equal(typeof first.body.html, 'string');
+    assert.ok(!('html' in second.body));
+    assert.equal(second.body.text, first.body.text);
+    assert.equal(second.body.subject, first.body.subject);
+    assert.equal(second.body.reply_to, first.body.reply_to);
+    assert.equal(first.key, 'lead-notify-id-1');
+    assert.equal(second.key, 'lead-notify-id-1-text');
+    const log = h.lines.join('\n');
+    assert.ok(log.includes(String(status)) && !log.includes('ana@example.com') && !log.includes('Mesaj'), 'se logheaza doar statusul');
+  });
+}
+
+test('notificare: 422 de doua ori => eroarea de azi (500), exact doua trimiteri', async () => {
+  const h = resendHarness([422, 422]);
+  const res = await h.run();
+  assert.equal(res.status, 500);
+  assert.equal(h.calls.length, 2);
+});
+
+for (const [status, expectedCalls] of [[401, 1], [403, 1], [409, 1], [429, 1], [500, 2], ['timeout', 2]]) {
+  test(`notificare: ${status} => FARA retrimitere fara html (comportamentul de pe main: ${expectedCalls} trimiteri, aceeasi cheie, cu html)`, async () => {
+    const h = resendHarness([status]);
+    const res = await h.run();
+    assert.equal(res.status, 500);
+    assert.equal(h.calls.length, expectedCalls);
+    for (const c of h.calls) {
+      assert.equal(c.key, 'lead-notify-id-1');
+      assert.equal(typeof c.body.html, 'string');
+    }
+  });
+}
+
+test('notificare: 500/timeout apoi 422 la reincercare => fara retrimitere fara html (bugetul de timp nu creste)', async () => {
+  const h = resendHarness([500, 422]);
+  const res = await h.run();
+  assert.equal(res.status, 500);
+  assert.equal(h.calls.length, 2);
+});
+
+test('confirmarea NU primeste retrimitere fara html la 422', async () => {
+  const calls = [];
+  const fetchFn = async (url, init) => {
+    if (new URL(String(url)).hostname === 'challenges.cloudflare.com') return new Response(JSON.stringify({ success: true, hostname: PROD_HOSTNAME }), { status: 200 });
+    const body = JSON.parse(init.body);
+    calls.push(body.to[0]);
+    return new Response('{}', { status: body.to[0] === NOTIFY_TO ? 200 : 422 });
+  };
+  const pending = [];
+  const request = new Request(`${ORIGIN}/api/lead`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.7' }, body: JSON.stringify({ name: 'Ana Popescu', email: 'ana@example.com', interest: 'oferta', message: 'Mesaj', gdpr: true, turnstileToken: 'tok', hp_x7: '' }) });
+  const saved = console.error;
+  console.error = () => {};
+  try {
+    const res = await handleLead(request, prodEnv(), { fetchFn, now: () => NOW, randomId: () => 'id-1', waitUntil: (p) => pending.push(p), sleep: async () => {} });
+    await Promise.all(pending);
+    assert.equal(res.status, 200);
+  } finally {
+    console.error = saved;
+  }
+  assert.deepEqual(calls, [NOTIFY_TO, 'ana@example.com'], 'o singura trimitere a confirmarii');
 });

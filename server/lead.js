@@ -6,7 +6,7 @@
 import { isValidEmail } from '../src/lib/email.js';
 import { parsePhone, assumedRomanianPrefix } from '../src/lib/phone.js';
 import { buildConfirmEmail, confirmIdempotencyKey } from './confirm-email.js';
-import { oneLine, safeHtml } from './email-html.js';
+import { oneLine, truncate, safeHtml } from './email-html.js';
 import { buildNotifyHtml, workshopLabel } from './notify-email.js';
 import { INTERESTS, SERVICES, NAME_MAX_CHARS, COMPANY_MAX_CHARS, cleanText, parseMessage, sanitizePage, parseWorkshop, workshopDay, WORKSHOP_NEXT, WORKSHOP_UNRECOGNIZED } from '../src/lib/lead-contract.js';
 
@@ -273,7 +273,7 @@ export function notifyEmail(lead, renderHtml = buildNotifyHtml) {
       : day !== null
         ? `[sas360] Înscriere workshop (${day}): ${lead.name}`
         : `[sas360] Cerere nouă (${lead.interest}): ${lead.name}`;
-  const subject = oneLine(heading).slice(0, 180);
+  const subject = truncate(oneLine(heading), 180); // pe code points: un emoji nu se rupe (surogat izolat = corp respins)
   // Telefon normalizat; daca normalizarea a presupus +40, si textul introdus (un numar strain in format national nu se pierde).
   const introdus = lead.phone && lead.phoneInput ? ` (introdus: ${oneLine(lead.phoneInput)})` : '';
   const phoneLine = lead.phone ? `${oneLine(lead.phone)}${introdus}` : '-';
@@ -295,7 +295,7 @@ export function notifyEmail(lead, renderHtml = buildNotifyHtml) {
     `Limba formularului: ${lead.lang === 'en' ? 'EN' : 'RO'}`, // notificarea ramane in romana, indiferent de limba formularului
     `ID: ${lead.id}`,
     '',
-    // Mesajul vine ca text simplu (fără html în corp); fiecare rând începe cu `> `, ca un rând al vizitatorului să nu
+    // Textul simplu al mesajului (varianta HTML, separat, îl pune într-un panou escapat); fiecare rând începe cu `> `, ca un rând al vizitatorului să nu
     // poată imita un rând al notificării (de ex. „Email: …”). Nu ajunge în niciun header.
     'Mesaj:',
     ...(lead.message ? lead.message.split('\n').map((line) => `> ${line}`) : ['-']),
@@ -495,19 +495,32 @@ async function sendEmail(
       return false;
     }
     console.error(['lead: Resend', kind, 'a raspuns', response.status, name].filter(Boolean).join(' '));
-    if (response.status < 500 || attempt >= 2) throw new Error(`Resend HTTP ${response.status}`);
+    // `attempt` pe eroare: sendNotify decide cu el daca mai are voie la o retrimitere fara html (doar daca a fost prima incercare).
+    if (response.status < 500 || attempt >= 2) throw Object.assign(new Error(`Resend HTTP ${response.status}`), { attempt, status: response.status });
     await sleep(RETRY_DELAY_MS);
   }
 }
 
-const sendNotify = (env, fetchFn, lead, sleep, renderHtml) =>
-  sendEmail(
-    env,
-    fetchFn,
-    { id: lead.id, kind: 'notify', to: recipients(env.LEAD_NOTIFY_TO), replyTo: lead.email, ...notifyEmail(lead, renderHtml) },
-    lead.environment,
-    sleep,
-  );
+/** Statusurile prin care Resend respinge SIGUR un corp (nu a plecat nimic): singurele la care se retrimite fara html. */
+const HTML_REJECTED_STATUSES = new Set([400, 422]);
+
+/**
+ * Notificarea: HTML + text. Daca Resend o respinge cu 400/422 chiar de la prima incercare (deci nu a plecat nimic, fara
+ * dublura), se retrimite O SINGURA data doar ca text, cu cheie de idempotenta proprie (aceeasi cheie cu alt corp ar da 409).
+ * Niciodata la timeout, 5xx, 401/403/409/429. Bugetul de timp ramane cel de azi: retrimiterea vine doar dupa un raspuns
+ * 4xx la prima incercare, deci nu se aduna cu o reincercare dupa timeout. Se loghează doar statusul.
+ */
+async function sendNotify(env, fetchFn, lead, sleep, renderHtml) {
+  const mail = { id: lead.id, kind: 'notify', to: recipients(env.LEAD_NOTIFY_TO), replyTo: lead.email, ...notifyEmail(lead, renderHtml) };
+  try {
+    return await sendEmail(env, fetchFn, mail, lead.environment, sleep);
+  } catch (error) {
+    if (!mail.html || error?.attempt !== 1 || !HTML_REJECTED_STATUSES.has(error?.status)) throw error;
+    console.warn(`lead: Resend a respins notificarea cu HTML (${error.status}); retrimit o data ca text simplu`);
+    const { html, ...textOnly } = mail;
+    return sendEmail(env, fetchFn, { ...textOnly, idempotencyKey: `lead-notify-${lead.id}-text` }, lead.environment, sleep);
+  }
+}
 
 /** Doar numele/mesajul erorilor proprii; nimic din raspunsuri sau din obiecte care ar putea contine adrese. */
 const safeErrorLabel = (error) => {
