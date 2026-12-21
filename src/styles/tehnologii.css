@@ -17,7 +17,8 @@
 }
 .tech-fact strong {
   color: var(--color-fg);
-  font-weight: 600;
+  /* Inter se livrează la 400 și 500 (global.css): 600 ar fi un bold sintetizat. */
+  font-weight: 500;
 }
 
 /* Fotografia (când există): lățimea coloanei, înălțimea din atributele `width`/`height` (fără salt de pagină). */

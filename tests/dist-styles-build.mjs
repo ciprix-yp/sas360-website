@@ -1042,20 +1042,22 @@ test('dist: sigla din antet nu se îngustează la nicio lățime (regula de baz�
   assert.match(narrowDecls(css, '.nav-cta') ?? '', /(^|;)padding-inline:calc\(var\(--spacing\) \* 2\)(;|$)/, 'butonul „Discută cu noi”: padding de 8 px');
 });
 
-// Subsolul sub 375 px: Pagini și Contact pe rânduri separate (două coloane lasă ~100 px pentru e-mail și telefon). Pragul e
-// exclusiv (`width<23.4375rem`): la 375 px aspectul nu se schimbă. Regula se caută în corpul blocului media din build.
-/** Corpurile blocurilor @media cu `width < 23.4375rem` (forma `width<23.4375rem` din CSS-ul minificat; regexul nu prinde alt `max-width`). */
-export const footerNarrowBodies = (css) => mediaBodies(css, /(?:width\s*<\s*23\.4375rem)/);
+// Subsolul sub 412 px: Pagini și Contact pe rânduri separate (două coloane lasă ~100 px pentru e-mail și telefon; la 390 px
+// e-mailul se rupea în „contact@ / sas360.ro”). Pragul e exclusiv (`width<25.75rem`): la 412 px aspectul nu se schimbă.
+// Regula se caută în corpul blocului media din build.
+/** Corpurile blocurilor @media cu `width < 25.75rem` (forma `width<25.75rem` din CSS-ul minificat; regexul nu prinde alt `max-width`). */
+export const footerNarrowBodies = (css) => mediaBodies(css, /(?:width\s*<\s*25\.75rem)/);
 
-test('ajutor: footerNarrowBodies prinde doar pragul exclusiv de 23.4375rem', () => {
-  assert.deepEqual(footerNarrowBodies('@media (width<23.4375rem){.a{x:1}}'), ['.a{x:1}']);
-  assert.deepEqual(footerNarrowBodies('@media (width<=23.4375rem){.a{x:1}}@media (min-width:23.4375rem){.b{y:2}}'), []);
+test('ajutor: footerNarrowBodies prinde doar pragul exclusiv de 25.75rem', () => {
+  assert.deepEqual(footerNarrowBodies('@media (width<25.75rem){.a{x:1}}'), ['.a{x:1}']);
+  assert.deepEqual(footerNarrowBodies('@media (width<=25.75rem){.a{x:1}}@media (min-width:25.75rem){.b{y:2}}'), []);
 });
 
-test('dist: sub 375 px (width<23.4375rem) subsolul pune Pagini și Contact pe toată lățimea; telefonul are white-space:nowrap', () => {
+test('dist: sub 412 px (width<25.75rem) subsolul pune Pagini și Contact pe toată lățimea; telefonul are white-space:nowrap și aer deasupra', () => {
   const css = builtCss(openBuild());
+  assert.match(declsForSelectors(css, ['.cell-contact li+li']) ?? '', /(^|;)margin-top:\.75rem(;|$)/, '„Telefon” are 12 px deasupra, sub e-mail');
   const bodies = footerNarrowBodies(css);
-  assert.ok(bodies.length > 0, 'blocul media width<23.4375rem al subsolului lipsește din CSS-ul din build');
+  assert.ok(bodies.length > 0, 'blocul media width<25.75rem al subsolului lipsește din CSS-ul din build');
   // Toate declarațiile regulilor care conțin selectorul (grupat cu altul sau singur), unite.
   const decls = (selector) =>
     bodies
@@ -1067,6 +1069,56 @@ test('dist: sub 375 px (width<23.4375rem) subsolul pune Pagini și Contact pe to
   assert.match(decls('.cell-contact'), /(^|;)grid-column:1\/-1(;|$)/, 'Contact pe toată lățimea');
   assert.match(decls('.cell-pages'), /(^|;)border-right:0(;|$)/, 'Pagini fără linia din dreapta');
   assert.match(declsForSelectors(css, ['.cell-phone']) ?? '', /(^|;)white-space:nowrap(;|$)/, 'telefonul nu se rupe');
+});
+
+// Audit de design 21.12 (D2–D6, D9): detalii de execuție, păzite pe CSS-ul și HTML-ul din build.
+test('dist D2: linkul din cardurile de servicii are lățimea textului (justify-self:start), ca linia de sub el să nu se întindă', () => {
+  assert.match(declsForSelectors(builtCss(openBuild()), ['.service-row>.link']) ?? '', /(^|;)justify-self:start(;|$)/);
+});
+
+test('dist D3: textul îngroșat de pe /servicii/ și /tehnologii/ cere Inter 500 (cel încărcat), nu 600 sintetizat', () => {
+  const css = builtCss(openBuild());
+  for (const selector of ['.svc-rows strong', '.tech-fact strong']) {
+    assert.match(declsForSelectors(css, [selector]) ?? '', /(^|;)font-weight:500(;|$)/, selector);
+  }
+  // Inter există doar la 400 și 500 (global.css): nicio regulă cu Inter (font-sans) nu cere mai mult.
+  const faces = [...css.matchAll(/@font-face\{[^}]*\}/g)]
+    .filter((m) => m[0].match(/font-family:"?([^;}"]+)/)?.[1] === 'Inter')
+    .map((m) => m[0].match(/font-weight:(\d+)/)?.[1]);
+  assert.deepEqual(faces.toSorted((a, b) => Number(a) - Number(b)), ['400', '500'], 'fonturile Inter încărcate');
+});
+
+test('dist D4: de la 40rem butonul „Discută cu noi” din antet are 12 px de margine în plus (24 px până la ultimul link)', () => {
+  const bodies = mediaBodies(builtCss(openBuild()), /(?:min-width:\s*40rem|width\s*>=\s*40rem)/);
+  const decls = bodies.map((b) => declsForSelectors(b, ['.nav-cta'])).filter((d) => d !== null).join(';');
+  assert.match(decls, /(^|;)margin-inline-start:\.75rem(;|$)/);
+});
+
+test('dist D5: <legend class="form-label"> are 8 px sub el (gap nu se aplică după legend)', () => {
+  assert.match(declsForSelectors(builtCss(openBuild()), ['legend.form-label']) ?? '', /(^|;)margin-bottom:8px(;|$)/);
+});
+
+test('dist D6: eticheta de deasupra titlului nu primește culoarea și lățimea paragrafului din hero (rămâne cyan)', () => {
+  const css = builtCss(openBuild());
+  const rule = declsForSelectors(css, ['.svc-hero-copy p:not(.eyebrow)']);
+  assert.ok(rule !== null && /max-width:36em/.test(rule) && /color:var\(--color-fg-muted\)/.test(rule), 'regula paragrafelor exclude .eyebrow');
+  assert.equal(declsForSelectors(css, ['.svc-hero-copy p']), null, 'fără regula veche, care bătea .eyebrow');
+});
+
+test('dist D9: „Servicii” e activ în meniu pe paginile din secțiune: page pe /servicii/, true pe /servicii/<slug>/, fără pe Acasă', () => {
+  const dir = openBuild();
+  const link = (page, path) => {
+    const header = readFileSync(join(dir, page), 'utf8');
+    const nav = header.slice(header.indexOf('<header id="navbar"'), header.indexOf('</header>'));
+    return (nav.match(/<a [^>]*>/g) ?? []).find((a) => a.startsWith(`<a href="${path}"`)) ?? '';
+  };
+  assert.ok(link('servicii/index.html', '/servicii/').includes('aria-current="page"'));
+  for (const slug of ['arhitectura', 'topografie']) assert.ok(link(`servicii/${slug}/index.html`, '/servicii/').includes('aria-current="true"'), slug);
+  assert.ok(!link('index.html', '/servicii/').includes('aria-current'), 'Acasă');
+  assert.ok(!link('servicii/arhitectura/index.html', '/tehnologii/').includes('aria-current'), 'Tehnologii nu e activ pe Arhitectură');
+  assert.ok(link('tehnologii/index.html', '/tehnologii/').includes('aria-current="page"'));
+  const css = builtCss(dir);
+  assert.match(declsForSelectors(css, ['.nav-panel a[aria-current]']) ?? '', /color:var\(--color-fg\)/, 'stilul activ acoperă și aria-current="true"');
 });
 
 test('dist: starea de start a machetei (foi și clădire cu opacity 0) există doar sub .motion-ok; implicit macheta e în starea finală', () => {

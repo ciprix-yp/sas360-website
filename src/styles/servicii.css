@@ -16,7 +16,7 @@
   gap: 20px;
   max-width: 46rem;
 }
-.svc-hero-copy p {
+.svc-hero-copy p:not(.eyebrow) {
   max-width: 36em;
   color: var(--color-fg-muted);
 }
@@ -107,7 +107,8 @@
 }
 .svc-rows strong {
   color: var(--color-fg);
-  font-weight: 600;
+  /* Inter se livrează la 400 și 500 (global.css): 600 ar fi un bold sintetizat. */
+  font-weight: 500;
 }
 .svc-rows-plain li {
   grid-template-columns: minmax(0, 1fr);

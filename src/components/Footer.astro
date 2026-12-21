@@ -202,8 +202,12 @@ const legalLinks = [
   .cell-phone {
     white-space: nowrap;
   }
-  /* Sub 375 px două coloane sunt prea înguste pentru e-mail și telefon: Pagini și Contact stau pe rânduri separate, pe toată lățimea. */
-  @media (width < 23.4375rem) {
+  .cell-contact li + li {
+    margin-top: 0.75rem;
+  }
+  /* Sub 412 px două coloane sunt prea înguste pentru e-mail și telefon (la 390 px „contact@ / sas360.ro” se rupea pe două
+     rânduri): Pagini și Contact stau pe rânduri separate, pe toată lățimea. */
+  @media (width < 25.75rem) {
     .cell-pages,
     .cell-contact {
       grid-column: 1 / -1;

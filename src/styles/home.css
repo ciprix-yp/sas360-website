@@ -45,6 +45,10 @@
   padding-block: 22px 26px;
   border-bottom: 1px solid var(--color-line);
 }
+/* Linkul „Vezi serviciile…” are lățimea textului (nu a cardului): linia de sub el, inclusiv la hover, nu iese din text. */
+.service-row > .link {
+  justify-self: start;
+}
 .service-top {
   display: flex;
   align-items: center;
