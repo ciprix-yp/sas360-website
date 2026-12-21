@@ -8,6 +8,41 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0027 — Pagina Workshopuri: calendar cronologic, grupare la build corectată în browser, adrese noi pentru Workshopuri și Implicare socială
+
+**Data:** 2026-12-21 · **Stare:** acceptat; publicat 2026-12-21 (ambele pagini live, textele aprobate; vezi „Stare la publicare”) · **A decis:** cererea operatorului („încă două pagini acolo sus”: Workshopuri cu calendar și înscriere, Implicare socială); interpretările echipei sunt marcate mai jos · **Modifică:** ADR-0012 (adresele `education` și `socialImpact`), ADR-0024 (re-măsurarea antetului)
+
+### Context
+Meniul are acum două elemente (Servicii, Tehnologii). Cererea adaugă încă două: Workshopuri (cheia `education`) și Implicare socială (cheia `socialImpact`). Adresele vechi (`/educatie/`, `/impact-social/`) nu fuseseră publicate, deci nu cer redirect.
+Singurul workshop real e cel din 11.12.2026 (trecut); nu există workshopuri viitoare, iar ora lui rămâne nepublicată, fiindcă ora nu e confirmată.
+
+### Decizie
+- **Rute:** `education` → `/workshopuri/` (`live`), `socialImpact` → `/implicare-sociala/` (`live`). Etichete: „Workshopuri”, „Implicare socială”. Ordinea meniului: …, Workshopuri, Implicare socială (`MENU_KEYS`: `education` înaintea lui `socialImpact`).
+- **Date:** colecția `workshops` (câte un fișier per workshop, schemă strictă: titlu, dată, oră de început/sfârșit opționale, loc, localitate, pentru cine, `inscrieri` = `deschis` | `complet`, rezumat, plus `stare` editorială). Câmpul de înscrieri nu se numește `stare`, ca să nu se confunde cu poarta editorială.
+  Ciornele `workshops` nu se listează în producție, dar o listă goală NU oprește build-ul (spre deosebire de `services`/`projects`): calendarul fără evenimente viitoare e o stare normală (`FILTERED_COLLECTIONS` în `content-gate.ts`). Textul paginii (`pages/education.ro.md`) trece prin aceeași poartă D9 și e `aprobat` (2026-12-21).
+- **Calendar:** listă cronologică, nu grilă de lună (puține evenimente, citit ușor pe telefon); data e elementul grafic dominant. Două grupe: „Ce urmează” și „Au avut loc”; cu zero evenimente viitoare apare un mesaj cu îndemnul de înscriere.
+- **Grupare:** site-ul e static, deci un workshop trece în trecut fără build nou. Gruparea se face la build și se corectează în browser cu aceeași funcție (`src/lib/workshops.ts`), după ziua din Europe/Bucharest (nu UTC, nu fusul vizitatorului). Granularitatea e ziua: workshopul din ziua curentă rămâne „ce urmează” până la sfârșitul zilei (interpretare a echipei: ora e opțională și nu mută un eveniment în trecut). Fără JS, pagina rămâne corectă ca la build.
+- **Înscriere:** formularul din pagină (`#inscriere`, varianta `workshop` a formularului comun, ADR-0013); butoanele preselectează workshopul prin `?workshop=`, iar „Anunță-mă când stabiliți data” duce la opțiunea fără dată. Butonul din hero duce la primul workshop încă deschis. Măsurare: `cta_id` `participa_educatie` (existent), `cta_loc` nou `calendar`.
+- **SEO:** `Event` JSON-LD (`event()` în `seo.ts`) doar pentru workshopuri viitoare cu toate câmpurile cerute (nume, descriere, dată, loc, localitate); fără stradă (ADR-0016).
+- **Antet:** cu 3 și cu 4 elemente (al 4-lea simulat) meniul stă în rând de la 1120 px; măsurat în Chrome la 1120, 1280 și 1440 px: fără depășire, fără rupere de rând, cu 227 px liberi între siglă și meniu la 4 elemente și 1120 px. Pragul rămâne 1120 px. Sub prag, planșa Cortina (390, 768, 1119 px) se deschide și se închide cu 3 și 4 elemente.
+- **Mișcare:** același schelet ca Tehnologii/Servicii (hero static, secțiuni, `data-reveal`, `data-reveal-stagger`, tokenii v2); `/workshopuri/` intră în lista paginilor din `pnpm test:motion`.
+
+### Consecințe
+- Un workshop mutat în trecut în browser nu primește animație de apariție (primește direct `is-revealed`).
+- Textul paginii e cel aprobat (fără oră și fără denumirea „Academy”; partenerul evenimentului din 11 decembrie, Skygrid, e numit în secțiunea workshopului din `education.ro.md`).
+- Ziua din Europe/Bucharest se calculează cu `Intl` (fus orar IANA); un browser fără ICU de fusuri ar cădea pe gruparea de la build.
+
+### Completare (lotul 3a, 2026-12-21)
+- **Rută:** `socialImpact` (RO) trece pe `live`; pagina `/implicare-sociala/` apare în meniu după Workshopuri, în sitemap și în `pnpm test:motion`. Textul: `pages/socialImpact.ro.md` (doar varianta fără nume a ciornei; numele instituțiilor beneficiare nu intră în repo-ul public). Cheia rutei e camelCase, deci `keyFromFilePath` acceptă camelCase (nu și majusculă la început).
+- **Proiecte:** colecția `implicare` (un fișier per proiect, `src/content/implicare/`), componenta `ProjectBlock.astro` cu aceleași clase ca rândul din calendar (`workshopuri.css`). Un câmp opțional fără valoare nu se afișează (`src/lib/implicare.ts`, schema respinge și șirurile goale). Starea (Planificat, În desfășurare, Scanare realizată, Încheiat) e text în chenar. Ciornele nu se listează în producție, iar pagina live fără nicio intrare aprobată oprește build-ul (`PAGE_COLLECTIONS`).
+- **Workshopuri:** textul paginii, microtextele calendarului (etichete, „Locuri ocupate”, „Încheiat”, „Vezi ce am prezentat”, numele accesibil al butonului) și titlul/descrierea Google vin din ciorna finală; câmp nou `participare` (și `detalii`, opțional) în colecția `workshops`.
+
+### Stare la publicare (2026-12-21)
+- Ambele pagini și intrările lor (`pages/education`, `pages/socialImpact`, cele 3 proiecte `implicare`, workshopul din 11.12) sunt `stare: aprobat`, `aprobatLa: 2026-12-21`, la cererea operatorului.
+- Pozele (ADR-0026, „Panoul”) stau, pe `/implicare-sociala/`, în secțiunile `#educatie`, `#cladiri` și `#ce-ne-propunem`, iar pe `/workshopuri/` în trei secțiuni (`#workshop-11-decembrie-2026`, `#ce-inveti`, `#pentru-cine`); adresele `/workshopuri/` și `/implicare-sociala/` sunt în registrul `published-urls.json` (acum fiecare pagină live e înghețată) și în Lighthouse CI.
+- Formatorii `Intl` din `workshops.ts` se creează la prima folosire; corecția din browser rămâne pe starea de la build dacă ziua nu se poate calcula. Ordinea la aceeași dată: `oraStart`, apoi id, identică la build și în browser. `startDate` din JSON-LD poartă offset-ul Europe/Bucharest, iar descrierea evenimentului e rezumatul afișat în pagină.
+---
+
 ## ADR-0026 — „Panoul”: același cadru pentru toate pozele
 
 **Data:** 2026-12-21 · **Stare:** acceptat (lansare 21.12) · **A decis:** operatorul („B, Panoul”, din trei direcții prototipate) · **Modifică:** ADR-0022 (tiparele A, B și D, colțurile rotunjite) · **Completează:** ADR-0025

@@ -21,6 +21,8 @@ const PAGES = {
   'servicii/arhitectura/index.html': Object.values(PLACEMENTS.arhitectura).map((p) => p.foto),
   'servicii/topografie/index.html': Object.values(PLACEMENTS.topografie).map((p) => p.foto),
   'tehnologii/index.html': [...TRIPTIC],
+  'workshopuri/index.html': Object.values(PLACEMENTS.workshopuri).flat().map((p) => p.foto),
+  'implicare-sociala/index.html': Object.values(PLACEMENTS.implicare).flat().map((p) => p.foto),
 };
 
 /** Câte imagini de echipament are /tehnologii/ (același cadru „Panoul”, alte fișiere). */
@@ -53,12 +55,14 @@ test('foto dist: fiecare pagină are fotografiile din hartă, cu width/height, a
 });
 
 test('foto dist: lista albă eager — coperta /servicii/ #arhitectura și tripticul; coperțile de pe Acasă și restul rămân lazy', { timeout: 300_000 }, () => {
-  assert.deepEqual(names(EAGER_FOTO), names(['acasa-arh', 'teh-cladire', 'teh-teren', 'teh-subsol']));
+  assert.deepEqual(names(EAGER_FOTO), names(['acasa-arh', 'soc-macheta', 'teh-cladire', 'teh-teren', 'teh-subsol']));
   const eagerIn = (file) => names(fotoImgs(read(file)).filter((i) => /\sloading="eager"/.test(i)).map(nameOf));
   assert.deepEqual(eagerIn('index.html'), []);
   assert.deepEqual(eagerIn('servicii/index.html'), ['acasa-arh']);
   assert.deepEqual(eagerIn('servicii/arhitectura/index.html'), []);
   assert.deepEqual(eagerIn('servicii/topografie/index.html'), []);
+  assert.deepEqual(eagerIn('workshopuri/index.html'), []);
+  assert.deepEqual(eagerIn('implicare-sociala/index.html'), ['soc-macheta']);
   assert.deepEqual(eagerIn('tehnologii/index.html'), names(TRIPTIC));
 });
 
@@ -70,8 +74,9 @@ const panelsOf = (html) => [...html.matchAll(/<section\b([^>]*\bphoto-panel\b[^>
 }));
 
 test('foto dist: „Panoul” — fiecare poză din hartă stă în secțiunea ei, după titlu și înaintea textului (nu între paragrafe), cu partea alternată', { timeout: 300_000 }, () => {
-  for (const key of ['servicii', 'arhitectura', 'topografie']) {
-    const file = key === 'servicii' ? 'servicii/index.html' : `servicii/${key}/index.html`;
+  const FILES = { servicii: 'servicii/index.html', workshopuri: 'workshopuri/index.html', implicare: 'implicare-sociala/index.html' };
+  for (const key of ['servicii', 'arhitectura', 'topografie', 'workshopuri', 'implicare']) {
+    const file = FILES[key] ?? `servicii/${key}/index.html`;
     const panels = panelsOf(read(file));
     assert.deepEqual(names(panels.map((p) => p.id)), names(Object.keys(PLACEMENTS[key])), file);
     panels.forEach((p, i) => {
@@ -134,7 +139,7 @@ test('foto dist: tripticul are data-reveal-media-group și linia de scanare doar
   const home = read('index.html');
   assert.equal((home.match(/data-reveal-media/g) ?? []).length, 0, 'coperțile de pe Acasă intră cu cardul');
   assert.equal((home.match(/class="photo-(?:curtain|scan)"/g) ?? []).length, 0);
-  for (const file of ['servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html']) {
+  for (const file of ['servicii/index.html', 'servicii/arhitectura/index.html', 'servicii/topografie/index.html', 'workshopuri/index.html', 'implicare-sociala/index.html']) {
     const html = read(file);
     // Hook-ul există pe fiecare fotografie (și pe cea eager: „deja în ecran” o pune direct în starea finală).
     assert.equal((html.match(/data-reveal-media(?![-\w])/g) ?? []).length, PAGES[file].length, `${file}: câte un baleiaj pe fotografie`);

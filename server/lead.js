@@ -6,7 +6,7 @@
 import { isValidEmail } from '../src/lib/email.js';
 import { parsePhone, assumedRomanianPrefix } from '../src/lib/phone.js';
 import { buildConfirmEmail, confirmIdempotencyKey } from './confirm-email.js';
-import { INTERESTS, SERVICES, NAME_MAX_CHARS, COMPANY_MAX_CHARS, cleanText, parseMessage, sanitizePage } from '../src/lib/lead-contract.js';
+import { INTERESTS, SERVICES, NAME_MAX_CHARS, COMPANY_MAX_CHARS, cleanText, parseMessage, sanitizePage, parseWorkshop, workshopDay, WORKSHOP_NEXT, WORKSHOP_UNRECOGNIZED } from '../src/lib/lead-contract.js';
 
 // 16 KB: un mesaj de 2000 de caractere poate ajunge la 8000 de octeți (4 octeți pe caracter) înainte de JSON și celelalte câmpuri.
 export const MAX_BODY_BYTES = 16 * 1024;
@@ -16,7 +16,7 @@ export const MAX_BODY_BYTES = 16 * 1024;
 export const CONSENT_VERSION = 'confidentialitate-2026-12-22';
 export const SOURCE = 'site';
 // ADR-0013: contractul câmpurilor are o singură sursă, partajată cu formularul (src/lib/lead-contract.js).
-export { INTERESTS, SERVICES, MESSAGE_MAX_CHARS, sanitizePage } from '../src/lib/lead-contract.js';
+export { INTERESTS, SERVICES, MESSAGE_MAX_CHARS, sanitizePage, parseWorkshop } from '../src/lib/lead-contract.js';
 /** Limbile formularului (azi doar `ro`; `en` e pregatit in harta de rute). */
 const FORM_LANGS = ['ro', 'en'];
 
@@ -210,6 +210,12 @@ export function parseLead(payload) {
   if (payload.gdpr !== true) return { ok: false, error: 'gdpr' };
   // Serviciul: doar la ofertă și doar cu o valoare din listă; altfel se ignoră.
   const service = payload.interest === 'oferta' && typeof payload.service === 'string' && SERVICES.includes(payload.service) ? payload.service : null;
+  // Workshopul: ca serviciul, doar la `educatie` și doar cu o valoare valida (parseWorkshop); altfel se ignora, nu se respinge.
+  // Serverul nu are lista workshopurilor: valoarea e o eticheta pentru notificare, nu dovada ca workshopul exista.
+  // Trimis, dar invalid: cererea se acceptă, iar notificarea spune doar că valoarea nu e recunoscută (valoarea nu se păstrează, nu se loghează).
+  const workshopValid = payload.interest === 'educatie' ? parseWorkshop(payload.workshop) : null;
+  const workshopSent = payload.interest === 'educatie' && payload.workshop !== undefined && payload.workshop !== null;
+  const workshop = workshopValid ?? (workshopSent ? WORKSHOP_UNRECOGNIZED : null);
 
   let company = null;
   if (payload.company !== undefined && payload.company !== null) {
@@ -236,6 +242,7 @@ export function parseLead(payload) {
       phoneInput,
       interest: payload.interest,
       service,
+      workshop,
       message,
       page: sanitizePage(payload.page),
       company,
@@ -247,10 +254,24 @@ export function parseLead(payload) {
   };
 }
 
+/** Rândul „Workshop” din notificare: doar un id validat (parseWorkshop) ajunge în text; orice altă valoare dă rândul fix. */
+function workshopLabel(workshop) {
+  if (workshop === WORKSHOP_NEXT) return 'fără dată (vrea să afle data următorului)';
+  return parseWorkshop(workshop) === null ? 'valoare nerecunoscută' : workshop;
+}
+
 /** Emailul pentru echipa: doar text (nu HTML), subiect pe un singur rand. */
 export function notifyEmail(lead) {
   // Previewul nu trimite niciodata email (poarta din sendEmail), deci nu exista variante de test.
-  const subject = oneLine(`[sas360] Cerere nouă (${lead.interest}): ${lead.name}`).slice(0, 180);
+  // Workshop: subiect propriu (ziua vine din id-ul deja validat, nu din text liber); numele trece prin oneLine ca la celelalte.
+  const day = workshopDay(lead.workshop);
+  const heading =
+    lead.workshop === WORKSHOP_NEXT
+      ? `[sas360] Interes workshop, fără dată: ${lead.name}`
+      : day !== null
+        ? `[sas360] Înscriere workshop (${day}): ${lead.name}`
+        : `[sas360] Cerere nouă (${lead.interest}): ${lead.name}`;
+  const subject = oneLine(heading).slice(0, 180);
   // Telefon normalizat; daca normalizarea a presupus +40, si textul introdus (un numar strain in format national nu se pierde).
   const introdus = lead.phone && lead.phoneInput ? ` (introdus: ${oneLine(lead.phoneInput)})` : '';
   const phoneLine = lead.phone ? `${oneLine(lead.phone)}${introdus}` : '-';
@@ -263,6 +284,7 @@ export function notifyEmail(lead) {
     `Companie: ${lead.company ? oneLine(lead.company) : '-'}`,
     `Interes: ${lead.interest}`,
     `Serviciu: ${lead.service ?? '-'}`,
+    ...(lead.workshop ? [`Workshop: ${workshopLabel(lead.workshop)}`] : []),
     // `page` a trecut prin sanitizePage (cale pe site) sau lipsește; oneLine pentru cazul în care lead-ul vine din altă parte.
     `Pagina: ${lead.page ? oneLine(lead.page) : '-'}`,
     `UTM: ${[lead.utm_source, lead.utm_medium, lead.utm_campaign].map((v) => v ?? '-').join(' / ')}`,

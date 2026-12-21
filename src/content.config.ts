@@ -17,4 +17,6 @@ export const collections = {
   pages: defineCollection({ loader: contentLoader('pages'), schema: ({ image }) => makeSchemas(image).pages }),
   services: defineCollection({ loader: contentLoader('services'), schema: ({ image }) => makeSchemas(image).services }),
   projects: defineCollection({ loader: contentLoader('projects'), schema: ({ image }) => makeSchemas(image).projects }),
+  workshops: defineCollection({ loader: contentLoader('workshops'), schema: ({ image }) => makeSchemas(image).workshops }),
+  implicare: defineCollection({ loader: contentLoader('implicare'), schema: ({ image }) => makeSchemas(image).implicare }),
 };

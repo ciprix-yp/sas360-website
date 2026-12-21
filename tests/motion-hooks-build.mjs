@@ -52,7 +52,9 @@ export function unhookedBlocks(html) {
     }
     const cls = classes(attrs);
     const parent = stack.at(-1);
-    const entry = { tag, raw, hooked: HOOK.test(` ${attrs}`) || stack.some((e) => e.hooked), hasAction: false };
+    // Formularul de înscriere (învelișul `#inscriere`) e static ca pe /contact/: se folosește imediat, nu se animă.
+    const staticForm = tag === 'div' && /\sid="inscriere"/.test(attrs);
+    const entry = { tag, raw, hooked: staticForm || HOOK.test(` ${attrs}`) || stack.some((e) => e.hooked), hasAction: false };
     if (tag === 'section') sectionIndex += 1;
     entry.sectionIndex = tag === 'section' ? sectionIndex : (stack.findLast((e) => e.tag === 'section')?.sectionIndex ?? -1);
     if (tag === 'h1' || cls.includes('svc-hero')) heroSections.add(entry.sectionIndex);
@@ -78,6 +80,7 @@ test('mișcare: fiecare bloc de text din main (fără hero) are hook de mișcare
 test('mișcare: selectPages ia toate paginile *.html și exclude legalele, 404 și /contact/', () => {
   const all = ['index.html', '404.html', 'contact/index.html', 'legal/cookies/index.html', 'servicii/index.html', 'tehnologii/index.html', 'sitemap.xml', 'x/y.js'];
   assert.deepEqual(selectPages(all), ['index.html', 'servicii/index.html', 'tehnologii/index.html']);
+  assert.ok(selectPages([...all, 'workshopuri/index.html']).includes('workshopuri/index.html'));
   assert.ok(selectPages([...all, 'pagina-noua/index.html']).includes('pagina-noua/index.html'));
 });
 

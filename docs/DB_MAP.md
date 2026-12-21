@@ -15,7 +15,7 @@ individuale și nici date despre copii; textul de ajutor din formular cere să n
 
 ```mermaid
 flowchart LR
-    V[Vizitator] -->|"nume, email, telefon și firmă opționale,<br/>interes, serviciu, mesaj, pagina sursă, UTM"| W[Worker /api/lead]
+    V[Vizitator] -->|"nume, email, telefon și firmă opționale,<br/>interes, serviciu, workshop, mesaj, pagina sursă, UTM"| W[Worker /api/lead]
     W -->|"token"| T[Turnstile]
     W -->|"notificare"| R[Resend]
     W -.->|"confirmare, în fundal"| R
@@ -33,6 +33,7 @@ flowchart LR
 | firmă (`company`) | nu | aceeași regulă de text ca la nume; caracterele interzise dau codul propriu `company` | doar notificare |
 | interes (`interest`) | da | listă fixă: oferta, educatie, colaborare, altceva | notificare |
 | serviciu (`service`) | nu; doar la interesul „oferta” | listă fixă: arhitectura, topografie, nu-stiu | notificare |
+| workshop (`workshop`) | nu; doar la interesul „educatie” | `urmatoarea-data` sau `workshop-AAAA-LL-ZZ` cu dată reală și sufix opțional de 1–12 litere mici sau cifre, cel mult 40 de caractere, comparație exactă (`parseWorkshop`, `src/lib/lead-contract.js`); serverul nu are lista workshopurilor, deci valoarea e o etichetă, nu dovada că workshopul există. Trimis cu altă valoare, cererea se acceptă, iar notificarea are rândul fix „Workshop: valoare nerecunoscută” (valoarea primită nu se afișează și nu se loghează). Cu alt interes se ignoră | notificare (rândul „Workshop” și subiectul); nu și în confirmare |
 | mesaj (`message`) | da | cel mult 2000 de code points; text simplu: HTML-ul nu se filtrează, ajunge ca text (notificarea nu are corp `html`), iar fiecare rând începe cu `> `; se păstrează doar `\n`, invizibilele de copy-paste se scot, caracterele de control, bidi, tag și surogatele izolate se resping (`message_chars`) | notificare |
 | acord GDPR (`gdpr`) | da | trebuie bifat | nicăieri |
 | pagina sursă (`page`) | nu | cale validată, nu listă: începe cu un singur `/`, cel mult 200 de caractere, doar `[A-Za-z0-9_.~%/-]`, fără `//`, `..`, segment `.`, `%2e`, `%2f`, `%5c`; `%` doar urmat de 2 cifre hex, deci fără `%25` (dublă codare), `%c0`, `%c1` (overlong) și `%u`; orice altceva devine „-” și cererea nu se respinge | notificare |
@@ -89,7 +90,7 @@ doar cu consimțământ. Nu conțin date personale.
 | Eveniment | Parametri |
 |---|---|
 | `generate_lead` | `interes`, `serviciu`, `pagina_sursa` |
-| `cta_click` | `cta_id` (`solicita_oferta` \| `descopera_proiecte` \| `participa_educatie`), `cta_loc` (`hero` \| `impact` \| `final`) |
+| `cta_click` | `cta_id` (`solicita_oferta` \| `descopera_proiecte` \| `participa_educatie`), `cta_loc` (`hero` \| `impact` \| `calendar` \| `final`) |
 | `contact_click` | `method` (`telefon` \| `email`) |
 
 „Form interactions” din măsurarea îmbunătățită e oprit, ca să nu plece nimic din conținutul formularului.

@@ -7,16 +7,20 @@ import { isValidEmail } from './email.js';
 import { parsePhone } from './phone.js';
 
 /** Codurile de câmp pe care serverul le poate întoarce (server/lead.js, parseLead); orice alt cod => mesajul tehnic. */
-export const FIELD_CODES = ['name', 'email', 'phone', 'interest', 'message', 'message_chars', 'company', 'gdpr'];
+// `workshop` e doar al clientului (lista din pagina Workshopuri); serverul ignoră o valoare invalidă, nu o respinge.
+export const FIELD_CODES = ['name', 'email', 'phone', 'interest', 'workshop', 'message', 'message_chars', 'company', 'gdpr'];
 
 /**
  * Validarea formularului, o singură funcție pură: scriptul o apelează ÎNAINTE de `submitLead` și de Turnstile.
  * Întoarce codurile câmpurilor greșite, în ordinea câmpurilor din formular (nume, email, telefon, interes, mesaj,
  * companie, GDPR). Numele, mesajul și compania folosesc aceeași regulă de text ca serverul (lead-contract.js).
- * @param {{ name?: unknown, email?: unknown, phone?: unknown, interest?: unknown, message?: unknown, company?: unknown, gdpr?: unknown }} values
+ * @param {{ name?: unknown, email?: unknown, phone?: unknown, interest?: unknown, message?: unknown, company?: unknown, gdpr?: unknown, workshop?: unknown }} values
+ * În varianta de înscriere (pagina Workshopuri) se dă și `options.workshops` (opțiunile listei): `values.workshop` trebuie să fie
+ * exact una dintre ele, nu cea goală; eroarea `workshop` vine după `interest`.
+ * @param {{ workshops?: Iterable<string> }} [options]
  * @returns {string[]} coduri din `FIELD_CODES`; gol = formularul e valid
  */
-export function validateLeadForm(values) {
+export function validateLeadForm(values, options = {}) {
   const errors = [];
   const name = cleanText(values.name);
   if (!name.ok || name.text.length < 1 || name.text.length > NAME_MAX_CHARS) errors.push('name');
@@ -25,6 +29,7 @@ export function validateLeadForm(values) {
   const phone = typeof values.phone === 'string' ? values.phone.trim() : '';
   if (phone && !parsePhone(phone).ok) errors.push('phone');
   if (!INTERESTS.includes(/** @type {string} */ (values.interest))) errors.push('interest');
+  if (options.workshops !== undefined) errors.push(...validateWorkshopChoice(values.workshop, options.workshops));
   const message = parseMessage(values.message);
   if (!message.ok) errors.push(message.error);
   const company = values.company === undefined || values.company === null || values.company === '' ? null : cleanText(values.company);
@@ -60,6 +65,31 @@ export function preselectionFromSearch(search) {
   const interest = INTERESTS.find((value) => value === rawInterest) ?? null;
   const service = interest === 'oferta' ? (SERVICES.find((value) => value === rawService) ?? null) : null;
   return { interest, service };
+}
+
+/**
+ * Workshopul preselectat din URL (`?workshop=…`): intrare din afară. Se întoarce DOAR o valoare din lista paginii
+ * (`allowed`, comparație exactă), altfel `null`; textul din URL nu intră în DOM, în text sau în atribute.
+ * @param {string} search `location.search`
+ * @param {Iterable<string>} allowed valorile opțiunilor din lista „Workshopul”, așa cum sunt acum în pagină
+ * @returns {string | null}
+ */
+export function preselectWorkshop(search, allowed) {
+  const raw = new URLSearchParams(search).get('workshop');
+  if (raw === null) return null;
+  for (const value of allowed) if (value !== '' && value === raw) return value;
+  return null;
+}
+
+/**
+ * Eroarea câmpului „Workshopul” (doar în varianta de pagină Workshopuri): valoarea trebuie să fie exact una dintre
+ * opțiunile din listă, nu cea goală.
+ * @param {unknown} value
+ * @param {Iterable<string>} allowed
+ * @returns {string[]} `['workshop']` sau gol
+ */
+export function validateWorkshopChoice(value, allowed) {
+  return typeof value === 'string' && value !== '' && [...allowed].includes(value) ? [] : ['workshop'];
 }
 
 /**

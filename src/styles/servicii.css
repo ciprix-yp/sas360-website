@@ -73,7 +73,8 @@
   max-width: 40em;
   color: var(--color-fg-muted);
 }
-.svc-body a:not(.btn):not(.link) {
+.svc-body a:not(.btn):not(.link),
+.ws-project-link a {
   color: var(--color-accent);
   text-decoration: underline;
 }

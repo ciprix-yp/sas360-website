@@ -191,3 +191,38 @@ export function parseMessage(value) {
   if (cleaned.text.length < 1 || charCount(cleaned.text) > MESSAGE_MAX_CHARS) return { ok: false, error: 'message' };
   return { ok: true, text: cleaned.text };
 }
+
+/** Valoarea „Vreau să aflu data următorului workshop”: cerere fără dată. */
+export const WORKSHOP_NEXT = 'urmatoarea-data';
+/** Marcaj intern: `workshop` a fost trimis, dar valoarea nu e recunoscută. Valoarea primită nu se păstrează. Nu e id valid. */
+export const WORKSHOP_UNRECOGNIZED = 'nerecunoscut';
+/** Id de workshop: `workshop-AAAA-LL-ZZ`, cu sufix opțional de 1–12 litere mici sau cifre (`-b`, `-dimineata`). Cu cei 19 de caractere ai datei și cratima, rămân sub WORKSHOP_MAX_LENGTH (32 ≤ 40). */
+const WORKSHOP_ID = /^workshop-(\d{4})-(\d{2})-(\d{2})(?:-[a-z0-9]{1,12})?$/;
+export const WORKSHOP_MAX_LENGTH = 40;
+
+/** `true` pentru o zi calendaristică reală (nu 2026-02-30). */
+function isRealDay(year, month, day) {
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  return probe.getUTCFullYear() === year && probe.getUTCMonth() === month - 1 && probe.getUTCDate() === day;
+}
+
+/**
+ * Workshopul ales: opțional, doar cu `interest=educatie`. Intrare din afară: tip, lungime, format și dată reală, comparație
+ * exactă (fără trim, fără normalizare). Serverul nu are lista workshopurilor, deci o valoare validă NU dovedește că
+ * workshopul există; e doar o etichetă în notificare.
+ * @param {unknown} value
+ * @returns {string | null} `urmatoarea-data`, un id valid sau `null` (valoarea se ignoră, ca `service`)
+ */
+export function parseWorkshop(value) {
+  if (typeof value !== 'string' || value.length > WORKSHOP_MAX_LENGTH) return null;
+  if (value === WORKSHOP_NEXT) return value;
+  const m = WORKSHOP_ID.exec(value);
+  if (!m || !isRealDay(Number(m[1]), Number(m[2]), Number(m[3]))) return null;
+  return value;
+}
+
+/** Ziua `AAAA-LL-ZZ` dintr-un id de workshop valid, altfel `null`. */
+export function workshopDay(id) {
+  const value = parseWorkshop(id);
+  return value === null || value === WORKSHOP_NEXT ? null : value.slice('workshop-'.length, 'workshop-'.length + 10);
+}

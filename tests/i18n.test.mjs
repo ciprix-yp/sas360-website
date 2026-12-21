@@ -70,7 +70,8 @@ test('i18n: niciun text românesc hardcodat în componentele extrase', () => {
 });
 
 // {firm}: denumirea legală a firmei; {mail}: linkul construit în scriptul formularului sau parametrul din componentă.
-const PARAMS = ['firm', 'mail'];
+// {title}, {date}: numele accesibil al butonului „Înscrie-te” din calendarul workshopurilor.
+const PARAMS = ['firm', 'mail', 'title', 'date'];
 
 test('i18n: marcajele {link}/{strong} sunt echilibrate în fiecare valoare, iar parametrii sunt cei cunoscuți', () => {
   for (const [key, value] of Object.entries(RO)) {
@@ -84,7 +85,7 @@ test('i18n: marcajele {link}/{strong} sunt echilibrate în fiecare valoare, iar 
     }
     const params = [...plain.matchAll(/\{(?!\/?(?:link|strong)\})([^}]*)\}/g)].map((m) => m[1]);
     for (const p of params) assert.ok(PARAMS.includes(p), `${key}: parametru necunoscut {${p}}`);
-    if (plain === value) assert.doesNotThrow(() => segments(value, { firm: 'x', mail: 'x' }), key);
+    if (plain === value) assert.doesNotThrow(() => segments(value, { firm: 'x', mail: 'x', title: 'x', date: 'x' }), key);
   }
 });
 

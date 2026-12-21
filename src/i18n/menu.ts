@@ -4,7 +4,7 @@
 import { ROUTES, type RouteEntry, type RouteLang } from './routes.ts';
 
 /** Ordinea elementelor din meniu (etichetele: `nav.menu.<cheie>` în ro.json). */
-export const MENU_KEYS = ['about', 'services', 'technologies', 'projects', 'socialImpact', 'education'] as const;
+export const MENU_KEYS = ['about', 'services', 'technologies', 'projects', 'education', 'socialImpact'] as const;
 export type MenuKey = (typeof MENU_KEYS)[number];
 
 export interface MenuItem {
