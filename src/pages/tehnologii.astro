@@ -65,6 +65,9 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.tech
           <p class="eyebrow">{t(lang, 'nav.menu.technologies')}</p>
           <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
           <MdBlocks blocks={page.intro} />
+          <div class="svc-actions">
+            <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{t(lang, 'cta.discuss')}</a>
+          </div>
         </div>
         <div class="photo-triptych" data-reveal-media-group data-reveal-hero>
           {TRIPTIC.map((foto, i) => <Photo foto={foto} sizes={SIZES.triptic} motion="member" eager scan={i === TRIPTIC.length - 1} />)}

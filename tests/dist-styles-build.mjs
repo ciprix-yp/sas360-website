@@ -94,7 +94,7 @@ test('dist: titlul și descrierea din <head> ale paginii Acasă sunt cele din sr
 });
 
 const SERVICE_PAGES = [
-  ['servicii/index.html', 'pages/services.ro.md', ['final']],
+  ['servicii/index.html', 'pages/services.ro.md', ['hero', 'final']],
   ['servicii/arhitectura/index.html', 'services/arhitectura.ro.md', ['hero', 'final']],
   ['servicii/topografie/index.html', 'services/topografie.ro.md', ['hero', 'final']],
 ];
@@ -137,7 +137,7 @@ test('dist: paginile de servicii au un singur h1, meta din fișierele de conțin
     const cross = page.lastIndexOf(`href="/servicii/${other}/"`);
     assert.ok(cross > page.indexOf('data-cta-loc="final"') && page.indexOf('data-cta-loc="final"') > 0, `${slug}: butonul final înaintea trimiterii spre ${other}`);
   }
-  assert.deepEqual(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).map((c) => c.loc), ['final'], 'hub: doar CTA-ul final (cardurile păstrează numai „Vezi serviciile de …”)');
+  assert.deepEqual(ctaElements(readFileSync(join(dir, 'servicii/index.html'), 'utf8')).map((c) => c.loc), ['hero', 'final'], 'hub: CTA în hero (primul ecran pe mobil) și CTA final; cardurile păstrează numai „Vezi serviciile de …”');
   // Ordinea din ciornă: butonul final „Discută cu noi” vine înaintea trimiterii „Ai nevoie și de…”.
   for (const [slug, crossText] of [['arhitectura', 'Ai nevoie și de măsurători'], ['topografie', 'Ai nevoie de un releveu']]) {
     const page = readFileSync(join(dir, `servicii/${slug}/index.html`), 'utf8');
@@ -171,7 +171,8 @@ test('dist: fiecare CTA „Discută cu noi” are serviciul potrivit paginii (ma
     for (const a of found) assert.equal(a.href, href(service), `${page}: ${a.text}`);
   }
   for (const a of anchors('servicii/arhitectura/index.html').concat(anchors('servicii/topografie/index.html'))) assert.equal(a.text, 'Discută cu noi');
-  assert.deepEqual(anchors('servicii/index.html').map((a) => [a.text, a.href]), [['Discută cu noi', href('nu-stiu')]]);
+  // Hub: unul în hero (D1) și unul la final, cu aceeași destinație.
+  assert.deepEqual(anchors('servicii/index.html').map((a) => [a.text, a.href]), [['Discută cu noi', href('nu-stiu')], ['Discută cu noi', href('nu-stiu')]]);
   // Acasă: „Discută cu noi” → oferta cu serviciul `nu-stiu` (lotul copywriterului T23); linkul educațional → interes=educatie.
   assert.deepEqual(anchors('index.html').map((a) => [a.text, a.href]), [
     ['Discută cu noi', href('nu-stiu')],
@@ -974,7 +975,16 @@ test('dist T23: Servicii are S1 și G1, linkurile spre detalii, listele și un s
   const hrefs = new Set([...html.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((m) => decodeEntities(m[1])));
   for (const href of ['/servicii/arhitectura/', '/servicii/topografie/', '/contact/?interes=oferta&serviciu=nu-stiu']) assert.ok(hrefs.has(href), href);
   assert.equal((html.match(/data-cta-loc="final"/g) ?? []).length, 1, 'butonul final apare o singură dată');
-  assert.equal((html.match(/data-cta-id="solicita_oferta"/g) ?? []).length, 1, 'un singur buton de ofertă în pagină (antetul are alt id)');
+  // D1 (audit 21.12): pe mobil primul ecran nu avea niciun buton („Discută cu noi” scos din antet, ADR-0024). Intenția: exact
+  // două butoane de ofertă, același text și aceeași destinație: unul în hero (înaintea primei secțiuni), unul la final.
+  assert.equal((html.match(/data-cta-id="solicita_oferta"/g) ?? []).length, 2, 'două butoane de ofertă: hero și final (antetul are alt id)');
+  assert.equal((html.match(/data-cta-loc="hero"/g) ?? []).length, 1, 'butonul din hero apare o singură dată');
+  const offerTags = (html.match(/<a [^>]*data-cta-id="solicita_oferta"[^>]*>[^<]*<\/a>/g) ?? []);
+  assert.deepEqual(offerTags.map((a) => decodeEntities(a.match(/href="([^"]*)"/)?.[1] ?? '')), ['/contact/?interes=oferta&serviciu=nu-stiu', '/contact/?interes=oferta&serviciu=nu-stiu'], 'aceeași destinație');
+  assert.ok(offerTags.every((a) => a.includes('class="btn btn-primary"') && a.endsWith('>Discută cu noi</a>')), 'aceeași componentă și același text');
+  const heroEnd = html.indexOf('</section>', html.indexOf('class="svc-hero"'));
+  assert.ok(html.indexOf('data-cta-loc="hero"') > html.indexOf('class="svc-hero"') && html.indexOf('data-cta-loc="hero"') < heroEnd, 'butonul din hero stă în secțiunea hero');
+  assert.ok(html.indexOf('data-cta-loc="final"') > html.indexOf('id="arhitectura"'), 'butonul final stă după secțiunile de grupări');
   assert.equal((html.match(/<ul class="svc-rows/g) ?? []).length, 2, 'două liste cu buline (Arhitectură, Topografie)');
   assert.equal((html.match(/<ol[\s>]/g) ?? []).length, 1, 'lista cu cei cinci pași');
 });

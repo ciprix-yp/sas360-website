@@ -52,6 +52,9 @@ const unknownHref = interestHref('oferta', where, 'nu-stiu');
           <p class="eyebrow">{t(lang, 'services.eyebrow')}</p>
           <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
           <MdBlocks blocks={page.intro} />
+          <div class="svc-actions">
+            <a class="btn btn-primary" href={unknownHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{t(lang, 'cta.discuss')}</a>
+          </div>
         </div>
       </div>
     </section>

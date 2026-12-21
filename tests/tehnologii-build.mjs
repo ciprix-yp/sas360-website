@@ -84,9 +84,16 @@ test('tehnologii: atributele CTA și linkurile din ciornă, fără locuri goale'
   const html = read(openBuild(), 'tehnologii/index.html');
   const main = mainOf(html);
   const tag = (label) => [...main.matchAll(/<a\b[^>]*>([^<]*)<\/a\b[^>]*>/gi)].find((m) => m[1] === label)?.[0] ?? '';
-  const offer = tag(t('ro', 'cta.discuss'));
-  assert.ok(offer.includes('data-cta-id="solicita_oferta"') && offer.includes('data-cta-loc="final"'), offer);
-  assert.ok(offer.includes('/contact/?interes=oferta') && offer.includes('serviciu=nu-stiu'), offer);
+  // D1 (audit 21.12): „Discută cu noi” de două ori, ca pe paginile de serviciu: în hero, înaintea tripticului, și la final.
+  const offers = [...main.matchAll(/<a\b[^>]*>([^<]*)<\/a\b[^>]*>/gi)].filter((m) => m[1] === t('ro', 'cta.discuss')).map((m) => m[0]);
+  assert.equal(offers.length, 2, 'două butoane „Discută cu noi”: hero și final');
+  assert.deepEqual(offers.map((o) => o.match(/data-cta-loc="([^"]*)"/)?.[1]), ['hero', 'final']);
+  for (const offer of offers) {
+    assert.ok(offer.includes('data-cta-id="solicita_oferta"') && offer.includes('class="btn btn-primary"'), offer);
+    assert.ok(offer.includes('/contact/?interes=oferta') && offer.includes('serviciu=nu-stiu'), offer);
+  }
+  assert.ok(main.indexOf('data-cta-loc="hero"') < main.indexOf('photo-triptych'), 'butonul din hero stă înaintea tripticului');
+  assert.ok(main.indexOf('data-cta-loc="hero"') > main.indexOf('<h1'), 'butonul din hero stă după titlu');
   const edu = tag(t('ro', 'impact.educationCta'));
   assert.ok(edu.includes('data-cta-id="participa_educatie"') && edu.includes('data-cta-loc="impact"') && edu.includes('/contact/?interes=educatie'), edu);
   assert.ok(tag(t('ro', 'services.seeArchitecture')).includes('href="/servicii/arhitectura/"'));
