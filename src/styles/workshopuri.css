@@ -1,6 +1,11 @@
 /* Pagina /workshopuri/: peste servicii.css (același sistem B). Calendarul e o listă cronologică între rigle, cu data ca
    element grafic dominant (ziua mare în stânga, ca numerele de rând din tabelele tehnice). Doar tokeni din global.css. */
 
+/* Ținta #inscriere (învelișul formularului): același decalaj sub antet ca regula `section[id]` din global.css */
+.ws-register {
+  scroll-margin-top: max(0px, calc(var(--nav-h) - 3.5rem));
+}
+
 .ws-group {
   display: grid;
   gap: 20px;

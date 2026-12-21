@@ -82,8 +82,10 @@ test('butonul de trimitere: fara aria-label, etichetele de stare cu caracterul �
   assert.match(button[0], /class="btn btn-primary/);
   assert.ok(!/\bdisabled\b/.test(button[0].replace(/aria-disabled/g, '')), 'fara atributul `disabled`: focusul nu se pierde');
   // Eticheta de repaus din script e identica cu textul din markup (se restaureaza dupa eroare): aceeasi cheie in ambele.
-  assert.match(MARKUP, />\n\s+\{t\(lang, 'form\.submit'\)\}\n\s+<\/button>/, 'textul din buton vine din form.submit');
-  assert.match(SCRIPT, /submit: t\(lang, 'form\.submit'\)/);
+  // Varianta de înscriere (workshop) are propriul text; varianta de contact rămâne cu form.submit.
+  assert.match(MARKUP, />\n\s+\{isWorkshop \? t\(lang, 'workshopForm\.submit'\) : t\(lang, 'form\.submit'\)\}\n\s+<\/button>/, 'textul din buton vine din form.submit / workshopForm.submit');
+  assert.match(SCRIPT, /submit: isWorkshop \? t\(lang, 'workshopForm\.submit'\) : t\(lang, 'form\.submit'\)/);
+  assert.equal(RO['workshopForm.submit'], 'Trimite cererea');
   assert.match(SCRIPT, /submitting: t\(lang, 'form\.submitting'\)/);
   assert.match(SCRIPT, /createSubmitButton\(submitBtn, \{ label: TEXT\.submit, busyLabel: TEXT\.submitting \}\)/);
 });
@@ -137,7 +139,7 @@ test('fetch spre /api/lead are redirect: "error" si semnal de timeout (un 301/30
 });
 
 test('starea de succes: textul din ciorna clientului, fara promisiuni in plus (adresa expeditorului, confirmare, spam)', () => {
-  const block = SOURCE.match(/<div id="form-success"[\s\S]*?<\/div>\s*<CaptureFormScript lang=\{lang\} \/>/);
+  const block = SOURCE.match(/<div id="form-success"[\s\S]*?<\/div>\s*<CaptureFormScript lang=\{lang\} \{variant\} \/>/);
   assert.ok(block, 'starea de succes lipseste');
   // Textele stau in ro.json: starea de succes le ia din cheile form.success*.
   for (const key of ['form.successTitle', 'form.successBody']) {

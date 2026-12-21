@@ -50,7 +50,9 @@ export function unhookedBlocks(html) {
     }
     const cls = classes(attrs);
     const parent = stack.at(-1);
-    const entry = { tag, raw, hooked: HOOK.test(` ${attrs}`) || stack.some((e) => e.hooked), hasAction: false };
+    // Formularul de înscriere (învelișul `#inscriere`) e static ca pe /contact/: se folosește imediat, nu se animă.
+    const staticForm = tag === 'div' && /\sid="inscriere"/.test(attrs);
+    const entry = { tag, raw, hooked: staticForm || HOOK.test(` ${attrs}`) || stack.some((e) => e.hooked), hasAction: false };
     if (tag === 'section') sectionIndex += 1;
     entry.sectionIndex = tag === 'section' ? sectionIndex : (stack.findLast((e) => e.tag === 'section')?.sectionIndex ?? -1);
     if (tag === 'h1' || cls.includes('svc-hero')) heroSections.add(entry.sectionIndex);

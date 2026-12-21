@@ -8,13 +8,23 @@ import { t, type Lang } from '../lib/i18n';
 
 interface Props {
   lang?: Lang;
+  variant?: 'contact' | 'workshop';
 }
 
-const { lang = 'ro' } = Astro.props;
+const { lang = 'ro', variant = 'contact' } = Astro.props;
+const isWorkshop = variant === 'workshop';
 
 const texts = {
   lang,
-  submit: t(lang, 'form.submit'),
+  submit: isWorkshop ? t(lang, 'workshopForm.submit') : t(lang, 'form.submit'),
+  // Doar în varianta de înscriere: eroarea listei și cele două texte de succes (după opțiunea aleasă).
+  ...(isWorkshop
+    ? {
+        errorWorkshop: t(lang, 'workshopForm.errorWorkshop'),
+        successBodyDate: t(lang, 'workshopForm.successBodyDate'),
+        successBodyNext: t(lang, 'workshopForm.successBodyNext'),
+      }
+    : {}),
   submitting: t(lang, 'form.submitting'),
   antiSpamChecking: t(lang, 'form.antiSpamChecking'),
   previewNothingSent: t(lang, 'form.previewNothingSent'),
@@ -37,8 +47,9 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
 <script type="application/json" id="form-texts" is:inline set:html={textsJson} />
 
 <script>
-  import { submitLead, guardScriptLoad, turnstileFailure, createSubmitButton, guardSubmit, clearConsentErrorOnCheck, preselectionFromSearch, syncServiceGroup, trackLead, validateLeadForm } from '../lib/lead-form.js';
-  import { cleanText, parseMessage } from '../lib/lead-contract.js';
+  import { submitLead, guardScriptLoad, turnstileFailure, createSubmitButton, guardSubmit, clearConsentErrorOnCheck, preselectionFromSearch, preselectWorkshop, syncServiceGroup, trackLead, validateLeadForm } from '../lib/lead-form.js';
+  import { cleanText, parseMessage, WORKSHOP_NEXT } from '../lib/lead-contract.js';
+  import { bucharestDay, isUpcoming } from '../lib/workshops';
 
   const form = document.getElementById('capture-form') as HTMLFormElement | null;
   const successDiv = document.getElementById('form-success') as HTMLElement | null;
@@ -70,6 +81,9 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       errorMessageChars: string;
       errorCompany: string;
       errorGdpr: string;
+      errorWorkshop?: string;
+      successBodyDate?: string;
+      successBodyNext?: string;
       errorRate: string;
       errorTechnical: string;
       errorCaptcha: string;
@@ -104,6 +118,29 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
     syncService();
     pickRadio(serviceRadios, preselected.service);
 
+    // Varianta de înscriere (pagina Workshopuri): lista „Workshopul”. Un workshop care a trecut de la build iese din listă,
+    // cu aceeași funcție ca în calendar (ziua din Europe/Bucharest). Apoi se aplică `?workshop=…`, doar dacă valoarea e exact
+    // una dintre opțiunile rămase (comparație exactă; textul din URL nu ajunge nicăieri altundeva).
+    const workshopSelect = document.getElementById('field-workshop') as HTMLSelectElement | null;
+    const workshopValues = () => (workshopSelect ? Array.from(workshopSelect.options, (o) => o.value) : []);
+    if (workshopSelect) {
+      const today = bucharestDay(new Date());
+      for (const option of Array.from(workshopSelect.options)) {
+        const day = option.dataset.wsDay;
+        if (day !== undefined && !isUpcoming(day, today)) option.remove();
+      }
+      const hasDates = Array.from(workshopSelect.options).some((o) => o.dataset.wsDay !== undefined);
+      if (!hasDates) {
+        workshopSelect.querySelector('[data-ws-choose]')?.remove();
+        workshopSelect.value = WORKSHOP_NEXT;
+        document.querySelectorAll<HTMLElement>('[data-ws-when]').forEach((el) => {
+          el.hidden = el.dataset.wsWhen !== 'empty';
+        });
+      }
+      const picked = preselectWorkshop(window.location.search, workshopValues());
+      if (picked !== null) workshopSelect.value = picked;
+    }
+
     const submit = createSubmitButton(submitBtn, { label: TEXT.submit, busyLabel: TEXT.submitting });
     // Emailul public vine din frontmatter (data-*): o singură sursă pentru el (src/lib/contact.ts).
     const MAIL = errorDiv.dataset.mail ?? '';
@@ -131,12 +168,14 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       message_chars: TEXT.errorMessageChars,
       company: TEXT.errorCompany,
       gdpr: TEXT.errorGdpr,
+      workshop: TEXT.errorWorkshop ?? '',
     };
 
     // Câmpul care primește focusul când e respins (interest are radio-uri: primul din grup).
     const FIELD_IDS: Record<string, string> = { name: 'field-name', email: 'field-email', phone: 'field-phone', message: 'field-message', message_chars: 'field-message', company: 'field-company', gdpr: 'field-gdpr' };
     function fieldFor(code: string): HTMLElement | null {
       if (code === 'interest') return document.querySelector<HTMLInputElement>('input[name="interest"]');
+      if (code === 'workshop') return document.getElementById('field-workshop');
       const fieldId = FIELD_IDS[code];
       return fieldId ? document.getElementById(fieldId) : null;
     }
@@ -350,6 +389,8 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
 
       // Validare client-side dintr-o singură funcție (lead-form.js, aceleași reguli ca serverul), ÎNAINTE de Turnstile
       // și de trimitere: toate câmpurile greșite deodată, în ordinea formularului; focus pe primul.
+      // Lista „Workshopul” (doar în varianta de înscriere): exact una dintre opțiunile din listă.
+      const workshop = workshopSelect ? ((data.get('workshop') as string | null) ?? '') : null;
       const errors = validateLeadForm({
         name: data.get('name'),
         email,
@@ -358,7 +399,8 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
         message: data.get('message'),
         company: data.get('company'),
         gdpr,
-      });
+        workshop,
+      }, workshopSelect ? { workshops: workshopValues() } : {});
       if (errors.length > 0) return showFieldErrors(errors.map((code) => ({ code, message: FIELD_MESSAGES[code] })));
       // Valide: valorile curățate (aceeași regulă de text) intră în cerere.
       const cleanName = cleanText(data.get('name'));
@@ -379,6 +421,7 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
           ...(phone ? { phone } : {}),
           interest,
           ...(service ? { service } : {}),
+          ...(workshop ? { workshop } : {}),
           message,
           page,
           company,
@@ -409,6 +452,12 @@ const textsJson = JSON.stringify(texts).replace(/</g, '\\u003c');
       switch (result.kind) {
         case 'success':
           form.style.display = 'none';
+          // Înscriere: textul de succes depinde de opțiune (dată aleasă sau „fără dată”).
+          if (workshopSelect) {
+            const body = document.getElementById('success-body');
+            const text = workshop === WORKSHOP_NEXT ? TEXT.successBodyNext : TEXT.successBodyDate;
+            if (body && text) body.textContent = text;
+          }
           successDiv.classList.remove('hidden');
           // Focusul nu rămâne într-un formular ascuns; role="status" anunță mesajul.
           successDiv.focus();

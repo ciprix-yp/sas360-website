@@ -173,5 +173,23 @@
   "workshops.where": "Unde",
   "workshops.when": "Când",
 
+  "workshopForm.eyebrow": "Înscriere",
+  "workshopForm.titleDates": "Înscrie-te la un workshop",
+  "workshopForm.titleEmpty": "Spune-ne că te interesează un workshop",
+  "workshopForm.introDates": "Trimite-ne o cerere, iar echipa îți confirmă dacă mai sunt locuri. Formularul îl completează un adult.",
+  "workshopForm.introEmpty": "Lasă-ne datele tale de contact și îți răspundem. Formularul îl completează un adult.",
+  "workshopForm.label": "Workshopul",
+  "workshopForm.choose": "Alege workshopul",
+  "workshopForm.optionNext": "Vreau să aflu data următorului workshop",
+  "workshopForm.helpDate": "Cererea nu rezervă automat un loc. Îți confirmăm înscrierea prin e-mail.",
+  "workshopForm.helpNext": "Îți răspundem la această cerere și îți scriem când stabilim data. Nu te abonezi la un newsletter.",
+  "workshopForm.messageHelpDate": "Spune-ne câte persoane vin, cu aproximație, inclusiv tu, dacă participi. Dacă vii cu o clasă sau cu un grup, adaugă intervalul de vârstă. {strong}Nu include nume sau alte date personale ale copiilor.{/strong}",
+  "workshopForm.messageHelpNext": "Spune-ne ce te interesează și, dacă știi, câte persoane ar participa. Pentru o clasă sau un grup, adaugă intervalul de vârstă. {strong}Nu include nume sau alte date personale ale copiilor.{/strong}",
+  "workshopForm.submit": "Trimite cererea",
+  "workshopForm.errorWorkshop": "Alege un workshop sau opțiunea pentru data următoare.",
+  "workshopForm.successTitle": "Cererea a fost trimisă.",
+  "workshopForm.successBodyDate": "Îți mulțumim. Îți răspundem în cel mult două zile lucrătoare, la adresa de e-mail indicată, și îți spunem dacă înscrierea e confirmată.",
+  "workshopForm.successBodyNext": "Îți mulțumim. Îți răspundem în cel mult două zile lucrătoare, la adresa de e-mail indicată.",
+
   "breadcrumb.home": "Acasă"
 }

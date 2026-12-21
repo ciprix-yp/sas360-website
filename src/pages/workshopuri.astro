@@ -5,10 +5,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
 import MdBlocks from '../components/MdBlocks.astro';
-import { t, homePath } from '../lib/i18n';
-import { contactHref } from '../i18n/menu';
+import { t } from '../lib/i18n';
 import { absoluteUrl, event, pageBreadcrumbs } from '../lib/seo';
-import { interestHref } from '../lib/home-links.js';
+import CaptureForm from '../components/CaptureForm.astro';
+import { WORKSHOP_NEXT, parseWorkshop } from '../lib/lead-contract.js';
 import { getContent, pageMeta } from '../lib/content';
 import { parsePage } from '../lib/md-lite.js';
 import { bucharestDay, dateParts, eventEligible, groupWorkshops, timeRange } from '../lib/workshops';
@@ -23,13 +23,22 @@ const doc = (await getContent('pages', lang)).find((p) => p.key === 'education')
 if (!doc) throw new Error('src/content/pages/education.ro.md lipsește');
 const page = parsePage(doc.entry.body ?? '', doc.entry.filePath);
 
-const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
-// Înscrierea trimite deocamdată la formularul de contact, cu interesul „educație” preselectat.
-const registerHref = interestHref('educatie', where);
-
-const workshops = (await getContent('workshops', lang)).map(({ entry }) => ({ ...entry.data, id: entry.id }));
+// Id-ul pentru formular: numele fișierului fără sufixul de limbă (`workshop-2026-12-11.ro` -> `workshop-2026-12-11`); regula
+// e a contractului (src/lib/lead-contract.js), aceeași pe care o aplică serverul. Un nume de fișier greșit oprește build-ul.
+const workshops = (await getContent('workshops', lang)).map(({ entry }) => {
+  const formId = entry.id.replace(/\.(ro|en)$/, '');
+  if (parseWorkshop(formId) === null || formId === WORKSHOP_NEXT) throw new Error(`workshops/${entry.id}: numele fișierului trebuie să fie workshop-AAAA-LL-ZZ[-sufix].${lang}.md`);
+  return { ...entry.data, id: entry.id, formId };
+});
 const today = bucharestDay(new Date());
 const { upcoming, past } = groupWorkshops(workshops, today);
+
+// Înscrierea e formularul din pagină (#inscriere): linkul preselectează workshopul prin `?workshop=` (script: doar valori din
+// lista formularului, comparație exactă); fără JS ajunge oricum la formular. „Locuri ocupate” duce la opțiunea fără dată.
+const registerHref = (w?: { formId: string; inscrieri: string }) => `?workshop=${w !== undefined && w.inscrieri === 'deschis' ? w.formId : WORKSHOP_NEXT}#inscriere`;
+const openUpcoming = upcoming.filter((w) => w.inscrieri === 'deschis');
+const mainHref = registerHref(openUpcoming[0]);
+const formWorkshops = openUpcoming.map((w) => ({ id: w.formId, title: w.title, day: w.data, dateLong: dateParts(w.data).long }));
 
 const pageUrl = absoluteUrl('education', lang);
 const eventsJsonLd = upcoming
@@ -48,7 +57,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
           <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
           <MdBlocks blocks={page.intro} />
           <div class="svc-actions">
-            <a class="btn btn-primary" href={registerHref} data-cta-id="participa_educatie" data-cta-loc="hero">{t(lang, 'workshops.register')}</a>
+            <a class="btn btn-primary" href={mainHref} data-cta-id="participa_educatie" data-cta-loc="hero">{t(lang, 'workshops.register')}</a>
             <a class="link" href="#calendar">{t(lang, 'workshops.calendarTitle')}</a>
           </div>
         </div>
@@ -79,7 +88,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
                     </dl>
                     <div class="ws-actions" data-ws-actions>
                       <span class="ws-status" data-status={w.inscrieri}>{w.inscrieri === 'deschis' ? t(lang, 'workshops.statusOpen') : t(lang, 'workshops.statusFull')}</span>
-                      <a class="btn btn-primary" href={registerHref} aria-describedby={`ws-${w.id}`} data-cta-id="participa_educatie" data-cta-loc="calendar">{w.inscrieri === 'deschis' ? t(lang, 'workshops.register') : t(lang, 'workshops.waitlist')}</a>
+                      <a class="btn btn-primary" href={registerHref(w)} aria-describedby={`ws-${w.id}`} data-cta-id="participa_educatie" data-cta-loc="calendar">{w.inscrieri === 'deschis' ? t(lang, 'workshops.register') : t(lang, 'workshops.waitlist')}</a>
                     </div>
                   </div>
                 </li>
@@ -87,7 +96,7 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
             </ol>
             <div class="ws-empty" data-ws-empty data-reveal hidden={upcoming.length > 0}>
               <p>{t(lang, 'workshops.empty')}</p>
-              <a class="btn btn-primary" href={registerHref} data-cta-id="participa_educatie" data-cta-loc="calendar">{t(lang, 'workshops.emptyCta')}</a>
+              <a class="btn btn-primary" href={registerHref()} data-cta-id="participa_educatie" data-cta-loc="calendar">{t(lang, 'workshops.emptyCta')}</a>
             </div>
           </div>
 
@@ -128,11 +137,11 @@ const pageJsonLd = [pageBreadcrumbs(lang, 'education', t(lang, 'nav.menu.educati
       </section>
     ))}
 
-    <section class="svc-nu-stiu" aria-label={t(lang, 'workshops.register')}>
-      <div class="section-container" data-reveal>
-        <a class="btn btn-primary" href={registerHref} data-cta-id="participa_educatie" data-cta-loc="final">{t(lang, 'workshops.register')}</a>
-      </div>
-    </section>
+    {/* Ținta linkurilor „Înscrie-te”: #inscriere. Secțiunea formularului își păstrează id-ul din componentă; ancora stă pe înveliș,
+        cu același decalaj sub antet ca `section[id]` (workshopuri.css). */}
+    <div id="inscriere" class="ws-register">
+      <CaptureForm lang={lang} variant="workshop" workshops={formWorkshops} />
+    </div>
   </main>
   <Footer lang={lang} />
 </BaseLayout>
