@@ -249,9 +249,10 @@ test('JSON-LD: url-ul organizației e identic cu canonical-ul paginii principale
   const ld = JSON.parse(payload);
   assert.equal(ld.url, 'https://sas360.ro/');
   assert.equal(ld.url, html.match(/<link rel="canonical" href="([^"]+)"/)[1]);
-  for (const forbidden of ['areaServed', 'sameAs', 'geo', 'openingHours', 'makesOffer', 'award', 'image', 'logo']) {
+  for (const forbidden of ['areaServed', 'sameAs', 'geo', 'openingHours', 'makesOffer', 'award', 'image']) {
     assert.ok(!(forbidden in ld), `${forbidden} nu e confirmat`);
   }
+  assert.equal(ld.logo, 'https://sas360.ro/img/brand/sas360-logo-512.v1.png', 'sigla (ADR-0018)');
 });
 
 test('bifa din formular: operatorul prin denumirea legală, linkul spre politică sub bifă, în afara etichetei', { timeout: 300_000 }, () => {

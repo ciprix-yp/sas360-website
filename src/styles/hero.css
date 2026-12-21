@@ -1,0 +1,31 @@
+/* Hero-ul paginii Acasă pe mobil (ADR-0021): o singură așezare, „imaginea sus”.
+   Macheta vine întâi, pe toată lățimea, mărită 112% (decupată 6% pe laturi), cu titlul imediat sub ea. Scena nu are text
+   vizibil (descrierea e în figcaption, ascunsă vizual).
+   În DOM textul rămâne primul (H1 primul titlu, ordinea de citire și de focus neschimbate); ordinea vizuală vine din `order`.
+   De la 60rem în sus nimic nu se schimbă (text și machetă alături). */
+@media (max-width: 59.999rem) {
+  .hero {
+    padding-top: 0;
+  }
+  .hero-grid {
+    row-gap: 1.5rem;
+  }
+  .hero-media {
+    order: -1;
+    margin-inline: calc(-1 * var(--margin));
+    overflow-x: clip;
+  }
+  /* Safari < 16 nu cunoaște `overflow: clip`; `body` are deja overflow-x: hidden (global.css), dar el nu decupează la marginea
+     contenitorului și pe iOS pagina s-ar putea trage lateral, deci fallback pe contenitor. */
+  @supports not (overflow: clip) {
+    .hero-media {
+      overflow: hidden;
+    }
+  }
+  /* Zoom 112% centrat (6% decupat pe fiecare latură). Selectorul are specificitate (0,3,0): regula de bază
+     `[data-scene="macheta"] .macheta-stage { width: 100% }` din macheta.css (0,2,0, vine mai târziu) n-o poate anula. */
+  .hero-media [data-scene="macheta"] .macheta-stage {
+    width: 112%;
+    margin-left: -6%;
+  }
+}

@@ -149,5 +149,15 @@ import './dist-styles-build.mjs';
 import './jsonld-build.mjs';
 // Imaginea de distribuire și pictograma pe dist (SEO-04); tot pe același build.
 import './og-build.mjs';
+// Sigla în antet și subsol pe dist; tot pe același build.
+import './logo-build.mjs';
 // llms.txt pe dist (SEO-23); tot pe același build.
 import './llms-build.mjs';
+
+// Norul de puncte al machetei pe dist (ADR-0019): buget de mărime, concordanța duratei cu CSS-ul, paginile care îl încarcă.
+import './nor-build.mjs';
+
+// Pagina /tehnologii/ pe dist (text = fișierul de conținut, SEO, CTA, mișcare, legături).
+import './tehnologii-build.mjs';
+import './motion-hooks-build.mjs'; // fiecare bloc de text are hook de mișcare, pe dist
+import './foto-build.mjs'; // fotografiile generice pe dist (src/lib/foto.ts), în serie cu restul

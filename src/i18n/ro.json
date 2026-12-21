@@ -1,7 +1,7 @@
 {
   "meta.title": "{{TITLU_SITE}}",
   "meta.description": "{{DESCRIERE_SITE}}",
-  "meta.ogImageAlt": "Numele SAS 360 și sloganul „Dincolo de vizibil.”, lângă o machetă de teren cu două corpuri de clădire.",
+  "meta.ogImageAlt": "Sigla SAS 360 și sloganul „Dincolo de vizibil.”, lângă o machetă de teren cu un turn în spirală.",
   "meta.ogLocale": "ro_RO",
   "meta.siteName": "{{NUME_SITE}}",
   "meta.schemaName": "{{NUME_SITE}}",
@@ -27,12 +27,9 @@
   "home.intro": "Pregătești o renovare, o construcție sau o intervenție pe teren? La SAS 360, în Satu Mare, obții planuri și date măsurate despre clădiri și terenuri, pentru proiectare și planificarea lucrărilor.",
   "home.ctaServices": "Descoperă serviciile",
 
-  "scene.tagVolume": "Volum reconstruit",
-  "scene.tagContours": "Curbe de nivel",
   "scene.legendContours": "Curbe de nivel: relieful, strat cu strat",
   "scene.legendVolume": "Volumul clădirii, reconstruit în 3D",
   "scene.note": "Ilustrație conceptuală: de la curbele de nivel la reprezentarea volumetrică",
-  "scene.replay": "Reia demonstrația",
   "services.eyebrow": "Servicii",
   "services.title": "Ce vrei să realizezi?",
   "services.architecture.name": "Servicii de arhitectură",
@@ -60,6 +57,7 @@
   "about.techTitle": "Tehnologie cu sens",
   "about.techBody": "Folosim echipamente proprii pentru scanare 3D, măsurători de teren și investigarea subsolului. Alegem metoda în funcție de informațiile necesare și explicăm ce poate arăta și ce limite are.",
   "about.techBody2": "Explorăm și aplicațiile roboticii în mediul construit, cu un robot patruped din dotare.",
+  "about.techLink": "Vezi echipamentele cu care lucrăm",
 
   "impact.title": "Tehnologie pentru oameni",
   "impact.educationTitle": "Educație și acces la tehnologie",

@@ -5,6 +5,8 @@ import NavBar from '../../components/NavBar.astro';
 import Footer from '../../components/Footer.astro';
 import MdBlocks from '../../components/MdBlocks.astro';
 import RichText from '../../components/RichText.astro';
+import Photo from '../../components/Photo.astro';
+import { SIZES, assertPlacements, placementsOf, sectionClass, segments } from '../../lib/foto';
 import { t, homePath } from '../../lib/i18n';
 import { contactHref } from '../../i18n/menu';
 import { pathFor, keyForPath } from '../../i18n/routes';
@@ -44,6 +46,10 @@ if (cumAt < 0) throw new Error(`${entry.filePath}: lipsește secțiunea „## Cu
 const costAt = sections.findIndex((s) => s.id === 'de-ce-depinde-costul');
 if (costAt > cumAt) throw new Error(`${entry.filePath}: „{#de-ce-depinde-costul}” trebuie să stea înaintea lui „{#cum-lucram}”`);
 sections.splice(costAt >= 0 ? costAt : cumAt, 0, { ...deliverables, blocks: [] });
+
+// Fotografiile paginii (src/lib/foto.ts): un id din hartă fără secțiune oprește build-ul.
+const fotoPage = grupa === 'arhitectura' ? 'arhitectura' : 'topografie';
+assertPlacements(fotoPage, sections);
 
 const otherGrupa = grupa === 'arhitectura' ? 'topografie' : 'arhitectura';
 const services = await getContent('services', lang);
@@ -88,24 +94,32 @@ const pageJsonLd = [
     </section>
 
     {sections.map((s) => (
-      <section id={s.id} class="svc-section" aria-labelledby={`${s.id}-title`}>
+      <section id={s.id} class={`svc-section ${sectionClass(fotoPage, s.id)}`.trim()} aria-labelledby={`${s.id}-title`}>
         <div class="section-container">
           <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
+          {placementsOf(fotoPage, s.id, 'band').concat(placementsOf(fotoPage, s.id, 'side')).map((p) => (
+            <Photo foto={p.foto} sizes={SIZES[p.layout]} eager={p.eager} class={`svc-photo-${p.layout}`} />
+          ))}
           <div class="svc-body">
-            {s.id === 'ce-primesti' && <p>{t(lang, 'servicesPage.deliverablesLead')}</p>}
+            {s.id === 'ce-primesti' && <p data-reveal>{t(lang, 'servicesPage.deliverablesLead')}</p>}
             {s.items.length > 0 && (
-              <ul class="svc-rows svc-rows-plain" data-reveal-stagger data-reveal-y="16">
+              <ul class="svc-rows svc-rows-plain" data-reveal-stagger>
                 {s.items.map((item) => <li><span>{item}</span></li>)}
               </ul>
             )}
-            <MdBlocks blocks={s.blocks} reveal />
+            {segments(s.blocks, placementsOf(fotoPage, s.id, 'inline')).map((seg) => (
+              <>
+                <MdBlocks blocks={seg.blocks} reveal />
+                {seg.photo && <Photo foto={seg.photo.foto} sizes={SIZES.inline} eager={seg.photo.eager} />}
+              </>
+            ))}
           </div>
         </div>
       </section>
     ))}
 
     <section class="svc-nu-stiu" aria-label={ctaAria}>
-      <div class="section-container">
+      <div class="section-container" data-reveal>
         <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'cta.discuss')}</a>
         {otherHref && grupa === 'arhitectura' && <p><RichText lang={lang} k="servicesPage.crossTopography" links={[otherHref]} linkClass="text-accent underline" /></p>}
         {otherHref && grupa === 'topografie' && <p><RichText lang={lang} k="servicesPage.crossArchitecture" links={[otherHref]} linkClass="text-accent underline" /></p>}

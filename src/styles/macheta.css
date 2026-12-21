@@ -1,22 +1,20 @@
 /* Scena „Macheta” (docs/design/implementare-B.md §4; marcajul în src/components/MachetaScene.astro, poarta de mișcare în
-   public/js/macheta.v1.js). Foi de curbe de nivel în axonometrie (fără perspectivă), pe o grilă fină. Starea implicită e
+   public/js/macheta.v1.js, norul de puncte în src/scripts/macheta-nor.js). Foi de curbe de nivel în axonometrie (fără perspectivă), pe o grilă fină. Starea implicită e
    cea FINALĂ: fără JS, sau cu reduced-motion macheta e desenată direct așa. Starea de start există doar
    sub `.motion-ok` (pus de poartă înainte de prima desenare) și doar cât scena nu e `is-done`.
-   Se animă doar `transform` și `opacity`. Planul clădirii are `preserve-3d` și NU primește niciodată `opacity` < 1
-   (ar turti 3D-ul): opacitatea stă pe fețe. Înălțimile sunt în cqw (1cqw = 1% din lățimea machetei): macheta se scalează
-   cu lățimea, fără JS. Culorile sunt doar tokeni (global.css). Fișier de sine stătător, nu stil scoped: selectorii cu
+   CSS-ul animă doar `opacity` (și un `transform` identic la capete, semnal de final); punctele sunt canvasuri (ADR-0019, ADR-0020). Planul `.bplane` (gol) are `preserve-3d` și NU primește niciodată
+   `opacity` < 1 (ar turti 3D-ul): doar poartă `macheta-hold`; clădirea e stratul SVG `.bld`. Înălțimile sunt în cqw
+   (1cqw = 1% din lățimea machetei): macheta se scalează cu lățimea, fără JS. Culorile sunt doar tokeni (global.css). Fișier de sine stătător, nu stil scoped: selectorii cu
    `.motion-ok` (pe <html>) nu s-ar potrivi cu atributul de scope al lui Astro. */
 
 [data-scene="macheta"] {
   --lift: 3cqw;
-  --drop: 14.5cqw;
   min-width: 0;
   margin: 0;
 }
 @media (min-width: 60rem) {
   [data-scene="macheta"] {
     --lift: 3.5cqw;
-    --drop: 17.5cqw;
   }
 }
 
@@ -45,7 +43,7 @@
   width: 100%;
   height: 100%;
 }
-/* Fără 3D sau fără unități de container: posterul static al stării finale (public/img/macheta.v1.svg) */
+/* Fără 3D sau fără unități de container: posterul static al stării finale (public/img/macheta.v2.svg) */
 @supports not ((transform-style: preserve-3d) and (width: 1cqw)) {
   [data-scene="macheta"] .model {
     display: none;
@@ -64,8 +62,19 @@
   aspect-ratio: 1;
   transform-origin: 50% 50%;
 }
+/* Orbita dronei (ADR-0021): `--orb` (pus de macheta-nor.js pe `.sheets`) rotește foile în jurul axei turnului
+   (TOWER.center = (−45, −40) unități de plan = (−4,5cqw, −4cqw) față de centrul foii); la 0deg transformarea e cea de hero.
+   Muchia fiecărei foi e un strat separat (`.sheet-edge`), deplasat pe ecran în jos cu |EDGE_OFFSET| · cos 56° =
+   7,03 × 0,559 = 3,931 unități SVG = 3,931 × 95/460 = 0,8118cqw, deci rămâne dedesubt la orice unghi. */
 [data-scene="macheta"] .sheet {
-  transform: translateY(calc(var(--k) * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg);
+  transform: translateY(calc(var(--k) * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg) translate(-4.5cqw, -4cqw) rotateZ(var(--orb, 0deg)) translate(4.5cqw, 4cqw);
+}
+[data-scene="macheta"] .sheet-edge {
+  transform: translateY(calc(var(--k) * var(--lift) * -1 + 0.8118cqw)) rotateX(56deg) rotateZ(-40deg) translate(-4.5cqw, -4cqw) rotateZ(var(--orb, 0deg)) translate(4.5cqw, 4cqw);
+}
+/* Cât bucla e vie, turnul e desenat pe canvas (la orice unghi); SVG-ul se ascunde în cadrul în care canvasul preia */
+[data-scene="macheta"] .live-on .bld {
+  visibility: hidden;
 }
 [data-scene="macheta"] .sheet svg {
   display: block;
@@ -92,118 +101,76 @@
   transform: translateY(calc(5 * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg);
   transform-style: preserve-3d;
 }
-[data-scene="macheta"] .box {
+/* Clădirea „Spirala” (ADR-0020): un strat SVG (src/lib/macheta-building.js, `buildingSvg()`, aceeași funcție ca posterul), desenat
+   la ridicarea de desktop (3,5cqw); pe mobil (`--lift` 3cqw) coboară cu 5 × (3,5cqw − --lift) = 2,5cqw, adică 0 de la 60rem în sus.
+   `.bplane` rămâne gol: poartă doar `macheta-hold` (semnalul de final al porții). Fill-urile și conturul vin prin clase legate de
+   tokeni (BUILDING_PAINT; testul din tests/macheta-poster.test.mjs verifică lista). Sticla: fg … glass-4; rama: tint-5, tint-3, tint-1, surface. */
+[data-scene="macheta"] .bld {
   position: absolute;
-  transform-style: preserve-3d;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: translateY(calc((3.5cqw - var(--lift)) * 5));
 }
-/* Poziția, dimensiunile și `--h` (în cqw) ale corpurilor vin din BOXES, prin atributul `style` din MachetaScene.astro */
-[data-scene="macheta"] .f {
+[data-scene="macheta"] .bld .gl0 { fill: var(--color-fg); }
+[data-scene="macheta"] .bld .gl1 { fill: var(--color-glass-1); }
+[data-scene="macheta"] .bld .gl2 { fill: var(--color-glass-2); }
+[data-scene="macheta"] .bld .gl3 { fill: var(--color-glass-3); }
+[data-scene="macheta"] .bld .gl4 { fill: var(--color-glass-4); }
+[data-scene="macheta"] .bld .fr0 { fill: var(--color-tint-5); }
+[data-scene="macheta"] .bld .fr1 { fill: var(--color-tint-3); }
+[data-scene="macheta"] .bld .fr2 { fill: var(--color-tint-1); }
+[data-scene="macheta"] .bld .fr3 { fill: var(--color-surface); }
+[data-scene="macheta"] .bld .sh { fill: var(--color-fg); }
+[data-scene="macheta"] .bld .ml { stroke: var(--color-line); }
+[data-scene="macheta"] .bld .lv { stroke: var(--color-tint-2); }
+[data-scene="macheta"] .bld .pp { stroke: var(--color-line); }
+[data-scene="macheta"] .bld .ol { stroke: var(--color-fg); }
+
+/* ADR-0021 (iterația 2): scena nu are etichete, legendă, notă sau buton vizibile; descrierea e în `figcaption.sr-only`. */
+
+/* Norul și turnul live (src/scripts/macheta-nor.js, ADR-0019 și ADR-0021): un canvas peste machetă, desenat cu rAF doar cât
+   scena e în ecran și tab-ul e vizibil (bucla). Nu primește evenimente; la o eroare scriptul îl ascunde. */
+[data-scene="macheta"] .nor {
   position: absolute;
-  backface-visibility: hidden;
-  border: 1px solid var(--color-fg);
-}
-[data-scene="macheta"] .f-top { inset: 0; background: var(--color-line); transform: translateZ(var(--h)); }
-[data-scene="macheta"] .f-s { left: 0; width: 100%; height: var(--h); top: calc(100% - var(--h)); transform-origin: 50% 100%; transform: rotateX(-90deg); background: var(--color-fg-muted); }
-[data-scene="macheta"] .f-n { left: 0; width: 100%; height: var(--h); top: 0; transform-origin: 50% 0; transform: rotateX(90deg); background: var(--color-fg-muted); }
-[data-scene="macheta"] .f-w { top: 0; height: 100%; width: var(--h); left: 0; transform-origin: 0 50%; transform: rotateY(-90deg); background: var(--color-fg); }
-[data-scene="macheta"] .f-e { top: 0; height: 100%; width: var(--h); left: calc(100% - var(--h)); transform-origin: 100% 50%; transform: rotateY(90deg); background: var(--color-fg); }
-
-/* Etichetele, doar de la 960 px; pe mobil le înlocuiește legenda de sub machetă */
-[data-scene="macheta"] .tags {
-  display: none;
-}
-[data-scene="macheta"] .tag {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--color-fg);
-}
-/* Marcajul pătrat al etichetei și al rândurilor din legendă (aceeași formă) */
-[data-scene="macheta"] .tag::before,
-[data-scene="macheta"] .legend li::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  flex: none;
-  background: var(--color-accent);
-}
-[data-scene="macheta"] .tag::after {
-  content: "";
-  order: -1;
-  width: clamp(24px, 8cqw, 56px);
-  height: 1px;
-  background: var(--color-line-strong);
-}
-[data-scene="macheta"] .tag-teren { left: 0; top: 88%; }
-[data-scene="macheta"] .tag-volum { right: 6%; top: 24%; flex-direction: row-reverse; }
-[data-scene="macheta"] .tag-volum::after { order: 0; }
-
-[data-scene="macheta"] .legend {
-  display: grid;
-  gap: 6px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--color-fg-muted);
-}
-[data-scene="macheta"] .legend li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-@media (min-width: 60rem) {
-  [data-scene="macheta"] .tags { display: block; }
-  [data-scene="macheta"] .legend { display: none; }
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-[data-scene="macheta"] .figure-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-line);
-}
-[data-scene="macheta"] .figure-note {
-  color: var(--color-accent);
-}
-/* „Reia demonstrația” există doar când mișcarea e permisă (§4.4) */
-[data-scene="macheta"] .replay {
-  display: none;
-  flex: none;
-}
-.motion-ok [data-scene="macheta"] .replay {
-  display: inline-flex;
-}
-
-/* Demonstrația: foile culcate în plan și ridicate, fără muchii și fără fețe, apoi se așază în relief și coboară clădirea */
-.motion-ok [data-scene="macheta"]:not(.is-done) .sheet {
-  transform: translateY(-9cqw) rotateX(0deg) rotateZ(0deg);
-}
-.motion-ok [data-scene="macheta"]:not(.is-done) .edge,
-.motion-ok [data-scene="macheta"]:not(.is-done) .f,
-.motion-ok [data-scene="macheta"]:not(.is-done) .tag {
+/* Demonstrația (ciclul 1, END = 4800 ms din src/lib/macheta-timeline.js; apoi bucla rulează în JS, ADR-0021): macheta stă de
+   la început în poza finală; norul de puncte construiește terenul și turnul, apoi apar din opacitate foile pline și clădirea
+   (`.bld`) (muchiile foilor sunt în `.sheet`, deci apar odată cu ele).
+   Plasa de siguranță: fără clasa `nor-on` (pusă de macheta-nor.js pe `.macheta-stage` cât rulează norul), adică dacă
+   scriptul nu se încarcă, nu poate citi o culoare, nu are `Path2D` sau se oprește mai devreme, întârzierile sunt scurte
+   și macheta apare aproape imediat (cel mai târziu la ≈ 750 ms), ca înainte de nor. Între moduri se schimbă doar
+   `animation-delay`, niciodată `animation-name` (schimbarea numelui ar reporni animația). */
+.motion-ok [data-scene="macheta"]:not(.is-done) .sheet,
+.motion-ok [data-scene="macheta"]:not(.is-done) .bld {
   opacity: 0;
 }
-/* Timpii din storyboard-B.json: foile 300–1550 ms (stagger 50 ms, 1000 ms), muchiile 650–890, clădirea 1350–1800,
-   fețele 1350–1590, etichetele 1560–1800. `will-change` doar cât rulează (`is-playing`). */
+/* Fără nor (plasa): foile de jos în sus la câte 50 ms (ultima: 250 + 500 = 750 ms), clădirea la 300 ms (+ 450 = 750).
+   `will-change` doar cât rulează (`is-playing`). */
 [data-scene="macheta"].is-playing .sheet {
-  will-change: transform;
-  animation: macheta-assemble 1000ms var(--ease-signature) calc(300ms + var(--k) * 50ms) both;
+  will-change: opacity;
+  animation: macheta-fade 500ms var(--ease-signature) calc(var(--k) * 50ms) both;
 }
-[data-scene="macheta"].is-playing .edge { animation: macheta-fade var(--t-base) var(--ease-signature) 650ms both; }
-[data-scene="macheta"].is-playing .bplane { animation: macheta-land 450ms var(--ease-signature) 1350ms both; }
-[data-scene="macheta"].is-playing .f { animation: macheta-fade var(--t-base) var(--ease-signature) 1350ms both; }
-[data-scene="macheta"].is-playing .tag { animation: macheta-fade var(--t-base) var(--ease-signature) 1560ms both; }
-@keyframes macheta-assemble {
-  from { transform: translateY(-9cqw) rotateX(0deg) rotateZ(0deg); }
-  to { transform: translateY(calc(var(--k) * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg); }
+[data-scene="macheta"].is-playing .bld {
+  will-change: opacity;
+  animation: macheta-fade 450ms var(--ease-signature) 300ms both;
 }
-@keyframes macheta-land {
-  from { transform: translateY(calc(5 * var(--lift) * -1 - var(--drop))) rotateX(56deg) rotateZ(-40deg); }
-  to { transform: translateY(calc(5 * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg); }
+/* Cu nor (`.nor-on`, doar în primul ciclu al buclei). ADR-0021: terenul devine plin devreme, după tura razei (650 ms + k(80 − 6k): 650 … 900, + 500 = 1400 ms), ca
+   turnul să se nască pe un teren solid; turnul plin e desenat pe canvas etaj cu etaj, deci SVG-ul `.bld` nu apare în timpul
+   nașterii (întârziere mare; la `is-done` animația dispare și `.bld` e plin; fără `nor-on` revine întârzierea de 300 ms). */
+[data-scene="macheta"].is-playing .macheta-stage.nor-on .sheet { animation-delay: calc(650ms + var(--k) * (80ms - var(--k) * 6ms)); }
+[data-scene="macheta"].is-playing .macheta-stage.nor-on .bld { animation-delay: 99s; }
+/* `.bplane` (gol) nu primește opacity (preserve-3d). `macheta-hold` are transform identic la capete și durează cât
+   nașterea din primul ciclu (END din src/lib/macheta-timeline.js, verificat de teste): `animationend` e semnalul porții (`is-done`); bucla continuă în JS. */
+[data-scene="macheta"].is-playing .bplane { animation: macheta-hold 4800ms linear both; }
+@keyframes macheta-hold {
+  from, to { transform: translateY(calc(5 * var(--lift) * -1)) rotateX(56deg) rotateZ(-40deg); }
 }
 @keyframes macheta-fade {
   from { opacity: 0; }

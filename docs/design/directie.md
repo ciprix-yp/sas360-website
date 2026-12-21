@@ -45,8 +45,9 @@ proiectul a stabilit (14.12.2026):
   Servicii, cele două servicii înlocuiesc cele patru direcții de activitate din manual (p. 5, p. 23). Robotica
   stă la Tehnologii; educația și comunitatea au secțiunea „Tehnologie pentru oameni” (Educație și acces la tehnologie; Oameni și comunitate).
 - **Sloganul „Dincolo de vizibil.” e confirmat** (p. 11).
-- **Sigla e în lucru.** Orbital (p. 14–17) nu se folosește; apare doar cuvântul „SAS 360” în Space Grotesk 700,
-  fără simbol, nici provizoriu.
+- **Sigla (actualizat 18.12.2026).** Orbital (p. 14–17) nu se folosește. Operatorul a dat logo-ul „Master Candidate v1.1”
+  (simbol + wordmark, monocrom, cu variantă negativă); intră în antet, subsol, pictogramă și imaginea de distribuire
+  (ADR-0018). Până atunci (14–17.12) a apărut doar cuvântul „SAS 360” în Space Grotesk 700, fără simbol.
 
 **Datele reale din machetă.** Activitățile și echipamentele vin de la firmă (decembrie 2026): scanare 3D și
 documentarea unui spațiu cu un scaner portabil SLAM; investigarea subsolului prin geoscanare, cu un sistem montat
@@ -71,9 +72,9 @@ Impactul social apare doar ca secțiune generică, cu loc rezervat. PDF-ul manua
 | Fără majuscule excesive sau efecte decorative | p. 20 | nicio etichetă cu majuscule forțate, fără umbre, fără strălucire |
 | Limbaj grafic: curbe topografice, nori de puncte, „fără artificii science-fiction”, grilă fină | p. 21 | scena cu curbe de nivel pe o grilă fină de 24 px |
 | Fotografie: oameni și contexte reale, lumină naturală | p. 22 | loc rezervat „Fotografie: oameni în activități reale, cu acordul lor de imagine” |
-| Date vizuale: simulările se etichetează explicit | p. 22 | scena poartă eticheta „Ilustrație conceptuală” |
+| Date vizuale: simulările se etichetează explicit | p. 22 | scena poartă eticheta „Ilustrație conceptuală” (excepție la imaginile AI de pe /tehnologii/: vezi ADR-0023, „Modificat (19.12)”) |
 | Iconuri: grilă de 24 px, contur 1,5–2 px, un singur stil | p. 22 | două iconuri proprii pentru servicii, 24 px, contur 1,5 px |
-| Mișcare: „Trasează, scanează, reconstruiește. Tranziții de 180–300 ms, demonstrații 1–3 s; respectă preferința pentru mișcare redusă.” | p. 22 | tranziții 180–240 ms; demonstrația de 1,8 s; reduced-motion: starea finală |
+| Mișcare: „Trasează, scanează, reconstruiește. Tranziții de 180–300 ms, demonstrații 1–3 s; respectă preferința pentru mișcare redusă.” | p. 22 | tranziții 180–240 ms; demonstrația de 4,5 s (ADR-0020); reduced-motion: starea finală |
 | Logo: Orbital e concept; wordmark-ul „SAS 360” | p. 14–17 | doar cuvântul „SAS 360” |
 | Vocea: concretă, consultativă, „tu” | p. 12 | titlul de contact e exemplul consultativ din manual; formularul folosește „tu” |
 | Slogan și apeluri la acțiune: „Dincolo de vizibil.”; „Discută cu noi. Descoperă serviciile. Descoperă proiectele (când sunt publicate). Participă la activitățile educaționale.” (v2.2, înlocuiește „Solicită o ofertă”) | p. 11 | H1, „Discută cu noi”; pe site, CTA-ul educațional e „Discută cu noi despre activitățile educaționale” (decizia editorială v2, nu manualul); „Descoperă proiectele” revine când există studii de caz |
@@ -107,9 +108,11 @@ Cyanul electric: doar în subsolul grafit. Tabelul complet, cu reguli: `implemen
 5. **Contact**: textul consultativ în stânga, formularul în dreapta.
 6. **Subsolul-cartuș** grafit.
 
-**Antetul cu meniu de lungime variabilă.** Sigla (Acasă) în stânga; în dreapta, meniul și butonul „Discută cu noi”, mereu
-vizibil. Un element de meniu stă în rând la orice lățime, două de la 480 px, trei până la șapte de la 1120 px;
-sub prag intră în panoul „Meniu”. La lansare, antetul are „Servicii” și „Contact”; cu Finanțare, două elemente;
+**Antetul cu meniu de lungime variabilă.** Sigla (Acasă) în stânga; în dreapta, meniul și butonul „Discută cu noi”, vizibil
+doar peste prag. Un element de meniu stă în rând la orice lățime, două de la 480 px, trei până la șapte de la 1120 px;
+sub prag intră în panoul „Meniu”, iar pe mobil antetul are doar sigla și „Meniu”: „Discută cu noi” rămâne în hero (19.12,
+ADR-0024). Panoul „Cortina”: o planșă coboară din muchia de jos a antetului pe tot ecranul (380 ms), cu o linie de scanare
+`accent` de 1 px pe muchia ei; linkurile intră de sus în jos, iar la închidere pleacă toate odată (200 ms). La lansare, antetul are „Servicii” și „Contact”; cu Finanțare, două elemente;
 cu toate rutele (fără Proiecte), șase. Comutatorul din nota de machetă arată cele trei stări; în implementare nu
 există, pentru că antetul primește doar rutele live.
 
@@ -124,23 +127,26 @@ din link (`?interes=…&serviciu=…`); macheta arată starea „Ofertă”.
 
 ### Scena-semnătură: „Macheta”
 
-Tehnica: `css`, cu transformări 3D pe elemente HTML (proiecție ortogonală, fără perspectivă), fără canvas și fără
-bibliotecă. O demonstrație de 1,8 s, pornită o singură dată, când macheta e vizibilă 40%; nu e legată de scroll și
+Tehnica: `css`, cu transformări 3D pe elemente HTML (proiecție ortogonală, fără perspectivă), fără bibliotecă; din
+ADR-0019 și ADR-0021, norul de puncte și turnul sunt desenate pe un canvas 2D (excepție limitată). O demonstrație în buclă (ADR-0021: 9,67 s, apoi 8,87 s pe ciclu; excepție asumată de la WCAG 2.2.2), pornită când macheta e vizibilă 40%, oprită când iese din ecran sau tabul e ascuns; orbita camerei urmează scroll-ul, dar nu e legată de el și
 nu se fixează (varianta pe scroll din prima rundă nu respecta „demonstrații 1–3 s” și amâna serviciile).
 
-1. **0–300 ms. Trasează.** Șase foi suprapuse, văzute de sus: o hartă cu curbe de nivel `#006D78` pe nuanțele
-   derivate, platoul alb în mijloc.
-2. **300–1550 ms. Reconstruiește.** Fiecare foaie se înclină în axonometrie (`rotateX` 56°, `rotateZ` −40°) și se
-   ridică la nivelul ei (22 px pe desktop, 10 px pe mobil), cu 50 ms decalaj de la o foaie la alta, 1000 ms
-   fiecare. Grosimea foilor apare la 650–890 ms.
-3. **1350–1800 ms.** Volumul (două corpuri: acoperiș Titanium, fețe Steel și Graphite) coboară pe platou în 450 ms;
-   fețele apar în 240 ms.
-4. **1560–1800 ms.** Etichetele mono „Curbe de nivel” și „Volum reconstruit” apar pe desktop; pe mobil, o legendă
-   sub machetă, mereu vizibilă.
-5. **Repaus.** Macheta rămâne în axonometrie, cu eticheta „Ilustrație conceptuală” și butonul „Reia
-   demonstrația”.
+(Momentele exacte ale pașilor 1–3 sunt în `src/lib/macheta-timeline.js`, sursa unică; aici nu se repetă cifre.)
 
-Sub `prefers-reduced-motion`, macheta e desenată direct în starea finală și butonul de reluare lipsește. Planul
+1. **Scanează.** Un pătrat cyan (scanerul) apare pe platou, la dreapta clădirii; apoi o rază fină cu gradient face o tură de
+   360°.
+2. **Trasează terenul.** Raza face o tură și punctele sclipesc cyan, apoi iau culoarea finală din tokeni
+   (`--color-accent`, `--color-fg-muted`, `--color-fg`): suprafețele foilor (care se umplu din CSS, după `SHEET_FILL`) și curbele
+   de nivel.
+3. **Ridică turnul „Spirala”.** Raza urcă pe turn; punctele cad și se așază etaj cu etaj (podium, 17 etaje, coroană), iar
+   muchiile, montanții și lamelele se îndesesc în urma fiecărui etaj.
+4. **Rezultatul și bucla (ADR-0021).** Foile pline apar din CSS (de la 650 ms), turnul se naște din nor până la ~4650 ms, stă
+   3 s, se dizolvă de sus în jos (1920 ms) și renaște; camera se rotește 4°/s în jurul turnului. Fără etichete, notă sau buton.
+   **Fără nor** (script picat, culoare ilizibilă, fără `Path2D`): foile și clădirea apar din opacitate imediat, cel mult în
+   ≈ 750 ms (ADR-0019). Planul tehnic: `implementare-B.md` §4.2.
+5. **Repaus.** Cu `prefers-reduced-motion` macheta rămâne în axonometrie, statică, fără canvas.
+
+Sub `prefers-reduced-motion`, macheta e desenată direct în starea finală, fără canvas. Planul
 tehnic pentru implementare (straturi, `will-change`, poarta compatibilă cu CSP, poster static, iOS Safari):
 `implementare-B.md` §4.
 
@@ -162,6 +168,22 @@ Text de lucru; toate sunt dotarea proprie a firmei.
 | Receptor GNSS RTK cu IMU, camere și distomat laser | Topografie | rândul serviciului, Tehnologii |
 | Sistem de geoscanare montat pe cărucior | Topografie | rândul serviciului, Tehnologii |
 | Robot patruped | Tehnologii | Tehnologii |
+
+## Fotografii de atmosferă
+
+Unsprezece fotografii generice (ADR-0022), pe cinci pagini; toate decorative, deci fără text alternativ, legendă sau credit.
+Culoarea e trasă spre paleta manualului: saturație moderată, negru ridicat la grafit, alb rece.
+
+| Pagina | Unde | Mișcare |
+|---|---|---|
+| Acasă | coperta cardurilor 01 și 02, deasupra titlului | intră cu cardul |
+| /servicii/ | sub titlul grupării (Arhitectură, Topografie) | baleiaj (A) |
+| /servicii/arhitectura/ | după primul paragraf din „De la clădirea existentă la date pentru proiectare”; în „Releveu…”, înaintea paragrafului „util atunci când”; în coloana titlului la „limite” | baleiaj (A) |
+| /servicii/topografie/ | bandă 16:9 pe ambele coloane sub „Cunoaște terenul”; la GNSS RTK; la georadar | baleiaj (A) |
+| /tehnologii/ | triptic 4:5 în introducere | triptic (C) |
+
+Poziția fiecărei poze e în `src/lib/foto.ts`. Baleiajul: cortina culorii paginii se ridică, o linie de 1 px o însoțește, imaginea se
+așază (≤ 1,2 s, o singură dată). Fără paralaxă, fără zoom la hover. Secțiunea „Cum lucrăm” de pe Acasă rămâne fără poză.
 
 ## Tipografie, grilă, mișcare, fonturi
 
@@ -186,6 +208,11 @@ Tabelul complet: `implementare-B.md` §2. Rezumat:
 - **Steel și Graphite** trec pe toate nuanțele (Steel: de la 7,66:1 la 10,03:1).
 - **Componentele** au margini Steel (11,39:1); liniile Titanium (2,00:1) sunt doar decor.
 - **Culoarea de eroare** `#B42318` (6,13:1 pe White) e funcțională și nu e în manual: de confirmat.
+
+## Imagini de echipament pe /tehnologii/
+
+Scanerul SLAM și receptorul GNSS au fotografii de la workshop („Foto: SAS 360”). Robotul și georadarul au imagini generate cu AI
+(ADR-0023), 16:9, fără legendă vizibilă (decizia operatorului din 19.12, cu riscul asumat; mențiunea „Imagine generată cu AI: ” e doar în textul alternativ); ilustrațiile SVG de dinainte au fost șterse.
 
 ## Alternativa respinsă: A „Traseul”
 
@@ -255,7 +282,7 @@ pre-commit pentru fișiere mari):
 - [x] Secțiunile Despre, Tehnologii, Tehnologie pentru oameni (Educație și acces la tehnologie) rămân pe Acasă și la lansare.
 - [ ] Finanțare: decizia după ghidul finanțatorului (așteptat până pe 16.12). Până atunci: celula din subsol și
       pagina `/finantare/`, fără link în meniu.
-- [ ] Culoarea de eroare `#B42318` și durata REVEAL de 650 ms, la review-ul final al manualului.
+- [ ] Culoarea de eroare `#B42318` și durata REVEAL de 600 ms (650 ms până la ADR-0025), la review-ul final al manualului.
 - [ ] Nori de puncte reali, cu permisiune și metadate (p. 22), și fotografii cu oameni reali, cu acord de imagine.
 - [ ] Conținutul secțiunii Impact social, doar după validare (p. 24, p. 30).
 - [ ] Datele firmei din subsol.

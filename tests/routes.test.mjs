@@ -16,7 +16,7 @@ const SNAPSHOT = [
   ['about', '/despre/', '/en/about/', 'planned', 'planned'],
   ['services', '/servicii/', '/en/services/', 'live', 'planned'],
   ['service', '/servicii/{slug}/', '/en/services/{slug}/', 'live', 'planned'],
-  ['technologies', '/tehnologii/', '/en/technologies/', 'planned', 'planned'],
+  ['technologies', '/tehnologii/', '/en/technologies/', 'live', 'planned'],
   ['projects', '/proiecte/', '/en/projects/', 'planned', 'planned'],
   ['project', '/proiecte/{slug}/', '/en/projects/{slug}/', 'planned', 'planned'],
   ['socialImpact', '/impact-social/', '/en/social-impact/', 'planned', 'planned'],
@@ -74,7 +74,7 @@ test('perechi RO/EN: EN începe cu /en/, RO nu; același număr de segmente dina
 
 test('stări: doar RO e live; nicio rută EN live (ADR-0010)', () => {
   const live = liveRoutes().map((r) => `${r.key}:${r.lang}`).sort();
-  assert.deepEqual(live, ['404:ro', 'contact:ro', 'cookies:ro', 'home:ro', 'privacy:ro', 'service:ro', 'services:ro']);
+  assert.deepEqual(live, ['404:ro', 'contact:ro', 'cookies:ro', 'home:ro', 'privacy:ro', 'service:ro', 'services:ro', 'technologies:ro']);
   assert.equal(isLive('privacy', 'ro'), true);
   assert.equal(isLive('privacy', 'en'), false);
 });

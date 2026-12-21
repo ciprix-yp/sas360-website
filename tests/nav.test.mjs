@@ -120,11 +120,53 @@ test('antetul: fără aria-label pe sigla, fără stil inline pe linie, butonul 
 test('antetul: panoul are data-lenis-prevent, antetul cu focus înăuntru nu se ascunde, linia de accent doar pe meniul în rând', () => {
   assert.ok(NAVBAR.includes('data-nav-panel data-lenis-prevent'));
   assert.ok(NAVBAR.includes('#navbar.is-hidden:has(:focus-visible)') && !NAVBAR.includes(':focus-within'), 'doar focus-visible, nu focus-within');
-  assert.match(NAVBAR, /prefers-reduced-motion: reduce\) \{[^]*\.nav-panel:not\(\.is-open\) a::after \{\s*transition: none;/, 'reduced-motion cu aceeași specificitate ca regula liniei');
-  assert.ok(NAVBAR.includes('.nav-panel:not(.is-open) a::after'));
-  assert.match(NAVBAR, /\.nav-panel\.is-open a \{[^}]*min-height: 52px;/, 'rândurile panoului au 52 px');
+  // `:not(.is-sheet)` (înainte `:not(.is-open)`): sub prag panoul rămâne în pagină și la închidere, iar linia de accent
+  // a meniului în rând n-are voie să pornească pe linkul curent în cele 200 ms ale ieșirii.
+  assert.match(NAVBAR, /prefers-reduced-motion: reduce\) \{[^]*\.nav-panel:not\(\.is-sheet\) a::after \{\s*transition: none;/, 'reduced-motion cu aceeași specificitate ca regula liniei');
+  assert.ok(NAVBAR.includes('.nav-panel:not(.is-sheet) a::after'));
+  assert.match(NAVBAR, /\.nav-panel\.is-sheet a \{[^}]*min-height: 52px;/, 'rândurile panoului au cel puțin 52 px');
   assert.match(NAVBAR, /\.nav-panel a \{[^}]*min-height: 44px;/, 'linkurile din rând au 44 px');
   assert.ok(NAVBAR.includes("import { initNavPanel } from '../lib/nav-panel-init.js'"));
+});
+
+/** Stilurile antetului, fără comentarii. */
+const NAV_CSS = NAVBAR.split('<style>')[1].split('</style>')[0].replace(/\/\*[^]*?\*\//g, '');
+
+test('panoul „Meniu”: tranzițiile animă doar transform și opacity (visibility comută discret)', () => {
+  const props = [...NAV_CSS.matchAll(/transition: ([^;]+);/g)]
+    .flatMap((m) => m[1].split(/,(?![^(]*\))/))
+    .map((part) => part.trim().split(/\s+/)[0])
+    .filter((p) => p !== 'none');
+  const allowed = new Set(['transform', 'opacity', 'visibility', 'background-color']);
+  assert.deepEqual([...new Set(props.filter((p) => !allowed.has(p)))], [], 'proprietăți animate în afara listei');
+  // background-color doar pe antet (existent), niciodată pe panou
+  assert.ok(!/\.is-sheet[^{]*\{[^}]*transition:[^;]*background-color/.test(NAV_CSS));
+  assert.ok(!NAV_CSS.includes('transition: all'));
+});
+
+test('panoul „Meniu”: închis e ascuns cu visibility (fără focus), deschiderea ≤ 450 ms, închiderea mai scurtă', () => {
+  assert.match(NAV_CSS, /\.nav-panel\.is-sheet \{[^}]*visibility: hidden;[^}]*transition: visibility 0s linear var\(--menu-out\);/);
+  assert.match(NAV_CSS, /\.nav-panel\.is-sheet\.is-open \{[^}]*visibility: visible;/);
+  // duratele sunt tokeni în @theme (global.css): NavBar le referă prin var()
+  assert.match(NAV_CSS, /--menu-in: var\(--t-sheet-open\);/);
+  assert.match(NAV_CSS, /--menu-out: var\(--t-sheet-close\);/);
+  const GLOBAL_CSS = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  const menuIn = Number(/--t-sheet-open: (\d+)ms;/.exec(GLOBAL_CSS)?.[1]);
+  const menuOut = Number(/--t-sheet-close: (\d+)ms;/.exec(GLOBAL_CSS)?.[1]);
+  assert.match(NAV_CSS, /--lead: var\(--t-sheet-lead\);/);
+  assert.match(NAV_CSS, /--step: var\(--t-sheet-step\);/);
+  const lead = Number(/--t-sheet-lead: (\d+)ms;/.exec(GLOBAL_CSS)?.[1]);
+  const step = Number(/--t-sheet-step: (\d+)ms;/.exec(GLOBAL_CSS)?.[1]);
+  assert.ok(menuIn <= 450, `deschiderea: ${menuIn} ms`);
+  assert.ok(menuOut < menuIn, `închiderea (${menuOut}) mai scurtă decât deschiderea (${menuIn})`);
+  // ultimul link (al 6-lea sau al 7-lea: decalajul `--lead + --step × 2.9`) termină în 260 ms, tot în cele 450 ms
+  assert.ok(lead + step * 2.9 + 260 <= 450, `ultimul link la ${lead + step * 2.9 + 260} ms`);
+});
+
+test('panoul „Meniu”: mișcarea redusă îl face să apară doar din opacitate, fără deplasări', () => {
+  const reduced = NAV_CSS.split('@media (prefers-reduced-motion: reduce)')[1];
+  assert.match(reduced, /\.nav-panel\.is-sheet \{\s*opacity: 0;\s*transition: opacity var\(--t-sheet-fade\) linear, visibility 0s linear var\(--t-sheet-fade\);/);
+  assert.match(reduced, /\.is-sheet li \{\s*transform: none !important;\s*transition: none !important;/);
 });
 
 test('subsolul: linkurile au ținta de 44 px, celula de finanțare e condiționată, culorile vin din tokeni', () => {

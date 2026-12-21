@@ -1,0 +1,140 @@
+---
+import '../styles/servicii.css';
+import '../styles/tehnologii.css';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NavBar from '../components/NavBar.astro';
+import Footer from '../components/Footer.astro';
+import MdBlocks from '../components/MdBlocks.astro';
+import { t, homePath } from '../lib/i18n';
+import { contactHref } from '../i18n/menu';
+import { isLive, pathFor } from '../i18n/routes';
+import { interestHref } from '../lib/home-links.js';
+import { getContent, pageMeta } from '../lib/content';
+import { parsePage } from '../lib/md-lite.js';
+import { pageBreadcrumbs } from '../lib/seo';
+import { PHOTO_SIZES, activePhoto, splitSection, srcsetOf } from '../lib/technologies';
+import Photo from '../components/Photo.astro';
+import { SIZES, TRIPTIC } from '../lib/foto';
+
+// Pagina Tehnologii (echipamentele firmei). Textul: src/content/pages/technologies.ro.md (aprobarea paginii, garda D9),
+// adus din ciorna copywriterului fără marcaje; linkurile din ciornă nu stau în fișier, ci se aleg aici din cheile și
+// din rutele existente (ca pe Acasă). Fiecare secțiune de echipament are o imagine din `PHOTO_SLOTS`
+// (src/lib/technologies.ts): fotografie (`foto`) sau imagine generată cu AI (`ai`); legenda derivă din tip.
+const lang = 'ro';
+const meta = await pageMeta('technologies', lang);
+const doc = (await getContent('pages', lang)).find((p) => p.key === 'technologies');
+if (!doc) throw new Error('src/content/pages/technologies.ro.md lipsește');
+const page = parsePage(doc.entry.body ?? '', doc.entry.filePath);
+
+const where = { contactPath: contactHref('', undefined, lang), homePath: homePath(lang) };
+const offerHref = interestHref('oferta', where, 'nu-stiu');
+const educationHref = interestHref('educatie', where);
+const servicesHref = isLive('services', lang) ? pathFor('services', lang) : null;
+
+// Linkurile spre serviciile publicabile (prin poarta de aprobare), ca pe Acasă.
+const serviceHrefs = new Map<string, string>();
+if (isLive('service', lang)) {
+  for (const { entry } of await getContent('services', lang)) serviceHrefs.set(entry.data.grupa, pathFor('service', lang, { slug: entry.data.slug }));
+}
+// Cheile se scriu literal, ca testul i18n să le găsească.
+const seeLinks: Record<string, { href: string | undefined; label: string }> = {
+  'scaner-slam': { href: serviceHrefs.get('arhitectura'), label: t(lang, 'services.seeArchitecture') },
+  'receptor-gnss': { href: serviceHrefs.get('topografie'), label: t(lang, 'services.seeTopography') },
+  georadar: { href: serviceHrefs.get('topografie'), label: t(lang, 'services.seeTopography') },
+};
+
+const CLOSING = 'alege-metoda';
+const equipment = page.sections.filter((s) => s.id !== CLOSING);
+const closing = page.sections.find((s) => s.id === CLOSING);
+
+// Prima imagine de echipament a paginii (foto sau AI) nu e lazy; celelalte sunt.
+const firstPhotoId = equipment.find((s) => activePhoto(s.id) !== null)?.id;
+
+const pageJsonLd = [pageBreadcrumbs(lang, 'technologies', t(lang, 'nav.menu.technologies'))];
+---
+
+<BaseLayout lang={lang} {...meta} jsonLd={pageJsonLd}>
+  <!-- Poarta de mișcare (aceeași ca pe Acasă): pune `motion-ok` pe <html> înainte de prima desenare, ca cortina tripticului să acopere imaginile de la primul cadru (global.css). -->
+  <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- script de pe același domeniu (/js, script-src 'self'); SRI nu se aplică -->
+  <script is:inline slot="head" src="/js/macheta.v1.js"></script>
+  <NavBar lang={lang} />
+  <main id="main-content" tabindex="-1">
+    <section class="svc-hero" aria-labelledby="svc-title">
+      <div class="section-container">
+        <div class="svc-hero-copy">
+          <p class="eyebrow">{t(lang, 'nav.menu.technologies')}</p>
+          <h1 id="svc-title" class="font-display text-display text-fg break-words">{page.h1}</h1>
+          <MdBlocks blocks={page.intro} />
+        </div>
+        <div class="photo-triptych" data-reveal-media-group data-reveal-hero>
+          {TRIPTIC.map((foto, i) => <Photo foto={foto} sizes={SIZES.triptic} motion="member" eager scan={i === TRIPTIC.length - 1} />)}
+        </div>
+      </div>
+    </section>
+
+    {equipment.map((s) => {
+      const { intro, facts, outro } = splitSection(s.blocks, `${doc.entry.filePath}, secțiunea „${s.id}”`);
+      const visual = activePhoto(s.id);
+      // `figure` doar cu legendă (fotografiile); imaginea AI, fără legendă vizibilă, e într-un `div`, ca să nu fie anunțată ca figură goală.
+      const Frame = visual?.caption ? 'figure' : 'div';
+      const see = seeLinks[s.id];
+      return (
+        <section id={s.id} class="svc-section tech-section" aria-labelledby={`${s.id}-title`}>
+          <div class="section-container">
+            <h2 id={`${s.id}-title`} data-reveal>{s.title}</h2>
+            <div class="svc-body">
+              {visual && (
+                <Frame class="tech-figure" data-reveal data-reveal-role="media">
+                  <img
+                    src={visual.photo.src}
+                    srcset={srcsetOf(visual.photo)}
+                    sizes={PHOTO_SIZES}
+                    alt={visual.alt}
+                    width={visual.photo.width}
+                    height={visual.photo.height}
+                    loading={s.id === firstPhotoId ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                  {visual.caption !== null && <figcaption>{visual.caption}</figcaption>}
+                </Frame>
+              )}
+              <MdBlocks blocks={intro} reveal />
+              <div class="tech-facts" data-reveal-stagger>
+                {facts.map((f) => <div class="tech-fact"><MdBlocks blocks={f} /></div>)}
+              </div>
+              <MdBlocks blocks={outro} reveal />
+              {see?.href && <div class="svc-group-links" data-reveal><a class="link" href={see.href}>{see.label}</a></div>}
+              {s.id === 'robot-go2' && (
+                <div class="svc-group-links" data-reveal>
+                  <a class="link" href={educationHref} data-cta-id="participa_educatie" data-cta-loc="impact">{t(lang, 'impact.educationCta')}</a>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+    })}
+
+    {closing && (
+      <section id={closing.id} class="svc-section" aria-labelledby={`${closing.id}-title`}>
+        <div class="section-container">
+          <h2 id={`${closing.id}-title`} data-reveal>{closing.title}</h2>
+          <div class="svc-body">
+            <MdBlocks blocks={closing.blocks} reveal />
+            <div class="svc-actions" data-reveal>
+              <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="final">{t(lang, 'cta.discuss')}</a>
+              {servicesHref && <a class="link" href={servicesHref}>{t(lang, 'home.ctaServices')}</a>}
+            </div>
+          </div>
+        </div>
+      </section>
+    )}
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>
+
+<script>
+  import { ctaClickHandler } from '../lib/cta-track.js';
+
+  document.addEventListener('click', ctaClickHandler(window as unknown as { dataLayer?: unknown[] }));
+</script>

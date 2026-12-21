@@ -27,13 +27,13 @@ Cauți un topograf în Satu Mare pentru un proiect de construcție sau ai nevoie
 
 La SAS 360 realizăm ridicări topografice, scanări 3D și investigații cu georadarul, folosind echipamente proprii. Îți oferim date spațiale și interpretări care te ajută să înțelegi terenul și, unde e cazul, ce se află sub suprafață.
 
-## Cunoaște terenul înainte de a interveni
+## Cunoaște terenul înainte de a interveni {#cunoaste-terenul}
 
 Poate ai nevoie de coordonate și cote pentru proiectare, de indicii privind rețelele îngropate înaintea unor săpături sau de reprezentarea digitală a unui teren ori a unei construcții.
 
 Stabilim împreună ce informații sunt necesare și alegem metoda potrivită. Sprijinim firmele de construcții și infrastructură, proiectanții și autoritățile publice cu date pentru planificarea lucrărilor și administrarea terenurilor și a construcțiilor.
 
-## Ridicări topografice și poziționare cu GNSS RTK
+## Ridicări topografice și poziționare cu GNSS RTK {#gnss-rtk}
 
 O ridicare topografică înseamnă măsurarea pe teren a poziției și a cotei punctelor care descriu terenul și elementele de pe el. Un plan topografic este reprezentarea grafică a terenului, întocmită pe baza acestor măsurători, care arată elementele relevante pentru scopul lucrării.
 
@@ -53,7 +53,7 @@ Ai nevoie de o ridicare topografică atunci când proiectul sau lucrarea depinde
 - **Pentru autorizația de construire:** când este necesară o documentație topografică pentru proiectul tău. Îți spunem ce trebuie pregătit în situația ta, inclusiv dacă documentația trebuie recepționată de OCPI.
 - **Pentru lucrări pe teren:** când ai nevoie de poziții, cote sau informații măsurate pentru a pregăti o intervenție.
 
-## Investigarea subsolului cu georadarul
+## Investigarea subsolului cu georadarul {#georadar}
 
 Atunci când o intervenție presupune săpături, informațiile despre subsol pot fi importante pentru planificarea lucrărilor. Georadarul (GPR) transmite impulsuri electromagnetice în sol și înregistrează reflexiile acestora la limitele dintre materiale cu proprietăți diferite.
 

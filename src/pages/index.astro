@@ -1,5 +1,6 @@
 ---
 import '../styles/home.css';
+import '../styles/hero.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
@@ -11,6 +12,8 @@ import { isLive, pathFor } from '../i18n/routes';
 import { interestHref, servicesLink } from '../lib/home-links.js';
 import { getContent, pageMeta } from '../lib/content';
 import { webSite } from '../lib/seo';
+import Photo from '../components/Photo.astro';
+import { HOME_COVERS, SIZES } from '../lib/foto';
 
 // Acasă (docs/design/implementare-B.md §3.7): hero cu scena „Macheta”, Servicii, Despre, Tehnologie pentru oameni (educație, comunitate),
 // Contact (formularul). Secțiunea Proiecte nu există la lansare. Textele vin din ro.json (ciorna clientului,
@@ -33,6 +36,8 @@ if (isLive('service', lang)) {
 }
 const architectureHref = serviceHrefs.get('arhitectura');
 const topographyHref = serviceHrefs.get('topografie');
+// Pagina Tehnologii: linkul de la finalul blocului #tehnologii apare doar când ruta e live.
+const technologiesHref = isLive('technologies', lang) ? pathFor('technologies', lang) : null;
 
 // Cheile se scriu literal, ca testul i18n să le găsească.
 const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.step3'), t(lang, 'about.step4'), t(lang, 'about.step5')];
@@ -43,13 +48,15 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
   <script is:inline slot="head" src="/js/macheta.v1.js"></script>
   <NavBar lang={lang} />
   <main id="main-content" tabindex="-1">
+    <!-- Hero (ADR-0021): pe mobil imaginea vine întâi, pe toată lățimea (src/styles/hero.css);
+         în DOM textul rămâne primul (H1 primul titlu, ordinea de citire neschimbată) -->
     <section
-      class="mt-[var(--nav-h)] py-10 lg:grid lg:min-h-[calc(100dvh-var(--nav-h))] lg:items-center lg:py-8"
+      class="hero mt-[var(--nav-h)] py-10 lg:grid lg:min-h-[calc(100dvh-var(--nav-h))] lg:items-center lg:py-8"
       aria-labelledby="home-title"
     >
       <div class="section-container w-full">
-        <div class="grid grid-cols-4 items-center gap-x-4 gap-y-10 lg:grid-cols-12 lg:gap-x-6">
-          <div class="col-span-4 min-w-0 lg:col-span-6">
+        <div class="hero-grid grid grid-cols-4 items-center gap-x-4 gap-y-10 lg:grid-cols-12 lg:gap-x-6">
+          <div class="hero-copy col-span-4 min-w-0 lg:col-span-6">
             <p class="eyebrow">{t(lang, 'home.eyebrow')}</p>
             <h1 id="home-title" class="mt-4 font-display text-display text-fg break-words">
               {t(lang, 'home.title')}
@@ -65,7 +72,7 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
               <a class="link" href={servicesHref}>{t(lang, 'home.ctaServices')}</a>
             </div>
           </div>
-          <div class="col-span-4 min-w-0 lg:col-span-6">
+          <div class="hero-media col-span-4 min-w-0 lg:col-span-6">
             <MachetaScene lang={lang} />
           </div>
         </div>
@@ -74,7 +81,7 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
 
     <section id="servicii" class="home-section services" aria-labelledby="servicii-title">
       <div class="section-container">
-        <div class="home-head" data-reveal>
+        <div class="home-head" data-reveal data-reveal-role="lead">
           <p class="eyebrow">{t(lang, 'services.eyebrow')}</p>
           <h2 id="servicii-title" class="font-display text-h2 text-fg">{t(lang, 'services.title')}</h2>
         </div>
@@ -84,6 +91,7 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
               <span class="mono-label" aria-hidden="true">01</span>
               <svg class="service-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8V4a1 1 0 0 1 1-1h4M16 3h4a1 1 0 0 1 1 1v4M21 16v4a1 1 0 0 1-1 1h-4M8 21H4a1 1 0 0 1-1-1v-4"/><path d="M12 7.5l4.5 2.25v4.5L12 16.5l-4.5-2.25v-4.5z"/><path d="M7.5 9.75L12 12l4.5-2.25M12 12v4.5"/></svg>
             </div>
+            <Photo foto={HOME_COVERS.arhitectura} sizes={SIZES.home} motion="none" />
             <h3 class="font-display text-h3 text-fg">{t(lang, 'services.architecture.name')}</h3>
             <p>{t(lang, 'services.architecture.body')}</p>
             {architectureHref && <a class="link" href={architectureHref}>{t(lang, 'services.seeArchitecture')}</a>}
@@ -93,6 +101,7 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
               <span class="mono-label" aria-hidden="true">02</span>
               <svg class="service-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.25"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>
             </div>
+            <Photo foto={HOME_COVERS.topografie} sizes={SIZES.home} motion="none" />
             <h3 class="font-display text-h3 text-fg">{t(lang, 'services.topography.name')}</h3>
             <p>{t(lang, 'services.topography.body')}</p>
             {topographyHref && <a class="link" href={topographyHref}>{t(lang, 'services.seeTopography')}</a>}
@@ -103,27 +112,28 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
 
     <section id="despre" class="home-section about" aria-labelledby="despre-title">
       <div class="section-container">
-        <div class="about-copy" data-reveal>
+        <div class="about-copy" data-reveal data-reveal-role="lead">
           <p class="eyebrow">{t(lang, 'about.eyebrow')}</p>
           <h2 id="despre-title" class="font-display text-h2 text-fg">{t(lang, 'about.title')}</h2>
           <p class="text-body">{t(lang, 'about.body')}</p>
         </div>
-        <ol class="ruler" data-reveal>
+        <ol class="ruler" data-reveal-stagger>
           {steps.map((step, i) => (
             <li><span class="mono-label">{String(i + 1).padStart(2, '0')}</span><span>{step}</span></li>
           ))}
         </ol>
-        <div class="tech" id="tehnologii">
+        <div class="tech" id="tehnologii" data-reveal>
           <h3 class="font-display text-h3 text-fg">{t(lang, 'about.techTitle')}</h3>
           <p class="tech-body">{t(lang, 'about.techBody')}</p>
           <p class="tech-body">{t(lang, 'about.techBody2')}</p>
+          {technologiesHref && <p class="tech-body"><a class="link" href={technologiesHref}>{t(lang, 'about.techLink')}</a></p>}
         </div>
       </div>
     </section>
 
     <section id="impact" class="home-section people" aria-labelledby="oameni-title">
       <div class="section-container">
-        <div class="home-head" data-reveal>
+        <div class="home-head" data-reveal data-reveal-role="lead">
           <h2 id="oameni-title" class="font-display text-h2 text-fg">{t(lang, 'impact.title')}</h2>
         </div>
         <div class="people-grid" data-reveal-stagger>

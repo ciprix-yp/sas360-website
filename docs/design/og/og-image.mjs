@@ -1,4 +1,4 @@
-// Generează imaginea de distribuire și pictograma provizorie din șablonul og.html și din public/favicon.svg.
+// Generează imaginea de distribuire, sigla pătrată (JSON-LD) și pictogramele din șablonul og.html, din src/assets/brand/ și din public/favicon.svg.
 // Rulare: node docs/design/og/og-image.mjs   (CHROME_PATH = binarul Chrome, implicit Chrome din macOS)
 // puppeteer-core vine tranzitiv (nu e dependență directă); îl găsim în magazinul pnpm. Nu e rulat de build.
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -19,6 +19,8 @@ const puppeteer = pptr.default ?? pptr;
 const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const slogan = JSON.parse(readFileSync(join(ROOT, 'src/i18n/ro.json'), 'utf8'))['footer.slogan'];
 const faviconSvg = readFileSync(join(ROOT, 'public/favicon.svg'), 'utf8');
+/** Fișierul de brand fără <title> (decorativ când e inline). */
+const brandSvg = (name) => readFileSync(join(ROOT, 'src/assets/brand', name), 'utf8').replace(/<title\b[^>]*>[^<]*<\/title\s*>\s*/, '');
 
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
 try {
@@ -28,10 +30,18 @@ try {
   await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
   await page.goto(pathToFileURL(join(ROOT, 'docs/design/og/og.html')).href, { waitUntil: 'networkidle0' });
   await page.evaluate((s) => { document.getElementById('slogan').textContent = s; }, slogan);
+  // Sigla vine din fișierul de brand (aceeași sursă ca antetul); inline, ca `currentColor` să ia culoarea din șablon.
+  await page.evaluate((markup) => { document.getElementById('logo').innerHTML = markup; }, brandSvg('sas360-logo-orizontal.v1.svg'));
   await page.evaluate(() => document.fonts.ready);
   mkdirSync(join(ROOT, 'public/img/og'), { recursive: true });
   const og = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
-  writeFileSync(join(ROOT, 'public/img/og/sas360-og.v1.png'), og);
+  writeFileSync(join(ROOT, 'public/img/og/sas360-og.v3.png'), og);
+
+  // 1b. Sigla pătrată pentru JSON-LD (`logo`): simbolul grafit pe White, 512 x 512, cu margine.
+  await page.setViewport({ width: 512, height: 512, deviceScaleFactor: 1 });
+  await page.setContent(`<body style="margin:0;width:512px;height:512px;display:flex;align-items:center;justify-content:center;background:#F5F7FA;color:#101820">${brandSvg('sas360-simbol.v1.svg').replace('<svg ', '<svg style="display:block;width:368px;height:auto" ')}</body>`);
+  mkdirSync(join(ROOT, 'public/img/brand'), { recursive: true });
+  writeFileSync(join(ROOT, 'public/img/brand/sas360-logo-512.v1.png'), await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: 512, height: 512 } }));
 
   // 2. Pictograma: PNG-uri randate din favicon.svg. Pentru apple-touch-icon colțurile rămân pătrate (iOS aplică masca).
   const icon = async (svg, size) => {

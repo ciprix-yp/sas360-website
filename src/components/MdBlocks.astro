@@ -10,11 +10,13 @@ interface Props {
 }
 
 const { blocks, reveal = false } = Astro.props;
-// Fără valoare pentru `data-reveal-stagger` (decalajul implicit al sistemului); atributele lipsesc când `reveal` e fals.
-const motion = reveal ? { 'data-reveal-stagger': '', 'data-reveal-y': '16' } : {};
+// Listele sunt `data-reveal-stagger` (rândurile intră decalat, planul din `planSection`), paragrafele `data-reveal`;
+// atributele lipsesc când `reveal` e fals.
+const motion = reveal ? { 'data-reveal-stagger': '' } : {};
+const pMotion = reveal ? { 'data-reveal': '' } : {};
 ---
 {blocks.map((b) => {
-  if (b.type === 'p') return <p><MdInline segments={b.inline} /></p>;
+  if (b.type === 'p') return <p {...pMotion}><MdInline segments={b.inline} /></p>;
   if (b.type === 'ol') return <ol class="svc-rows" {...motion}>{b.items.map((item) => <li><span><MdInline segments={item} /></span></li>)}</ol>;
   if (b.type === 'ul') return <ul class="svc-rows svc-rows-plain" {...motion}>{b.items.map((item) => <li><span><MdInline segments={item} /></span></li>)}</ul>;
   return null;

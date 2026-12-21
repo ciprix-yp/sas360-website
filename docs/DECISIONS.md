@@ -8,6 +8,365 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0025 — Sistemul de mișcare v2: un singur set de jetoane, coregrafie pe secțiune, hero static
+
+**Data:** 2026-12-19 · **Stare:** acceptat (lansare 22.12) · **A decis:** operatorul a aprobat planul din audit („Aplică tot, cu recomandările”); interpretările echipei sunt marcate mai jos · **Modifică:** ADR-0009 (standardul REVEAL), ADR-0021 (orbita), ADR-0022 (durata imaginii, tripticul la încărcare) · **Completează:** ADR-0014, ADR-0024
+
+### Context
+Auditul de mișcare (baza `c75c8ca`, Chrome headless, DPR 1, rotiță ~500 px/s, 6 pagini la 390 și 1440 px) a găsit:
+- **Două curbe și trei durate** pentru aceeași intrare (REVEAL 650 ms `power3.out`, imaginea 1,2 s, cortina 0,9 s), deci cortina și imaginea se terminau separat.
+- **Elemente „în ecran, dar invizibile”** 350–500 ms la 1440 px și 350–400 ms la 390 px: declanșatorul la `top 88%` (valoarea veche, `git show c75c8ca:src/lib/motion-system.ts`) lăsa titlul ~270 ms în ecran înaintea pornirii,
+  iar elementele aceleiași secțiuni porneau fiecare de la declanșatorul lui, fără ordine (titlu, text, listă).
+- **Hero animat de două ori** (`pageEnter` și REVEAL), cu clipiri la încărcare.
+- **Tripticul C de pe /tehnologii/** pornea după încărcarea modulului: 22 de cadre în care imaginea se vedea și apoi era acoperită de cortină.
+- **Orbita machetei:** 60° pe o rază de ~200 px (390) / ~400 px (1440), până la 164,7 °/s cu rotița și ~470 °/s la salturi, plus două netezirii suprapuse (Lenis și τ propriu).
+- **Valori literale** de durată și curbă răspândite în CSS și JS, fără paritate verificată.
+
+### Decizie
+- **Jetoane** în `@theme` (`src/styles/global.css`), oglindite în `MOTION` (`src/lib/motion-system.ts`), cu test de paritate (`tests/motion-tokens.test.mjs`):
+  `--ease-signature` = `power4.out`, `--t-enter` 600 ms, `--t-media` 900 ms, `--rise-lead` 24 px, `--rise-support` 12 px, `--beat` 80 ms,
+  `--beat-list-1..3` 60 / 50 / 40 ms, plus `--t-sheet-*` pentru meniu (durata meniului din ADR-0024 nu se schimbă).
+- **O singură curbă de intrare.** Media (cortina și imaginea) ține 0,9 s și cele două se termină împreună.
+- **Hero static** pe toate paginile: `pageEnter` a fost scos.
+- **Coregrafie pe secțiune** (`planSection`): un singur declanșator pe secțiune, la `top 96%`, pe blocul cu `at` minim din primul ecran
+  (35% din viewport); ordinea titlu 0 → text și media +80 ms → listă +160 ms, cu pauze 60 / 50 / 40 ms; dedesubt, loturile urmează planul secțiunii (`planBatch`, aceleași roluri și `riseFor`), pornite de la 0, total ≤ 310 ms (0 / 80 / 160 / 220 / 270 / 310).
+- **Tripticul C la încărcare:** o poartă în `<head>` (`public/js/macheta.v1.js` pune `motion-ok`) ține cortinele peste imagini de la primul cadru;
+  plasa CSS `curtain-failsafe` le retrage singură dacă modulul nu rulează, la ~1,1 s DE LA PORNIREA ANIMAȚIEI CSS (nu de la încărcarea paginii: animația
+  pornește după TTFB și parsare). Decizia modulului vine din ceasul animației, nu din `performance.now()` (`failsafeState`): fără progres și `currentTime`
+  sub `--t-media` (900 ms) = plasa n-a pornit, tripticul se animă; fade în curs = se așteaptă `finished`, apoi `is-revealed` și `js-motion` (fără salt de opacitate);
+  terminată (`progress` 1) = grupul e marcat `is-revealed` fără animație. Timpul paginii rămâne rezervă doar dacă nu există nicio animație a plasei.
+- **Orbita machetei:** 40° vizibili (R = min(ieșirea hero-ului, ieșirea scenei), minim 400 px), plafon 90°/s, o singură netezire (`slewOrbit`).
+- **Lenis:** ticker-ul GSAP conduce Lenis; `window.lenis` rămâne expus pentru meniu.
+- **Garda de literale:** `tests/motion-guard*` respinge duratele, curbele și decalajele literale în CSS, JS și clase Tailwind (inclusiv `duration-[…]`, `delay-[…]`
+  și `duration:` / `delay:` / `stagger:` numerice în cod). Excepții, fiecare legată de fișier: `src/styles/macheta.css` și `src/scripts/macheta-*.js` (categoria
+  separată, ADR-0014/0021), `new Lenis({ duration })` doar în `src/layouts/BaseLayout.astro`, obiectele sursă `MOTION` / `CHOREO` / `REVEAL` / `MEDIA` doar în `src/lib/motion-system.ts`.
+- **Decis de echipă:** `/contact/` rămâne static (formularul se folosește imediat; planul nu-l menționa).
+- **Interpretări ale echipei (de confirmat de operator):** „40° vizibili” legat de ieșirea scenei, nu doar a hero-ului;
+  pragul `top 96%` (ales prin măsurare: la 92% primul rând al unei liste lipite de titlu ajungea la 367 ms).
+
+### Consecințe
+- Golul „în ecran, dar invizibil” rămâne de ~100–250 ms la ~500 px/s (măsurat 183–250 ms; pragul e 300 ms).
+- Primul ecran al secțiunii se calculează o dată, la inițializare; după o redimensionare mare sau o schimbare de layout planul nu se recalculează.
+- `macheta.v1.js` e folosit și de /tehnologii/ (poarta `motion-ok`); redenumirea lui rămâne pentru după lansare.
+- Poarta e2e de sincronizare (`pnpm test:motion`, `scripts/motion-sync.mjs`) e locală, nu în CI; intră în CI după lansare.
+- Nu s-a verificat pe un iPhone real și nici în Safari (doar Chrome headless).
+
+---
+
+## ADR-0024 — Meniul de pe mobil: cortina pe tot ecranul; „Discută cu noi” doar în hero sub prag
+
+**Data:** 2026-12-19 · **Stare:** acceptat · **A decis:** operatorul („A, Cortina”; „Rămân doar la hero!”) · **Completează:** ADR-0014 (durata mișcării), ADR-0022 (linia de scanare)
+
+### Context
+Pe mobil, antetul avea sigla, butonul „Meniu” și „Discută cu noi”, înghesuite la 320 px, iar panoul se urca peste hero fără o direcție clară.
+Din prototipul `proto/meniu` (commit `7b6c40f`) s-au comparat trei variante de deschidere.
+
+### Decizie
+- **Antet pe mobil:** sub pragul la care apare butonul „Meniu” (480 px cu 2 elemente, 1120 px cu 3–7), „Discută cu noi” (`.nav-cta`)
+  dispare din antet. Apelul rămâne doar în hero-ul paginilor; nu se mută în panou. Desktopul nu se schimbă.
+- **Deschiderea, varianta A „Cortina”:** o planșă `surface` coboară din muchia de jos a antetului pe tot ecranul (380 ms), cu o linie de
+  scanare `accent` de 1 px pe muchia ei, care se stinge la capăt. Linkurile intră de sus în jos, cu decalaje descrescătoare; la
+  închidere pleacă toate odată (200 ms). Doar `transform` și `opacity`; întreruptibilă (tranziții CSS, fără stare de animație în JS).
+- **Focus și pagina din spate:** cortina acoperă pagina, deci când focusul iese din antet (Tab după ultimul link) panoul se închide;
+  cât e deschisă, `main` și subsolul sunt `inert`, iar derularea paginii e oprită (Lenis `stop()`, plus `overflow: hidden` pe `html`).
+
+### Alternative respinse
+- **B „Sertarul”:** panou din dreapta, cu pagina din spate estompată; cere un strat de clic pentru închidere și atinge Layout la start.
+- **C „Din buton”:** planșă grafit care crește din buton; cere măsurarea butonului în JS și are mai mult lucru pe firul principal la deschidere (6,5 ms față de 0,1 ms la A).
+
+### Consecințe
+- Paginile fără CTA în hero (legale, 404) nu au apel în primul ecran pe mobil.
+- Fără JS, sub prag, antetul rămâne doar cu sigla (fără „Meniu” și fără CTA); linkurile sunt în lista „Pagini” din subsol.
+- La navigarea cu meniul deschis, planșa dispare instant, nu animat (măsurat; acceptat de echipă, de confirmat de operator).
+- Focusul care pleacă din document (`relatedTarget` nul: bara browserului, altă fereastră) nu închide planșa, ca la orice planșă modală;
+  focusul pe un element real din afara antetului (de exemplu un skip-link) o închide. `html` are `scrollbar-gutter: stable`, ca blocarea
+  derulării să nu mute pagina cu lățimea barei.
+- Cu 2 elemente planșa are mult spațiu gol; rămâne sobră (opțional, ulterior: e-mailul și telefonul din subsol, nu CTA).
+- De verificat pe iPhone: View Transitions la navigare (panoul e în `#navbar`, cu `view-transition-name`), blocarea derulării sub planșă, `100dvh` (iOS 15.4+).
+- Safari < 16.4 ignoră `width <`: CTA-ul rămâne în antet (degradare sigură).
+
+---
+
+## ADR-0023 — Pagina Tehnologii: robotul și georadarul, imagini generate cu AI, cu legenda „Imagine generată cu AI”
+
+**Data:** 2026-12-19 · **Stare:** acceptat, modificat 19.12 (fără legendă vizibilă; vezi «Modificat») · **A decis:** operatorul (a generat imaginile și a cerut înlocuirea ilustrațiilor) · **Completează:** ADR-0022 (regula că fotografiile generice nu poartă mențiune nu se aplică aici: imaginile sunt informative, nu decorative) · **Înlocuiește parțial:** ADR-0019 (garda `ill-draw-helpers`)
+
+### Context
+Robotul patruped Unitree Go2 și georadarul VIY5-300 pe Cart-46 nu apar în nicio fotografie a firmei. Până acum aveau ilustrații
+tehnice SVG izometrice („Ilustrație: SAS 360”). Operatorul a generat două imagini realiste cu AI (PNG 1672×941, 16:9), cu manifest
+C2PA al generatorului, care arată echipamentele în context: robotul cu norul de puncte colorat al scanării, georadarul pe un pavaj
+de piatră lângă ruine.
+
+### Decizie
+- **Imaginile generate cu AI înlocuiesc ilustrațiile** la robot și la georadar. Scanerul SLAM și receptorul GNSS rămân fotografii
+  de la workshop („Foto: SAS 360”).
+- **Etichetă vizibilă „Imagine generată cu AI”**, ca legendă (`figcaption`) sub fiecare dintre cele două imagini. Motivul:
+  Regulamentul (UE) 2024/1689 privind IA, art. 50(4) (transparența pentru conținutul de tip deep fake, definit la art. 3 pct. 60),
+  aplicabil din 2 august 2026 (art. 113). Marcăm vizibil ambele imagini, din prudență. Legenda e un tip nou (`ai`) în `CAPTIONS` din `src/lib/technologies.ts`, același mecanism ca
+  pentru fotografii; nu se scrie de mână în slot.
+- **Informative, nu decorative:** `alt` descriptiv în română, cu diacritice corecte, spre deosebire de fotografiile din ADR-0022.
+- **Prelucrare:** WebP fără metadate, 640×360 și 1280×720, plafoane 70 KiB / 180 KiB (`<img>` simplu, `srcset`, `width`/`height` din
+  antetul fișierului, fără CLS). Fotografiile de pe pagină (din telefon) n-au primit niciun tratament de culoare, deci imaginile AI
+  au doar o reducere ușoară de saturație (×0,85), ca să nu iasă în evidență: portocaliul georadarului și curcubeul norului de
+  puncte rămân recognoscibile. Imaginea robotului, cu textură densă de puncte, a cerut și o estompare mică (0,6 px) ca să încapă în plafon.
+- **Originalele cu C2PA** (PNG-urile de 1672×941) stau în afara git-ului: copia locală a operatorului și contul în care au fost
+  generate. Depășesc pragul hook-ului de fișiere mari, iar o recomprimare ar invalida semnătura C2PA. Sumele SHA-256 care le
+  identifică sunt în registrul de licențe din repo-ul intern. WebP-urile publice n-au metadate, deci manifestul nu călătorește
+  cu ele, iar marcarea o face legenda vizibilă.
+- **Înlocuit și șters (cod mort):** componentele `RobotIllustration.astro` și `GeoradarIllustration.astro`, geometria
+  `src/lib/iso.ts`, regulile CSS `.ill` și animația de desenare a liniilor (`ill-draw`, `ill-show`), ramura `ilustratie` din
+  `technologies.ts`, `tests/ill-draw*.mjs` și testele izometriei. Textul paginii nu s-a schimbat.
+
+### Consecințe
+- Dacă ajunge o fotografie reală a robotului sau a georadarului, slotul trece la `kind: 'foto'` și legenda se schimbă odată cu el.
+- Orice imagine nouă generată cu AI și realistă se adaugă tot ca `kind: 'ai'` (cu `alt` care începe cu „Imagine generată cu AI: ”).
+
+### Modificat (19.12)
+- **Fără legendă vizibilă.** La decizia explicită a operatorului („Fără nimic vizibil”), luată informat, imaginile `ai` nu mai au
+  `figcaption`: tipul `ai` a ieșit din `CAPTIONS`, iar imaginea stă într-un `div`, nu într-un `figure` fără legendă.
+- **Mențiunea rămâne în textul alternativ**: `alt` începe cu „Imagine generată cu AI: ”, urmat de descriere, pentru cititoarele de ecran.
+- **Riscul e asumat de operator** și trece pe lista de întrebări pentru jurist. Trimiterile juridice de mai sus rămân valabile:
+  definiția deep fake din art. 3 pct. 60 include și obiecte, art. 50(4) se aplică din 2 august 2026, iar art. 50(5) cere informarea
+  „clară și distinctă”; fără etichetă vizibilă, conformitatea nu e garantată.
+- **Declanșator de reevaluare:** avizul juristului. Dacă cere marcare, se reintroduce legenda prin `CAPTIONS.ai`.
+- Fotografiile reale („Foto: SAS 360”) rămân neschimbate.
+- **Manualul de brand v2.2** (p. 22, „simulările se etichetează explicit”, citat în `docs/design/directie.md:75`) cere etichetă; pentru aceste două imagini operatorul a decis altfel, iar avizul juristului (R16) decide dacă se revine.
+
+---
+
+## ADR-0022 — Fotografii generice de atmosferă: decorative, fără mențiune pe site, cu două tipare de mișcare
+
+**Data:** 2026-12-19 · **Stare:** acceptat, modificat 19.12 de ADR-0025 (imaginea 0,9 s, tripticul la încărcare) · **A decis:** operatorul („Aprob, integrează”) · **Completează:** ADR-0014 (durata mișcării)
+
+### Context
+Paginile aprobate (Acasă, servicii, tehnologii) sunt text pe fond deschis. Operatorul a ales 11 fotografii generice de atmosferă
+(clădiri, teren, subsol, plan tehnic), nu fotografii cu oameni sau cu lucrări ale firmei. Slotul „Cum lucrăm” de pe Acasă a rămas
+fără poză: fotografia propusă avea sigla unei firme și nu a putut fi decupată.
+
+### Decizie
+- **Licență și evidență:** doar fotografii cu licență liberă, fără obligația de atribuire. Pe site și în repo-ul public nu apare
+  nicio mențiune (credit, sursă, autor, identificatori); registrul licențelor stă în repo-ul intern.
+- **Tratament de culoare:** saturație 45–75 %, negru ridicat la grafit, alb rece, contrast moderat, ca fotografiile să stea lângă
+  paleta manualului; WebP fără metadate, în două lățimi (640 și 960, 1152 sau 1280).
+- **Decorative:** `alt=""` pe toate. Sunt fotografii de atmosferă; sensul îl poartă textul din jur (W3C WAI, „Decorative images”),
+  iar un text alternativ descriptiv ar încărca cititoarele de ecran fără să spună ceva despre serviciu. Învelișul e `<div class="photo …">`,
+  nu `<figure>` (o `figure` fără legendă și fără text alternativ e anunțată goală), fără `figcaption`; cortina și linia de scanare sunt `aria-hidden`.
+- **Textul paginilor nu se schimbă.** Pozele se pun din șablon, după harta din `src/lib/foto.ts` (pagină → id de secțiune →
+  poziție). Un id din hartă fără secțiune oprește build-ul. Pe paginile de serviciu s-au adăugat chei `{#id}` titlurilor secțiunilor
+  cu poză (nu schimbă textul vizibil).
+- **Mișcare, doar două tipare, în `initMotion()` și `global.css` (niciun fișier nou):**
+  A, baleiajul (`data-reveal-media`): cortina culorii paginii scaleY 1→0 în 0,9 s (`power4.out`), o linie de 1 px care o însoțește,
+  imaginea scale 1,06→1 în 0,9 s (inițial 1,2 s; ADR-0025: se termină odată cu cortina). C, tripticul de pe /tehnologii/
+  (`data-reveal-media-group`): trei panouri decalate 0 / 110 / 190 ms, un singur declanșator, care rulează la încărcare (ADR-0025). Coperțile din cardurile de pe Acasă nu au tween propriu (intră cu cardul). Fără paralaxă, fără zoom la hover,
+  fără legende animate (nu au fost demonstrate). Doar `transform` și `opacity`; ≤ 0,9 s (inițial 1,2 s), fără buclă; reduced-motion și fără JS = imaginea
+  direct în starea finală. Garda WCAG 2.2.2 (ADR-0014) rămâne neschimbată.
+- **Încărcarea:** `lazy` + `decoding="async"` peste tot; doar fotografia care intră în primul ecran (măsurat pe 390×844 și 1440×900)
+  primește `eager` + `fetchpriority="high"` (coperta `/servicii/` de arhitectură și tripticul). `eager` controlează doar încărcarea:
+  hook-ul de mișcare și cortinele rămân, iar regula „deja în ecran” a rulării (is-revealed înainte de `html.js-motion`) le pune direct
+  în starea finală; pe ecrane unde tripticul e sub pliu, tiparul C rulează.
+
+### Opțiuni respinse
+Fotografii cu oameni ai firmei (nu există încă materiale aprobate); alt descriptiv pe fiecare poză (zgomot pentru cititoarele de ecran);
+paralaxă pe banda 16:9 (nedemonstrată, neverificată pe Safari); `clip-path` pentru dezvăluire (repictează imaginea la fiecare cadru).
+
+### Consecințe
+**Costuri:** 22 de fișiere WebP (~0,9 MB), încărcate lazy. **Câștig:** pagini mai puțin „text pe fond gol”, fără risc de licență sau
+de text alternativ înșelător. Înlocuirea unei poze = același nume + variantă nouă (`v2`) și dimensiunile în `src/lib/foto.ts`.
+
+---
+
+## ADR-0021 — Bucla „dronă”: scena Macheta rulează în buclă, cu cameră care orbitează turnul
+
+**Data:** 2026-12-19 · **Stare:** acceptat, cu excepție asumată de la WCAG 2.2.2; orbita la scroll modificată 19.12 de ADR-0025 · **A decis:** operatorul · **Schimbă:** ADR-0020
+(cronologia 4,5 → 4,8 s, turnul live, scena curată) și ADR-0014 (durata și rularea unică)
+
+### Context
+Operatorul vrea ca turnul să se nască vizibil din norul de puncte, mai lent, cu o mișcare de dronă în jurul clădirii, scena
+curată (fără explicații) și rulare în buclă, fără buton de reluare. Pe mobil, imaginea trebuie să atragă atenția întâi, apoi
+se citește hero-ul.
+
+### Decizie
+- **Cronologia (sursă unică: `src/lib/macheta-timeline.js`):** ciclul 1 = 9670 ms (naștere 0–4650 cu scanarea terenului, stare
+  finală 3000, dizolvare de sus în jos 1920, pauză 100); ciclurile 2+ = 8870 ms (naștere 3850 fără teren). `END` = 4800 ms =
+  durata lui `macheta-hold`; `animationend` pe `.bplane` rămâne semnalul porții (`is-done`), apoi bucla continuă în JS.
+- **Camera:** θ = −40° + 4°/s · (lt − 6150)/1000 + orb, unde orb = 40° · clamp(scrollY/R, 0, 1), cu viteza unghiulară plafonată la 90°/s (o singură netezire: Lenis pe rotiță,
+  plafonul pe derulare nativă; fără τ propriu); R = min(scroll-ul la care hero-ul iese de sub meniu, scroll-ul la care partea de jos a scenei ajunge sub
+  meniu; „ieșire” = sus + înălțime − `--nav-h`), minimum 400 px ca panta să rămână ≤ 0,1°/px. Bucla se oprește când scena nu mai e vizibilă,
+  deci R din hero singur lăsa pe mobil doar ~22° vizibili; cu min(...) se văd 40° la orice lățime (C13). Decizia de amplitudine și plafon: Ciprian, 19.12 (sistemul de mișcare v2, C10; R din scenă, C13). Ceasul `lt` avansează doar cu scena în ecran și tab-ul vizibil
+  (cel mult 50 ms pe cadru), deci unghiul nu face salt între cicluri. Excepție: în ciclul 1, până la END, ceasul urmează
+  timpul de perete al animațiilor CSS, ca să rămână sincron cu ele. După o absență se oprește la END (`Math.min(tw, END)`);
+  la revenire camera poate face un singur pas, de 4°/s × (END − momentul plecării), cât scena n-a fost vizibilă.
+- **Randare:** turnul e desenat live pe canvas (`src/scripts/macheta-tower.js`), foile se rotesc prin CSS 3D (`--orb`); `live-on`
+  ascunde SVG-ul `.bld` de la primul cadru. Fără etichete, notă, legendă sau buton vizibile; descrierea e în `figcaption.sr-only`.
+- **Mobil (așezarea a):** macheta sus, pe toată lățimea (112%), apoi eticheta, H1, textul și CTA-urile; H1 e în primul ecran.
+- **Protecții:** `prefers-reduced-motion` = imagine statică, fără canvas, fără `--orb`; scena în afara ecranului sau tabul ascuns
+  = 0 rAF; orice eroare (`die()`) sau chunk blocat = macheta completă și statică în ≤ 800 ms, cu SVG-ul.
+
+### Excepție de la WCAG 2.2.2 (nivel A)
+Bucla încalcă WCAG 2.2.2 (nivel A): mișcare pornită automat, mai lungă de 5 s, fără control de pauză. E o excepție asumată
+informat de operator, pe 19.12.2026, după ce i s-a explicat regula. Măsurile compensatoare sunt cele de mai sus (reduced-motion
+static, pauză în afara ecranului și cu tabul ascuns, plasa la orice eroare). La o evaluare formală, pagina este neconformă pe
+2.2.2. Orbita la scroll este pornită de utilizator, iar reduced-motion o oprește (WCAG 2.3.3).
+
+### Opțiuni respinse
+| Opțiune | De ce nu |
+|---|---|
+| Rulare unică ≤ 5 s cu buton „Reia” | respinsă de operator: scenă curată, în buclă |
+| Buton de pauză | respins de operator (scena rămâne curată) |
+
+### Consecințe
+Chunk-ul scriptului crește; mărimea măsurată și plafoanele sunt în `tests/nor-build.mjs` (sursa unică). Cronologia se schimbă
+într-un singur loc.
+
+### Raportul cu ADR-0014 și reevaluarea
+- **Excepția de la ADR-0014:** macheta este excepția de la regula „o buclă cere control de pauză” (ADR-0014); restul site-ului
+  rămâne sub ADR-0014 (fără animații infinite, fără buton global de pauză).
+- **Declanșator de reevaluare:** un client din sectorul public, un audit de accesibilitate sau o cerință a finanțatorului.
+  La oricare dintre ele se revine la rularea unică ≤ 5 s (varianta din ADR-0020) sau se adaugă un control de pauză.
+- **Garda:** garda `infinite` din `tests/motion-system.test.mjs` caută doar `infinite` în CSS/sursă și nu poate prinde o buclă
+  JS (rAF); bucla e acoperită de testele din `tests/macheta-nor.test.mjs` (oprire în afara ecranului și cu tabul ascuns, 0 rAF,
+  oprire la eroare, ceasul și camera fără salt, inclusiv după o absență lungă în ciclul 1).
+
+---
+
+## ADR-0020 — Clădirea „Spirala” și cronologia de 4,5 s: terenul și turnul se construiesc din puncte
+
+**Data:** 2026-12-18 · **Stare:** parțial înlocuit de ADR-0021 (cronologia, canvasurile, etichetele, rularea unică; clădirea rămâne) · **A decis:** Ciprian (clădirea „Spirala”; norul mai lung, clădirea creată din puncte, apoi rezultatul) · **Schimbă:** ADR-0019 (durata 2,8 s și cutiile)
+
+### Context
+Cele două cutii din ADR-0019 erau prea simple pentru o scenă-semnătură. Ciprian cere o clădire modernă, futuristă, și o
+animație mai lungă în care punctele construiesc clădirea, iar rezultatul apare abia apoi.
+
+### Decizie
+- **Clădirea:** turn de 17 etaje din plăci octogonale albe, fiecare rotită cu 3,4° față de cea de dedesubt (54° în total), cu
+  sticla retrasă, pe un podium de sticlă; specificația (`TOWER`, `towerFaces()`) e în `src/lib/macheta-geometry.js`, iar SVG-ul
+  (`buildingSvg()`, doar la build) în `src/lib/macheta-building.js`. Scena (`<svg class="bld">`) și posterul `macheta.v2.svg`
+  folosesc aceeași funcție, deci ies identice prin construcție. Culorile: clase legate de tokeni; tokeni noi `glass-1…4` (hex fix,
+  formula `mix(a, b, t)` în comentariu, verificată în `tests/macheta-poster.test.mjs`); rama din mijloc = `tint-3`.
+- **Cronologia (END = 4500 ms, o singură rulare):** scanerul 150 ms; raza face o tură și punctele desenează terenul (150–1350);
+  turnul se ridică etaj cu etaj din puncte (1150–~3150, 19 trepte: podium, 17 etaje, coroană; pași 115 → 55 ms); muchiile,
+  montanții și lamelele se îndesesc cu ~0,65 s în urma fiecărui etaj; raza se stinge 3150–3450, norul 3350–3950; apoi foile
+  de la 3300 ms, clădirea SVG la 3450 (+450), etichetele la 3950 și 4030.
+- **Garda:** END ≤ 4800 < 5000 (ADR-0014, WCAG 2.2.2, fără buton de pauză); `macheta-hold` = END = 4500 ms.
+- **Canvas 2D pe 2 canvasuri:** `nor-bake` (punctele așezate, coapte o singură dată) și `nor-live` (cele în mișcare, ≤ ~1,5k, și
+  raza). Curbele de nivel se aplatizează direct din atributul `d` (fără `getPointAtLength`, care forța layout-ul: sarcină lungă
+  de 160–270 ms în prototip).
+- **Plasa de siguranță de 750 ms:** fără `nor-on` (script picat, pornire târzie, eroare) foile apar la k × 50 ms, clădirea la
+  300 + 450 ms, etichetele ~500 ms: totul gata în ≤ 800 ms. Pornirea târzie doar dacă `an.pending || !an.currentTime`; `try/catch`
+  în `frame()`; reduced-motion și fără JS: macheta statică, cu clădirea nouă.
+
+### Opțiuni respinse
+| Opțiune | De ce nu |
+|---|---|
+| „Consola” (bare suprapuse în cruce) | mai puțin memorabilă; siluetă fără ritm vertical, deci construcția etaj cu etaj nu se citește |
+| „Lentila” (turn curb cu diagrid) | seamănă cu Gherkin (Londra) |
+| WebGL | context GPU și bibliotecă pentru un efect de 4,5 s; măsurat cu CPU încetinit de 4×, Canvas 2D are p95 ≤ 1,2 ms pe cadru, fără sarcini lungi |
+| three.js | dependență nouă și bundle mult mai mare, fără câștig față de Canvas 2D pentru puncte plate |
+
+### Consecințe
+Chunk-ul norului: 11.717 B minificat, 5.576 B gzip (plafoane 13.312 / 6.336 în `tests/nor-build.mjs`, formula în comentariu). Posterul:
+14.739 B (plafon 16.384). **Revenim dacă:** o poartă (performanță, CI, accesibilitate) pică pe produs.
+
+---
+
+## ADR-0019 — Macheta se naște dintr-un nor de puncte: canvas desenat cu rAF, 2,8 s, o singură rulare
+
+**Data:** 2026-12-18 · **Stare:** parțial înlocuit de ADR-0021 (rularea unică ≤ 5 s) și de ADR-0023 (garda `tests/ill-draw-helpers.mjs`, ștearsă odată cu ilustrațiile) · **A decis:** Ciprian (opțiunea „Macheta se naște din nor”, „încercăm până marți, cu plasă”) · **Schimbă:** ADR-0009 (excepție), ADR-0014 (durata)
+
+### Context
+Demonstrația din scena „Macheta” (foi care se ridică, clădirea care coboară) era corectă, dar generică. Prototipul „Macheta se
+naște din nor” spune ce face SAS 360: un scaner face o tură de 360°, 3.050 de puncte apar pe suprafețele machetei pe măsură ce trece
+raza, apoi apar foile pline, fețele clădirii și etichetele. Starea finală e identică cu cea de azi; animația intră la lansare doar
+dacă trece toate porțile. Plasa de siguranță: dacă norul nu rulează (script picat, culoare ilizibilă, fără `Path2D`, pornire
+târzie, schimbare de prag), macheta apare imediat din CSS, în ≈ 750 ms, ca înainte, nu după 1,8 s.
+
+### Decizie
+- Norul e un `<canvas class="nor">` desenat cu `requestAnimationFrame`, în `src/scripts/macheta-nor.js` (modul inclus de
+  `MachetaScene.astro`, extern și minificat de Astro; CSP `script-src 'self'` respectat). Constantele vin din
+  `src/lib/macheta-geometry.js` (sursa unică); căile foilor se citesc din DOM și nu intră în bundle.
+- **Excepție de la ADR-0009** („doar transform și opacity”): canvasul rulează doar în cele 2,8 s ale demonstrației, o singură
+  rulare, fără buclă. Nu se cere rAF cât tabla nu se vede și niciunul după final: la 2,8 s canvasul se golește, bitmap-ul se
+  eliberează (`width = 0`) și rAF se oprește. Restul rămâne CSS pe `opacity`.
+- Legătura cu poarta `public/js/macheta.v1.js`, **neschimbată** (inclusiv limita de 2.048 B): ordinea `is-playing` →
+  `animationend` pe planul clădirii → `is-done`. Norul pornește la `is-playing` (MutationObserver, ceasul
+  `document.timeline.currentTime`) și se oprește la `is-done`, la scoaterea clasei, la 2800 ms sau la schimbarea pragului de 960 px.
+  „Reia demonstrația” și `pageshow` persisted merg ca înainte.
+- CSS: foile stau de la început în poza finală, cu opacitate 0 sub `.motion-ok:not(.is-done)`; pe `.bplane`, `macheta-hold`
+  (2800 ms, transform identic la capete) e semnalul de final (`animationend`). Dispar `macheta-assemble` și `macheta-land`,
+  deci și `--drop` și constantele `DROP_CQW` / `START_RISE_CQW`.
+- Generarea punctelor (raster de ID-uri 300 × 270, mulberry32 cu seed 360) se face pe 10 bucăți, una pe cadru, nu la încărcarea
+  scriptului (fără sarcini lungi). Culorile vin din tokeni (`--color-accent`, `--color-fg-muted`, `--color-fg`), parsate robust
+  (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`/`rgba()`); dacă un token nu poate fi citit, norul nu rulează.
+- **Cu nor vs fără nor.** Cât rulează norul, scriptul pune clasa `nor-on` pe `.macheta-stage`, iar CSS-ul folosește întârzierile
+  coregrafiei (foi 1800+, fețe 2150, etichete 2450). Fără `nor-on` (norul nu pornește sau s-a oprit) întârzierile sunt scurte
+  (foi `k × 50 ms`, fețe 300 ms, etichete 500 ms; totul gata în ≤ 750 ms): macheta apare imediat. Între moduri se schimbă doar
+  `animation-delay`, niciodată `animation-name` (ar reporni animația). `macheta-hold` rămâne 2800 ms în ambele moduri, deci
+  contractul porții nu se schimbă. Norul rulează doar dacă modulul ajunge înainte ca apariția CSS să înceapă (animația planului
+  clădirii încă „pending” sau la 0); orice pornire mai târzie lasă macheta în modul fără nor, altfel `nor-on` ar muta întârzierile
+  la 1800+ ms în mijlocul apariției și macheta ar dispărea și ar reapărea. O excepție în generare sau desen oprește norul definitiv
+  și scoate `nor-on`. Garduri: `tests/nor-build.mjs` (≤ 800 ms fără nor; max(întârziere + durată) ≤ `END` în ambele moduri).
+- Fără `motion-ok` (reduced-motion) sau fără JS: niciun canvas, foile au opacitate 1. Fără `Path2D` (sau `matchMedia` fără
+  `addEventListener`): scriptul nu face nimic, iar macheta apare imediat, în modul fără nor.
+
+### Opțiuni respinse
+| Opțiune | De ce nu |
+|---|---|
+| Conul razei (un con de lumină care mătură macheta) | semăna a radar; raza fină cu gradient spune „scaner laser” |
+| WebGL | bibliotecă și context GPU pentru 3.050 de puncte care se desenează 2,8 s; canvas 2D încape în buget |
+| Scriptul în `public/js` | ocolește bundler-ul (fără minificare, fără import din geometrie, sursă dublă); poarta rămâne singurul fișier de acolo |
+| Generarea punctelor la încărcare | sarcină lungă (TBT); pe bucăți, câte una pe cadru, sub 10 ms fiecare cu CPU 4× |
+
+### Consecințe
+**Costuri:** un chunk JS de ≈ 7 KB (≈ 3,6 KB gzip) doar pe Acasă; plafoane în `tests/nor-build.mjs` (≤ 7.168 B minificat, ≤ 3.840 B
+gzip). **Garduri:** `tests/macheta-nor.test.mjs` (logica, cu DOM fals), concordanța `END` ↔ `macheta-hold` în `tests/nor-build.mjs`.
+`tests/ill-draw-helpers.mjs` scanează acum doar regulile ilustrațiilor din /tehnologii/, ca o altă regulă `animation:` din
+același chunk CSS (`macheta-hold`) să nu dea fals eșec. **Revenim dacă:** o poartă (performanță, CI, accesibilitate) pică: se scoate
+`import` din `MachetaScene.astro`: fără script nu există `nor-on`, deci CSS-ul rămâne în modul fără nor, adică macheta apare
+imediat (≈ 750 ms), ca înainte de nor. Asta rămâne adevărat și e păzit de testele din `tests/nor-build.mjs`.
+
+---
+
+## ADR-0018 — Sigla „Master Candidate v1.1” pe site: antet, subsol, pictogramă, imagine de distribuire, `LocalBusiness.logo`
+
+**Data:** 2026-12-18 · **Stare:** acceptat · **Schimbă:** ADR-0017 (`logo` în JSON-LD nu mai e interzis pe `LocalBusiness`) și `docs/design/directie.md` („sigla e în lucru”)
+
+### Context
+Pe 18.12.2026 operatorul (aprobatorul clientului) a dat logo-ul: „Master Candidate v1.1”, vectorizat, cu simbol, wordmark, variante
+orizontală și verticală, monocrom, cu variantă negativă. Sursa canonică: `SAS360_Master_Logo/` din folderul planului (5 fișiere).
+Până atunci site-ul avea doar cuvântul „SAS 360” și o pictogramă „360” provizorie. Sigla e „candidat pentru validare”: clientul
+n-a confirmat-o încă ca identitate finală.
+
+### Decizie
+- SVG-urile stau în `src/assets/brand/` cu nume `.v1.`, fără `<desc>` de lucru, cu `fill="currentColor"` (culoarea o dă textul
+  părintelui: `text-fg` în antet, `text-fg-inverse` în subsol, deci varianta negativă fără fișier separat). Doar `svg`, `g`, `path`,
+  `circle`, `title`; garda: `tests/brand-svg.test.mjs` (cu self-test pe SVG-uri rele).
+- Inline, prin `Logo.astro`, cu `aria-hidden`, fără `<title>` și fără `id`-uri duplicate; numele accesibil al linkului spre Acasă rămâne
+  „SAS 360” (text `sr-only`). Înălțime fixă + `aspect-ratio`: fără CLS. Sub 640 px doar simbolul (sigla întreagă nu încape lângă
+  meniu și buton), de la 640 px simbol + cuvânt.
+- Pictograma (`favicon.svg`, `.ico`, PNG 96, apple-touch-icon) vine din simbol, alb pe pătrat grafit (fundal plin: rămâne vizibilă pe
+  teme deschise și închise, deci fără `@media (prefers-color-scheme)` în SVG și fără `<style>`).
+- Imaginea de distribuire `sas360-og.v3.png` (1200 × 630, ≤ 200 KB) are sigla în locul numelui scris; v1 nu mai e folosită. Operatorul
+  o vede înainte de publicare (v1 fusese aprobată pe 17.12). Pe 18.12: v3 = clădirea Spirala (ADR-0020); v2 (clădirea veche, două cutii)
+  nu mai e folosită.
+- JSON-LD: `LocalBusiness.logo` = URL absolut spre `public/img/brand/sas360-logo-512.v1.png` (PNG pătrat 512 × 512, simbol grafit pe White),
+  cum recomandă Google. `logo` rămâne interzis pe celelalte noduri (`Service` etc.); `areaServed`, `sameAs`, `image` rămân interzise.
+
+### Opțiuni respinse
+- **`<img>` în loc de SVG inline:** un SVG încărcat prin `<img>` nu citește `currentColor` din pagină (ar fi negru fix, deci două fișiere
+  pentru negativ), costă o cerere în plus și apare după HTML, cu risc de salt de aspect. Inline: zero cereri, culoare din text, CLS 0.
+- **Fișier separat pentru varianta negativă:** dublează căile (șase fișiere în loc de trei) și se poate desincroniza; cu `currentColor`
+  negativul e doar `text-fg-inverse` pe părinte.
+- **SVG ca `logo` în JSON-LD:** Google recomandă o imagine raster (PNG, JPG, WebP) pentru `logo`; un SVG poate fi ignorat. De aceea PNG 512 × 512.
+
+### Consecințe
+Dacă clientul schimbă sigla: fișiere noi `.v2.`, regenerare cu `docs/design/og/og-image.mjs` și nume noi (`.v2.`), ca URL-urile din
+`og:image` și JSON-LD să nu rămână la fișierul vechi. `public/_headers` interzice `immutable` (un 404 prins la un deploy ar rămâne un an
+în cache): `/img/og/*` are `max-age=3600`, iar `/img/brand/*` nu are regulă proprie (se aplică implicitul Cloudflare pentru assets). Versiunea
+din nume nu garantează deci invalidarea imediată în cache-urile terților (rețele sociale, Google). Cu 3–7 elemente de meniu live, lățimea antetului se re-măsoară (nota din `src/lib/nav-layout.js`): sigla întreagă e cu ~130 px mai
+lată decât fostul cuvânt scris.
+
+---
+
 ## ADR-0017 — Date structurate: afacerea cu `@id` pe fiecare pagină, WebSite pe Acasă, Service și BreadcrumbList pe paginile comerciale
 
 **Data:** 2026-12-17 · **Stare:** acceptat · **Precizează:** ADR-0016 (fără identificare legală în JSON-LD) · **Schimbă:** comportamentul din `localBusiness()` („`@id` doar cu EN deschis”, care nu fusese niciodată ADR)
@@ -124,7 +483,7 @@ ulterior, doar cu consimțământ (banner conform legii), printr-un ADR nou.
 
 ## ADR-0014 — Fără butonul „Pauză animații”
 
-**Data:** 2026-12-16 · **Stare:** acceptat · **A decis:** Ciprian (client) · **Înlocuiește:** partea „butonul de pauză păstrat” din ADR-0009 și decizia internă D13 („butonul de pauză rămâne comutator cu etichetă fixă”)
+**Data:** 2026-12-16 · **Stare:** parțial înlocuit de ADR-0021 (rularea unică ≤ 5 s) · **A decis:** Ciprian (client) · **Înlocuiește:** partea „butonul de pauză păstrat” din ADR-0009 și decizia internă D13 („butonul de pauză rămâne comutator cu etichetă fixă”)
 
 ### Context
 Clientul a cerut: „aș vrea să scoateți acel buton de pauză animații… animațiile merg și gata”. Butonul exista
@@ -141,7 +500,8 @@ B. Dispar componenta `MotionToggle`, `src/lib/motion-pause.js`, clasa `motion-pa
 `sas360:motion-pause` și cheia `pause.label`. Rămân neschimbate `prefers-reduced-motion` (fără animații, macheta
 desenată direct în starea finală), „Reia demonstrația”, starea finală a machetei fără JS, `.hero-enter` și aparițiile la scroll.
 Justificare WCAG 2.2.2: nu mai există animații CSS infinite (`git grep -i infinite -- src public` nu găsește nimic) și macheta
-rulează o singură dată, în aproximativ 1,8 s, sub pragul de 5 s.
+rulează o singură dată, în 4,5 s (ADR-0020; înainte 2,8 s, inițial 1,8 s), sub pragul de 5 s. **Actualizare (ADR-0021, 19.12.2026):**
+macheta rulează acum în buclă, deci această justificare nu mai e valabilă; excepția de la 2.2.2 e asumată în ADR-0021.
 
 ### Consecințe
 **Regulă nouă:** o animație care rulează peste 5 s sau în buclă reintroduce nevoia unui control de pauză; ea se
@@ -307,7 +667,7 @@ B. Harta de rute din proiectul-sursă intern (`src/i18n/routes.ts`, stare `live`
 
 ## ADR-0009 — Mișcarea: sistemul din proiectul-sursă, View Transitions native și metoda Cinematic Web pe scena-semnătură
 
-**Data:** 2026-12-14 · **Stare:** acceptat · **A decis:** echipa, pe cerința operatorului („motion premium”)
+**Data:** 2026-12-14 · **Stare:** acceptat, standardul REVEAL modificat 19.12 de ADR-0025 · **A decis:** echipa, pe cerința operatorului („motion premium”)
 
 ### Context
 Se cere un design premium, cu tranziții fluide. Mișcarea grea strică Core Web Vitals și accesibilitatea.

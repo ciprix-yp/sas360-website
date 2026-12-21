@@ -47,7 +47,7 @@ Titanium + White sunt abaterile lui B aprobate de client pe 14.12 (vezi `directi
 | `--color-fg-inverse-muted` | `#A4B3BF` | text secundar pe grafit | — |
 | `--color-accent-inverse` | `#00D4E8` (Electric cyan) | accent pe grafit: eticheta de finanțare, pătratul opțiunii alese, focus în subsol | **doar** pe `#101820` |
 | `--color-line-inverse` | `#263746` | liniile cartușului din subsol | — |
-| `--color-tint-1` … `--color-tint-5` | `#E5E9EE`, `#DDE3E8`, `#D5DCE2`, `#CCD5DC`, `#C4CED7` | foile machetei (de sus în jos: White, 1, 2, 3, 4, 5), ilustrații | 3–5: fără text normal pe ele (§2) |
+| `--color-tint-1` … `--color-tint-5` | `#E5E9EE`, `#DDE3E8`, `#D5DCE2`, `#CCD5DC`, `#C4CED7` | foile machetei (de sus în jos: White, 1, 2, 3, 4, 5) | 3–5: fără text normal pe ele (§2) |
 | `--color-danger` | `#B42318` | erori de formular | text și margini pe surface; **nu e în manual**, de confirmat la review-ul final |
 
 Reguli:
@@ -129,7 +129,6 @@ Scara (în `@theme`, cu `--text-*--line-height`, `--text-*--letter-spacing`, `--
 | `text-h2` | Space Grotesk 600 | `clamp(1.875rem, 1.4rem + 2vw, 2.75rem)` 30 → 44 px | 1.1 | −0.015em | titlurile secțiunilor (contactul: 700) |
 | `text-h3` | Space Grotesk 600 | `clamp(1.25rem, 1rem + 1vw, 1.75rem)` 20 → 28 px | 1.2 | 0 | serviciile, Academy, Impact (1.5rem) |
 | `text-title-s` | Space Grotesk 600 | 1.125rem (18 px) | 1.3 | 0 | pașii riglei, meniul din panou; echipamentele 1.0625rem |
-| `text-wordmark` | Space Grotesk 700 | 1.375rem (22 px) | 1 | 0.01em | „SAS 360” (până la sigla finală) |
 | `text-lead` | Inter 400 | `clamp(1.0625rem, 1rem + 0.25vw, 1.125rem)` 17 → 18 px | 1.5 | 0 | textul de sub h1 |
 | `text-body` | Inter 400 | `clamp(1rem, 0.95rem + 0.25vw, 1.125rem)` 16 → 18 px | 1.5 | 0 | textul curent |
 | `text-ui` | Inter 500 | 0.9375rem (15 px) | 1.4 | 0 | meniu, etichete de câmp, butonul mic |
@@ -182,10 +181,11 @@ Praguri locale, în afara tokenilor (fiecare apare într-un singur component, ca
 | `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | ieșiri (antetul care se ascunde) |
 | `--t-fast` | 180 ms | apăsare, culoarea chenarului |
 | `--t-base` | 240 ms | hover, apariții scurte, antetul |
-| REVEAL | 650 ms, `power3.out`, y 28 px, stagger 80 ms | secțiunile, prin `src/lib/motion-system.ts` (ADR-0009), neschimbat |
-| Demonstrația | 1,8 s | scena „Macheta” (§4) |
+| REVEAL | 600 ms, `power4.out`, y 24 px titlul / 12 px restul, pauză 80 ms, start `top 96%` | secțiunile, prin `src/lib/motion-system.ts` (ADR-0009, modificat de ADR-0025) |
+| Media | 900 ms (cortina și imaginea, se termină împreună) | fotografiile (ADR-0022, ADR-0025) |
+| Demonstrația | buclă: 9,67 s (ciclul 1), 8,87 s (următoarele) | scena „Macheta” (§4, ADR-0021; excepție asumată de la WCAG 2.2.2, vezi ADR-0021) |
 
-Manualul (p. 22) cere tranziții de 180–300 ms și demonstrații de 1–3 s. REVEAL-ul de 650 ms vine din ADR-0009 și nu e
+Manualul (p. 22) cere tranziții de 180–300 ms și demonstrații de 1–3 s. REVEAL-ul de 600 ms (650 ms până la ADR-0025) vine din ADR-0009 și nu e
 nici una, nici alta; rămâne așa până la review-ul final al manualului.
 
 ## 2. Contrast WCAG AA
@@ -271,15 +271,21 @@ Structura (macheta: `header.site-header`):
 ```
 
 - **Ordinea:** sigla în stânga (`margin-inline-end: auto`), apoi grupul din dreapta: meniul, butonul „Meniu” (când
-  există) și butonul Contact. Butonul Contact e vizibil la orice lățime.
+  există) și butonul Contact. Butonul Contact e vizibil doar peste prag: sub el (cât se vede „Meniu”) pleacă din antet,
+  iar apelul rămâne în hero (decizia din 19.12, ADR-0024). Pagini fără CTA în hero (legal, 404): pe mobil nu au CTA în primul ecran.
 - **Când stă meniul în rând** (CSS, după `data-nav-count`): 1 element la orice lățime; 2 elemente de la 480 px;
   3–7 elemente de la 1120 px. Sub prag, meniul intră în panoul „Meniu”. Măsurat în machetă la 320, 375, 480, 768,
   1024, 1120 și 1280 px, cu 1, 2 și 6 elemente: fără suprapuneri, fără overflow, înălțimea rândului neschimbată.
   Cu 7 elemente (dacă se adaugă Proiecte) rândul ar trebui să încapă de la 1120 px (estimat: ≈ 870 px din 1008
   disponibili); se măsoară când ruta devine live.
-- **Panoul:** sub antet (`position: absolute; top: 100%`), fundal `surface`, linie `line` jos; elementele în
-  Space Grotesk 600 / 18 px, rânduri de 52 px despărțite de linii fine. Se închide cu Escape (focusul revine pe
-  buton), la clic în afară, la alegerea unui link și când antetul se ascunde la scroll.
+- **Panoul „Cortina”:** sub antet (`position: absolute; top: 100%`, `100dvh − --nav-h`), fundal `surface`; elementele în
+  Space Grotesk 600 / 24 px, rânduri de 52 px despărțite de linii fine. Sub prag stă mereu în pagină (clasa `is-sheet`),
+  ascuns cu `visibility`; `is-open` pornește tranzițiile CSS pe `transform` și `opacity`, deci un tap în timpul animației o
+  întoarce din poziția curentă (fără temporizatoare în JS). Deschiderea: planșa coboară (`scaleY`, 380 ms, `ease-signature`),
+  linia de scanare `accent` de 1 px merge pe muchia ei și se stinge la capăt, linkurile intră de sus în jos (fade + 8 px,
+  decalaje care se scurtează). Închiderea: toate odată, 200 ms (`ease-exit`). Mișcare redusă: doar opacitate, 120 ms.
+  Se închide cu Escape (focusul revine pe buton), la clic în afară, la alegerea unui link, când focusul iese din antet
+  (Tab după ultimul link) și când antetul se ascunde la scroll.
 - **Linkurile:** Inter 500 / 15 px, `fg-muted`; la hover și pe pagina curentă `fg`, cu linia `accent` de 1 px
   (scaleX 0 → 1, 240 ms). Pagina curentă are `aria-current="page"`.
 - **Înălțimea:** 64 px sub 640 px, 76 px de la 640 px, plus linia de 1 px: `--nav-h` devine 65 px / 77 px.
@@ -287,7 +293,9 @@ Structura (macheta: `header.site-header`):
 - **Antetul fix:** păstrează comportamentul de azi (se ascunde la scroll în jos după 80 px, revine la scroll în sus),
   doar cu `transform`, 240 ms (`ease-exit` la ascundere, `ease-signature` la revenire). Fundalul la scroll devine
   `surface` plin cu linia `line`, fără `backdrop-filter` (costă pe mobil și nu adaugă nimic pe fundal deschis).
-- **Etichete accesibile:** azi sigla are `aria-label="Acasă"`, care nu conține textul vizibil „SAS 360” (WCAG 2.5.3,
+- **Sigla în antet (18.12):** linkul spre Acasă conține textul „SAS 360” ascuns vizual (`sr-only`) și SVG-uri `aria-hidden`;
+  sub 640 px doar simbolul (40 px înălțime), de la 640 px simbol + cuvânt (44 px). Înălțime fixă și `aspect-ratio`, deci fără CLS.
+- **Etichete accesibile (istoric, 14.12):** azi sigla are `aria-label="Acasă"`, care nu conține textul vizibil „SAS 360” (WCAG 2.5.3,
   Label in Name), iar butonul are „Mergi la formularul de contact”, cu textul vizibil la final. În M1 numele
   accesibil începe cu textul vizibil („SAS 360, Acasă”) sau nu există `aria-label`. Butonul „Discută cu noi” (`cta.discuss`) nu are `aria-label`: numele
   accesibil e textul vizibil.
@@ -323,7 +331,7 @@ identificarea legală stă doar în politica de confidențialitate (ADR-0016).
 | `.btn` | min 48 px înălțime, padding 12 / 22 px, rază 4 px, Inter 500 / 16 px | hover: strat `::before` cu opacitate 0 → 1 (240 ms); apăsare: `scale(0.98)` (180 ms); focus: inel 2 px `accent`, offset 3 px |
 | `.btn-primary` | fundal `surface-inverse`, text `fg-inverse` | hover: stratul Steel; înlocuiește `.btn-primary` gri de azi |
 | `.btn-small` | min 44 px, padding 10 / 16 px, 15 px | butonul Contact din antet |
-| `.btn-outline` | fără fundal, chenar `line-strong`, text `fg`, 15 px | hover: chenar `accent`; „Meniu”, „Reia demonstrația” |
+| `.btn-outline` | fără fundal, chenar `line-strong`, text `fg`, 15 px | hover: chenar `accent`; „Meniu” |
 | `.link` | Inter 500, `fg`, linia `accent` de 1 px sub text | linia crește de la 40% la 100% la hover (240 ms); apăsare: `translateY(1px)` |
 | dezactivat | `aria-disabled="true"`, opacitate 0,5, `cursor: not-allowed` | doar butonul de trimitere, cât timp rulează cererea („Se trimite…”) |
 
@@ -450,27 +458,30 @@ Componentă nouă `src/components/MachetaScene.astro`, cu marcajul din machetă 
 | Foile 0–5 | `.sheet` (div cu un SVG: muchia Titanium și fața cu contur `accent`), `--k` în `style` | `translateY(−k × lift) rotateX(56°) rotateZ(−40°)`, fără perspectivă | `transform` |
 | Muchiile | `.edge` în fiecare SVG | — | `opacity` |
 | Clădirea | `.bplane` (`preserve-3d`) cu două `.box`, fiecare cu 5 fețe `.f` | planul: `translateY` + aceleași rotații; fețele: `rotateX/Y(±90°)`, `translateZ` | planul: `transform`; fețele: `opacity` |
-| Etichetele | `.tag` (de la 960 px) | — | `opacity` |
-| Legenda și butonul „Reia demonstrația” | `figcaption` | — | nu |
+| Descrierea scenei | `figcaption.sr-only` (ADR-0021: fără etichete, legendă sau buton vizibile) | — | nu |
 
-- Planul cu `preserve-3d` nu primește niciodată `opacity` < 1 (ar turti 3D-ul): opacitatea e pe fețe.
-- Înălțimile corpurilor sunt în `cqw`, deci macheta se scalează cu lățimea fără JS.
-- Numărul de straturi compuse în timpul demonstrației: ≈ 19 (6 foi, planul, 2 corpuri, 10 fețe). Memoria de texturi
-  pe mobil la DPR 2 e de ordinul a 10 MB (estimare, de măsurat în Safari Web Inspector, panoul Layers).
+- Clădirea „Spirala” (ADR-0020) e un strat SVG `.bld` (`buildingSvg()`, aceeași funcție ca posterul `macheta.v2.svg`); `.bplane`
+  rămâne gol și poartă doar `macheta-hold`, deci nu mai există corpuri HTML cu `preserve-3d`.
+- Stratul `.bld` e desenat la ridicarea de desktop; pe mobil coboară cu `(3,5cqw − --lift) × 5` (2,5cqw). Scena se scalează
+  cu lățimea fără JS.
+- Numărul de straturi compuse în timpul demonstrației: ≈ 11 (6 foi, planul gol, stratul `.bld`, 2 canvasuri, etichetele).
 - Doar `transform` și `opacity`; nicio citire de layout în timpul demonstrației.
 
 ### 4.2 Pornirea și `will-change`
 
 - Pornește o singură dată, când macheta e vizibilă 40% (`IntersectionObserver`, `threshold: 0.4`), după două
   `requestAnimationFrame` (ca starea de start să fie desenată înainte de animație).
-- În timpul demonstrației scena are clasa `is-playing`; `will-change: transform` stă doar pe `.is-playing .sheet`.
+- În timpul demonstrației scena are clasa `is-playing`; `will-change: opacity` stă doar pe `.is-playing .sheet`.
   La `animationend` pe planul clădirii (cu `event.target === building`, fețele au și ele `animationend`), clasa
   devine `is-done` și `will-change` dispare.
-- Timpii (din `storyboard-B.json`): foile 300–1550 ms (stagger 50 ms, 1000 ms fiecare), muchiile 650–890 ms, clădirea
-  1350–1800 ms, fețele 1350–1590 ms, etichetele 1560–1800 ms. Total 1,8 s.
-- „Reia demonstrația” scoate `is-done` și repornește. La revenirea din back/forward cache (`pageshow` cu
-  `persisted`) scena rămâne în starea finală.
-- Fără buton de pauză (ADR-0014): demonstrația rulează o singură dată, în aproximativ 1,8 s.
+- Timpii (sursa unică: `src/lib/macheta-timeline.js`, ADR-0021): ciclul 1 = 9670 ms: naștere 0–4650 (scanarea terenului 60–1010,
+  turnul etaj cu etaj de la 950 ms), stare finală 3000, dizolvare de sus în jos 1920, pauză 100. Ciclurile 2+ = 8870 ms (naștere
+  3850, fără teren). Foile pline din CSS de la 650 ms (pași 0, 74, 136, 186, 224, 250 ms, 500 ms fiecare); `macheta-hold`
+  (4800 ms = END) e semnalul porții (`is-done`), apoi bucla continuă în JS, pe un singur canvas care desenează și turnul live.
+- Camera de dronă: θ = −40° + 4°/s · (lt − 6150)/1000 + 60° · clamp(scrollY/R, 0, 1), netezit (τ = 120 ms); foile se rotesc
+  prin CSS 3D (`--orb`). Ceasul buclei avansează doar cu scena în ecran și tabul vizibil. Fără buton „Reia”. La revenirea din
+  back/forward cache (`pageshow` cu `persisted`) scena rămâne în starea finală.
+- Bucla încalcă WCAG 2.2.2, excepție asumată de operator (ADR-0021, înlocuiește „o singură rulare, ≤ 5 s” din ADR-0014).
 
 ### 4.3 Poarta de mișcare și CSP
 
@@ -491,7 +502,7 @@ CSP-ul din `public/_headers` are `script-src 'self'` și `style-src 'self'`, dec
 
 | Situație | Ce vede vizitatorul |
 |---|---|
-| `prefers-reduced-motion: reduce` | starea finală, desenată direct; fără butonul „Reia demonstrația” |
+| `prefers-reduced-motion: reduce` | starea finală, desenată direct; fără canvas, fără orbită, 0 rAF |
 | Fără JS sau scriptul nu s-a încărcat | starea finală (lipsește `motion-ok`) |
 | `@supports not (transform-style: preserve-3d)` sau `@supports not (width: 1cqw)` | imaginea statică a stării finale (`.model` ascuns, posterul afișat) |
 
@@ -578,5 +589,5 @@ Fiecare pas se termină cu testele existente verzi, `pre-commit` curat și o cap
   preselecția din URL fără reflectarea parametrului. Șablonul și schimbarea serverului trebuie livrate împreună, altfel formularul
   trimite valori pe care serverul de azi le respinge.
 - **Fonturile:** fără subset, Acasă încarcă zece fișiere de font (≈ 197 KB); bugetul de la §5 pică.
-- **REVEAL de 650 ms** e în afara intervalelor din manual (§1.5); dacă review-ul final cere 300 ms, se schimbă o
-  singură constantă în `motion-system.ts`.
+- **REVEAL de 600 ms** (650 ms până la ADR-0025) e în afara intervalelor din manual (§1.5); dacă review-ul final cere 300 ms, se schimbă
+  jetonul `--t-enter` și oglinda lui `MOTION.enter` (testul de paritate le ține la fel).

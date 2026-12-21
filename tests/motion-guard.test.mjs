@@ -2,7 +2,8 @@
 // Garda pe codul real e în motion-system.test.mjs; aici se păzește că regulile prind ce trebuie și nu dau fals pozitiv.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { astroContexts, infiniteOffenders, reducedMotionDecls, tailwindInfiniteClasses } from './motion-guard-helpers.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { astroContexts, infiniteOffenders, literalMotionOffenders, reducedMotionDecls, tailwindInfiniteClasses } from './motion-guard-helpers.mjs';
 
 test('Tailwind: animate-spin, -ping, -pulse, -bounce se prind ca clase întregi, și cu variante', () => {
   for (const cls of ['animate-spin', 'animate-ping', 'animate-pulse', 'animate-bounce']) {
@@ -127,4 +128,134 @@ test('reduced-motion în CSS-ul construit: nu se potrivește cu no-preference, c
   const outside = '*,:before,:after{animation-duration:.01ms!important}@media (prefers-reduced-motion:reduce){.a{x:y}}';
   assert.equal(reducedMotionDecls(outside, ['*', ':before', ':after']), null);
   assert.equal(reducedMotionDecls('', ['*']), null);
+});
+
+// Sistemul de mișcare v2: o singură sursă pentru curbe și durate (tokenii din @theme). Excepții documentate:
+// public/js/ și src/styles/macheta.css (cronologia machetei, ADR-0014/0021: categorie separată, în ms și cu animații proprii)
+// și tot ce e legat de scroll (`animation-timeline`).
+test('v2 (fixture): cubic-bezier( și duratele literale se prind; tokenii, 0s, @theme, scroll-timeline nu', () => {
+  assert.equal(literalMotionOffenders('a.css', '.a{transition:opacity .3s ease}').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.a{animation:x 600ms linear both}').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.a{transition-duration:0.2s}').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.a{animation-delay:calc(var(--k) * 50ms)}').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.a{transition:top var(--t-base) cubic-bezier(.2,0,0,1)}').length, 1);
+  assert.deepEqual(literalMotionOffenders('a.css', '.a{transition:top var(--t-base) var(--ease-signature)}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '.a{transition:visibility 0s linear var(--menu-out)}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '*{animation-duration:0.01ms!important}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '@theme{--ease-x:cubic-bezier(0,0,1,1);--t-base:240ms}.a{x:y}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '/* transition: all 3s cubic-bezier(0,0,1,1) */.a{x:y}'), []);
+  // `animation-timeline` nu mai e excepție (nimic din src/ nu o folosește): durata literală se prinde și lângă ea
+  assert.equal(literalMotionOffenders('a.css', '.a{animation:draw 1s linear both;animation-timeline:view()}').length, 1);
+});
+
+test('v2 (fixture, lot 3): durată literală într-o proprietate custom, în afara @theme', () => {
+  assert.equal(literalMotionOffenders('a.css', '.p{--menu-in:380ms;transition:transform var(--menu-in)}').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.p{--lead: 20ms; --step: 40ms}').length, 2);
+  assert.deepEqual(literalMotionOffenders('a.css', '@theme{--t-sheet-lead:20ms}.p{--lead:var(--t-sheet-lead);--n:0ms;--k:1.5}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '.p{--d:calc(var(--lead) + var(--step) * 2)}'), []);
+});
+
+test('v2 (fixture, lot 3): comentariile HTML și // din .astro nu se scanează; codul real din același fișier da', () => {
+  assert.deepEqual(literalMotionOffenders('a.astro', '<!-- .a{transition:opacity .3s} -->\n<p>x</p>'), []);
+  // `//` NU e comentariu în CSS: `url(//x.test/a.png);transition:opacity .3s` pe un rând trebuie prins (review MINOR 4)
+  assert.equal(literalMotionOffenders('a.astro', '<style>.a{background:url(//x.test/a.png);transition:opacity .3s}</style>').length, 1);
+  assert.equal(literalMotionOffenders('a.css', '.a{background:url(//x.test/a.png);transition:opacity .3s}').length, 1);
+  // dar în frontmatter și în <script> rămâne comentariu
+  assert.deepEqual(literalMotionOffenders('a.astro', '---\n// transition: opacity .3s\n---\n<p>x</p>'), []);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<script>\n// el.style.transition = "opacity .3s"\n</script>'), []);
+  assert.equal(literalMotionOffenders('a.astro', '<!-- ok -->\n<style>.a{transition:opacity .3s}</style>').length, 1);
+  // comentarii imbricate/împletite: după ștergere nu rămâne un comentariu nou care să ascundă sau să arate cod
+  assert.deepEqual(literalMotionOffenders('a.astro', '<!<!-- x -->-- .a{transition:opacity .3s} -->'), []);
+  assert.equal(literalMotionOffenders('a.astro', '<style>@import "https://x.test/a.css";.a{transition:opacity .3s}</style>').length, 1);
+});
+
+test('v2 (fixture, lot 3): curbele-cuvânt (ease, ease-in, ease-out, ease-in-out) se prind; tokenii și linear nu', () => {
+  for (const curve of ['ease', 'ease-in', 'ease-out', 'ease-in-out']) {
+    assert.equal(literalMotionOffenders('a.css', `.a{transition:opacity var(--t-base) ${curve}}`).length, 1, curve);
+    assert.equal(literalMotionOffenders('a.css', `.a{animation:x var(--t-base) ${curve} both}`).length, 1, curve);
+    assert.equal(literalMotionOffenders('a.css', `.a{transition-timing-function:${curve}}`).length, 1, curve);
+  }
+  assert.deepEqual(literalMotionOffenders('a.css', '.a{transition:opacity var(--t-base) var(--ease-signature)}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '.a{transition:opacity var(--t-base) var(--ease-exit),transform var(--t-base) linear}'), []);
+  assert.deepEqual(literalMotionOffenders('a.css', '.a{transition-timing-function:var(--ease-signature)}'), []);
+});
+
+test('v2 (fixture, lot 3): clasele Tailwind duration-N, delay-N, ease-in|out|in-out din class se prind; ease-signature și textul nu', () => {
+  for (const cls of ['duration-300', 'delay-150', 'ease-in', 'ease-out', 'ease-in-out', 'md:duration-500', '!delay-75']) {
+    assert.equal(literalMotionOffenders('a.astro', `<div class="p-2 ${cls} text-fg"></div>`).length, 1, cls);
+  }
+  assert.equal(literalMotionOffenders('a.astro', "<div class:list={['p-2', 'duration-300']}></div>").length, 1);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<div class="ease-signature duration-fast p-2"></div>'), []);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<p>Livrăm cu duration-300 în text, delay-150 și ease-in.</p>'), []);
+});
+
+test('C16 (fixture): clasele Tailwind arbitrare duration-[…] și delay-[…] se prind; cu var(--token) și textul nu', () => {
+  assert.equal(literalMotionOffenders('a.astro', '<div class="p-2 duration-[300ms] text-fg"></div>').length, 1);
+  assert.equal(literalMotionOffenders('a.astro', '<div class="md:delay-[.2s]"></div>').length, 1);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<div class="duration-[var(--t-base)] delay-[var(--beat)]"></div>'), []);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<p>duration-[300ms] în text</p>'), []);
+});
+
+test('C16 (fixture): duration:/delay:/stagger: numerice în cod GSAP se prind; tokenii, obiectele sursă și macheta nu', () => {
+  assert.equal(literalMotionOffenders('src/lib/x.ts', 'gsap.to(x, { duration: 0.7 });').length, 1);
+  assert.equal(literalMotionOffenders('src/lib/x.ts', 'gsap.to(x, { delay: .2, stagger: 0.08 });').length, 2);
+  assert.equal(literalMotionOffenders('src/scripts/x.js', 'gsap.to(x, { duration: 1 });').length, 1);
+  assert.equal(literalMotionOffenders('a.astro', '<p>x</p><script>gsap.to(x, { duration: 0.7 });</script>').length, 1);
+  assert.deepEqual(literalMotionOffenders('src/lib/x.ts', 'gsap.to(x, { duration: REVEAL.duration, delay: 0, stagger: MOTION.beat });'), []);
+  assert.deepEqual(literalMotionOffenders('src/lib/x.ts', '// gsap.to(x, { duration: 0.7 })\nconst a = 1;'), []);
+  // excepțiile sunt legate de fișier (MINOR 3): obiectele sursă doar în motion-system.ts, `new Lenis` doar în BaseLayout.astro
+  assert.deepEqual(literalMotionOffenders('src/lib/motion-system.ts', 'export const MEDIA = { curtain: { duration: 0.9 }, scan: { delay: 0.1 } } as const;'), []);
+  assert.deepEqual(literalMotionOffenders('src/layouts/BaseLayout.astro', '<script>const l = new Lenis({ duration: 1.2 });</script>'), []);
+  assert.equal(literalMotionOffenders('src/lib/x.ts', 'export const MEDIA = { curtain: { duration: 0.9 } } as const;').length, 1);
+  assert.equal(literalMotionOffenders('src/components/x.astro', '<script>const REVEAL = { duration: 0.7 };</script>').length, 1);
+  assert.equal(literalMotionOffenders('src/components/x.astro', '<script>const l = new Lenis({duration: 3});</script>').length, 1);
+  assert.deepEqual(literalMotionOffenders('src/scripts/macheta-nor.js', 'gsap.to(x, { duration: 0.7 });'), []);
+  assert.deepEqual(literalMotionOffenders('a.astro', '<p>duration: 0.7 în text</p>'), []);
+});
+
+function sourceFiles(dir, ext) {
+  return readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true, recursive: true })
+    .filter((e) => e.isFile() && ext.some((x) => e.name.endsWith(x)))
+    .map((e) => `${dir}/${e.parentPath.slice(e.parentPath.indexOf(dir) + dir.length + 1)}/${e.name}`.replace(/\/\//g, '/'));
+}
+
+test('v2 (cod real): niciun cubic-bezier( și nicio durată literală de tranziție/animație în src/ în afara @theme', () => {
+  const files = [
+    ...sourceFiles('src/styles', ['.css']).filter((f) => f !== 'src/styles/macheta.css'),
+    ...sourceFiles('src/components', ['.astro']),
+    ...sourceFiles('src/layouts', ['.astro']),
+    ...sourceFiles('src/pages', ['.astro']),
+    // durate GSAP literale (C16): codul din lib și scripts; macheta-*.js e categoria separată (ADR-0014/0021), exclusă în gardă
+    ...sourceFiles('src/lib', ['.ts', '.js']),
+    ...sourceFiles('src/scripts', ['.js']),
+  ];
+  assert.ok(files.length >= 10 && files.includes('src/styles/global.css') && files.includes('src/components/NavBar.astro'), files.join());
+  const offenders = files.flatMap((f) => literalMotionOffenders(f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')));
+  assert.deepEqual(offenders, [], `valori de mișcare literale: folosește tokenii din @theme (global.css): ${offenders.join('; ')}`);
+});
+
+// Lenis <-> GSAP (v2, pasul 9): GSAP e deja încărcat pe toate paginile pe care rulează Lenis (BaseLayout încarcă și
+// initMotion, care importă gsap), deci ticker-ul GSAP conduce Lenis: un singur driver rAF pentru scroll.
+test('v2 (cod real): BaseLayout are un singur driver de scroll (gsap.ticker -> lenis.raf), fără rAF propriu; window.lenis rămâne expus', () => {
+  const layout = readFileSync(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8');
+  const code = layout.replace(/\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g, '');
+  assert.ok(!code.includes('requestAnimationFrame'), 'BaseLayout nu mai are bucla rAF proprie');
+  assert.equal(code.match(/lenis\.raf\(/g)?.length, 1, 'lenis.raf apelat într-un singur loc');
+  assert.match(code, /gsap\.ticker\.add\(\(time: number\) => lenis\.raf\(time \* 1000\)\)/);
+  assert.match(code, /lenis\.on\('scroll', ScrollTrigger\.update\)/);
+  assert.match(code, /gsap\.ticker\.lagSmoothing\(0\)/);
+  assert.match(code, /\['lenis'\] = lenis/);
+  // reduced-motion: nimic din toate astea nu rulează fără Lenis (ramura `if (!prefersReducedMotion)`)
+  const branch = code.indexOf('if (!prefersReducedMotion)');
+  assert.ok(branch !== -1 && branch < code.indexOf('new Lenis(') && branch < code.indexOf('gsap.ticker.add'));
+  // nimeni altcineva nu conduce Lenis
+  const others = ['src/components/NavBar.astro', 'src/lib/nav-panel-init.js', 'src/lib/nav-layout.js', 'src/lib/motion-system.ts'].filter((f) =>
+    /lenis\.raf\(/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')),
+  );
+  assert.deepEqual(others, [], 'alt driver rAF pentru scroll');
+});
+
+test('v2 (cod real): TS-ul din src/lib nu are cubic-bezier( (curbele GSAP vin din MOTION.ease)', () => {
+  const offenders = sourceFiles('src/lib', ['.ts']).filter((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '').includes('cubic-bezier('));
+  assert.deepEqual(offenders, []);
 });
