@@ -332,7 +332,7 @@ for (const [nume, leave, back] of [
   });
 }
 
-test('R = min(ieșirea hero-ului, ieșirea scenei), minim 400 px; ieșirea = sus + înălțime − --nav-h (hero 100 + 900 − 56 = 944; scenă 300 + 450 − 56 = 694)', () => {
+test('R = min(ieșirea hero-ului, ieșirea scenei), minim 240 px sub 60rem și 400 de la 60rem; ieșirea = sus + înălțime − --nav-h (hero 100 + 900 − 56 = 944; scenă 300 + 450 − 56 = 694)', () => {
   const half = (opts, y) => {
     const p = setup(opts);
     START(p);
@@ -347,8 +347,9 @@ test('R = min(ieșirea hero-ului, ieșirea scenei), minim 400 px; ieșirea = sus
   // hero-ul iese înaintea scenei (444 < 694): R = 444
   assert.ok(Math.abs(half({ heroRect: { top: 0, height: 500 } }, 222) - CAMERA.orbit / 2) <= 0.05, 'hero mai scurt: R din hero');
   assert.ok(Math.abs(half({ heroRect: { top: 0, height: 1400 } }, 347) - CAMERA.orbit / 2) <= 0.05, 'hero mai lung: R tot din scenă');
-  // minim 400: scena de sus iese la 244 → R = 400
-  assert.ok(Math.abs(half({ stageRect: { top: 0, height: 300 } }, 200) - CAMERA.orbit / 2) <= 0.05, 'minim 400 px');
+  // sub 60rem minimul e 240: scena de sus iese la 144 → R = 240; de la 60rem e 400
+  assert.ok(Math.abs(half({ stageRect: { top: 0, height: 200 } }, 120) - CAMERA.orbit / 2) <= 0.05, 'sub 60rem: minim 240 px');
+  assert.ok(Math.abs(half({ stageRect: { top: 0, height: 200 }, desktop: true }, 200) - CAMERA.orbit / 2) <= 0.05, 'de la 60rem: minim 400 px');
   // fără secțiune: hero = scena → R = 694
   assert.ok(Math.abs(half({ heroRect: null }, 347) - CAMERA.orbit / 2) <= 0.05, 'fără secțiune: din scenă');
 });

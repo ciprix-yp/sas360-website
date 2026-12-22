@@ -451,7 +451,7 @@ import { C0, CP, OX, OY, SHIFT, SP, UNIT, camera, createTower } from './macheta-
     base = 1.05 * dpr;
     lift = LIFT[mq.matches ? 1 : 0];
   }
-  // R = min(ieșirea hero-ului, ieșirea scenei), cu minim 400 px. „Ieșirea” e scroll-ul la care partea de jos a elementului
+  // R = min(ieșirea hero-ului, ieșirea scenei), cu minim 240 px sub 60rem (scena e sus și mică) și 400 px de la 60rem. „Ieșirea” e scroll-ul la care partea de jos a elementului
   // ajunge sub meniu (sus + înălțime − `--nav-h`). Bucla se oprește când scena nu mai e vizibilă (ADR-0021), deci rotirea
   // trebuie să se încheie până atunci: altfel pe mobil (scena iese înaintea hero-ului) se văd doar ~22° din 40°. Fără
   // secțiune (marcaj schimbat), hero-ul = scena. Citit doar la încărcare și la redimensionare, niciodată pe scroll.
@@ -460,8 +460,9 @@ import { C0, CP, OX, OY, SHIFT, SP, UNIT, camera, createTower } from './macheta-
     var y = w.scrollY || 0;
     var exit = function (el) { var b = el.getBoundingClientRect(); return b.top + y + b.height - nav; };
     var hero = (scene.closest && scene.closest('section')) || stage;
-    R = Math.max(400, Math.min(exit(hero), exit(stage)));
+    R = Math.max(mq.matches ? 400 : 240, Math.min(exit(hero), exit(stage)));
   }
+  function remeasure() { if (cv && !dead) { wc = 0; size(); measure(); } }
 
   function init() {
     var cs = w.getComputedStyle(root);
@@ -517,7 +518,10 @@ import { C0, CP, OX, OY, SHIFT, SP, UNIT, camera, createTower } from './macheta-
 
   mq.addEventListener('change', function () { if (cv && !dead) { size(); measure(); } });
   w.addEventListener('scroll', kick, { passive: true });
-  w.addEventListener('resize', function () { if (cv && !dead) { wc = 0; size(); measure(); } });
+  w.addEventListener('resize', remeasure);
+  // Scena își poate schimba mărimea fără `resize` (rândul ei depinde de text); fonturile web mută textul după prima măsurare
+  if (w.ResizeObserver) new w.ResizeObserver(remeasure).observe(stage);
+  if (d.fonts && d.fonts.ready) d.fonts.ready.then(remeasure);
   // Tab ascuns: bucla stă (0 rAF), ceasul ei nu avansează; la întoarcere continuă din același punct
   d.addEventListener('visibilitychange', function () { if (d.hidden) halt(); else kick(); });
 

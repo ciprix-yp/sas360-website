@@ -3,17 +3,16 @@
    schimbă: așezarea vine din `grid-row`. `.hero-copy` devine `display: contents`, ca textele și macheta să fie în aceeași grilă.
    Înălțimea primului ecran e dată de `.hero-grid::before`, întins peste rândurile 1–5: rândul machetei (`1fr`) primește ce rămâne
    după text, deci mărimea scenei vine doar din CSS (fără JS, fără salt). `svh` = ecranul cu barele browserului vizibile.
+   Spațiile și mărimea H1 sunt tokenii `--hero-gap` și `--hero-h1` din global.css, comuni cu celelalte pagini.
    De la 60rem în sus nimic nu se schimbă (text și machetă alături). */
 @media (max-width: 59.999rem) {
   .hero {
     --hero-first: calc(100vh - var(--nav-h) - 1rem);
-    --hero-gap: clamp(0.5rem, 1.8vh, 1.25rem);
     padding-top: 0;
   }
   @supports (height: 100svh) {
     .hero {
       --hero-first: calc(100svh - var(--nav-h) - 1rem);
-      --hero-gap: clamp(0.5rem, 1.8svh, 1.25rem);
     }
   }
   .hero-grid {
@@ -37,6 +36,10 @@
     align-self: stretch;
     margin-inline: calc(-1 * var(--margin));
     overflow-x: clip;
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--color-line-strong) 6%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--color-line-strong) 6%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
   .hero-copy > * {
     grid-column: 1;
@@ -49,6 +52,7 @@
   .hero-copy > .hero-title {
     grid-row: 3;
     margin-top: calc(var(--hero-gap) * 0.75);
+    font-size: var(--hero-h1);
   }
   .hero-copy > .hero-intro {
     grid-row: 4;
@@ -69,22 +73,25 @@
       overflow: hidden;
     }
   }
-  /* Fără unități `cqh` (Safari < 16): zoom 112% centrat, mărimea de dinainte. Selectorul are specificitate (0,3,0): regula de
-     bază `[data-scene="macheta"] .macheta-stage { width: 100% }` din macheta.css (0,2,0, vine mai târziu) n-o poate anula. */
-  .hero-media [data-scene="macheta"] .macheta-stage {
-    width: 112%;
-    margin-left: -6%;
+  /* Rezerva fără unități `cqh` (Safari < 16): lățimea scenei estimată din înălțimea ecranului. Specificitate (0,4,0):
+     `[data-scene="macheta"] .macheta-stage { width: 100% }` din macheta.css n-o poate anula, iar regula `cqh` de mai jos da. */
+  .hero .hero-media [data-scene="macheta"] .macheta-stage {
+    --w: clamp(167px, (100vh - 26rem) * 1.111, 112vw);
+    width: var(--w);
+    margin-left: calc(50% - var(--w) / 2);
+    background-image: none;
+  }
+  @supports (height: 1svh) {
+    .hero .hero-media [data-scene="macheta"] .macheta-stage {
+      --w: clamp(167px, (100svh - 26rem) * 1.111, 112vw);
+    }
   }
   /* Scena încape în rândul ei: cel mult 112% din lățimea ecranului și cel mult înălțimea rândului × 10/9. Când e mai îngustă
      decât ecranul, foile ies din tablă fără să fie tăiate pe verticală în mijlocul ecranului (decupajul lateral îl face
-     `.hero-media`, cât ecranul), iar grila de fundal trece pe `.hero-media`, pe toată lățimea. */
+     `.hero-media`). */
   @supports (height: 1cqh) {
     .hero-media {
       container-type: size;
-      background-image:
-        linear-gradient(color-mix(in srgb, var(--color-line-strong) 6%, transparent) 1px, transparent 1px),
-        linear-gradient(90deg, color-mix(in srgb, var(--color-line-strong) 6%, transparent) 1px, transparent 1px);
-      background-size: 24px 24px;
     }
     .hero-media [data-scene="macheta"] {
       display: flex;
@@ -92,11 +99,10 @@
       justify-content: center;
       height: 100%;
     }
-    .hero .hero-media [data-scene="macheta"] .macheta-stage {
+    .hero .hero-grid .hero-media [data-scene="macheta"] .macheta-stage {
       flex: none;
       width: min(112cqw, 111.11cqh);
       margin-left: calc(50cqw - min(56cqw, 55.555cqh));
-      background-image: none;
     }
     .hero-media [data-scene="macheta"] .model {
       overflow: visible;
@@ -105,15 +111,10 @@
   }
 }
 
-/* Ecranele cele mai scunde: H1 coboară puțin (textul rămâne la mărimea lui). */
-@media (max-width: 59.999rem) and (max-height: 36rem) {
-  .hero-copy > .hero-title {
-    font-size: 2rem;
-  }
-}
-
-/* Portret foarte scund (de ex. 320×460): macheta de 150 px nu încape peste text și CTA, deci trece sub CTA. */
-@media (max-width: 59.999rem) and (max-height: 30rem) and (orientation: portrait) {
+/* Portret foarte scund (de ex. 375×481, sau 320×540, unde textul e mai înalt): macheta de 150 px nu încape peste text și CTA,
+   deci trece sub CTA. */
+@media (max-width: 59.999rem) and (max-height: 32.5rem) and (orientation: portrait),
+  (max-width: 21rem) and (max-height: 34rem) and (orientation: portrait) {
   .hero-grid {
     grid-template-rows: auto;
   }
@@ -122,19 +123,19 @@
   }
   .hero-media {
     grid-area: 7 / 1;
-    height: calc(100vw * 0.9);
     margin-top: 1.5rem;
   }
-  .hero-copy > .eyebrow {
-    margin-top: 0.75rem;
+  /* fără `cqh` scena își dă singură înălțimea; o înălțime fixă ar face-o să se reverse peste secțiunea următoare */
+  @supports (height: 1cqh) {
+    .hero-media {
+      height: calc(100vw * 0.9);
+    }
   }
 }
 
-/* Telefon pe orizontală: text și machetă alături; cele două rânduri `1fr` centrează textul în primul ecran. */
+/* Telefon pe orizontală: text și machetă alături; cele două rânduri `1fr` centrează textul în primul ecran. Scena stă în
+   coloana ei (cel mult 89% din lățime), ca foile care ies din tablă să rămână în decupaj: fără derulare orizontală. */
 @media (max-width: 59.999rem) and (max-height: 32rem) and (orientation: landscape) {
-  .hero {
-    --hero-gap: 0.5rem;
-  }
   .hero-grid {
     grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
     grid-template-rows: 1fr repeat(4, auto) 1fr auto;
@@ -145,23 +146,30 @@
   .hero-media {
     grid-area: 1 / 2 / 7 / 3;
     margin-inline: 0 calc(-1 * var(--margin));
-    overflow: visible;
-    background-image: none;
   }
   .hero-copy > .hero-body {
     grid-row: 7;
   }
-  .hero-copy > .hero-title {
-    font-size: 2rem;
+  .hero .hero-media [data-scene="macheta"] .macheta-stage {
+    --w: min(35vw, (100vh - 6rem) * 1.111);
+  }
+  @supports (height: 1svh) {
+    .hero .hero-media [data-scene="macheta"] .macheta-stage {
+      --w: min(35vw, (100svh - 6rem) * 1.111);
+    }
+  }
+  @supports (height: 1cqh) {
+    .hero .hero-grid .hero-media [data-scene="macheta"] .macheta-stage {
+      width: min(89cqw, 111.11cqh);
+      margin-left: calc(50cqw - min(44.5cqw, 55.555cqh));
+    }
   }
 }
 
-/* Orizontală mică (de ex. 667×325): două coloane ar rupe textul pe prea multe rânduri și CTA-ul ar ieși din ecran. Textul ia
-   toată lățimea, iar macheta trece sub el, la mărimea potrivită cu înălțimea ecranului. */
-@media (max-width: 44.999rem) and (max-height: 32rem) and (orientation: landscape) {
-  .hero {
-    --hero-gap: 0.375rem;
-  }
+/* Orizontală mică (de ex. 667×325) sau foarte scundă (de ex. 740×300): două coloane ar rupe textul pe prea multe rânduri și
+   CTA-ul ar ieși din ecran. Textul ia toată lățimea, iar macheta trece sub el. */
+@media (max-width: 44.999rem) and (max-height: 32rem) and (orientation: landscape),
+  (max-width: 59.999rem) and (max-height: 20rem) and (orientation: landscape) {
   .hero-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
@@ -171,12 +179,18 @@
   }
   .hero-media {
     grid-area: 8 / 1;
-    height: var(--hero-first);
     margin-inline: calc(-1 * var(--margin));
     margin-top: 1.5rem;
-    overflow-x: clip;
+  }
+  @supports (height: 1cqh) {
+    .hero-media {
+      height: var(--hero-first);
+    }
+  }
+  .hero-copy > .hero-intro {
+    max-width: none;
   }
   .hero-copy > .eyebrow {
-    margin-top: 0.5rem;
+    margin-top: 0.25rem;
   }
 }

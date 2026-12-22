@@ -244,17 +244,31 @@ test('CSS (dist): mărimea tablei din hero (cel mult 112% din ecran și cel mult
     .filter((r) => r.selector.split(',').some((s) => s.trim().endsWith('.macheta-stage')) && /(^|;)width:/.test(r.decls));
   assert.ok(widthRules.length >= 2, 'regula de bază și cea de hero');
   const winner = widthRules.reduce((a, b) => (spec(b.selector) > spec(a.selector) || (spec(b.selector) === spec(a.selector) && b.order > a.order) ? b : a));
-  assert.match(winner.decls, /(^|;)width:min\(112cqw,111\.11cqh\)/, `câștigă ${winner.selector}{${winner.decls}}`);
+  assert.match(winner.decls, /(^|;)width:min\(\d+cqw,111\.11cqh\)/, `câștigă ${winner.selector}{${winner.decls}}`);
+  assert.ok(widthRules.some((r) => /(^|;)width:min\(112cqw,111\.11cqh\)/.test(r.decls) && spec(r.selector) === spec(winner.selector)), 'pe portret: cel mult 112%');
   // Specificitatea câștigătoarei e strict mai mare decât a celorlalte: ordinea fișierelor (din hash) nu decide niciodată.
   // Limitele testului: ignoră `@layer` și `@media`, iar `:not()` e numărat simplificat (ca pseudo-clasă, nu după argument).
   const ruleSpec = (r) => Math.max(...r.selector.split(',').filter((s) => s.trim().endsWith('.macheta-stage')).map(spec));
-  for (const other of widthRules.filter((r) => r !== winner)) {
+  // Egale cu ea pot fi doar celelalte reguli `cqh` (varianta de pe orizontală, separată prin @media).
+  for (const other of widthRules.filter((r) => r !== winner && !/111\.11cqh/.test(r.decls))) {
     assert.ok(ruleSpec(winner) > ruleSpec(other), `specificitate egală sau mai mare la ${other.selector}{${other.decls}} față de ${winner.selector}`);
   }
-  assert.match(winner.decls, /(^|;)margin-left:calc\(50cqw - min\(56cqw,55\.555cqh\)\)/);
-  // rezerva fără `cqh`: zoom 112% centrat, mai specifică decât baza
-  const fallback = widthRules.find((r) => /(^|;)width:112%/.test(r.decls));
-  assert.ok(fallback && /margin-left:-6%/.test(fallback.decls) && spec(fallback.selector) > 2, 'rezerva 112%');
+  assert.ok(widthRules.some((r) => /(^|;)margin-left:calc\(50cqw - min\(56cqw,55\.555cqh\)\)/.test(r.decls)), 'centrare pe portret');
+  // rezerva fără `cqh` (Safari 15): lățimea din `--w`, mai specifică decât baza
+  const fallback = widthRules.find((r) => /(^|;)width:var\(--w\)/.test(r.decls));
+  assert.ok(fallback && /margin-left:calc\(50% - var\(--w\) ?\/ ?2\)/.test(fallback.decls) && spec(fallback.selector) > 2, 'rezerva --w');
+});
+
+// ADR-0029: spațiile și H1 din hero au un singur loc, global.css; hero.css și servicii.css doar le citesc.
+test('CSS: --hero-gap, --hero-pad și --hero-h1 sunt definite doar în global.css', () => {
+  const dir = new URL('../src/styles/', import.meta.url);
+  const defining = readdirSync(dir).filter((f) => f.endsWith('.css') && /--hero-(gap|pad|h1)\s*:/.test(readFileSync(new URL(f, dir), 'utf8')));
+  assert.deepEqual(defining, ['global.css']);
+  const rules = cssFiles(openBuild()).flatMap(innermostRules);
+  for (const token of ['gap', 'pad', 'h1']) {
+    assert.ok(rules.some((r) => r.selector.startsWith(':root') && r.decls.includes(`--hero-${token}:`)), `--hero-${token} lipsește din dist`);
+  }
+  assert.ok(rules.some((r) => r.selector === '.svc-hero-copy>h1' && /font-size:var\(--hero-h1\)/.test(r.decls)), '.svc-hero citește tokenul');
 });
 
 // ADR-0029: hero-ul pe ecrane sub 60rem încape în primul ecran. Pică dacă regula dispare.
