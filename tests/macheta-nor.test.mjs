@@ -36,14 +36,15 @@ const classList = (initial = []) => {
 };
 
 /** Un context 2D fals: orice metodă e un gol; `fillRect` se înregistrează ca { style, alpha } (punctele, raza și scanerul). */
-const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false } = {}) => {
+const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false, onClear = null } = {}) => {
   // `throwOnDraw`: true = aruncă din primul cadru; un număr N = aruncă după N cadre desenate (eroare în bucla vie)
   let clears = 0;
   return new Proxy({}, {
   get: (target, prop) => {
     if (prop in target) return target[prop];
     if (throwOnDraw !== false && prop === 'clearRect') return () => { if (++clears > (throwOnDraw === true ? 0 : throwOnDraw)) throw new Error('desen eșuat'); };
-    if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
+    if (onClear && throwOnDraw === false && prop === 'clearRect') return onClear;
+    if (prop === 'getImageData')return (x, y, w, h) => ({ data: image(w, h) });
     if (prop === 'fillRect') return () => { draws?.push({ style: target.fillStyle, alpha: target.globalAlpha }); };
     return () => {};
   },
@@ -78,7 +79,7 @@ const idRaster = (w, h) => {
 /** Pagina falsă: scena, tabla, observatorii controlabili, rAF cu coadă și ceas, tokenii de culoare, scroll și vizibilitatea tabului. */
 function setup({ motion = true, scene = true, path2d = true, sheets = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true, throwOnDraw = false, heroRect = { top: 100, height: 900 }, stageRect = { top: 300, height: 450 } } = {}) {
   const hero = heroRect ? { getBoundingClientRect: () => ({ ...heroRect, width: 1000 }) } : null;
-  const log = { rafRequests: 0, cancelled: 0, appended: [], draws: [] };
+  const log = { rafRequests: 0, cancelled: 0, appended: [], draws: [], clears: 0 };
   const queue = new Map();
   let nextId = 1;
   let clock = 0;
@@ -110,7 +111,7 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     addEventListener: on(handlers.document),
     querySelector: (s) => (s === '[data-scene="macheta"]' && scene ? sceneEl : null),
     createElement: () => {
-      const c = { width: 0, height: 0, hidden: false, className: '', style: {}, setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, throwOnDraw })) };
+      const c = { width: 0, height: 0, hidden: false, className: '', style: {}, setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, throwOnDraw, onClear: () => { log.clears++; } })) };
       return c;
     },
   };
@@ -145,6 +146,7 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     mqChange: () => mqListeners.forEach((fn) => fn()),
     /** ResizeObserver pe scenă: scena și-a schimbat mărimea fără `resize` pe fereastră. */
     stageResized: () => { assert.equal(state.roTarget, stage, 'observă scena'); state.ro([]); },
+    setStageWidth: (width) => { stage.clientWidth = width; },
     fire: (target, type) => (handlers[target].get(type) ?? []).forEach((fn) => fn({})),
     hide: (hidden) => { doc.hidden = hidden; p.fire('document', 'visibilitychange'); },
     /** Un cadru la `ms` de la pornire (ceasul scenei: document.timeline.currentTime = 1000). */
@@ -367,6 +369,24 @@ test('scena își schimbă mărimea (ResizeObserver): R se remăsoară fără `r
   p.win.scrollY = 120;
   p.run(CAMERA.heroAt + 3000);
   assert.ok(Math.abs(norm(p.orbDeg() - tl.driftDeg(p.now())) - CAMERA.orbit / 2) <= 0.05, 'jumătate din noul R = jumătate din orbită');
+});
+
+test('o lățime nouă a scenei golește canvasul: se redesenează imediat, fără rAF; aceeași lățime sau scenă invizibilă: nu', () => {
+  const p = setup();
+  START(p);
+  p.run(CAMERA.heroAt);
+  // fiecare cadru desenat începe cu o golire a canvasului, deci golirile numără cadrele
+  const drawnBy = (fn) => { const before = p.log.clears; fn(); return p.log.clears - before; };
+  assert.equal(drawnBy(() => p.stageResized()), 0, 'aceeași lățime');
+  const requests = p.log.rafRequests;
+  p.setStageWidth(800);
+  assert.equal(drawnBy(() => p.stageResized()), 1, 'redesenat în același apel');
+  assert.equal(p.canvas().width, 800);
+  assert.equal(p.log.rafRequests, requests, 'fără rAF în plus');
+  p.intersect(false, 800);
+  p.setStageWidth(600);
+  assert.equal(drawnBy(() => p.stageResized()), 0, 'scenă invizibilă');
+  assert.equal(p.canvas().width, 600);
 });
 
 test('scroll: orbita se adaugă (până la CAMERA.orbit), e reversibilă și nu e atinsă de ceasul buclei', () => {

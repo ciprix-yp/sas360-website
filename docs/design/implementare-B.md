@@ -444,7 +444,8 @@ nu există la lansare.
 - Hero-ul sub 960 px (ADR-0029, `src/styles/hero.css`): macheta, eticheta, H1, textul de intrare și „Discută cu noi” încap în
   `100svh - var(--nav-h) - 1rem`, cu barele browserului vizibile; macheta primește spațiul rămas (minim 150 px, maxim 112% din
   ecran), iar al doilea paragraf stă vizual sub CTA (DOM-ul rămâne). Telefon pe orizontală: text și machetă alături (sub 720 px
-  lățime, macheta sub text). Portret de cel mult 520 px înălțime: macheta sub CTA. Aceeași regulă („CTA în primul ecran, cu 12 px
+  lățime, macheta sub text; la fel sub 800 px lățime cu cel mult 360 px înălțime și sub 960 px cu cel mult 330 px, cu H1
+  1.5rem). Portret de cel mult 520 px înălțime: macheta sub CTA. Plaja susținută e în ADR-0029. Aceeași regulă („CTA în primul ecran, cu 12 px
   rezervă”) e valabilă pe toate paginile cu CTA în hero, cu jetoanele `--hero-gap/-pad/-h1` din `global.css`; fac excepție
   paginile legale și 404. Poarta: `pnpm test:screen`. Scena mai îngustă decât ecranul nu se taie lateral
   (decupajul e la marginea ecranului, grila de fundal pe toată lățimea). Orice text nou în hero se măsoară la 375×553 și 393×659.

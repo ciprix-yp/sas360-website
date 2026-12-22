@@ -169,7 +169,8 @@
 /* Orizontală mică (de ex. 667×325) sau foarte scundă (de ex. 740×300): două coloane ar rupe textul pe prea multe rânduri și
    CTA-ul ar ieși din ecran. Textul ia toată lățimea, iar macheta trece sub el. */
 @media (max-width: 44.999rem) and (max-height: 32rem) and (orientation: landscape),
-  (max-width: 59.999rem) and (max-height: 20rem) and (orientation: landscape) {
+  (max-width: 49.999rem) and (max-height: 22.5rem) and (orientation: landscape),
+  (max-width: 59.999rem) and (max-height: 20.625rem) and (orientation: landscape) {
   .hero-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;

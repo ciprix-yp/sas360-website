@@ -10,9 +10,18 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DIST = resolve(process.argv[2] ?? join(ROOT, 'dist'));
 const PAGES = ['/', '/servicii/', '/servicii/arhitectura/', '/servicii/topografie/', '/tehnologii/', '/workshopuri/', '/implicare-sociala/', '/contact/'];
-const SIZES = '360x560 375x553 393x659 440x800 768x950 844x340 667x325 320x568 412x732 959x600';
-const HOME_SIZES = '740x300 720x360 932x430 956x390 360x500 375x481 320x500 375x600';
-const CLS_SIZES = '320x568 344x700 360x560 375x553 390x664 393x659 412x732';
+// Plaja susținută (ADR-0029), lățime sub 960: portret de la 320 lățime și 480 înălțime; orizontală: 480–567 de la 360
+// înălțime, 568–739 de la 320, 740–959 de la 300. Ce e în afara ei lipsește intenționat de aici (limitele cunoscute, cu
+// cifre, sunt în ADR): 480–567 sub 360 înălțime și, pe unele subpagini, 480×360, 568–639×320 și 480×300.
+// BANDS: mărimile dintre pragurile CSS, unde o regulă greșită nu se vede la mărimile uzuale.
+const BANDS = '740x321 740x354 740x360 740x361 844x330 844x331 568x321 568x335 320x500 320x533 320x544 320x545 360x481 568x320 360x500 720x330';
+const SIZES = `360x560 375x553 393x659 440x800 768x950 844x340 667x325 320x568 412x732 959x600 ${BANDS}`;
+const HOME_SIZES = '740x300 720x360 932x430 956x390 375x481 375x600';
+const CLS_SIZES = { '/': '320x568 344x700 360x560 375x553 390x664 393x659 412x732', '/workshopuri/': '360x553 360x560' };
+// Acasă: butonul și linkul din hero stau pe același rând
+const SAME_ROW = ['360x560', '375x553'];
+// Acasă fără `cqh`: baza butonului rămâne în primul ecran și în browserele fără unități de container
+const BARE_CTA = ['320x568', '375x553', '375x667', '414x720'];
 const list = (s) => s.split(' ').map((v) => v.split('x').map(Number));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -61,6 +70,9 @@ async function open(path, width, height) {
   });
   await page.goto(BASE + path, { waitUntil: 'networkidle0' });
   await page.evaluate(() => document.fonts.ready);
+  // `innerWidth` se actualizează înaintea regulilor media: se așteaptă confirmarea matchMedia și 3 cadre, altfel se citește mărimea veche
+  await page.waitForFunction((w, h) => matchMedia(`(width: ${w}px) and (height: ${h}px)`).matches, {}, width, height);
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(ok)))));
   await sleep(150);
   return page;
 }
@@ -84,7 +96,9 @@ const measure = (page) => page.evaluate(() => {
     const cy = b.top + b.height / 2;
     crumbOk = [-21.5, 21.5].every((dy) => crumb.contains(document.elementFromPoint(cx, cy + dy)));
   }
-  return { bottom, x, overflow: stage ? stage.bottom - hero.bottom : null, crumbOk, cls: globalThis.__cls };
+  const [first, second] = [...(document.querySelector('.hero .hero-cta')?.children ?? [])].map((el) => el.getBoundingClientRect());
+  const sameRow = Boolean(first && second && second.top < first.bottom && first.top < second.bottom);
+  return { bottom, x, overflow: stage ? stage.bottom - hero.bottom : null, crumbOk, sameRow, cls: globalThis.__cls };
 });
 
 /** Șterge regulile care depind de `cqh`/`cqw`, ca un browser fără unități de container. */
@@ -103,7 +117,8 @@ const dropContainerRules = (page) => page.evaluate(() => {
 try {
   for (const path of PAGES) {
     const extra = { '/': HOME_SIZES, '/servicii/arhitectura/': '740x300', '/servicii/topografie/': '740x300' }[path];
-    for (const [w, h] of list(extra ? `${SIZES} ${extra}` : SIZES)) {
+    const sizes = `${SIZES} ${extra ?? ''} ${path === '/' ? BARE_CTA.join(' ') : ''}`.trim().split(/\s+/);
+    for (const [w, h] of list([...new Set(sizes)].join(' '))) {
       const page = await open(path, w, h);
       const m = await measure(page);
       const at = `${path} ${w}x${h}`;
@@ -116,16 +131,20 @@ try {
         await sleep(100);
         const bare = await measure(page);
         check(bare.overflow !== null && bare.overflow <= 1, `${at} fără cqh: tabla iese ${Math.round(bare.overflow)} px sub .hero`);
+        if (BARE_CTA.includes(`${w}x${h}`)) check(bare.bottom !== null && bare.bottom <= h - 12, `${at} fără cqh: baza CTA ${Math.round(bare.bottom)} > ${h - 12}`);
+        if (SAME_ROW.includes(`${w}x${h}`)) check(m.sameRow, `${at}: butonul și linkul nu sunt pe același rând`);
       }
       await page.close();
     }
   }
   fontDelay = 2000;
-  for (const [w, h] of list(CLS_SIZES)) {
-    const page = await open('/', w, h);
-    const { cls } = await measure(page);
-    check(cls <= 0.01, `/ ${w}x${h}: CLS ${cls.toFixed(3)}`);
-    await page.close();
+  for (const [path, sizes] of Object.entries(CLS_SIZES)) {
+    for (const [w, h] of list(sizes)) {
+      const page = await open(path, w, h);
+      const { cls } = await measure(page);
+      check(cls <= 0.01, `${path} ${w}x${h}: CLS ${cls.toFixed(4)}`);
+      await page.close();
+    }
   }
 } finally {
   await browser.close();

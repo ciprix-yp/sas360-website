@@ -31,14 +31,16 @@ era mult sub primul ecran (de ex. baza lui la 880 px pe un ecran vizibil de 659 
 - Scena mai îngustă decât ecranul nu se decupează lateral: `.model` nu mai taie pe laturi, decupajul e la marginea ecranului, iar
   grila de fundal stă pe `.hero-media`.
 - Orizontală (înălțime ≤ 32rem): text și machetă alături, H1 de 2rem. Grila de fundal stă doar în coloana machetei, până la
-  marginea ecranului. Sub 45rem lățime (de ex. 667×325) textul ia toată lățimea, macheta trece sub el, grila pe toată lățimea.
+  marginea ecranului. Pe orizontală mică (sub 45rem lățime, de ex. 667×325) sau foarte joasă (sub 50rem lățime și cel mult
+  22.5rem înălțime; sub 60rem și cel mult 20.625rem) textul ia toată lățimea, macheta trece sub el, grila pe toată lățimea.
 - Portret scund (≤ 32.5rem): macheta trece sub CTA.
-- H1 coboară la 2rem la înălțimi ≤ 36rem; restul textului rămâne la mărimea lui.
+- H1 coboară la 2rem la înălțimi ≤ 36rem și la 1.5rem pe orizontală mică sau foarte joasă și pe portret îngust și scund
+  (≤ 24.499rem lățime, ≤ 34rem înălțime). Pe orizontală foarte joasă introducerile subpaginilor au line-height 1.4.
 - Fără unități `cqh` (Safari < 16) mărimea machetei vine din `--w`, calculată din `svh` (rezervă `vh`), deci CTA-ul rămâne în
   primul ecran și tabla nu se revarsă în secțiunea următoare.
 
 ### Subpaginile (`src/styles/servicii.css`, fără schimbări de markup)
-Spațiile din hero se strâng după aceiași jetoane. Pe orizontală textul ia toată lățimea, iar sub 45rem H1 are 1.5rem. Pe
+Spațiile din hero se strâng după aceiași jetoane. Pe orizontală textul ia toată lățimea; H1 are mărimea din `--hero-h1`. Pe
 Topografie poza de sub hero a ajuns în primul ecran și e elementul LCP: e `eager` și are o variantă de 960 px (LCP local
 2854 ms → 2178 ms, limita 2500).
 
@@ -47,13 +49,18 @@ Topografie poza de sub hero a ajuns în primul ecran și e elementul LCP: e `eag
 |---|---|
 | `--hero-h1: 2rem` și la lățime ≤ 21rem cu înălțime ≤ 38rem | la 320 px butonul ieșea din ecran între 576 și 608 px înălțime |
 | Pragul de portret scund: 32.5rem, plus (≤ 21rem și ≤ 34rem) | la 481–577 px înălțime CTA-ul ieșea sau pierdea rezerva |
-| Orizontală ≤ 20rem înălțime: o coloană până la 60rem, `--hero-gap .125rem`, H1 1.5rem | la 300 px înălțime CTA-ul ieșea din ecran |
+| Orizontală foarte joasă (≤ 22.5rem sub 50rem lățime; ≤ 20.625rem sub 60rem): o coloană, macheta sub text, `--hero-gap` de la .125rem, H1 1.5rem | între praguri CTA-ul ieșea din ecran |
 | Pe orizontală tabla are `89cqw`, nu toată coloana | altfel apare derulare orizontală |
 | Regula de padding pentru butoane înguste țintește `.btn-primary` | butoanele secundare rămân cu padding-ul lor |
 
 ### Limite cunoscute (acceptate)
-- Butonul e întreg pe ecran, dar cu rezervă sub 12 px: Servicii la 360×500 (5 px) și 568×320 (8 px), Tehnologii la 568×320 (9 px).
-- Acasă la 480×300: baza CTA 296, limita 288.
+Plaja susținută (lățime sub 960): portret de la 320 lățime și 480 înălțime; orizontală: 480–567 de la 360 înălțime,
+568–739 de la 320, 740–959 de la 300.
+
+În afara ei CTA-ul poate trece de limită (depășiri din tabelul șefului de design):
+- lățimi 480–567: Implicare socială până la 38 px, Servicii 16 px;
+- Tehnologii: 36 px la lățime 480 și 13 px la 568–639;
+- Acasă: 8 px la 480×300.
 
 ### Opțiuni respinse
 | Opțiune | De ce nu |
@@ -66,7 +73,8 @@ Topografie poza de sub hero a ajuns în primul ecran și e elementul LCP: e `eag
 ### Consecințe
 - Pe ecranele scunde macheta e mică (150–200 px la 360×560 și 375×553).
 - Raza minimă a orbitei e 240 px sub 60rem (400 de la 60rem): scena e mai mică, iar cu 400 px nu se mai vedeau cele 40°.
-  Scena se remăsoară la `ResizeObserver` și `document.fonts.ready`.
+  Orbita vizibilă: 40° când scena are cel puțin 240 px; aproximativ 25–33° la 150–200 px; panta maximă ~0,17°/px,
+  plafonată la 90°/s. Scena se remăsoară la `ResizeObserver` și `document.fonts.ready`.
 - Verificat doar în Chrome headless cu mărimi estimate ale zonei vizibile, nu pe Safari sau pe telefoane reale.
 
 ---
@@ -195,7 +203,7 @@ Auditul de mișcare (baza `c75c8ca`, Chrome headless, DPR 1, rotiță ~500 px/s,
   pornește după TTFB și parsare). Decizia modulului vine din ceasul animației, nu din `performance.now()` (`failsafeState`): fără progres și `currentTime`
   sub `--t-media` (900 ms) = plasa n-a pornit, tripticul se animă; fade în curs = se așteaptă `finished`, apoi `is-revealed` și `js-motion` (fără salt de opacitate);
   terminată (`progress` 1) = grupul e marcat `is-revealed` fără animație. Timpul paginii rămâne rezervă doar dacă nu există nicio animație a plasei.
-- **Orbita machetei:** 40° vizibili (R = min(ieșirea hero-ului, ieșirea scenei), minim 240 px sub 60rem și 400 px de la 60rem, ADR-0029), plafon 90°/s, o singură netezire (`slewOrbit`).
+- **Orbita machetei:** 40° când scena are cel puțin 240 px; aproximativ 25–33° la 150–200 px; panta maximă ~0,17°/px, plafonată la 90°/s (R = min(ieșirea hero-ului, ieșirea scenei), minim 240 px sub 60rem și 400 px de la 60rem, ADR-0029), o singură netezire (`slewOrbit`).
 - **Lenis:** ticker-ul GSAP conduce Lenis; `window.lenis` rămâne expus pentru meniu.
 - **Garda de literale:** `tests/motion-guard*` respinge duratele, curbele și decalajele literale în CSS, JS și clase Tailwind (inclusiv `duration-[…]`, `delay-[…]`
   și `duration:` / `delay:` / `stagger:` numerice în cod). Excepții, fiecare legată de fișier: `src/styles/macheta.css` și `src/scripts/macheta-*.js` (categoria
@@ -354,7 +362,7 @@ se citește hero-ul.
 - **Camera:** θ = −40° + 4°/s · (lt − 6150)/1000 + orb, unde orb = 40° · clamp(scrollY/R, 0, 1), cu viteza unghiulară plafonată la 90°/s (o singură netezire: Lenis pe rotiță,
   plafonul pe derulare nativă; fără τ propriu); R = min(scroll-ul la care hero-ul iese de sub meniu, scroll-ul la care partea de jos a scenei ajunge sub
   meniu; „ieșire” = sus + înălțime − `--nav-h`), minimum 240 px sub 60rem și 400 px de la 60rem (ADR-0029). Bucla se oprește când scena nu mai e vizibilă,
-  deci R din hero singur lăsa pe mobil doar ~22° vizibili; cu min(...) se văd 40° la orice lățime (C13). Decizia de amplitudine și plafon: Ciprian, 19.12 (sistemul de mișcare v2, C10; R din scenă, C13). Ceasul `lt` avansează doar cu scena în ecran și tab-ul vizibil
+  deci R din hero singur lăsa pe mobil doar ~22° vizibili; cu min(...) se văd 40° când scena are cel puțin 240 px; aproximativ 25–33° la 150–200 px; panta maximă ~0,17°/px, plafonată la 90°/s (C13, ADR-0029). Decizia de amplitudine și plafon: Ciprian, 19.12 (sistemul de mișcare v2, C10; R din scenă, C13). Ceasul `lt` avansează doar cu scena în ecran și tab-ul vizibil
   (cel mult 50 ms pe cadru), deci unghiul nu face salt între cicluri. Excepție: în ciclul 1, până la END, ceasul urmează
   timpul de perete al animațiilor CSS, ca să rămână sincron cu ele. După o absență se oprește la END (`Math.min(tw, END)`);
   la revenire camera poate face un singur pas, de 4°/s × (END − momentul plecării), cât scena n-a fost vizibilă.

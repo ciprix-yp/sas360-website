@@ -79,18 +79,20 @@
     max-width: none;
   }
 }
-@media (max-width: 44.999rem) and (max-height: 32rem) and (orientation: landscape) {
-  .svc-hero-copy > h1 {
-    font-size: 1.5rem;
-  }
+/* Unde `--hero-pad` e 0.25rem (global.css): altfel 4 px din ținta firimiturii intră sub antet */
+@media (max-width: 24.499rem) and (max-height: 34rem) and (orientation: portrait),
+  (max-width: 44.999rem) and (max-height: 32rem) and (orientation: landscape),
+  (max-width: 49.999rem) and (max-height: 22.5rem) and (orientation: landscape),
+  (max-width: 59.999rem) and (max-height: 20.625rem) and (orientation: landscape) {
   .svc-hero-copy > .svc-crumb {
     margin-top: -0.25rem;
   }
 }
-/* Orizontală de cel mult 320 px: altfel 4 px din ținta firimiturii intră sub antet */
-@media (max-width: 59.999rem) and (max-height: 20rem) and (orientation: landscape) {
-  .svc-hero-copy > .svc-crumb {
-    margin-top: -0.25rem;
+/* Orizontală foarte joasă: rânduri puțin mai strânse, ca butonul să încapă și la 568×320 */
+@media (max-width: 49.999rem) and (max-height: 22.5rem) and (orientation: landscape),
+  (max-width: 59.999rem) and (max-height: 20.625rem) and (orientation: landscape) {
+  .svc-hero-copy > p:not(.eyebrow) {
+    line-height: 1.4;
   }
 }
 

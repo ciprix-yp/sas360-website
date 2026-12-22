@@ -462,7 +462,17 @@ import { C0, CP, OX, OY, SHIFT, SP, UNIT, camera, createTower } from './macheta-
     var hero = (scene.closest && scene.closest('section')) || stage;
     R = Math.max(mq.matches ? 400 : 240, Math.min(exit(hero), exit(stage)));
   }
-  function remeasure() { if (cv && !dead) { wc = 0; size(); measure(); } }
+  function remeasure() {
+    if (!cv || dead) return;
+    var old = W;
+    wc = 0;
+    size();
+    measure();
+    // o lățime nouă golește canvasul: se redesenează acum, altfel turnul lipsește un cadru
+    if (W !== old && shown && looping && visible && !d.hidden) {
+      try { render(lt); } catch (e) { die(); }
+    }
+  }
 
   function init() {
     var cs = w.getComputedStyle(root);

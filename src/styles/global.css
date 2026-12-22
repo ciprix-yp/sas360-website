@@ -60,9 +60,9 @@
   font-family: "Inter Fallback";
   font-weight: 400;
   src: local("Arial"), local("Arimo"), local("Liberation Sans");
-  size-adjust: 105.8%;
-  ascent-override: 91.5%;
-  descent-override: 22.8%;
+  size-adjust: 106.2%; /* 105,8% din media textelor, plus 0,4: la 360 px introducerea Workshopuri are același număr de rânduri cu ambele fonturi (CLS) */
+  ascent-override: 91.2%;
+  descent-override: 22.7%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -277,15 +277,30 @@
   :root {
     --hero-gap: 0.375rem;
     --hero-pad: 0.25rem;
-    --hero-h1: 2rem;
+    --hero-h1: 1.5rem;
   }
 }
-/* Orizontală foarte joasă (cel mult 320 px): H1 mai mic, altfel butonul iese din primul ecran */
-@media (max-width: 59.999rem) and (max-height: 20rem) and (orientation: landscape) {
+/* Portret îngust și foarte scund (de ex. 320×500): la H1 de 2rem, titlurile de 4–5 rânduri scot butonul din ecran */
+@media (max-width: 24.499rem) and (max-height: 34rem) and (orientation: portrait) {
+  :root {
+    --hero-gap: 0.375rem;
+    --hero-pad: 0.25rem;
+    --hero-h1: 1.5rem;
+  }
+}
+/* Orizontală foarte joasă: cel mult 360 px sub 800 px lățime, cel mult 330 px peste. Aceleași praguri în hero.css și servicii.css. */
+@media (max-width: 49.999rem) and (max-height: 22.5rem) and (orientation: landscape),
+  (max-width: 59.999rem) and (max-height: 20.625rem) and (orientation: landscape) {
   :root {
     --hero-gap: 0.125rem;
     --hero-pad: 0.25rem;
     --hero-h1: 1.5rem;
+  }
+  /* de la 320 px în sus spațiile cresc odată cu ecranul: baza butonului coboară cu cel mult 0,9 px la fiecare pixel de înălțime */
+  @supports (height: 1svh) {
+    :root {
+      --hero-gap: clamp(0.125rem, 0.125rem + (100svh - 20rem) * 0.3, 0.5rem);
+    }
   }
 }
 /* Telefoane înguste: butonul și linkul din hero rămân pe același rând */
