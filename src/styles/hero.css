@@ -1,19 +1,66 @@
-/* Hero-ul paginii Acasă pe mobil (ADR-0021): o singură așezare, „imaginea sus”.
-   Macheta vine întâi, pe toată lățimea, mărită 112% (decupată 6% pe laturi), cu titlul imediat sub ea. Scena nu are text
-   vizibil (descrierea e în figcaption, ascunsă vizual).
-   În DOM textul rămâne primul (H1 primul titlu, ordinea de citire și de focus neschimbate); ordinea vizuală vine din `order`.
+/* Hero-ul paginii Acasă sub 60rem (ADR-0021 și ADR-0029): macheta sus, apoi eticheta, H1, textul de intrare și CTA-ul, toate
+   în primul ecran; al doilea paragraf stă sub CTA. În DOM textul rămâne primul și ordinea de citire și de focus nu se
+   schimbă: așezarea vine din `grid-row`. `.hero-copy` devine `display: contents`, ca textele și macheta să fie în aceeași grilă.
+   Înălțimea primului ecran e dată de `.hero-grid::before`, întins peste rândurile 1–5: rândul machetei (`1fr`) primește ce rămâne
+   după text, deci mărimea scenei vine doar din CSS (fără JS, fără salt). `svh` = ecranul cu barele browserului vizibile.
    De la 60rem în sus nimic nu se schimbă (text și machetă alături). */
 @media (max-width: 59.999rem) {
   .hero {
+    --hero-first: calc(100vh - var(--nav-h) - 1rem);
+    --hero-gap: clamp(0.5rem, 1.8vh, 1.25rem);
     padding-top: 0;
   }
+  @supports (height: 100svh) {
+    .hero {
+      --hero-first: calc(100svh - var(--nav-h) - 1rem);
+      --hero-gap: clamp(0.5rem, 1.8svh, 1.25rem);
+    }
+  }
   .hero-grid {
-    row-gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(150px, 1fr) repeat(5, auto);
+    align-items: start;
+    row-gap: 0;
+  }
+  .hero-grid::before {
+    content: '';
+    grid-area: 1 / 1 / 6 / 2;
+    height: var(--hero-first);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .hero-copy {
+    display: contents;
   }
   .hero-media {
-    order: -1;
+    grid-area: 1 / 1;
+    align-self: stretch;
     margin-inline: calc(-1 * var(--margin));
     overflow-x: clip;
+  }
+  .hero-copy > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .hero-copy > .eyebrow {
+    grid-row: 2;
+    margin-top: var(--hero-gap);
+  }
+  .hero-copy > .hero-title {
+    grid-row: 3;
+    margin-top: calc(var(--hero-gap) * 0.75);
+  }
+  .hero-copy > .hero-intro {
+    grid-row: 4;
+    margin-top: var(--hero-gap);
+  }
+  .hero-copy > .hero-cta {
+    grid-row: 5;
+    margin-top: calc(var(--hero-gap) * 1.25);
+  }
+  .hero-copy > .hero-body {
+    grid-row: 6;
+    margin-top: 1.5rem;
   }
   /* Safari < 16 nu cunoaște `overflow: clip`; `body` are deja overflow-x: hidden (global.css), dar el nu decupează la marginea
      contenitorului și pe iOS pagina s-ar putea trage lateral, deci fallback pe contenitor. */
@@ -22,10 +69,86 @@
       overflow: hidden;
     }
   }
-  /* Zoom 112% centrat (6% decupat pe fiecare latură). Selectorul are specificitate (0,3,0): regula de bază
-     `[data-scene="macheta"] .macheta-stage { width: 100% }` din macheta.css (0,2,0, vine mai târziu) n-o poate anula. */
+  /* Fără unități `cqh` (Safari < 16): zoom 112% centrat, mărimea de dinainte. Selectorul are specificitate (0,3,0): regula de
+     bază `[data-scene="macheta"] .macheta-stage { width: 100% }` din macheta.css (0,2,0, vine mai târziu) n-o poate anula. */
   .hero-media [data-scene="macheta"] .macheta-stage {
     width: 112%;
     margin-left: -6%;
+  }
+  /* Scena încape în rândul ei: cel mult 112% din lățimea ecranului și cel mult înălțimea rândului × 10/9. Când e mai îngustă
+     decât ecranul, foile ies din tablă fără să fie tăiate pe verticală în mijlocul ecranului (decupajul lateral îl face
+     `.hero-media`, cât ecranul), iar grila de fundal trece pe `.hero-media`, pe toată lățimea. */
+  @supports (height: 1cqh) {
+    .hero-media {
+      container-type: size;
+      background-image:
+        linear-gradient(color-mix(in srgb, var(--color-line-strong) 6%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--color-line-strong) 6%, transparent) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .hero-media [data-scene="macheta"] {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 100%;
+    }
+    .hero .hero-media [data-scene="macheta"] .macheta-stage {
+      flex: none;
+      width: min(112cqw, 111.11cqh);
+      margin-left: calc(50cqw - min(56cqw, 55.555cqh));
+      background-image: none;
+    }
+    .hero-media [data-scene="macheta"] .model {
+      overflow: visible;
+      clip-path: inset(0 -100vw);
+    }
+  }
+}
+
+/* Ecranele cele mai scunde: H1 coboară puțin (textul rămâne la mărimea lui). */
+@media (max-width: 59.999rem) and (max-height: 36rem) {
+  .hero-copy > .hero-title {
+    font-size: 2rem;
+  }
+}
+
+/* Portret foarte scund (de ex. 320×460): macheta de 150 px nu încape peste text și CTA, deci trece sub CTA. */
+@media (max-width: 59.999rem) and (max-height: 30rem) and (orientation: portrait) {
+  .hero-grid {
+    grid-template-rows: auto;
+  }
+  .hero-grid::before {
+    content: none;
+  }
+  .hero-media {
+    grid-area: 7 / 1;
+    height: calc(100vw * 0.9);
+    margin-top: 1.5rem;
+  }
+  .hero-copy > .eyebrow {
+    margin-top: 0.75rem;
+  }
+}
+
+/* Telefon pe orizontală: text și machetă alături; cele două rânduri `1fr` centrează textul în primul ecran. */
+@media (max-width: 59.999rem) and (max-height: 32rem) and (orientation: landscape) {
+  .hero {
+    --hero-gap: 0.5rem;
+  }
+  .hero-grid {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    grid-template-rows: 1fr repeat(4, auto) 1fr auto;
+  }
+  .hero-grid::before {
+    grid-area: 1 / 1 / 7 / 2;
+  }
+  .hero-media {
+    grid-area: 1 / 2 / 7 / 3;
+    margin-inline: 0 calc(-1 * var(--margin));
+    overflow: visible;
+    background-image: none;
+  }
+  .hero-copy > .hero-body {
+    grid-row: 7;
   }
 }

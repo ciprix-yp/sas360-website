@@ -236,7 +236,7 @@ test('CSS (dist): muchia foii și pivotul orbitei = valorile derivate din machet
 });
 
 // Specificitate pe CSS-ul construit: regula de zoom a hero-ului (112%) trebuie să câștige în fața lățimii de bază (100%) a tablei.
-test('CSS (dist): zoom-ul 112% al tablei din hero câștigă în fața `width: 100%` de bază (specificitate, apoi ordine)', { timeout: 300_000 }, () => {
+test('CSS (dist): mărimea tablei din hero (cel mult 112% din ecran și cel mult înălțimea rândului) câștigă în fața rezervei 112% și a `width: 100%` de bază', { timeout: 300_000 }, () => {
   const css = cssFiles(openBuild()).join('\n');
   const spec = (s) => (s.match(/\[[^\]]*\]|\.[\w-]+|:[\w-]+(?=\()/g) ?? []).length;
   const widthRules = innermostRules(css)
@@ -244,14 +244,29 @@ test('CSS (dist): zoom-ul 112% al tablei din hero câștigă în fața `width: 1
     .filter((r) => r.selector.split(',').some((s) => s.trim().endsWith('.macheta-stage')) && /(^|;)width:/.test(r.decls));
   assert.ok(widthRules.length >= 2, 'regula de bază și cea de hero');
   const winner = widthRules.reduce((a, b) => (spec(b.selector) > spec(a.selector) || (spec(b.selector) === spec(a.selector) && b.order > a.order) ? b : a));
-  assert.match(winner.decls, /(^|;)width:112%/, `câștigă ${winner.selector}{${winner.decls}}`);
+  assert.match(winner.decls, /(^|;)width:min\(112cqw,111\.11cqh\)/, `câștigă ${winner.selector}{${winner.decls}}`);
   // Specificitatea câștigătoarei e strict mai mare decât a celorlalte: ordinea fișierelor (din hash) nu decide niciodată.
   // Limitele testului: ignoră `@layer` și `@media`, iar `:not()` e numărat simplificat (ca pseudo-clasă, nu după argument).
   const ruleSpec = (r) => Math.max(...r.selector.split(',').filter((s) => s.trim().endsWith('.macheta-stage')).map(spec));
   for (const other of widthRules.filter((r) => r !== winner)) {
     assert.ok(ruleSpec(winner) > ruleSpec(other), `specificitate egală sau mai mare la ${other.selector}{${other.decls}} față de ${winner.selector}`);
   }
-  assert.match(winner.decls, /(^|;)margin-left:-6%/);
+  assert.match(winner.decls, /(^|;)margin-left:calc\(50cqw - min\(56cqw,55\.555cqh\)\)/);
+  // rezerva fără `cqh`: zoom 112% centrat, mai specifică decât baza
+  const fallback = widthRules.find((r) => /(^|;)width:112%/.test(r.decls));
+  assert.ok(fallback && /margin-left:-6%/.test(fallback.decls) && spec(fallback.selector) > 2, 'rezerva 112%');
+});
+
+// ADR-0029: hero-ul pe ecrane sub 60rem încape în primul ecran. Pică dacă regula dispare.
+test('CSS (dist): primul ecran al hero-ului (svh − antet) îl ține `.hero-grid::before`, peste macheta și text, cu al doilea paragraf sub CTA', { timeout: 300_000 }, () => {
+  const rules = cssFiles(openBuild()).flatMap(innermostRules);
+  const has = (selector, re) => rules.some((r) => r.selector.split(',').some((s) => s.trim() === selector) && re.test(r.decls));
+  assert.ok(has('.hero', /--hero-first:calc\(100svh - var\(--nav-h\) - 1rem\)/), 'înălțimea din svh');
+  assert.ok(has('.hero', /--hero-first:calc\(100vh - var\(--nav-h\) - 1rem\)/), 'rezerva vh');
+  assert.ok(has('.hero-grid:before', /height:var\(--hero-first\)/), 'pseudo-elementul care dă înălțimea');
+  assert.ok(has('.hero-grid', /grid-template-rows:minmax\(150px,1fr\)/), 'rândul machetei: minim 150 px, apoi restul');
+  assert.ok(has('.hero-media', /container-type:size/), 'macheta nu împinge rândul');
+  assert.ok(has('.hero-copy>.hero-cta', /grid-row:5/) && has('.hero-copy>.hero-body', /grid-row:6/), 'CTA înaintea paragrafului al doilea');
 });
 
 test('nor: sub `.nor-on` foile devin pline după SHEET_FILL (src/lib/macheta-timeline.js), iar SVG-ul clădirii nu apare în naștere (turnul e pe canvas)', { timeout: 300_000 }, () => {
