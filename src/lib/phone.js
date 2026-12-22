@@ -13,6 +13,22 @@ export const MAX_PHONE_DIGITS = 15;
 
 const ALLOWED = /^[0-9 +().-]+$/;
 
+// Număr în format național: 0 + 9 cifre sau mobil românesc fără 0 (9 cifre care încep cu 7). Grupul = cele 9 cifre.
+const NATIONAL = /^(?:0(\d{9})|(7\d{8}))$/;
+
+/**
+ * Cele 9 cifre de după +40, dacă prefixul trebuie presupus (intrare fără `+` și fără `00`, în format național); altfel null.
+ * Singura definiție, folosită de `normalize` și de `assumedRomanianPrefix`.
+ * @param {string} text deja tăiat (trim)
+ * @returns {string | null}
+ */
+function nationalNumber(text) {
+  const digits = text.replace(/\D/g, '');
+  if (text.startsWith('+') || digits.startsWith('00')) return null;
+  const match = NATIONAL.exec(digits);
+  return match ? (match[1] ?? match[2]) : null;
+}
+
 /**
  * @param {string} text deja tăiat (trim), nevid
  * @returns {string | null} numărul normalizat sau null dacă formatul e invalid
@@ -21,17 +37,18 @@ function normalize(text) {
   if (text.length > MAX_PHONE_LENGTH || !ALLOWED.test(text)) return null;
   if (text.indexOf('+') > 0 || text.lastIndexOf('+') > 0) return null; // `+` doar la început (și doar unul)
   const digits = text.replace(/\D/g, '');
+  const national = nationalNumber(text);
   let result;
   if (text.startsWith('+')) {
     result = `+${digits}`;
   } else if (digits.startsWith('00')) {
     // Prefix internațional în formă `00`: devine `+` (0040722123456 -> +40722123456).
     result = `+${digits.slice(2)}`;
-  } else if (/^0\d{9}$/.test(digits)) {
-    // Număr național românesc (0 + 9 cifre): +40 și fără 0-ul inițial (0722 123 456 -> +40722123456).
-    result = `+40${digits.slice(1)}`;
+  } else if (national !== null) {
+    // Format național românesc: +40, fără 0-ul inițial (0722 123 456 și 722 123 456 -> +40722123456).
+    result = `+40${national}`;
   } else {
-    // Orice altceva (fără `+`, fără 0/00 la început sau altă lungime): doar cifrele, fără să inventăm un prefix de țară.
+    // Orice altceva (alt prim caracter sau altă lungime, inclusiv fixele fără 0): doar cifrele, fără prefix de țară.
     result = digits;
   }
   // +40 urmat de 0-ul (sau 0-urile) naționale rămase (`+40 0722…`, `0040 0722…`): se elimină. Doar pentru prefixul +40.
@@ -44,17 +61,15 @@ function normalize(text) {
 }
 
 /**
- * Normalizarea a ADĂUGAT prefixul implicit +40 (intrarea nu începea cu `+` sau `00`, ci era 0 + 9 cifre)? Pentru numere
- * străine în format național (ex. `06 12 34 56 78`, Franța) rezultatul `+40…` e greșit: notificarea păstrează și textul
- * introdus, ca echipa să nu piardă numărul. Se apelează cu intrarea deja validată de `parsePhone`.
+ * Normalizarea a ADĂUGAT prefixul implicit +40 (intrarea nu începea cu `+` sau `00`, ci era 0 + 9 cifre sau 9 cifre
+ * cu 7)? Pentru numere străine în format național (ex. `06 12 34 56 78`, Franța, sau 9 cifre cu 7 din Spania ori Polonia)
+ * rezultatul `+40…` e greșit: notificarea păstrează și textul introdus, ca echipa să nu piardă numărul. Se apelează cu
+ * intrarea deja validată de `parsePhone`.
  * @param {string} input
  * @returns {boolean}
  */
 export function assumedRomanianPrefix(input) {
-  const text = input.trim();
-  const digits = text.replace(/\D/g, '');
-  // `00…` merge pe ramura 00 -> `+`, nu primește +40 implicit.
-  return !text.startsWith('+') && !digits.startsWith('00') && /^0\d{9}$/.test(digits);
+  return nationalNumber(input.trim()) !== null;
 }
 
 /**

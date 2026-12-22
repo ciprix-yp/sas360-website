@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { handleLead, parseLead, notifyEmail, CONSENT_VERSION } from '../server/lead.js';
-import { parsePhone } from '../src/lib/phone.js';
+import { parsePhone, assumedRomanianPrefix } from '../src/lib/phone.js';
 import { FIELD_CODES } from '../src/lib/lead-form.js';
 import { DATA_PUBLICARII } from '../src/lib/firm.js';
 import { allowAllLimiter } from './lead-helpers.mjs';
@@ -110,6 +110,36 @@ test('notificarea: textul introdus apare doar când normalizarea a presupus +40;
   assert.equal(line(noteFor('0044207946')), 'Telefon: +44207946');
   assert.equal(line(noteFor(undefined)), 'Telefon: -');
   for (const mail of [fr, noteFor('0722 123 456')]) assert.ok(!/\d{4}/.test(mail.subject), mail.subject);
+});
+
+test('mobil românesc fără 0 (9 cifre cu 7): +40, textul introdus rămâne în text și HTML, link tel:', () => {
+  for (const input of ['712345678', '712 345 678', '712-345-678', '(712) 345 678']) {
+    assert.deepEqual(parsePhone(input), { ok: true, value: '+40712345678' }, input);
+    assert.deepEqual(parsePhone(parsePhone(input).value), { ok: true, value: '+40712345678' }, `idempotent: ${input}`);
+    const mail = notifyEmail({ ...parseLead({ ...GOOD, phone: input }).lead, consentAt: 'x', id: 'i' });
+    assert.ok(mail.text.split('\n').includes(`Telefon: +40712345678 (introdus: ${input})`), input);
+    assert.ok(mail.html.includes('href="tel:+40712345678"'), input);
+    assert.ok(mail.html.includes(`(introdus: ${input})`), input);
+  }
+});
+
+test('în afara tiparului național: normalizare neschimbată, iar „introdus” doar la numărul cu 0', () => {
+  const cases = [
+    ['0712345678', '+40712345678', true],
+    ['+40712345678', '+40712345678', false],
+    ['0040712345678', '+40712345678', false],
+    ['+34 712345678', '+34712345678', false],
+    ['0034712345678', '+34712345678', false],
+    ['71234567', '71234567', false], // 8 cifre
+    ['7123456781', '7123456781', false], // 10 cifre
+    ['612345678', '612345678', false],
+    ['261123456', '261123456', false], // fix fără 0: rămâne cum e
+  ];
+  for (const [input, expected, typed] of cases) {
+    assert.deepEqual(parsePhone(input), { ok: true, value: expected }, input);
+    assert.deepEqual(parsePhone(expected), { ok: true, value: expected }, `idempotent: ${input}`);
+    assert.equal(assumedRomanianPrefix(input), typed, input);
+  }
 });
 
 test('notificarea: „Telefon: +40…” după Email, „Telefon: -” fără număr, fără injecție de rânduri', () => {

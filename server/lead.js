@@ -203,7 +203,7 @@ export function parseLead(payload) {
   // non-string => 'phone'. Valoarea e normalizata (+40..., cifre). Nu se stocheaza: ajunge doar in notificare.
   const parsedPhone = parsePhone(payload.phone);
   if (!parsedPhone.ok) return { ok: false, error: 'phone' };
-  // Cand normalizarea a adaugat +40 (0 + 9 cifre), pastram si textul introdus (doar [0-9 +().-], max 30, un rand):
+  // Cand normalizarea a adaugat +40 (0 + 9 cifre sau 9 cifre cu 7), pastram si textul introdus (doar [0-9 +().-], max 30, un rand):
   // un numar strain in format national nu se pierde. Ajunge doar in randul „Telefon” al notificarii.
   const phoneInput = parsedPhone.value !== null && assumedRomanianPrefix(payload.phone) ? payload.phone.trim() : null;
   if (typeof payload.interest !== 'string' || !INTERESTS.includes(payload.interest)) return { ok: false, error: 'interest' };
