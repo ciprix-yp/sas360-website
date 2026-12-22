@@ -44,6 +44,19 @@ Spațiile din hero se strâng după aceiași jetoane. Pe orizontală textul ia t
 Topografie poza de sub hero a ajuns în primul ecran și e elementul LCP: e `eager` și are o variantă de 960 px (LCP local
 2854 ms → 2178 ms, limita 2500).
 
+### Fonturile din hero (fără salt de aspect)
+Inter 400, Inter 500 și Space Grotesk 700 au `font-display: optional` și preload; Space Grotesk 600 și Plex rămân `swap`. Dacă un font
+din hero nu ajunge până la prima afișare, pagina rămâne cu rezerva la acea vizită și fontul intră din cache la pagina următoare.
+Motivul: cu `swap`, butoanele din hero treceau de pe un rând pe două la schimbarea fontului și micșorau macheta (CLS 0,21 la
+356×553). Costul: un preload în plus (18,7 KB). Safari și Firefox așază textul cu rezerva și în primele ~100 ms,
+deci „Inter Fallback” 500 are `size-adjust: 108.3%`: pe telefon rândul butoanelor se rupe la aceeași lățime cu ambele fonturi.
+
+Compromisuri și limite:
+- Metricile rezervei: „Inter Fallback” a trecut de la 105,8% la 106,2% (400) și are 108,3% (500).
+- `optional`: la o primă vizită foarte lentă, pagina rămâne cu fontul de rezervă până la pagina următoare.
+- Firefox cu Arial instalat are o limită la schimbul de font (semnalată de designer; nemăsurată aici).
+- La rotirea telefonului pot apărea cadre goale în scenă (D2): cauza nu e stabilită și nu e tratată aici.
+
 ### Abateri de la specificația de design (acceptate de șeful de design)
 | Abatere | Motivul |
 |---|---|
@@ -57,10 +70,17 @@ Topografie poza de sub hero a ajuns în primul ecran și e elementul LCP: e `eag
 Plaja susținută (lățime sub 960): portret de la 320 lățime și 480 înălțime; orizontală: 480–567 de la 360 înălțime,
 568–739 de la 320, 740–959 de la 300.
 
-În afara ei CTA-ul poate trece de limită (depășiri din tabelul șefului de design):
-- lățimi 480–567: Implicare socială până la 38 px, Servicii 16 px;
-- Tehnologii: 36 px la lățime 480 și 13 px la 568–639;
-- Acasă: 8 px la 480×300.
+În afara ei CTA-ul poate trece de limită (lățime × înălțimi, orizontală):
+
+| Pagina | Lățime × înălțimi | Depășire |
+|---|---|---|
+| Implicare socială | 480–567 × 300–356 | până la 38 px |
+| Tehnologii | 480 × 300–353 | 36 px |
+| Tehnologii | 568–639 × 300–313 | 13 px |
+| Tehnologii | 640–739 × 300–302 | 3 px |
+| Servicii | 480–568 × 300–315 | până la 16 px |
+| Acasă | 480 × 300–307 | până la 8 px |
+| Arhitectură | 480–567 × 300–302 | 2 px (măsurat la 480–560) |
 
 ### Opțiuni respinse
 | Opțiune | De ce nu |

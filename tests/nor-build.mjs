@@ -271,6 +271,19 @@ test('CSS: --hero-gap, --hero-pad și --hero-h1 sunt definite doar în global.cs
   assert.ok(rules.some((r) => r.selector === '.svc-hero-copy>h1' && /font-size:var\(--hero-h1\)/.test(r.decls)), '.svc-hero citește tokenul');
 });
 
+// ADR-0029: pragurile de orizontală foarte joasă sunt scrise în trei fișiere; un prag schimbat într-unul singur pică aici.
+test('CSS: pragurile de orizontală foarte joasă sunt identice în global.css, hero.css și servicii.css', () => {
+  const low = [
+    '(max-width: 49.999rem) and (max-height: 22.5rem) and (orientation: landscape)',
+    '(max-width: 59.999rem) and (max-height: 20.625rem) and (orientation: landscape)',
+  ];
+  // de câte ori apare fiecare prag în fiecare fișier (servicii.css are două liste)
+  for (const [file, count] of [['global.css', 1], ['hero.css', 1], ['servicii.css', 2]]) {
+    const css = readFileSync(new URL(`../src/styles/${file}`, import.meta.url), 'utf8');
+    for (const q of low) assert.equal(css.split(q).length - 1, count, `${file}: „${q}” de ${count} ori`);
+  }
+});
+
 // ADR-0029: hero-ul pe ecrane sub 60rem încape în primul ecran. Pică dacă regula dispare.
 test('CSS (dist): primul ecran al hero-ului (svh − antet) îl ține `.hero-grid::before`, peste macheta și text, cu al doilea paragraf sub CTA', { timeout: 300_000 }, () => {
   const rules = cssFiles(openBuild()).flatMap(innermostRules);

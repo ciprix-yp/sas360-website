@@ -42,9 +42,11 @@ const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws
   return new Proxy({}, {
   get: (target, prop) => {
     if (prop in target) return target[prop];
+    // un obiect { on }: aruncă doar cât `on` e adevărat (eroare pornită de test într-un punct ales)
+    if (typeof throwOnDraw === 'object' && prop === 'clearRect') return () => { if (throwOnDraw.on) throw new Error('desen eșuat'); };
     if (throwOnDraw !== false && prop === 'clearRect') return () => { if (++clears > (throwOnDraw === true ? 0 : throwOnDraw)) throw new Error('desen eșuat'); };
     if (onClear && throwOnDraw === false && prop === 'clearRect') return onClear;
-    if (prop === 'getImageData')return (x, y, w, h) => ({ data: image(w, h) });
+    if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
     if (prop === 'fillRect') return () => { draws?.push({ style: target.fillStyle, alpha: target.globalAlpha }); };
     return () => {};
   },
@@ -387,6 +389,47 @@ test('o lățime nouă a scenei golește canvasul: se redesenează imediat, făr
   p.setStageWidth(600);
   assert.equal(drawnBy(() => p.stageResized()), 0, 'scenă invizibilă');
   assert.equal(p.canvas().width, 600);
+});
+
+test('o lățime nouă cu tabul ascuns: canvasul se redimensionează, dar nu se desenează', () => {
+  const p = setup();
+  START(p);
+  p.run(CAMERA.heroAt);
+  p.hide(true);
+  const before = p.log.clears;
+  p.setStageWidth(800);
+  p.stageResized();
+  assert.equal(p.canvas().width, 800);
+  assert.equal(p.log.clears, before, 'niciun desen în tab ascuns');
+});
+
+test('o lățime nouă după die(): canvasul eliberat rămâne eliberat, niciun rAF nou', () => {
+  const fail = { on: false };
+  const p = setup({ raster: true, throwOnDraw: fail });
+  START(p);
+  p.run(16 * 30);
+  fail.on = true;
+  p.run(16 * 60);
+  assert.equal(p.canvas().width, 0, 'bucla a murit');
+  const requests = p.log.rafRequests;
+  p.setStageWidth(800);
+  p.stageResized();
+  assert.equal(p.canvas().width, 0);
+  assert.equal(p.log.rafRequests, requests);
+});
+
+test('o eroare la desenul din remeasure() oprește bucla: `live-on` dispare și canvasul se eliberează', () => {
+  const fail = { on: false };
+  const p = setup({ raster: true, throwOnDraw: fail });
+  START(p);
+  p.run(16 * 30);
+  assert.equal(p.liveOn(), true);
+  fail.on = true;
+  p.setStageWidth(800);
+  assert.doesNotThrow(() => p.stageResized());
+  assert.equal(p.liveOn(), false);
+  assert.equal(p.canvas().width, 0);
+  assert.equal(p.pending(), 0);
 });
 
 test('scroll: orbita se adaugă (până la CAMERA.orbit), e reversibilă și nu e atinsă de ceasul buclei', () => {

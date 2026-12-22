@@ -5,8 +5,12 @@
    românești (ă â î ș ț, U+0218–U+021B) + punctuația folosită („ ” – — … · © €). IBM Plex Mono (Reserved Font Name
    „Plex”): fișierele Fontsource NEMODIFICATE, latin + latin-ext cu unicode-range (latin-ext se descarcă doar când apare
    ș, ț, ă). Numele conțin versiunea (.v1): se servesc `immutable` (public/_headers); la schimbarea unui fișier se
-   schimbă numele. Testul tests/fonts.test.mjs verifică acoperirea. Preload doar pentru Inter 400 și Space Grotesk 700
-   (BaseLayout.astro). */
+   schimbă numele. Testul tests/fonts.test.mjs verifică acoperirea. Preload doar pentru Inter 400, Inter 500 și
+   Space Grotesk 700 (BaseLayout.astro).
+   `font-display` (ADR-0029): fonturile care dau rândurile din hero (Inter 400 / 500, Space Grotesk 700) sunt `optional`:
+   dacă nu ajung până la prima afișare, pagina rămâne cu rezerva, iar fontul intră din cache la pagina următoare. Cu `swap`,
+   butoanele din hero se rupeau pe două rânduri după schimbare și micșorau macheta (CLS 0,21). Preload-ul celor trei e
+   obligatoriu cu `optional`. Space Grotesk 600 (titluri de sub hero) și Plex (același avans de 0,6em ca rezerva) rămân `swap`. */
 @font-face {
   font-family: "Space Grotesk";
   font-style: normal;
@@ -18,21 +22,21 @@
   font-family: "Space Grotesk";
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url(/fonts/space-grotesk-700.v1.woff2) format("woff2");
 }
 @font-face {
   font-family: "Inter";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url(/fonts/inter-400.v1.woff2) format("woff2");
 }
 @font-face {
   font-family: "Inter";
   font-style: normal;
   font-weight: 500;
-  font-display: swap;
+  font-display: optional;
   src: url(/fonts/inter-500.v1.woff2) format("woff2");
 }
 @font-face {
@@ -69,9 +73,9 @@
   font-family: "Inter Fallback";
   font-weight: 500;
   src: local("Arial"), local("Arimo"), local("Liberation Sans");
-  size-adjust: 107%;
-  ascent-override: 90.6%;
-  descent-override: 22.5%;
+  size-adjust: 108.3%; /* 107,9% din media butoanelor, plus 0,4: rândul butoanelor din hero se rupe la aceeași lățime cu ambele fonturi (Safari, Firefox) */
+  ascent-override: 89.5%;
+  descent-override: 22.3%;
   line-gap-override: 0%;
 }
 @font-face {
