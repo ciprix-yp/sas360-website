@@ -29,7 +29,7 @@ flowchart LR
 |---|---|---|---|
 | nume | da | text pe un rând; invizibilele de copy-paste se scot, caracterele de control și bidi se resping (`src/lib/lead-contract.js`) | notificare |
 | email | da | format valid, normalizat | notificare; destinatarul confirmării |
-| telefon | nu | format RO/internațional, normalizat E.164 | doar notificare |
+| telefon | nu | format RO/internațional; fără `+`/`00`, 0 + 9 cifre sau 9 cifre cu 7 primesc +40 (notificarea arată și textul introdus) | doar notificare |
 | firmă (`company`) | nu | aceeași regulă de text ca la nume; caracterele interzise dau codul propriu `company` | doar notificare |
 | interes (`interest`) | da | listă fixă: oferta, educatie, colaborare, altceva | notificare |
 | serviciu (`service`) | nu; doar la interesul „oferta” | listă fixă: arhitectura, topografie, nu-stiu | notificare |
