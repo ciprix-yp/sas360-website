@@ -312,7 +312,7 @@ Subsolul grafit e un cartuș de planșă: celule fixe, cu linii Steel, pe 2 colo
 |---|---|---|
 | Sigla | „SAS 360” (22 px) și sloganul „Dincolo de vizibil.” | text |
 | Pagini | Acasă, rutele din `menuItems()`, Contact (și Finanțare, dacă e live) | `src/i18n/menu.ts`, `contactHref()` |
-| Contact | email și telefon, cu etichete mono 12 px | `src/lib/contact.ts` |
+| Contact | email, telefon și rețelele sociale (Facebook, Instagram, LinkedIn: text, aceeași filă; pe un rând sub 412 px, listă de la 412 px) | `src/lib/contact.ts`, `src/lib/social.ts` |
 | Legal | Politica de confidențialitate, Politica de cookies | `legalLink` (ca azi) |
 | Finanțare (`id="finantare"`, pe toată lățimea, pe toate paginile) | titlul „Finanțare” și două rânduri: „Titlul proiectului: …” și „Cod SMIS: …”; fără sigle, link sau mențiune (ADR-0016) | `FUNDING` din `src/lib/funding.js` |
 | Copyright și credit (pe toată lățimea) | © anul; apoi „Site gândit și construit de Deep Logic” (link spre deeplogic.ro, același tab), la dreapta pe desktop și sub copyright pe mobil; mono mic, estompat | `footer.copyright`, `footer.credit` din `ro.json` |
