@@ -4,8 +4,8 @@
    Space Grotesk și Inter (fără Reserved Font Name): un subset pe greutate, Latin de bază + Latin-1 + diacriticele
    românești (ă â î ș ț, U+0218–U+021B) + punctuația folosită („ ” – — … · © €). IBM Plex Mono (Reserved Font Name
    „Plex”): fișierele Fontsource NEMODIFICATE, latin + latin-ext cu unicode-range (latin-ext se descarcă doar când apare
-   ș, ț, ă). Numele conțin versiunea (.v1): se servesc `immutable` (public/_headers); la schimbarea unui fișier se
-   schimbă numele. Testul tests/fonts.test.mjs verifică acoperirea. Preload doar pentru Inter 400, Inter 500 și
+   ș, ț, ă). Numele conțin versiunea (.v1); au cache de o oră (public/_headers, `max-age=3600`); la schimbarea unui fișier
+   se schimbă numele. Testul tests/fonts.test.mjs verifică acoperirea. Preload doar pentru Inter 400, Inter 500 și
    Space Grotesk 700 (BaseLayout.astro).
    `font-display` (ADR-0029): fonturile care dau rândurile din hero (Inter 400 / 500, Space Grotesk 700) sunt `optional`:
    dacă nu ajung până la prima afișare, pagina rămâne cu rezerva, iar fontul intră din cache la pagina următoare. Cu `swap`,

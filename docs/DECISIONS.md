@@ -54,8 +54,10 @@ deci „Inter Fallback” 500 are `size-adjust: 108.3%`: pe telefon rândul buto
 Compromisuri și limite:
 - Metricile rezervei: „Inter Fallback” a trecut de la 105,8% la 106,2% (400) și are 108,3% (500).
 - `optional`: la o primă vizită foarte lentă, pagina rămâne cu fontul de rezervă până la pagina următoare.
-- Firefox cu Arial instalat are o limită la schimbul de font (semnalată de designer; nemăsurată aici).
 - La rotirea telefonului pot apărea cadre goale în scenă (D2): cauza nu e stabilită și nu e tratată aici.
+- Fonturile au cache de o oră, apoi se revalidează: pe o rețea lentă, un vizitator care revine poate vedea iar fontul de rezervă.
+- Costul LCP la prima vizită pe Acasă (măsurat local): 4G rapid 276 → 308 ms, 4G lent 1324 → 1416 ms, 3G 4656 → 5060 ms.
+- Firefox cu Arial instalat, fereastră îngustă și rețea lentă: rândul butoanelor poate sări de la 48 la 106 px.
 
 ### Abateri de la specificația de design (acceptate de șeful de design)
 | Abatere | Motivul |
@@ -74,13 +76,14 @@ Plaja susținută (lățime sub 960): portret de la 320 lățime și 480 înăl�
 
 | Pagina | Lățime × înălțimi | Depășire |
 |---|---|---|
-| Implicare socială | 480–567 × 300–356 | până la 38 px |
-| Tehnologii | 480 × 300–353 | 36 px |
-| Tehnologii | 568–639 × 300–313 | 13 px |
-| Tehnologii | 640–739 × 300–302 | 3 px |
-| Servicii | 480–568 × 300–315 | până la 16 px |
-| Acasă | 480 × 300–307 | până la 8 px |
-| Arhitectură | 480–567 × 300–302 | 2 px (măsurat la 480–560) |
+| Implicare socială | 480–523 × 300–356 | până la 38 px |
+| Implicare socială | 524–540 × 300–315 | până la 16 px |
+| Tehnologii | 480–507 × 300–353 | 36 px |
+| Tehnologii | 508–612 × 300–313 | 13 px |
+| Tehnologii | 640–729 × 300–302 | 3 px |
+| Servicii | 480–586 × 300–315 | până la 16 px |
+| Acasă | 480–482 × 300–307 | până la 8 px |
+| Arhitectură | 480–561 × 300–302 | 2,5 px |
 
 ### Opțiuni respinse
 | Opțiune | De ce nu |
