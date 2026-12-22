@@ -58,12 +58,12 @@ test('foto dist: fiecare pagină are fotografiile din hartă, cu width/height, a
 });
 
 test('foto dist: lista albă eager — coperta /servicii/ #arhitectura și tripticul; coperțile de pe Acasă și restul rămân lazy', { timeout: 300_000 }, () => {
-  assert.deepEqual(names(EAGER_FOTO), names(['acasa-arh', 'soc-macheta', 'teh-cladire', 'teh-teren', 'teh-subsol']));
+  assert.deepEqual(names(EAGER_FOTO), names(['acasa-arh', 'top-teren', 'soc-macheta', 'teh-cladire', 'teh-teren', 'teh-subsol']));
   const eagerIn = (file) => names(fotoImgs(read(file)).filter((i) => /\sloading="eager"/.test(i)).map(nameOf));
   assert.deepEqual(eagerIn('index.html'), []);
   assert.deepEqual(eagerIn('servicii/index.html'), ['acasa-arh']);
   assert.deepEqual(eagerIn('servicii/arhitectura/index.html'), []);
-  assert.deepEqual(eagerIn('servicii/topografie/index.html'), []);
+  assert.deepEqual(eagerIn('servicii/topografie/index.html'), ['top-teren']);
   assert.deepEqual(eagerIn('workshopuri/index.html'), []);
   assert.deepEqual(eagerIn('implicare-sociala/index.html'), ['soc-macheta']);
   assert.deepEqual(eagerIn('tehnologii/index.html'), names(TRIPTIC));
