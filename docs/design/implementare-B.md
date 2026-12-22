@@ -441,6 +441,11 @@ rigla procesului, echipamentele din dotarea proprie), Tehnologie pentru oameni (
 nu există la lansare.
 
 - Hero-ul de la 960 px: `min-height: calc(100dvh - var(--nav-h))`, conținutul centrat vertical.
+- Hero-ul sub 960 px (ADR-0029, `src/styles/hero.css`): macheta, eticheta, H1, textul de intrare și „Discută cu noi” încap în
+  `100svh - var(--nav-h)`, cu barele browserului vizibile; macheta primește spațiul rămas (minim 150 px, maxim 112% din ecran),
+  iar al doilea paragraf stă vizual sub CTA (DOM-ul rămâne). Telefon pe orizontală: text și machetă alături (sub 720 px lățime,
+  macheta sub text). Portret de cel mult 480 px înălțime: macheta sub CTA. Scena mai îngustă decât ecranul nu se taie lateral
+  (decupajul e la marginea ecranului, grila de fundal pe toată lățimea). Orice text nou în hero se măsoară la 375×553 și 393×659.
 - Linkurile din Acasă respectă rutele live: „Descoperă serviciile” duce la `/servicii/` dacă ruta e live, altfel la
   `#servicii`; „Discută cu noi” și „Discută cu noi despre activitățile educaționale” duc la formular cu interesul lor
   (§3.4).

@@ -8,6 +8,42 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0029 — Hero-ul de pe Acasă încape în primul ecran pe telefon și tabletă
+
+**Data:** 2026-12-22 · **Stare:** acceptat · **A decis:** operatorul (cerința și direcția); detaliile sunt ale echipei · **Completează:** ADR-0021 (așezarea de pe mobil)
+
+### Context
+Macheta avea înălțimea dată doar de lățime (10:9, 112% din ecran). La toate mărimile verificate sub 960 px butonul „Discută cu noi”
+era mult sub primul ecran (de ex. baza lui la 880 px pe un ecran vizibil de 659 px).
+
+### Decizie (sub 60rem, doar CSS, în `src/styles/hero.css`)
+- Primul ecran = `100svh − --nav-h − 1rem` (rezervă `vh`). `svh` (nu `dvh`): mărimea nu se schimbă când barele browserului se ascund.
+- Macheta stă tot sus și primește ce rămâne după etichetă, H1, textul de intrare și CTA: cel puțin 150 px, cel mult 112% din lățimea
+  ecranului (mărimea de dinainte). Înălțimea o dă un pseudo-element al grilei, deci fără JS și fără salt de aspect.
+- Al doilea paragraf stă vizual sub CTA la toate mărimile de sub 60rem. Ordinea din DOM, de citire și de focus nu se schimbă.
+- Scena mai îngustă decât ecranul nu se decupează lateral: `.model` nu mai taie pe laturi, decupajul e la marginea ecranului, iar
+  grila de fundal trece pe `.hero-media`, pe toată lățimea.
+- Orizontală (înălțime ≤ 32rem): text și machetă alături, H1 de 2rem. Sub 45rem lățime (de ex. 667×325) textul ia toată lățimea,
+  iar macheta trece sub el.
+- Portret foarte scund (≤ 30rem, de ex. 320×460): macheta trece sub CTA.
+- H1 coboară la 2rem doar la înălțimi ≤ 36rem; restul textului rămâne la mărimea lui.
+- Fără unități `cqh` (Safari < 16) rămâne mărimea veche a machetei, deci CTA-ul poate ieși din primul ecran.
+
+### Opțiuni respinse
+| Opțiune | De ce nu |
+|---|---|
+| Mărimea scenei calculată în JS | salt de aspect și încă un ascultător; CSS-ul ajunge |
+| `dvh` | scena ar sări când se ascund barele browserului |
+| Text mai mic sau paragraf ascuns | niciun text nu se micșorează și nu dispare |
+| CTA lipit jos | alt element pe ecran; cerința e ca hero-ul să încapă |
+
+### Consecințe
+- Pe ecranele scunde macheta e mică (150–200 px la 360×560 și 375×553).
+- Celelalte pagini cu CTA în hero nu sunt schimbate.
+- Verificat doar în Chrome headless cu mărimi estimate ale zonei vizibile, nu pe Safari sau pe telefoane reale.
+
+---
+
 ## ADR-0028 — Emailurile formularului: designul E2 (antet grafit), HTML și pentru notificare, cu text ca plasă de siguranță
 
 **Data:** 2026-12-21 · **Stare:** acceptat · **A decis:** operatorul, varianta „E2, antet grafit” dintre două machete (E1 antet deschis, E2 antet grafit).

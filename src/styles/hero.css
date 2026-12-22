@@ -136,7 +136,7 @@
     --hero-gap: 0.5rem;
   }
   .hero-grid {
-    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
     grid-template-rows: 1fr repeat(4, auto) 1fr auto;
   }
   .hero-grid::before {
@@ -150,5 +150,33 @@
   }
   .hero-copy > .hero-body {
     grid-row: 7;
+  }
+  .hero-copy > .hero-title {
+    font-size: 2rem;
+  }
+}
+
+/* Orizontală mică (de ex. 667×325): două coloane ar rupe textul pe prea multe rânduri și CTA-ul ar ieși din ecran. Textul ia
+   toată lățimea, iar macheta trece sub el, la mărimea potrivită cu înălțimea ecranului. */
+@media (max-width: 44.999rem) and (max-height: 32rem) and (orientation: landscape) {
+  .hero {
+    --hero-gap: 0.375rem;
+  }
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .hero-grid::before {
+    content: none;
+  }
+  .hero-media {
+    grid-area: 8 / 1;
+    height: var(--hero-first);
+    margin-inline: calc(-1 * var(--margin));
+    margin-top: 1.5rem;
+    overflow-x: clip;
+  }
+  .hero-copy > .eyebrow {
+    margin-top: 0.5rem;
   }
 }
