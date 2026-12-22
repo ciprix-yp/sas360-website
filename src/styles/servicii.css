@@ -87,6 +87,12 @@
     margin-top: -0.25rem;
   }
 }
+/* Orizontală de cel mult 320 px: altfel 4 px din ținta firimiturii intră sub antet */
+@media (max-width: 59.999rem) and (max-height: 20rem) and (orientation: landscape) {
+  .svc-hero-copy > .svc-crumb {
+    margin-top: -0.25rem;
+  }
+}
 
 /* Secțiune: titlul în stânga, tabelul cu rigle în dreapta (o coloană pe telefon) */
 .svc-section {

@@ -122,6 +122,7 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     addEventListener: on(handlers.window),
     MutationObserver: class { constructor(cb) { state.mo = cb; } observe() {} },
     IntersectionObserver: class { constructor(cb) { state.io = cb; } observe() {} },
+    ResizeObserver: class { constructor(cb) { state.ro = cb; } observe(el) { state.roTarget = el; } },
     requestAnimationFrame: (fn) => { log.rafRequests++; queue.set(nextId, fn); return nextId++; },
     cancelAnimationFrame: (id) => { log.cancelled++; queue.delete(id); },
   };
@@ -142,6 +143,8 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     intersect: (isIntersecting, width = 1000) => state.io?.([{ isIntersecting, boundingClientRect: { width } }]),
     hasObservers: () => Boolean(state.mo),
     mqChange: () => mqListeners.forEach((fn) => fn()),
+    /** ResizeObserver pe scenă: scena și-a schimbat mărimea fără `resize` pe fereastră. */
+    stageResized: () => { assert.equal(state.roTarget, stage, 'observă scena'); state.ro([]); },
     fire: (target, type) => (handlers[target].get(type) ?? []).forEach((fn) => fn({})),
     hide: (hidden) => { doc.hidden = hidden; p.fire('document', 'visibilitychange'); },
     /** Un cadru la `ms` de la pornire (ceasul scenei: document.timeline.currentTime = 1000). */
@@ -352,6 +355,18 @@ test('R = min(ieșirea hero-ului, ieșirea scenei), minim 240 px sub 60rem și 4
   assert.ok(Math.abs(half({ stageRect: { top: 0, height: 200 }, desktop: true }, 200) - CAMERA.orbit / 2) <= 0.05, 'de la 60rem: minim 400 px');
   // fără secțiune: hero = scena → R = 694
   assert.ok(Math.abs(half({ heroRect: null }, 347) - CAMERA.orbit / 2) <= 0.05, 'fără secțiune: din scenă');
+});
+
+test('scena își schimbă mărimea (ResizeObserver): R se remăsoară fără `resize` pe fereastră', () => {
+  const rect = { top: 300, height: 450 }; // R = 694
+  const p = setup({ stageRect: rect });
+  START(p);
+  p.run(CAMERA.heroAt);
+  Object.assign(rect, { top: 0, height: 200 }); // ieșire 144 → R = minimul de 240
+  p.stageResized();
+  p.win.scrollY = 120;
+  p.run(CAMERA.heroAt + 3000);
+  assert.ok(Math.abs(norm(p.orbDeg() - tl.driftDeg(p.now())) - CAMERA.orbit / 2) <= 0.05, 'jumătate din noul R = jumătate din orbită');
 });
 
 test('scroll: orbita se adaugă (până la CAMERA.orbit), e reversibilă și nu e atinsă de ceasul buclei', () => {
