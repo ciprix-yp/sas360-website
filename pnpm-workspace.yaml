@@ -5,3 +5,6 @@ allowBuilds:
 minimumReleaseAge: 10080
 overrides:
   css-what: '>=8.1.0'
+  # domutils < 4.1.0 are avize (GHSA-42h4-gpjh-8xhf și altele), fără reparație pe 3.x. svgo cere css-select 6 (domutils 3);
+  # css-select 7 folosește domutils 4. De scos când svgo trece singur la css-select >= 7.
+  'svgo>css-select': '^7.0.0'
