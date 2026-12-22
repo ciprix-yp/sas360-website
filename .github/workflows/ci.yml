@@ -36,6 +36,8 @@ jobs:
           # Cheia publică de test Cloudflare Turnstile (valoare documentată, nu secret).
           # GITHUB_ACTIONS → ținta preview (noindex); build-ul de producție rulează doar în Workers Builds.
           PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      # Hero + CTA în primul ecran (ADR-0029), în Chrome-ul runner-ului, pe dist/ de mai sus.
+      - run: pnpm test:screen
 
   # Lighthouse CI pe dist/ servit static, profil mobil (implicit în Lighthouse).
   # Pragurile sunt în lighthouserc.json (CLAUDE.md §10). INP nu se măsoară în laborator:

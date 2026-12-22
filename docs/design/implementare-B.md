@@ -14,7 +14,7 @@ loc de rute și cu o notă de machetă deasupra antetului (nota și comutatorul 
 | Fișier (din `sas360-website`) | Azi | În M1 |
 |---|---|---|
 | `src/styles/global.css` | Barlow, paletă gri pe fundal închis (`ink`, `charcoal`, `accent`…), `.btn-primary` gri, `--nav-h` 70 / 86 px | fonturile și tokenii de la §1, fundal deschis, butoanele de la §3.3, `--nav-h` 65 / 77 px |
-| `src/layouts/BaseLayout.astro` | `theme-color` #1A1A1A, fără preload de fonturi, Lenis, `initMotion()` | `theme-color` #F5F7FA, preload pentru două fonturi, scriptul extern al scenei (§4.3); restul rămâne |
+| `src/layouts/BaseLayout.astro` | `theme-color` #1A1A1A, fără preload de fonturi, Lenis, `initMotion()` | `theme-color` #F5F7FA, preload pentru trei fonturi (ADR-0029), scriptul extern al scenei (§4.3); restul rămâne |
 | `src/components/NavBar.astro` | un rând la toate lățimile, fundal închis la scroll, lista din `menuItems()` | antetul cu meniu de lungime variabilă (§3.1) |
 | `src/i18n/menu.ts` | `MENU_KEYS` fără `funding` | neschimbat; `funding` se adaugă la final doar dacă ghidul finanțatorului cere link în meniu (§3.1) |
 | `src/components/Footer.astro` | linkuri legale, datele firmei, email, telefon | subsolul-cartuș (§3.2), cu aceleași surse de date |
@@ -115,9 +115,10 @@ Space Grotesk 600 și 700 (titluri), Inter 400 și 500 (text), IBM Plex Mono 400
   Name și rămân subseturi. Sursele, comenzile și mențiunile de copyright: `public/fonts/OFL.v1.txt`.
 - **Nume cu versiune.** Fișierele se numesc `*.v1.woff2` și se servesc cu cache de o oră (`/fonts/*` în `_headers`; fără `immutable`, ca un 404 să nu fie memorat un an); la
   schimbarea unui fișier se schimbă numele.
-- **Preload** doar pentru Inter 400 și Space Grotesk 700 (textul și titlul din primul ecran), `font-display: swap`.
+- **Preload** doar pentru Inter 400, Inter 500 și Space Grotesk 700 (textul, butoanele și titlul din primul ecran), toate cu
+  `font-display: optional`, ca fontul să nu se schimbe după prima afișare (ADR-0029). Space Grotesk 600 și Plex: `swap`, fără preload.
 - **Fonturi de rezervă cu metrici potrivite** (ca „Barlow Fallback” de azi): „Inter Fallback” = Arial cu
-  `size-adjust: 107%` (din machetă) plus `ascent-override` / `descent-override` măsurate; la fel „Space Grotesk
+  `size-adjust: 106.2%` la 400 și `108.3%` la 500 (măsurate) plus `ascent-override` / `descent-override` măsurate; la fel „Space Grotesk
   Fallback”. Ținta: CLS 0 la schimbul de font.
 
 Scara (în `@theme`, cu `--text-*--line-height`, `--text-*--letter-spacing`, `--text-*--font-weight`):
@@ -441,6 +442,14 @@ rigla procesului, echipamentele din dotarea proprie), Tehnologie pentru oameni (
 nu există la lansare.
 
 - Hero-ul de la 960 px: `min-height: calc(100dvh - var(--nav-h))`, conținutul centrat vertical.
+- Hero-ul sub 960 px (ADR-0029, `src/styles/hero.css`): macheta, eticheta, H1, textul de intrare și „Discută cu noi” încap în
+  `100svh - var(--nav-h) - 1rem`, cu barele browserului vizibile; macheta primește spațiul rămas (minim 150 px, maxim 112% din
+  ecran), iar al doilea paragraf stă vizual sub CTA (DOM-ul rămâne). Telefon pe orizontală: text și machetă alături (sub 720 px
+  lățime, macheta sub text; la fel sub 800 px lățime cu cel mult 360 px înălțime și sub 960 px cu cel mult 330 px, cu H1
+  1.5rem). Portret de cel mult 520 px înălțime: macheta sub CTA. Plaja susținută e în ADR-0029. Aceeași regulă („CTA în primul ecran, cu 12 px
+  rezervă”) e valabilă pe toate paginile cu CTA în hero, cu jetoanele `--hero-gap/-pad/-h1` din `global.css`; fac excepție
+  paginile legale și 404. Poarta: `pnpm test:screen`. Scena mai îngustă decât ecranul nu se taie lateral
+  (decupajul e la marginea ecranului, grila de fundal pe toată lățimea). Orice text nou în hero se măsoară la 375×553 și 393×659.
 - Linkurile din Acasă respectă rutele live: „Descoperă serviciile” duce la `/servicii/` dacă ruta e live, altfel la
   `#servicii`; „Discută cu noi” și „Discută cu noi despre activitățile educaționale” duc la formular cu interesul lor
   (§3.4).

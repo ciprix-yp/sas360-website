@@ -765,8 +765,8 @@ test('dist: exact șase fișiere de font (4 subseturi + Plex latin și latin-ext
   for (const page of PAGES) {
     const html = read(dir, page);
     assert.ok(html.includes('<meta name="theme-color" content="#F5F7FA"'), `${page}: theme-color`);
-    assert.ok(html.includes('href="/fonts/inter-400.v1.woff2"') && html.includes('href="/fonts/space-grotesk-700.v1.woff2"'), `${page}: preload`);
-    assert.equal((html.match(/rel="preload"/g) ?? []).length, 2, `${page}: exact două preload-uri`);
+    for (const f of ['inter-400', 'inter-500', 'space-grotesk-700']) assert.ok(html.includes(`href="/fonts/${f}.v1.woff2"`), `${page}: preload ${f}`);
+    assert.equal((html.match(/rel="preload"/g) ?? []).length, 3, `${page}: exact trei preload-uri`);
   }
 });
 

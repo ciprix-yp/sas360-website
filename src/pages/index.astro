@@ -58,16 +58,16 @@ const steps = [t(lang, 'about.step1'), t(lang, 'about.step2'), t(lang, 'about.st
         <div class="hero-grid grid grid-cols-4 items-center gap-x-4 gap-y-10 lg:grid-cols-12 lg:gap-x-6">
           <div class="hero-copy col-span-4 min-w-0 lg:col-span-6">
             <p class="eyebrow">{t(lang, 'home.eyebrow')}</p>
-            <h1 id="home-title" class="mt-4 font-display text-display text-fg break-words">
+            <h1 id="home-title" class="hero-title mt-4 font-display text-display text-fg break-words">
               {t(lang, 'home.title')}
             </h1>
-            <p class="mt-5 max-w-[30em] font-sans text-lead text-fg-muted">
+            <p class="hero-intro mt-5 max-w-[30em] font-sans text-lead text-fg-muted">
               {t(lang, 'home.intro')}
             </p>
-            <p class="mt-4 max-w-[30em] font-sans text-body text-fg-muted">
+            <p class="hero-body mt-4 max-w-[30em] font-sans text-body text-fg-muted">
               {t(lang, 'home.body')}
             </p>
-            <div class="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3">
+            <div class="hero-cta mt-9 flex flex-wrap items-center gap-x-7 gap-y-3">
               <a class="btn btn-primary" href={offerHref} data-cta-id="solicita_oferta" data-cta-loc="hero">{t(lang, 'cta.discuss')}</a>
               <a class="link" href={servicesHref}>{t(lang, 'home.ctaServices')}</a>
             </div>

@@ -5,8 +5,12 @@
    românești (ă â î ș ț, U+0218–U+021B) + punctuația folosită („ ” – — … · © €). IBM Plex Mono (Reserved Font Name
    „Plex”): fișierele Fontsource NEMODIFICATE, latin + latin-ext cu unicode-range (latin-ext se descarcă doar când apare
    ș, ț, ă). Numele conțin versiunea (.v1): se servesc `immutable` (public/_headers); la schimbarea unui fișier se
-   schimbă numele. Testul tests/fonts.test.mjs verifică acoperirea. Preload doar pentru Inter 400 și Space Grotesk 700
-   (BaseLayout.astro). */
+   schimbă numele. Testul tests/fonts.test.mjs verifică acoperirea. Preload doar pentru Inter 400, Inter 500 și
+   Space Grotesk 700 (BaseLayout.astro).
+   `font-display` (ADR-0029): fonturile care dau rândurile din hero (Inter 400 / 500, Space Grotesk 700) sunt `optional`:
+   dacă nu ajung până la prima afișare, pagina rămâne cu rezerva, iar fontul intră din cache la pagina următoare. Cu `swap`,
+   butoanele din hero se rupeau pe două rânduri după schimbare și micșorau macheta (CLS 0,21). Preload-ul celor trei e
+   obligatoriu cu `optional`. Space Grotesk 600 (titluri de sub hero) și Plex (același avans de 0,6em ca rezerva) rămân `swap`. */
 @font-face {
   font-family: "Space Grotesk";
   font-style: normal;
@@ -18,21 +22,21 @@
   font-family: "Space Grotesk";
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url(/fonts/space-grotesk-700.v1.woff2) format("woff2");
 }
 @font-face {
   font-family: "Inter";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url(/fonts/inter-400.v1.woff2) format("woff2");
 }
 @font-face {
   font-family: "Inter";
   font-style: normal;
   font-weight: 500;
-  font-display: swap;
+  font-display: optional;
   src: url(/fonts/inter-500.v1.woff2) format("woff2");
 }
 @font-face {
@@ -60,18 +64,18 @@
   font-family: "Inter Fallback";
   font-weight: 400;
   src: local("Arial"), local("Arimo"), local("Liberation Sans");
-  size-adjust: 105.8%;
-  ascent-override: 91.5%;
-  descent-override: 22.8%;
+  size-adjust: 106.2%; /* 105,8% din media textelor, plus 0,4: la 360 px introducerea Workshopuri are același număr de rânduri cu ambele fonturi (CLS) */
+  ascent-override: 91.2%;
+  descent-override: 22.7%;
   line-gap-override: 0%;
 }
 @font-face {
   font-family: "Inter Fallback";
   font-weight: 500;
   src: local("Arial"), local("Arimo"), local("Liberation Sans");
-  size-adjust: 107%;
-  ascent-override: 90.6%;
-  descent-override: 22.5%;
+  size-adjust: 108.3%; /* 107,9% din media butoanelor, plus 0,4: rândul butoanelor din hero se rupe la aceeași lățime cu ambele fonturi (Safari, Firefox) */
+  ascent-override: 89.5%;
+  descent-override: 22.3%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -242,6 +246,76 @@
 @media (min-width: 640px) {
   :root {
     --nav-h: 77px;
+  }
+}
+
+/* „Hero + CTA în primul ecran” (ADR-0029): singurul loc al spațiilor și al mărimii H1 din hero, pe toate paginile, sub 60rem.
+   Le folosesc hero.css (Acasă) și servicii.css (`.svc-hero`). Rezerva `vh` și `svh` stau în blocuri separate: o proprietate
+   personalizată cu valoare necunoscută nu e respinsă la parsare, deci declarația dublă n-ar fi rezervă. */
+@media (max-width: 59.999rem) {
+  :root {
+    --hero-gap: clamp(0.5rem, 1.8vh, 1.25rem);
+    --hero-pad: clamp(0.5rem, 2.2vh, 2rem);
+    --hero-h1: var(--text-display);
+  }
+  @supports (height: 1svh) {
+    :root {
+      --hero-gap: clamp(0.5rem, 1.8svh, 1.25rem);
+      --hero-pad: clamp(0.5rem, 2.2svh, 2rem);
+    }
+  }
+}
+/* lățimea de 320 px: la H1 mare, butonul din Acasă iese din ecran între 576 și 608 px înălțime */
+@media (max-width: 59.999rem) and (max-height: 36rem), (max-width: 21rem) and (max-height: 38rem) {
+  :root {
+    --hero-h1: 2rem;
+  }
+}
+@media (max-width: 59.999rem) and (max-height: 32rem) and (orientation: landscape) {
+  :root {
+    --hero-gap: 0.5rem;
+    --hero-h1: 2rem;
+  }
+}
+@media (max-width: 44.999rem) and (max-height: 32rem) and (orientation: landscape) {
+  :root {
+    --hero-gap: 0.375rem;
+    --hero-pad: 0.25rem;
+    --hero-h1: 1.5rem;
+  }
+}
+/* Portret îngust și foarte scund (de ex. 320×500): la H1 de 2rem, titlurile de 4–5 rânduri scot butonul din ecran */
+@media (max-width: 24.499rem) and (max-height: 34rem) and (orientation: portrait) {
+  :root {
+    --hero-gap: 0.375rem;
+    --hero-pad: 0.25rem;
+    --hero-h1: 1.5rem;
+  }
+}
+/* Orizontală foarte joasă: cel mult 360 px sub 800 px lățime, cel mult 330 px peste. Aceleași praguri în hero.css și servicii.css. */
+@media (max-width: 49.999rem) and (max-height: 22.5rem) and (orientation: landscape),
+  (max-width: 59.999rem) and (max-height: 20.625rem) and (orientation: landscape) {
+  :root {
+    --hero-gap: 0.125rem;
+    --hero-pad: 0.25rem;
+    --hero-h1: 1.5rem;
+  }
+  /* de la 320 px în sus spațiile cresc odată cu ecranul: baza butonului coboară cu cel mult 0,9 px la fiecare pixel de înălțime */
+  @supports (height: 1svh) {
+    :root {
+      --hero-gap: clamp(0.125rem, 0.125rem + (100svh - 20rem) * 0.3, 0.5rem);
+    }
+  }
+}
+/* Telefoane înguste: butonul și linkul din hero rămân pe același rând */
+@media (max-width: 24.499rem) {
+  .hero .hero-cta,
+  .svc-hero .svc-actions {
+    column-gap: 1rem;
+  }
+  .hero .hero-cta .btn-primary,
+  .svc-hero .svc-actions .btn-primary {
+    padding-inline: 18px;
   }
 }
 

@@ -16,8 +16,8 @@ export type Ratio = '3:2' | '4:3' | '4:5' | '16:9';
 
 interface FotoDef {
   readonly ratio: Ratio;
-  /** Lățimile disponibile, crescător, două sau trei (ultima = fișierul declarat pe `<img>`). */
-  readonly widths: readonly [number, number] | readonly [number, number, number];
+  /** Lățimile disponibile, crescător, două, trei sau patru (ultima = fișierul declarat pe `<img>`). */
+  readonly widths: readonly [number, number] | readonly [number, number, number] | readonly [number, number, number, number];
 }
 
 const DEFS = {
@@ -26,7 +26,8 @@ const DEFS = {
   'arh-planuri': { ratio: '4:3', widths: [640, 1280, 1920] },
   'arh-renovare': { ratio: '4:3', widths: [640, 1280, 1920] },
   'arh-limite': { ratio: '4:5', widths: [640, 960, 1440] },
-  'top-teren': { ratio: '16:9', widths: [640, 1280, 1920] },
+  // 960: poza e LCP pe telefon (412 px la DPR 1,75 cere ~721 px); generată din 1920 cu `cwebp -q 75 -resize 960 540`.
+  'top-teren': { ratio: '16:9', widths: [640, 960, 1280, 1920] },
   'top-gnss': { ratio: '4:3', widths: [640, 1280, 1920] },
   // Fără a treia lățime: sursa nu are mai multă claritate. Tripticul nici el: 416 px pe panou, 960 ajunge la DPR 2.
   'top-subsol': { ratio: '4:3', widths: [640, 1152] },
@@ -81,7 +82,8 @@ export const PLACEMENTS: Readonly<Record<FotoPage, Readonly<Record<string, Place
     limite: { foto: 'arh-limite' },
   },
   topografie: {
-    'cunoaste-terenul': { foto: 'top-teren' },
+    // Măsurat (Lighthouse, 412×823): cu hero-ul scund intră în primul ecran și e elementul LCP.
+    'cunoaste-terenul': { foto: 'top-teren', eager: true },
     'gnss-rtk': { foto: 'top-gnss' },
     georadar: { foto: 'top-subsol' },
   },
@@ -104,7 +106,8 @@ export const PLACEMENTS: Readonly<Record<FotoPage, Readonly<Record<string, Place
 export const TRIPTIC: readonly FotoName[] = ['teh-cladire', 'teh-teren', 'teh-subsol'];
 
 /**
- * Fotografiile eager (lista albă, măsurată cu puppeteer pe 390×844 și 1440×900): cele marcate în hartă și tripticul.
+ * Fotografiile eager (lista albă, măsurată cu puppeteer pe 390×844 și 1440×900, iar pe topografie cu Lighthouse): cele
+ * marcate în hartă și tripticul.
  * `eager` controlează doar `loading`/`fetchpriority`; animația rămâne la runtime, care pune o poză deja în ecran direct în
  * starea finală.
  */

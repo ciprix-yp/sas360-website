@@ -99,12 +99,15 @@ const jsonLd = serializeJsonLd(localBusiness(lang));
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <meta name="theme-color" content="#F5F7FA" />
 
-    <!-- Fonturile din primul ecran (textul și titlul): doar Inter 400 și Space Grotesk 700; restul se cer la nevoie.
+    <!-- Fonturile din primul ecran (textul, titlul și butoanele): Inter 400, Inter 500 și Space Grotesk 700, toate `optional`
+         (global.css): fără preload ar rămâne pe rezervă la prima vizită. Restul se cer la nevoie.
          `crossorigin` e obligatoriu și pentru fonturile de pe același domeniu, altfel preload-ul nu se potrivește. -->
     <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- font de pe același domeniu (/fonts, font-src 'self'); SRI nu se aplică -->
     <link rel="preload" href="/fonts/inter-400.v1.woff2" as="font" type="font/woff2" crossorigin />
     <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- font de pe același domeniu (/fonts, font-src 'self'); SRI nu se aplică -->
     <link rel="preload" href="/fonts/space-grotesk-700.v1.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- font de pe același domeniu (/fonts, font-src 'self'); SRI nu se aplică -->
+    <link rel="preload" href="/fonts/inter-500.v1.woff2" as="font" type="font/woff2" crossorigin />
 
     <!-- Scripturi sincrone din <head>, doar pe paginile care le cer (ex. poarta de mișcare a scenei „Macheta”) -->
     <slot name="head" />

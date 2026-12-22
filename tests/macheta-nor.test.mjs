@@ -36,13 +36,16 @@ const classList = (initial = []) => {
 };
 
 /** Un context 2D fals: orice metodă e un gol; `fillRect` se înregistrează ca { style, alpha } (punctele, raza și scanerul). */
-const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false } = {}) => {
+const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false, onClear = null } = {}) => {
   // `throwOnDraw`: true = aruncă din primul cadru; un număr N = aruncă după N cadre desenate (eroare în bucla vie)
   let clears = 0;
   return new Proxy({}, {
   get: (target, prop) => {
     if (prop in target) return target[prop];
+    // un obiect { on }: aruncă doar cât `on` e adevărat (eroare pornită de test într-un punct ales)
+    if (typeof throwOnDraw === 'object' && prop === 'clearRect') return () => { if (throwOnDraw.on) throw new Error('desen eșuat'); };
     if (throwOnDraw !== false && prop === 'clearRect') return () => { if (++clears > (throwOnDraw === true ? 0 : throwOnDraw)) throw new Error('desen eșuat'); };
+    if (onClear && throwOnDraw === false && prop === 'clearRect') return onClear;
     if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
     if (prop === 'fillRect') return () => { draws?.push({ style: target.fillStyle, alpha: target.globalAlpha }); };
     return () => {};
@@ -78,7 +81,7 @@ const idRaster = (w, h) => {
 /** Pagina falsă: scena, tabla, observatorii controlabili, rAF cu coadă și ceas, tokenii de culoare, scroll și vizibilitatea tabului. */
 function setup({ motion = true, scene = true, path2d = true, sheets = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true, throwOnDraw = false, heroRect = { top: 100, height: 900 }, stageRect = { top: 300, height: 450 } } = {}) {
   const hero = heroRect ? { getBoundingClientRect: () => ({ ...heroRect, width: 1000 }) } : null;
-  const log = { rafRequests: 0, cancelled: 0, appended: [], draws: [] };
+  const log = { rafRequests: 0, cancelled: 0, appended: [], draws: [], clears: 0 };
   const queue = new Map();
   let nextId = 1;
   let clock = 0;
@@ -110,7 +113,7 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     addEventListener: on(handlers.document),
     querySelector: (s) => (s === '[data-scene="macheta"]' && scene ? sceneEl : null),
     createElement: () => {
-      const c = { width: 0, height: 0, hidden: false, className: '', style: {}, setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, throwOnDraw })) };
+      const c = { width: 0, height: 0, hidden: false, className: '', style: {}, setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, throwOnDraw, onClear: () => { log.clears++; } })) };
       return c;
     },
   };
@@ -122,6 +125,7 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     addEventListener: on(handlers.window),
     MutationObserver: class { constructor(cb) { state.mo = cb; } observe() {} },
     IntersectionObserver: class { constructor(cb) { state.io = cb; } observe() {} },
+    ResizeObserver: class { constructor(cb) { state.ro = cb; } observe(el) { state.roTarget = el; } },
     requestAnimationFrame: (fn) => { log.rafRequests++; queue.set(nextId, fn); return nextId++; },
     cancelAnimationFrame: (id) => { log.cancelled++; queue.delete(id); },
   };
@@ -142,6 +146,9 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     intersect: (isIntersecting, width = 1000) => state.io?.([{ isIntersecting, boundingClientRect: { width } }]),
     hasObservers: () => Boolean(state.mo),
     mqChange: () => mqListeners.forEach((fn) => fn()),
+    /** ResizeObserver pe scenă: scena și-a schimbat mărimea fără `resize` pe fereastră. */
+    stageResized: () => { assert.equal(state.roTarget, stage, 'observă scena'); state.ro([]); },
+    setStageWidth: (width) => { stage.clientWidth = width; },
     fire: (target, type) => (handlers[target].get(type) ?? []).forEach((fn) => fn({})),
     hide: (hidden) => { doc.hidden = hidden; p.fire('document', 'visibilitychange'); },
     /** Un cadru la `ms` de la pornire (ceasul scenei: document.timeline.currentTime = 1000). */
@@ -332,7 +339,7 @@ for (const [nume, leave, back] of [
   });
 }
 
-test('R = min(ieșirea hero-ului, ieșirea scenei), minim 400 px; ieșirea = sus + înălțime − --nav-h (hero 100 + 900 − 56 = 944; scenă 300 + 450 − 56 = 694)', () => {
+test('R = min(ieșirea hero-ului, ieșirea scenei), minim 240 px sub 60rem și 400 de la 60rem; ieșirea = sus + înălțime − --nav-h (hero 100 + 900 − 56 = 944; scenă 300 + 450 − 56 = 694)', () => {
   const half = (opts, y) => {
     const p = setup(opts);
     START(p);
@@ -347,10 +354,82 @@ test('R = min(ieșirea hero-ului, ieșirea scenei), minim 400 px; ieșirea = sus
   // hero-ul iese înaintea scenei (444 < 694): R = 444
   assert.ok(Math.abs(half({ heroRect: { top: 0, height: 500 } }, 222) - CAMERA.orbit / 2) <= 0.05, 'hero mai scurt: R din hero');
   assert.ok(Math.abs(half({ heroRect: { top: 0, height: 1400 } }, 347) - CAMERA.orbit / 2) <= 0.05, 'hero mai lung: R tot din scenă');
-  // minim 400: scena de sus iese la 244 → R = 400
-  assert.ok(Math.abs(half({ stageRect: { top: 0, height: 300 } }, 200) - CAMERA.orbit / 2) <= 0.05, 'minim 400 px');
+  // sub 60rem minimul e 240: scena de sus iese la 144 → R = 240; de la 60rem e 400
+  assert.ok(Math.abs(half({ stageRect: { top: 0, height: 200 } }, 120) - CAMERA.orbit / 2) <= 0.05, 'sub 60rem: minim 240 px');
+  assert.ok(Math.abs(half({ stageRect: { top: 0, height: 200 }, desktop: true }, 200) - CAMERA.orbit / 2) <= 0.05, 'de la 60rem: minim 400 px');
   // fără secțiune: hero = scena → R = 694
   assert.ok(Math.abs(half({ heroRect: null }, 347) - CAMERA.orbit / 2) <= 0.05, 'fără secțiune: din scenă');
+});
+
+test('scena își schimbă mărimea (ResizeObserver): R se remăsoară fără `resize` pe fereastră', () => {
+  const rect = { top: 300, height: 450 }; // R = 694
+  const p = setup({ stageRect: rect });
+  START(p);
+  p.run(CAMERA.heroAt);
+  Object.assign(rect, { top: 0, height: 200 }); // ieșire 144 → R = minimul de 240
+  p.stageResized();
+  p.win.scrollY = 120;
+  p.run(CAMERA.heroAt + 3000);
+  assert.ok(Math.abs(norm(p.orbDeg() - tl.driftDeg(p.now())) - CAMERA.orbit / 2) <= 0.05, 'jumătate din noul R = jumătate din orbită');
+});
+
+test('o lățime nouă a scenei golește canvasul: se redesenează imediat, fără rAF; aceeași lățime sau scenă invizibilă: nu', () => {
+  const p = setup();
+  START(p);
+  p.run(CAMERA.heroAt);
+  // fiecare cadru desenat începe cu o golire a canvasului, deci golirile numără cadrele
+  const drawnBy = (fn) => { const before = p.log.clears; fn(); return p.log.clears - before; };
+  assert.equal(drawnBy(() => p.stageResized()), 0, 'aceeași lățime');
+  const requests = p.log.rafRequests;
+  p.setStageWidth(800);
+  assert.equal(drawnBy(() => p.stageResized()), 1, 'redesenat în același apel');
+  assert.equal(p.canvas().width, 800);
+  assert.equal(p.log.rafRequests, requests, 'fără rAF în plus');
+  p.intersect(false, 800);
+  p.setStageWidth(600);
+  assert.equal(drawnBy(() => p.stageResized()), 0, 'scenă invizibilă');
+  assert.equal(p.canvas().width, 600);
+});
+
+test('o lățime nouă cu tabul ascuns: canvasul se redimensionează, dar nu se desenează', () => {
+  const p = setup();
+  START(p);
+  p.run(CAMERA.heroAt);
+  p.hide(true);
+  const before = p.log.clears;
+  p.setStageWidth(800);
+  p.stageResized();
+  assert.equal(p.canvas().width, 800);
+  assert.equal(p.log.clears, before, 'niciun desen în tab ascuns');
+});
+
+test('o lățime nouă după die(): canvasul eliberat rămâne eliberat, niciun rAF nou', () => {
+  const fail = { on: false };
+  const p = setup({ raster: true, throwOnDraw: fail });
+  START(p);
+  p.run(16 * 30);
+  fail.on = true;
+  p.run(16 * 60);
+  assert.equal(p.canvas().width, 0, 'bucla a murit');
+  const requests = p.log.rafRequests;
+  p.setStageWidth(800);
+  p.stageResized();
+  assert.equal(p.canvas().width, 0);
+  assert.equal(p.log.rafRequests, requests);
+});
+
+test('o eroare la desenul din remeasure() oprește bucla: `live-on` dispare și canvasul se eliberează', () => {
+  const fail = { on: false };
+  const p = setup({ raster: true, throwOnDraw: fail });
+  START(p);
+  p.run(16 * 30);
+  assert.equal(p.liveOn(), true);
+  fail.on = true;
+  p.setStageWidth(800);
+  assert.doesNotThrow(() => p.stageResized());
+  assert.equal(p.liveOn(), false);
+  assert.equal(p.canvas().width, 0);
+  assert.equal(p.pending(), 0);
 });
 
 test('scroll: orbita se adaugă (până la CAMERA.orbit), e reversibilă și nu e atinsă de ceasul buclei', () => {

@@ -11,6 +11,8 @@ import { FONT_DIR, FONT_FILES, PLEX_FILES, ROOT, SUBSET_FILES, woff2CodePoints }
 
 const CSS = readFileSync(join(ROOT, 'src/styles/global.css'), 'utf8');
 const BUDGET_BYTES = 110 * 1024;
+/** Fonturile care dau rândurile din hero (text, butoane, titlu): `optional` + preload, fără schimbare după prima afișare (ADR-0029). */
+const HERO_FONTS = ['inter-400.v1.woff2', 'inter-500.v1.woff2', 'space-grotesk-700.v1.woff2'];
 
 /** Caracterele cerute: literele românești, ghilimelele și semnele din specificație, ASCII, Latin-1 pentru nume. */
 const REQUIRED = new Map([
@@ -94,7 +96,7 @@ test(`fonturi: total ≤ ${BUDGET_BYTES} de octeți (110 KB)`, () => {
   assert.ok(total <= BUDGET_BYTES, `${total} octeți > ${BUDGET_BYTES}`);
 });
 
-test('global.css: un @font-face pe fișier, font-display: swap, fără Barlow, rezerve de metrici pentru fiecare familie', () => {
+test('global.css: un @font-face pe fișier, font-display pe rol, fără Barlow, rezerve de metrici pentru fiecare familie', () => {
   const faces = CSS.match(/@font-face\s*\{[^}]*\}/g) ?? [];
   const real = faces.filter((f) => f.includes('url('));
   assert.equal(real.length, 6);
@@ -104,7 +106,12 @@ test('global.css: un @font-face pe fișier, font-display: swap, fără Barlow, r
     const face = real.find((f) => f.includes(file));
     assert.ok(face.includes(`unicode-range: ${FONTSOURCE_UNICODE_RANGE[file]};`), `${file}: unicode-range diferă de Fontsource`);
   }
-  for (const face of real) assert.ok(face.includes('font-display: swap'), face);
+  // Fonturile din hero nu se schimbă după prima afișare (CLS, ADR-0029); restul rămân `swap`
+  for (const file of FONT_FILES) {
+    const face = real.find((f) => f.includes(file));
+    const display = HERO_FONTS.includes(file) ? 'optional' : 'swap';
+    assert.ok(face.includes(`font-display: ${display};`), `${file}: font-display trebuie să fie ${display}`);
+  }
   assert.ok(!CSS.includes('Barlow'));
   const fallbacks = faces.filter((f) => f.includes('local('));
   for (const family of ['Inter Fallback', 'Space Grotesk Fallback', 'IBM Plex Mono Fallback']) {
@@ -127,12 +134,12 @@ test('global.css: familiile din @theme pun fontul real, apoi rezerva cu metrici 
   assert.match(CSS, /--font-mono:\s*"IBM Plex Mono",\s*"IBM Plex Mono Fallback"/);
 });
 
-test('BaseLayout: preload doar pentru Inter 400 și Space Grotesk 700, cu crossorigin, fișiere care există', () => {
+test('BaseLayout: preload exact pentru fonturile din hero (cele `optional`), cu crossorigin, fișiere care există', () => {
   const layout = readFileSync(join(ROOT, 'src/layouts/BaseLayout.astro'), 'utf8');
   const links = layout.match(/<link rel="preload"[^>]*>/g) ?? [];
-  assert.equal(links.length, 2);
+  assert.equal(links.length, HERO_FONTS.length);
   const hrefs = links.map((l) => l.match(/href="([^"]+)"/)[1]).sort();
-  assert.deepEqual(hrefs, ['/fonts/inter-400.v1.woff2', '/fonts/space-grotesk-700.v1.woff2']);
+  assert.deepEqual(hrefs, HERO_FONTS.map((f) => `/fonts/${f}`).sort());
   for (const link of links) {
     assert.ok(link.includes('as="font"') && link.includes('type="font/woff2"') && link.includes('crossorigin'), link);
   }

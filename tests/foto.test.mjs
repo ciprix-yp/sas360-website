@@ -24,12 +24,12 @@ export function webpSize(buf) {
   throw new Error(`chunk WebP necunoscut: ${kind}`);
 }
 
-test('foto: 17 fotografii, 45 de fișiere în public/img/foto/ (11 poze de panou au a treia lățime), fără slotul renunțat', () => {
+test('foto: 17 fotografii, 46 de fișiere în public/img/foto/ (11 poze de panou au cel puțin trei lățimi), fără slotul renunțat', () => {
   assert.equal(FOTO_NAMES.length, 17);
-  const large = FOTO_NAMES.filter((n) => fotoFiles(n).variants.length === 3);
+  const large = FOTO_NAMES.filter((n) => fotoFiles(n).variants.length >= 3);
   assert.deepEqual(large.sort(), ['acasa-arh', 'acasa-top', 'arh-limite', 'arh-planuri', 'arh-renovare', 'soc-cerc', 'soc-macheta', 'soc-scoala', 'top-gnss', 'top-teren', 'ws-unghi']);
   const expected = FOTO_NAMES.flatMap((n) => fotoFiles(n).variants.map((v) => v.src.split('/').at(-1))).sort();
-  assert.equal(expected.length, 45);
+  assert.equal(expected.length, 46);
   assert.deepEqual(readdirSync(join(PUBLIC, 'img', 'foto')).sort(), expected);
   assert.ok(!FOTO_NAMES.some((n) => n.startsWith('acasa-proces')));
 });
@@ -44,7 +44,7 @@ test('foto: fiecare fișier are dimensiunile declarate (antetul WebP) și raport
       assert.deepEqual([v.width, v.height], [real.width, real.height], `${name} ${v.src}`);
       assert.ok(Math.abs(v.width / v.height - ratios[ratioClass(name)]) < 0.01, `${name}: raport`);
     }
-    assert.match(srcsetOf(files), /^\S+\.640\.webp 640w(?:, \S+\.\d+\.webp \d+w){1,2}$/, name);
+    assert.match(srcsetOf(files), /^\S+\.640\.webp 640w(?:, \S+\.\d+\.webp \d+w){1,3}$/, name);
     const widths = files.variants.map((v) => v.width);
     assert.deepEqual(widths, [...new Set(widths)].sort((a, b) => a - b), `${name}: lățimi crescătoare, fără dubluri`);
   }

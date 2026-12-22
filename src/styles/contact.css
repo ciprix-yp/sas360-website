@@ -20,6 +20,13 @@
   border-bottom: 1px solid var(--color-line);
   color: var(--color-fg);
 }
+/* Telefon: eticheta stă deasupra valorii și nu se lipește de linia de sus */
+@media (max-width: 29.999rem) {
+  .ct-rows li {
+    padding: 10px 0 2px;
+    gap: 0 16px;
+  }
+}
 @media (min-width: 30rem) {
   .ct-rows li {
     grid-template-columns: 5.5rem minmax(0, 1fr);
