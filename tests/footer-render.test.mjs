@@ -8,6 +8,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { FUNDING } from '../src/lib/funding.js';
 import ro from '../src/i18n/ro.json' with { type: 'json' };
 import { FIRMA_STRADA_NUME } from '../src/lib/firm.js';
+import { SOCIAL_LINKS } from '../src/lib/social.ts';
 import { attrValues, hasLink, htmlText } from './html-helpers.mjs';
 
 const TEST_FUNDING = { project: 'Proiect de test', smis: '123456' };
@@ -96,4 +97,24 @@ test('rândul cu datele firmei lipsește: nici denumire, sediu, Reg. Com., CUI, 
     const t = text(html);
     for (const needle of ['Sediu', 'Registrul Comerțului', 'CUI', 'Capital social', 'S.R.L.', FIRMA_STRADA_NUME]) assert.ok(!t.includes(needle), needle);
   }
+});
+
+test('rețelele sociale: în celula Contact, după telefon; exact trei linkuri text, în ordine, în același tab', async () => {
+  for (const funding of [undefined, null]) {
+    const html = await render({ lang: 'ro', ...(funding === undefined ? {} : { funding }) });
+    const contact = html.slice(html.indexOf('cell cell-contact'), html.indexOf('cell cell-legal'));
+    const social = contact.slice(contact.indexOf('cell-social'));
+    assert.ok(contact.indexOf('tel:') !== -1 && contact.indexOf('tel:') < contact.indexOf('cell-social'), 'după telefon');
+    assert.ok(text(social).includes('Rețele sociale'));
+    assert.match(social, /<ul\b[^>]*aria-labelledby="f-social"/);
+    const anchors = [...social.matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)];
+    assert.deepEqual(anchors.map(([tag, , label]) => [label, attrValues(tag, 'href')[0]]), [
+      ['Facebook', 'https://www.facebook.com/sas360.sm'],
+      ['Instagram', 'https://www.instagram.com/sas360.sm/'],
+      ['LinkedIn', 'https://www.linkedin.com/company/sas-360'],
+    ]);
+    for (const [tag] of anchors) assert.ok(tag.includes('cell-link tap-link') && !/target=|aria-label=/.test(tag), tag);
+    assert.ok(!/<(?:img|svg|script|iframe)\b/.test(social), 'doar text');
+  }
+  assert.equal(SOCIAL_LINKS.length, 3);
 });

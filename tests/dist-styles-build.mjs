@@ -1090,6 +1090,8 @@ test('dist: sub 412 px (width<25.75rem) subsolul pune Pagini și Contact pe toat
   assert.match(decls('.cell-pages'), /(^|;)grid-column:1\/-1(;|$)/, 'Pagini pe toată lățimea');
   assert.match(decls('.cell-contact'), /(^|;)grid-column:1\/-1(;|$)/, 'Contact pe toată lățimea');
   assert.match(decls('.cell-pages'), /(^|;)border-right:0(;|$)/, 'Pagini fără linia din dreapta');
+  assert.match(decls('.cell-social ul'), /(^|;)display:flex(;|$)/, 'rețelele sociale pe un rând');
+  assert.match(decls('.cell-social ul'), /(^|;)flex-wrap:wrap(;|$)/, 'rândul se poate rupe');
   assert.match(declsForSelectors(css, ['.cell-phone']) ?? '', /(^|;)white-space:nowrap(;|$)/, 'telefonul nu se rupe');
 });
 

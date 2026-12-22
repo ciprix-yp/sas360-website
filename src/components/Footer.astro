@@ -4,6 +4,7 @@ import RichText from './RichText.astro';
 import Logo from './Logo.astro';
 import { CONTACT_EMAIL, CONTACT_TELEPHONE, CONTACT_TELEPHONE_INTL } from '../lib/contact';
 import { fundingForFooter, type Funding } from '../lib/funding.js';
+import { SOCIAL_LINKS } from '../lib/social';
 import { t, homePath, legalLink, type Lang } from '../lib/i18n';
 import { contactHref, menuItems } from '../i18n/menu';
 import { menuLabels } from '../i18n/menu-labels';
@@ -68,6 +69,15 @@ const legalLinks = [
             <a href={`tel:${CONTACT_TELEPHONE_INTL}`} class="cell-link cell-phone tap-link">{CONTACT_TELEPHONE}</a>
           </li>
         </ul>
+        {/* Rețelele sociale: linkuri text simple, fără scripturi sau imagini terțe; ca ANPC și Deep Logic, aceeași filă, fără target. */}
+        <div class="cell-social">
+          <span class="cell-label" id="f-social">{t(lang, 'footer.socialTitle')}</span>
+          <ul aria-labelledby="f-social">
+            {SOCIAL_LINKS.map((link) => (
+              <li><a href={link.href} class="cell-link tap-link">{link.label}</a></li>
+            ))}
+          </ul>
+        </div>
       </div>
 
       <nav class="cell cell-legal" aria-labelledby="f-legal">
@@ -202,8 +212,13 @@ const legalLinks = [
   .cell-phone {
     white-space: nowrap;
   }
-  .cell-contact li + li {
+  .cell-contact li + li,
+  .cell-social {
     margin-top: 0.75rem;
+  }
+  /* Rețelele: listă pe verticală, ca „Pagini”; sub 412 px, unde celula are toată lățimea, pe un singur rând. */
+  .cell-social li + li {
+    margin-top: 0;
   }
   /* Sub 412 px două coloane sunt prea înguste pentru e-mail și telefon (la 390 px „contact@ / sas360.ro” se rupea pe două
      rânduri): Pagini și Contact stau pe rânduri separate, pe toată lățimea. */
@@ -214,6 +229,11 @@ const legalLinks = [
     }
     .cell-pages {
       border-right: 0;
+    }
+    .cell-social ul {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 1rem;
     }
   }
   .cell-link {
