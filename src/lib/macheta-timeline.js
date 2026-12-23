@@ -4,13 +4,12 @@
    `END` (durata lui `macheta-hold`) și `SHEET_FILL` (întârzierile foilor pline); testele verifică potrivirea cu CSS-ul.
    Funcții pure, fără DOM, ca să se poată testa direct.
 
-   Un ciclu = nașterea (nor → turn), starea finală (HOLD), dizolvarea (de sus în jos) și o pauză scurtă (BREATH).
+   Un ciclu = nașterea (nor → clădire), starea finală (HOLD), dizolvarea (de sus în jos) și o pauză scurtă (BREATH).
    Ciclul 1 pornește cu scanarea terenului (ms de la `is-playing`, sincron cu animațiile CSS); ciclurile 2+ sar peste ea
    (terenul rămâne plin) și încep de la REB, deci renașterea e cu REB mai scurtă. */
-import { TOWER, TOWER_TOP } from './macheta-geometry.js';
 
-// Nașterea (ms „de naștere”). Turnul: NFL trepte (podium, etaje, coroană), pași STEP0 → STEP1; fiecare treaptă devine
-// suprafață la FS + SOLID (în SOLID_D), iar punctele ei se sting la FS + GONE (în GONE_D).
+// Nașterea (ms „de naștere”). Clădirea: NFL trepte, pași STEP0 → STEP1; fiecare corp stă pe o treaptă (`FL` din
+// macheta-geometry.js), devine suprafață la FS + SOLID (în SOLID_D), iar punctele lui se sting la FS + GONE (în GONE_D).
 export const T_SCAN0 = 60;
 export const T_SCAN = 950;
 export const T_B0 = 950;
@@ -29,23 +28,19 @@ export const ECHO = 100;
 export const SETTLE = 180;
 export const DENS = 200;
 
-export const NFL = TOWER.floors + 2;
-/** Momentul în care începe fiecare treaptă (0 podium, 1…floors etajele, floors + 1 coroana). */
+export const NFL = 19;
+/** Momentul în care începe fiecare treaptă. */
 export const FS = [];
-/** Cota de sus a fiecărei trepte (unități de plan). */
-export const TOPZ = [TOWER.podium.height];
 {
   let t = T_B0;
   for (let k = 0; k < NFL; k++) { FS.push(t); t += STEP0 - ((STEP0 - STEP1) * k) / (NFL - 2); }
-  for (let k = 1; k <= TOWER.floors; k++) TOPZ.push(TOWER.podium.height + k * TOWER.floorHeight);
-  TOPZ.push(TOWER_TOP);
 }
 
 // Bucla
 export const REB = 800;
 /** După acest moment (ms de naștere) nașterea nu mai are puncte. */
 export const PTS_END = Math.round(FS[NFL - 1]) + GONE + GONE_D; // FS[NFL − 1] = 3650 (rotunjit: aritmetica în virgulă mobilă)
-/** Starea finală: turnul se citește întreg, iar camera îl arată din unghiuri care se schimbă. */
+/** Starea finală: clădirea se citește întreagă, iar camera îl arată din unghiuri care se schimbă. */
 export const HOLD = 3000;
 /** Dizolvarea: treptele de sus în jos la câte DSTEP ms; fiecare: suprafața se stinge în DSOLID, punctele apar în DPRE + DIN, apoi urcă în DRISE. */
 export const DSTEP = 65;

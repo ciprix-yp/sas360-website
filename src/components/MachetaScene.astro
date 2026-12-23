@@ -1,13 +1,14 @@
 ---
 // Scena-semnătură „Macheta” din primul ecran al paginii Acasă (docs/design/implementare-B.md §4.1): un nor de puncte
-// construiește terenul și turnul „Spirala” etaj cu etaj, în buclă, cu o cameră de dronă (src/scripts/macheta-nor.js,
+// construiește terenul și clădirea „Bucla” corp cu corp, în buclă, cu o cameră de dronă (src/scripts/macheta-nor.js,
 // ADR-0019 și ADR-0021). Fără etichete, notă sau buton vizibile; descrierea e în figcaption, ascunsă vizual. Marcaj din macheta B (`figure[data-scene="macheta"]`); stilul și animația:
 // src/styles/macheta.css; poarta de mișcare, în <head>: public/js/macheta.v1.js (pagina cu scena îl pune în slotul
-// `head` din BaseLayout). Geometria foilor vine din src/lib/macheta-geometry.js, clădirea (SVG) din
+// `head` din BaseLayout). Contururile foilor vin din src/lib/macheta-terrain.js, clădirea (SVG) din
 // src/lib/macheta-building.js, aceeași funcție `buildingSvg()` ca în posterul static.
 import '../styles/macheta.css';
 import { t, type Lang } from '../lib/i18n';
-import { SHEET_PATHS, SHEET_VIEWBOX } from '../lib/macheta-geometry.js';
+import { SHEET_VIEWBOX } from '../lib/macheta-geometry.js';
+import { SHEET_PATHS } from '../lib/macheta-terrain.js';
 import { buildingSvg } from '../lib/macheta-building.js';
 
 interface Props {
@@ -48,7 +49,7 @@ const building = buildingSvg();
     </div>
     <img
       class="macheta-poster"
-      src="/img/macheta.v2.svg"
+      src="/img/macheta.v3.svg"
       width="1000"
       height="900"
       alt={t(lang, 'scene.posterAlt')}

@@ -537,7 +537,7 @@ test('dist producție: cu Topografie ciornă, linkurile din liste (ul, ol) devin
   }
 });
 
-test('dist: clădirea „Spirala” din Acasă (stratul `.bld`) e exact `buildingSvg()`; nicio clasă `box-` sau `f-*` în HTML și CSS', () => {
+test('dist: clădirea „Bucla” din Acasă (stratul `.bld`) e exact `buildingSvg()`; nicio clasă `box-` sau `f-*` în HTML și CSS', () => {
   const dir = openBuild();
   const html = readFileSync(join(dir, 'index.html'), 'utf8');
   const open = '<svg class="bld" viewBox="0 0 1000 900" aria-hidden="true" focusable="false">';
@@ -545,8 +545,8 @@ test('dist: clădirea „Spirala” din Acasă (stratul `.bld`) e exact `buildin
   assert.ok(at >= 0, 'stratul `.bld` lipsește din HTML-ul Acasă');
   const inner = html.slice(at + open.length, html.indexOf('</svg>', at));
   assert.equal(inner, buildingSvg(), 'conținutul `.bld` din dist ≠ buildingSvg()');
-  assert.ok(html.includes('src="/img/macheta.v2.svg"'), 'posterul trece la v2');
-  assert.ok(!html.includes('macheta.v1.svg'), 'posterul v1 nu mai e referit');
+  assert.ok(html.includes('src="/img/macheta.v3.svg"'), 'posterul trece la v3');
+  assert.doesNotMatch(html, /macheta\.v[12]\.svg/, 'posterele vechi nu mai sunt referite');
   for (const [label, text] of [['HTML', html], ['CSS', builtCss(dir)]]) {
     assert.doesNotMatch(text, /\bbox-(?:main|wing)\b|\bclass="f f-|\.f-(?:top|n|e|s|w)\b/, `${label}: rămășițe ale corpurilor vechi`);
   }

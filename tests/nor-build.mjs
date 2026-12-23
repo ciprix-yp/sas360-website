@@ -7,7 +7,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { openBuild, textFiles } from './legal-build.mjs';
-import { EDGE_OFFSET, PHI_DEG, SHEET_BOX, SHEET_PATHS, SHEET_VIEWBOX, TOWER } from '../src/lib/macheta-geometry.js';
+import { EDGE } from '../src/lib/macheta-geometry.js';
+import { SHEET_PATHS } from '../src/lib/macheta-terrain.js';
 
 import { END as END_MS, SHEET_FILL } from '../src/lib/macheta-timeline.js';
 
@@ -217,21 +218,19 @@ test('nor: fără `.nor-on` apariția se termină în ≤ 800 ms (plasa: macheta
 
 // Constantele din CSS derivate din geometrie (macheta.css, orbita dronei): se recalculează din src/lib/macheta-geometry.js și se
 // compară cu regulile din CSS-ul construit, ca o schimbare de geometrie să nu lase CSS-ul în urmă.
-test('CSS (dist): muchia foii și pivotul orbitei = valorile derivate din macheta-geometry.js (EDGE_OFFSET, PHI, SHEET_BOX, TOWER.center)', { timeout: 300_000 }, () => {
+test('CSS (dist): muchia foii = EDGE din macheta-geometry.js, iar orbita rotește foaia în jurul centrului ei (fără translate)', { timeout: 300_000 }, () => {
   const rules = cssFiles(openBuild()).flatMap(innermostRules);
   const edge = rules.find((r) => r.selector === '[data-scene=macheta] .sheet-edge' && /transform:/.test(r.decls));
   const sheet = rules.find((r) => r.selector === '[data-scene=macheta] .sheet' && /transform:/.test(r.decls));
   assert.ok(edge && sheet, 'regulile .sheet / .sheet-edge lipsesc din dist');
-  // muchia coboară pe ecran cu |EDGE_OFFSET| · cos(PHI) unități de foaie; o foaie = SHEET_BOX.size · 100 cqw peste SHEET_VIEWBOX.size unități
-  const edgeCqw = (Math.hypot(EDGE_OFFSET.x, EDGE_OFFSET.y) * Math.cos((PHI_DEG * Math.PI) / 180) * SHEET_BOX.size * 100) / SHEET_VIEWBOX.size;
+  // muchia coboară pe ecran cu EDGE unități din 1000 de lățime, adică EDGE / 10 cqw
   const got = /\+\s*(\.?\d*\.?\d+)cqw\)\)/.exec(edge.decls);
   assert.ok(got, `deplasarea muchiei lipsește: ${edge.decls}`);
-  assert.equal(Number(got[1]).toFixed(4), edgeCqw.toFixed(4), 'deplasarea muchiei ≠ derivata din EDGE_OFFSET/PHI/SHEET_BOX');
-  // pivot: TOWER.center în unități de poster (1000 = 100cqw) = center / 10 cqw; înainte și înapoi
-  const [cx, cy] = TOWER.center.map((v) => v / 10);
+  assert.equal(Number(got[1]).toFixed(4), (EDGE / 10).toFixed(4), 'deplasarea muchiei ≠ EDGE / 10');
+  // axa orbitei = centrul foii (transform-origin): rotația nu are translate de pivot
   for (const [name, rule] of [['sheet', sheet], ['sheet-edge', edge]]) {
-    const t = [...rule.decls.matchAll(/translate\((-?\.?\d*\.?\d+)cqw,\s*(-?\.?\d*\.?\d+)cqw\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
-    assert.deepEqual(t, [[cx, cy], [-cx, -cy]], `${name}: pivotul orbitei ≠ TOWER.center / 10`);
+    assert.doesNotMatch(rule.decls, /translate\(/, `${name}: pivot deplasat`);
+    assert.match(rule.decls, /rotate(?:Z)?\(var\(--orb,0(?:deg)?\)\)/, `${name}: orbita lipsește`);
   }
 });
 
@@ -296,13 +295,13 @@ test('CSS (dist): primul ecran al hero-ului (svh − antet) îl ține `.hero-gri
   assert.ok(has('.hero-copy>.hero-cta', /grid-row:5/) && has('.hero-copy>.hero-body', /grid-row:6/), 'CTA înaintea paragrafului al doilea');
 });
 
-test('nor: sub `.nor-on` foile devin pline după SHEET_FILL (src/lib/macheta-timeline.js), iar SVG-ul clădirii nu apare în naștere (turnul e pe canvas)', { timeout: 300_000 }, () => {
+test('nor: sub `.nor-on` foile devin pline după SHEET_FILL (src/lib/macheta-timeline.js), iar SVG-ul clădirii nu apare în naștere (clădirea e pe canvas)', { timeout: 300_000 }, () => {
   const { nor, norFirstSheet } = norTimings();
   const sheet = nor.find((x) => x.target === '.sheet');
   const { start, step, curve } = SHEET_FILL;
   assert.equal(norFirstSheet, start);
   assert.equal(Math.round(sheet.delay), start + 5 * (step - 5 * curve), 'ultima foaie (k = 5)');
-  // foile pline înainte de prima treaptă a turnului: ultima foaie se termină înainte ca turnul să înceapă să capete suprafețe
+  // foile pline înainte de prima treaptă a clădirii: ultima foaie se termină înainte ca ea să înceapă să capete suprafețe
   assert.ok(sheet.end < END_MS, `foile se termină la ${sheet.end} ms < END`);
   // `.bld` are o întârziere mai mare decât END: în ciclul 1 animația nu pornește niciodată (la `is-done` dispare și `.bld` e plin)
   assert.ok(nor.find((x) => x.target === '.bld').delay > END_MS, 'SVG-ul clădirii nu apare în timpul nașterii');
