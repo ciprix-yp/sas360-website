@@ -30,12 +30,12 @@
     {
       "id": "macheta",
       "title": "Macheta",
-      "message": "Trasează, scanează, reconstruiește: un scaner face o tură de 360° și macheta se naște dintr-un nor de puncte; apoi apar foile pline ale reliefului și turnul reconstruit; turnul stă 3 s, se dizolvă și renaște, cu o cameră de dronă care orbitează. În buclă (ciclul 1: 9,67 s, următoarele: 8,87 s; ADR-0021), cât scena e în ecran și tabul vizibil. Fără etichete sau buton.",
+      "message": "Trasează, scanează, reconstruiește: un scaner face o tură de 360° și macheta se naște dintr-un nor de puncte; apoi apar foile pline ale reliefului și clădirea reconstruită; clădirea stă 3 s, se dizolvă și renaște, cu o cameră de dronă care orbitează. În buclă (ciclul 1: 9,67 s, următoarele: 8,87 s; ADR-0021), cât scena e în ecran și tabul vizibil. Fără etichete sau buton.",
       "scroll": { "start": 0.0, "end": 0.088 },
       "technique": "css",
-      "techniqueRationale": "Norul de puncte e un canvas 2D desenat cu rAF în buclă, doar cât scena e în ecran și tabul vizibil, pe un canvas care desenează și turnul „Spirala” live (excepție de la ADR-0009, ADR-0019, ADR-0021; SVG-ul rămâne plasa statică); restul e CSS pe opacity, pe straturi HTML cu transform 3D (fără WebGL, fără bibliotecă). Demonstrația e în timp, nu legată de scroll (manual p. 22: demonstrații 1–3 s).",
+      "techniqueRationale": "Norul de puncte e un canvas 2D desenat cu rAF în buclă, doar cât scena e în ecran și tabul vizibil, pe un canvas care desenează și clădirea „Bucla” live (ADR-0030; excepție de la ADR-0009, ADR-0019, ADR-0021; SVG-ul rămâne plasa statică); restul e CSS pe opacity, pe straturi HTML cu transform 3D (fără WebGL, fără bibliotecă). Demonstrația e în timp, nu legată de scroll (manual p. 22: demonstrații 1–3 s).",
       "pinned": false,
-      "camera": "orbită de dronă: derivă constantă de 4°/s în jurul turnului (unghiul de hero la mijlocul primei stări finale) plus un decalaj adus de scroll, amortizat, până la 60°; valorile în CAMERA din src/lib/macheta-timeline.js",
+      "camera": "orbită de dronă: derivă constantă de 4°/s în jurul axei machetei (unghiul de hero la mijlocul primei stări finale) plus un decalaj adus de scroll, până la 40°, cu viteza plafonată la 90°/s; valorile în CAMERA din src/lib/macheta-timeline.js",
       "elements": [
         {
           "selector": "[data-scene='macheta'] [data-el='sheet-5']",
@@ -56,10 +56,10 @@
         {
           "selector": "[data-scene='macheta'] [data-el='building']",
           "role": "support",
-          "from": { "y": -110 },
-          "to": { "y": -110 },
+          "from": { "y": -47 },
+          "to": { "y": -47 },
           "ease": "linear",
-          "notes": "Planul clădirii stă pe platou de la început. Animația `macheta-hold` (END = 4800 ms, transform identic la capete) nu mișcă nimic: `animationend` e semnalul de final al porții. Planul e gol (preserve-3d, fără opacity); clădirea „Spirala” e stratul SVG `.bld`."
+          "notes": "Planul clădirii stă pe platou de la început. Animația `macheta-hold` (END = 4800 ms, transform identic la capete) nu mișcă nimic: `animationend` e semnalul de final al porții. Planul e gol (preserve-3d, fără opacity); clădirea „Bucla” e stratul SVG `.bld`. `y` = 5 × lift (1,5cqw), calculat din CSS, nemăsurat."
         },
         {
           "selector": "[data-scene='macheta'] [data-el='face']",
@@ -67,19 +67,19 @@
           "from": { "opacity": 0 },
           "to": { "opacity": 1 },
           "ease": "signature",
-          "notes": "Turnul „Spirala” (stratul SVG `.bld`: sticlă fg…glass-4, plăci tint-5…surface), apare după ce punctele au construit turnul etaj cu etaj; momentele exacte sunt în src/lib/macheta-timeline.js (sursa unică)."
+          "notes": "Clădirea „Bucla” (stratul SVG `.bld`: sticlă fg…glass-4, canturi și acoperișuri tint-5…surface), apare după ce punctele au construit-o corp cu corp; momentele exacte sunt în src/lib/macheta-timeline.js (sursa unică)."
         }
       ],
       "mobile": {
         "scroll": { "start": 0.0, "end": 0.094 },
         "technique": "css",
         "pinned": false,
-        "notes": "Aceeași demonstrație, la scara machetei pe 375 px (lift 10 px). Fără etichete sau legendă vizibile; descrierea e în figcaption-ul sr-only.",
+        "notes": "Aceeași demonstrație, la scara machetei pe 375 px (lift 1,5cqw, circa 5 px, calculat). Fără etichete sau legendă vizibile; descrierea e în figcaption-ul sr-only.",
         "elements": [
           { "selector": "[data-scene='macheta'] [data-el='sheet-5']", "role": "subject", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "k = 5, ultima foaie: SHEET_FILL din src/lib/macheta-timeline.js (sursa unică a timpilor)." },
           { "selector": "[data-scene='macheta'] [data-el='sheet-0']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "k = 0, prima foaie, de la SHEET_FILL.start (src/lib/macheta-timeline.js)." },
-          { "selector": "[data-scene='macheta'] [data-el='building']", "role": "support", "from": { "y": -50 }, "to": { "y": -50 }, "ease": "linear", "notes": "Fără mișcare; `macheta-hold`, END din src/lib/macheta-timeline.js (4800 ms)." },
-          { "selector": "[data-scene='macheta'] [data-el='face']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "Turnul apare din nor; momentele în src/lib/macheta-timeline.js." }
+          { "selector": "[data-scene='macheta'] [data-el='building']", "role": "support", "from": { "y": -25 }, "to": { "y": -25 }, "ease": "linear", "notes": "Fără mișcare; `macheta-hold`, END din src/lib/macheta-timeline.js (4800 ms)." },
+          { "selector": "[data-scene='macheta'] [data-el='face']", "role": "support", "from": { "opacity": 0 }, "to": { "opacity": 1 }, "ease": "signature", "notes": "Clădirea apare din nor; momentele în src/lib/macheta-timeline.js." }
         ]
       },
       "reducedMotion": "instant",

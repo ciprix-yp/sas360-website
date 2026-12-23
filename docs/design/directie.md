@@ -128,20 +128,21 @@ din link (`?interes=…&serviciu=…`); macheta arată starea „Ofertă”.
 ### Scena-semnătură: „Macheta”
 
 Tehnica: `css`, cu transformări 3D pe elemente HTML (proiecție ortogonală, fără perspectivă), fără bibliotecă; din
-ADR-0019 și ADR-0021, norul de puncte și turnul sunt desenate pe un canvas 2D (excepție limitată). O demonstrație în buclă (ADR-0021: 9,67 s, apoi 8,87 s pe ciclu; excepție asumată de la WCAG 2.2.2), pornită când macheta e vizibilă 40%, oprită când iese din ecran sau tabul e ascuns; orbita camerei urmează scroll-ul, dar nu e legată de el și
+ADR-0019 și ADR-0021, norul de puncte și clădirea „Bucla” (ADR-0030) sunt desenate pe un canvas 2D (excepție limitată). O demonstrație în buclă (ADR-0021: 9,67 s, apoi 8,87 s pe ciclu; excepție asumată de la WCAG 2.2.2), pornită când macheta e vizibilă 40%, oprită când iese din ecran sau tabul e ascuns; orbita camerei urmează scroll-ul, dar nu e legată de el și
 nu se fixează (varianta pe scroll din prima rundă nu respecta „demonstrații 1–3 s” și amâna serviciile).
 
 (Momentele exacte ale pașilor 1–3 sunt în `src/lib/macheta-timeline.js`, sursa unică; aici nu se repetă cifre.)
 
-1. **Scanează.** Un pătrat cyan (scanerul) apare pe platou, la dreapta clădirii; apoi o rază fină cu gradient face o tură de
+1. **Scanează.** Un pătrat cyan (scanerul) apare pe platou, în curtea clădirii; apoi o rază fină cu gradient face o tură de
    360°.
 2. **Trasează terenul.** Raza face o tură și punctele sclipesc cyan, apoi iau culoarea finală din tokeni
    (`--color-accent`, `--color-fg-muted`, `--color-fg`): suprafețele foilor (care se umplu din CSS, după `SHEET_FILL`) și curbele
    de nivel.
-3. **Ridică turnul „Spirala”.** Raza urcă pe turn; punctele cad și se așază etaj cu etaj (podium, 17 etaje, coroană), iar
-   muchiile, montanții și lamelele se îndesesc în urma fiecărui etaj.
-4. **Rezultatul și bucla (ADR-0021).** Foile pline apar din CSS (de la 650 ms), turnul se naște din nor până la ~4650 ms, stă
-   3 s, se dizolvă de sus în jos (1920 ms) și renaște; camera se rotește 4°/s în jurul turnului. Fără etichete, notă sau buton.
+3. **Ridică clădirea „Bucla” (ADR-0030).** O singură aripă pornește din teren, urcă în jurul unei curți și se termină în
+   consolă. Raza țintește corpul care se naște; punctele se așază corp cu corp: întâi un colț, apoi câte două aripi deodată,
+   la sfârșit consola.
+4. **Rezultatul și bucla (ADR-0021).** Foile pline apar din CSS (de la 650 ms), clădirea se naște din nor până la ~4650 ms, stă
+   3 s, se dizolvă de sus în jos (1920 ms) și renaște; camera se rotește 4°/s în jurul axei machetei. Fără etichete, notă sau buton.
    **Fără nor** (script picat, culoare ilizibilă, fără `Path2D`): foile și clădirea apar din opacitate imediat, cel mult în
    ≈ 750 ms (ADR-0019). Planul tehnic: `implementare-B.md` §4.2.
 5. **Repaus.** Cu `prefers-reduced-motion` macheta rămâne în axonometrie, statică, fără canvas.

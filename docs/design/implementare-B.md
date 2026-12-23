@@ -464,16 +464,16 @@ Componentă nouă `src/components/MachetaScene.astro`, cu marcajul din machetă 
 | Strat | Elemente | Transformare | Animat |
 |---|---|---|---|
 | Macheta | `.model`: raport 10:9, `container-type: inline-size`, `overflow: clip`, grila de 24 px ca `background-image` | — | nu |
-| Foile 0–5 | `.sheet` (div cu un SVG: muchia Titanium și fața cu contur `accent`), `--k` în `style` | `translateY(−k × lift) rotateX(56°) rotateZ(−40°)`, fără perspectivă | `transform` |
-| Muchiile | `.edge` în fiecare SVG | — | `opacity` |
-| Clădirea | `.bplane` (`preserve-3d`) cu două `.box`, fiecare cu 5 fețe `.f` | planul: `translateY` + aceleași rotații; fețele: `rotateX/Y(±90°)`, `translateZ` | planul: `transform`; fețele: `opacity` |
+| Foile 0–5 | `.sheet` (div cu un SVG: fața cu contur `accent`), `--k` în `style`; lift 1,5cqw (ADR-0030) | `translateY(−k × lift) rotateX(56°) rotateZ(−40°) rotateZ(--orb)`, fără perspectivă | `opacity`; `transform` la orbită |
+| Muchiile | `.sheet-edge`, strat separat sub fiecare foaie | ca foaia, coborâtă cu 0,7cqw | odată cu foaia |
+| Clădirea | SVG `.bld`; `.bplane` gol | `.bld`: niciuna; planul: `translateY(−5 × lift)` + rotații | `opacity` |
 | Descrierea scenei | `figcaption.sr-only` (ADR-0021: fără etichete, legendă sau buton vizibile) | — | nu |
 
-- Clădirea „Spirala” (ADR-0020) e un strat SVG `.bld` (`buildingSvg()`, aceeași funcție ca posterul `macheta.v2.svg`); `.bplane`
-  rămâne gol și poartă doar `macheta-hold`, deci nu mai există corpuri HTML cu `preserve-3d`.
-- Stratul `.bld` e desenat la ridicarea de desktop; pe mobil coboară cu `(3,5cqw − --lift) × 5` (2,5cqw). Scena se scalează
-  cu lățimea fără JS.
-- Numărul de straturi compuse în timpul demonstrației: ≈ 11 (6 foi, planul gol, stratul `.bld`, 2 canvasuri, etichetele).
+- Clădirea „Bucla” (ADR-0030) e un strat SVG `.bld` (`buildingSvg()`, aceeași funcție ca posterul `macheta.v3.svg`); `.bplane`
+  rămâne gol și poartă doar `macheta-hold`, deci nu există corpuri HTML cu `preserve-3d`.
+- Date: clădirea în `src/lib/macheta-geometry.js`, terenul în `src/lib/macheta-terrain.js` (doar la build), desenul în
+  `src/lib/macheta-paint.js` (comun pentru SVG, poster și canvas).
+- Stratul `.bld` e în coordonatele machetei, fără deplasare proprie pe mobil. Scena se scalează cu lățimea fără JS.
 - Doar `transform` și `opacity`; nicio citire de layout în timpul demonstrației.
 
 ### 4.2 Pornirea și `will-change`
@@ -484,11 +484,11 @@ Componentă nouă `src/components/MachetaScene.astro`, cu marcajul din machetă 
   La `animationend` pe planul clădirii (cu `event.target === building`, fețele au și ele `animationend`), clasa
   devine `is-done` și `will-change` dispare.
 - Timpii (sursa unică: `src/lib/macheta-timeline.js`, ADR-0021): ciclul 1 = 9670 ms: naștere 0–4650 (scanarea terenului 60–1010,
-  turnul etaj cu etaj de la 950 ms), stare finală 3000, dizolvare de sus în jos 1920, pauză 100. Ciclurile 2+ = 8870 ms (naștere
+  clădirea corp cu corp de la 950 ms), stare finală 3000, dizolvare de sus în jos 1920, pauză 100. Ciclurile 2+ = 8870 ms (naștere
   3850, fără teren). Foile pline din CSS de la 650 ms (pași 0, 74, 136, 186, 224, 250 ms, 500 ms fiecare); `macheta-hold`
-  (4800 ms = END) e semnalul porții (`is-done`), apoi bucla continuă în JS, pe un singur canvas care desenează și turnul live.
-- Camera de dronă: θ = −40° + 4°/s · (lt − 6150)/1000 + 60° · clamp(scrollY/R, 0, 1), netezit (τ = 120 ms); foile se rotesc
-  prin CSS 3D (`--orb`). Ceasul buclei avansează doar cu scena în ecran și tabul vizibil. Fără buton „Reia”. La revenirea din
+  (4800 ms = END) e semnalul porții (`is-done`), apoi bucla continuă în JS, pe un singur canvas care desenează și clădirea live.
+- Camera de dronă: θ = −40° + 4°/s · (lt − 6150)/1000 + 40° · clamp(scrollY/R, 0, 1), cu viteza plafonată la 90°/s
+  (`CAMERA` din `macheta-timeline.js`; ADR-0021, ADR-0025); foile se rotesc prin CSS 3D (`--orb`). Ceasul buclei avansează doar cu scena în ecran și tabul vizibil. Fără buton „Reia”. La revenirea din
   back/forward cache (`pageshow` cu `persisted`) scena rămâne în starea finală.
 - Bucla încalcă WCAG 2.2.2, excepție asumată de operator (ADR-0021, înlocuiește „o singură rulare, ≤ 5 s” din ADR-0014).
 
@@ -515,10 +515,10 @@ CSP-ul din `public/_headers` are `script-src 'self'` și `style-src 'self'`, dec
 | Fără JS sau scriptul nu s-a încărcat | starea finală (lipsește `motion-ok`) |
 | `@supports not (transform-style: preserve-3d)` sau `@supports not (width: 1cqw)` | imaginea statică a stării finale (`.model` ascuns, posterul afișat) |
 
-Posterul: un SVG static, generat o dată din aceleași căi. Fără perspectivă, rotațiile sunt o transformare afină:
-pentru un punct (x, y, z) față de centrul foii, X = x·cos θ − y·sin θ, Y = cos φ·(x·sin θ + y·cos θ) − z·sin φ, cu
-θ = −40°, φ = 56° (pe plan: `matrix(0.766, -0.3595, 0.6428, 0.4283, 0, 0)`), apoi `translateY` al fiecărei foi.
-Ținta: ≤ 8 KB.
+Posterul: un SVG static (`public/img/macheta.v3.svg`), generat de `scripts/macheta-poster.mjs` din aceleași căi. Fără
+perspectivă, rotațiile sunt o transformare afină: X = 500 + x·cos θ − y·sin θ, Y = 450 + cos φ·(x·sin θ + y·cos θ) − z·sin φ,
+cu θ = −40°, φ = 56°; foaia k (0 jos, 5 sus) coboară cu (5 − k) × 15 unități, muchia ei cu încă 7.
+Plafon: ≤ 16.384 B (`tests/macheta-poster.test.mjs`).
 
 ### 4.5 Verificarea pe iOS Safari (pe dispozitiv, nu doar în emulator)
 
