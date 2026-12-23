@@ -46,7 +46,7 @@ const publicFiles = walk(PUBLIC).filter((p) => PUBLIC_CODE_FILE.test(p));
 const PUBLIC_EXCEPTIONS = new Map([
   [
     'public/img/macheta.v2.svg',
-    'posterul precedent al scenei „Macheta”, rămas doar pentru imaginea de distribuire (docs/design/og/og.html): un SVG încărcat '
+    'posterul precedent al scenei „Macheta”, păstrat pentru paginile deja în cache care îl cer: un SVG încărcat '
       + 'prin <img> nu citește variabilele CSS ale paginii',
   ],
   [

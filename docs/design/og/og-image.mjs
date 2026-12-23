@@ -35,7 +35,7 @@ try {
   await page.evaluate(() => document.fonts.ready);
   mkdirSync(join(ROOT, 'public/img/og'), { recursive: true });
   const og = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } });
-  writeFileSync(join(ROOT, 'public/img/og/sas360-og.v3.png'), og);
+  writeFileSync(join(ROOT, 'public/img/og/sas360-og.v4.png'), og);
 
   // 1b. Sigla pătrată pentru JSON-LD (`logo`): simbolul grafit pe White, 512 x 512, cu margine.
   await page.setViewport({ width: 512, height: 512, deviceScaleFactor: 1 });

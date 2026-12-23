@@ -8,26 +8,23 @@
   @font-face { font-family: "Space Grotesk"; font-weight: 600; src: url("../../../public/fonts/space-grotesk-600.v1.woff2") format("woff2"); }
   html, body { margin: 0; }
   .card { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #101820; font-family: "Space Grotesk", Arial, sans-serif; }
-  /* Macheta (posterul `macheta.v2.svg`, viewBox 1000 x 900): platoul cu curbe de nivel și turnul Spirala, în dreapta; marginea stângă a
-     textului stă la 60 px. Scara k = 660/1000 = 0,66: coroana (y = 35 în viewBox) cade la 6 + 35 * 0,66 = 29 px de marginea de sus (cel
-     puțin 24), baza podiumului (y = 445) la 6 + 445 * 0,66 = 300 px, iar marginea stângă a podiumului (x = 327) la 570 + 327 * 0,66 = 786 px,
-     deci la 107 px de capătul cuvântului „360” (679 px; cel puțin 40). */
-  .scene { position: absolute; left: 570px; top: 6px; width: 660px; height: auto; }
-  .fade { position: absolute; inset: 0; background: linear-gradient(90deg, #101820 0, #101820 36%, rgba(16, 24, 32, 0) 62%); }
+  /* Macheta (posterul `macheta.v3.svg`, viewBox 1000 x 900): terenul cu clădirea „Bucla”, în dreapta; marginea stângă a textului stă
+     la 60 px. Scara k = 600/1000 = 0,6: terenul ocupă x 642–1176, y 143–488, întreg, la 24 px de marginea dreaptă și la 40 px de capătul
+     cuvântului „360” (601 px). Fără estompare peste scenă: ar tăia colțul terenului. */
+  .scene { position: absolute; left: 609px; top: 24px; width: 600px; height: auto; }
   .text { position: absolute; left: 60px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
   .rule { width: 96px; height: 6px; background: #00D4E8; margin-bottom: 36px; }
   /* Sigla orizontală (simbol + cuvânt), inline din src/assets/brand/, în `currentColor` = White pe grafit. Fișierul are 8 unități
-     de margine, iar simbolul începe la ~10 px de marginea fișierului (la 640 px lățime): `margin-left` negativ ca marginea
+     de margine, iar simbolul începe la ~9 px de marginea fișierului (la 560 px lățime): `margin-left` negativ ca marginea
      vizibilă să stea la 60 px. */
-  .logo { width: 640px; margin-left: -10px; color: #F5F7FA; }
+  .logo { width: 560px; margin-left: -9px; color: #F5F7FA; }
   .logo svg { display: block; width: 100%; height: auto; }
-  .slogan { margin: 28px 0 0; font-weight: 600; font-size: 56px; line-height: 1.1; color: #00D4E8; }
+  .slogan { margin: 28px 0 0; font-weight: 600; font-size: 52px; line-height: 1.1; color: #00D4E8; }
 </style>
 </head>
 <body>
 <div class="card">
-  <img class="scene" src="../../../public/img/macheta.v2.svg" alt="">
-  <div class="fade"></div>
+  <img class="scene" src="../../../public/img/macheta.v3.svg" alt="">
   <div class="text">
     <div class="rule"></div>
     <div class="logo" id="logo" role="img" aria-label="SAS 360"></div>
