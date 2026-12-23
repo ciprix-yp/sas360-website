@@ -86,19 +86,23 @@ export function paintList(solids = building(), deg = 0) {
       if (out.length) ops.push({ shade: out, on: face });
     },
     face(pts, cls, stroke) {
-      face = { pts: P(pts), cls, stroke, lines: [] };
+      face = { pts: P(pts), cls, stroke };
       ops.push(face);
+      return face;
     },
-    lines(list) {
-      face.lines.push(...list.map(([a, b, color, w, op]) => ({ pts: P([a, b]), color, w, op })));
+    // ca pe canvas: liniile se desenează acum (peste benzi), dar sunt ale feței `owner`
+    lines(list, owner) {
+      ops.push({ strokes: list.map(([a, b, color, w, op]) => ({ pts: P([a, b]), color, w, op })), on: owner });
     },
   });
   // fețele complet acoperite (cu liniile și umbrele lor) nu se scriu; la fel umbrele fără nicio porțiune vizibilă
   const faces = ops.filter((o) => o.pts);
   const later = (i) => faces.slice(i + 1).map((f) => f.pts);
   const hidden = new Set(faces.filter((f, i) => covered(f.pts, later(i))));
-  return ops.filter((o) => {
+  return ops.filter((o, at) => {
     if (o.pts) return !hidden.has(o);
+    // liniile rămân dacă fața lor se mai vede după ce s-au desenat (benzile de dinaintea lor nu le acoperă)
+    if (o.strokes) return !hidden.has(o.on) || !covered(o.on.pts, ops.slice(at + 1).filter((x) => x.pts).map((x) => x.pts));
     if (!o.on) return true; // umbra de pe platou
     const i = faces.indexOf(o.on);
     o.shade = o.shade.filter((s) => !covered(s, later(i)));
@@ -118,10 +122,28 @@ export function buildingSvg() {
   };
   const boxOf = (Q) => [Math.min(...Q.map((p) => p[0])), Math.max(...Q.map((p) => p[0])), Math.min(...Q.map((p) => p[1])), Math.max(...Q.map((p) => p[1]))];
   const apart = (a, b) => a[1] + 1 < b[0] || b[1] + 1 < a[0] || a[3] + 1 < b[2] || b[3] + 1 < a[2];
+  const strokes = (list) => {
+    const styles = new Map();
+    for (const l of list) {
+      const key = `${l.color} ${l.w} ${l.op}`;
+      if (!styles.has(key)) styles.set(key, { ...l, d: '' });
+      styles.get(key).d += path(l.pts, false);
+    }
+    for (const { color, w, op, d } of styles.values()) {
+      const width = w === 0.9 ? '' : ` stroke-width="${String(w).replace(/^0/, '')}"`;
+      const opacity = op === 1 ? '' : ` stroke-opacity="${String(op).replace(/^0/, '')}"`;
+      body.push(`<path fill="none" class="${LINE_CLASS[color]}"${width}${opacity} d="${d}"/>`);
+    }
+  };
   for (const o of paintList()) {
     if (o.shade) {
       flush();
       body.push(`<path class="sh" fill-opacity=".11" stroke="none" d="${o.shade.map((s) => path(s, true)).join('')}"/>`);
+      continue;
+    }
+    if (o.strokes) {
+      flush();
+      strokes(o.strokes);
       continue;
     }
     const cls = o.stroke === 'ol' ? o.cls : `${o.cls} ${o.stroke}`;
@@ -132,19 +154,6 @@ export function buildingSvg() {
     } else {
       flush();
       run = { cls, d: path(o.pts, true), boxes: [box] };
-    }
-    if (!o.lines.length) continue;
-    flush();
-    const styles = new Map();
-    for (const l of o.lines) {
-      const key = `${l.color} ${l.w} ${l.op}`;
-      if (!styles.has(key)) styles.set(key, { ...l, d: '' });
-      styles.get(key).d += path(l.pts, false);
-    }
-    for (const { color, w, op, d } of styles.values()) {
-      const width = w === 0.9 ? '' : ` stroke-width="${String(w).replace(/^0/, '')}"`;
-      const opacity = op === 1 ? '' : ` stroke-opacity="${String(op).replace(/^0/, '')}"`;
-      body.push(`<path fill="none" class="${LINE_CLASS[color]}"${width}${opacity} d="${d}"/>`);
     }
   }
   flush();

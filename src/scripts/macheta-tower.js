@@ -7,6 +7,8 @@ import { BUILDING_PAINT, paint, relations } from '../lib/macheta-paint.js';
 
 /** Clasa liniei după token. */
 const LINE = { line: 'ln', accent: 'ac', fg: 'ol' };
+/** Lățimea scenei (px CSS) sub care desenul trece în varianta pentru scenă mică; același prag ca în macheta.css. */
+export const SMALL_SCENE = 360;
 
 /**
  * Pregătește clădirea pentru randare live. `colorOf(token)` întoarce culoarea CSS a tokenului `--color-<token>` (sau null:
@@ -22,8 +24,10 @@ export function createTower(colorOf) {
   const rel = relations(solids);
 
   /** Desenează la `deg` (față de unghiul de hero), cu `kp` px pe unitate; `plateau` = conturul foii de sus [x, y, 0];
-      `alpha(treaptă)` (opțional) dă opacitatea corpurilor. */
-  function draw(g, deg, kp, plateau, alpha) {
+      `alpha(treaptă)` (opțional) dă opacitatea corpurilor. `small` = scenă mică (sub SMALL_SCENE px CSS): conturul are cel
+      puțin 1 px de canvas (altfel se rupe), iar hașura acoperișului (accent) se ascunde (altfel devine zgomot). */
+  function draw(g, deg, kp, plateau, alpha, small) {
+    const edge = (w) => (small ? Math.max(1, w * kp) : w * kp);
     const cam = camera(deg);
     let a = 1;
     const trace = (pts, close) => {
@@ -63,7 +67,7 @@ export function createTower(colorOf) {
         g.globalAlpha = a;
         g.fillStyle = color[cls];
         g.strokeStyle = color[stroke];
-        g.lineWidth = 0.9 * kp;
+        g.lineWidth = edge(0.9);
         g.beginPath();
         trace(pts, true);
         g.fill();
@@ -79,9 +83,10 @@ export function createTower(colorOf) {
         }
         for (const same of byStyle.values()) {
           const [, , token, w, op] = same[0];
+          if (small && token === 'accent') continue;
           g.globalAlpha = op * a;
           g.strokeStyle = color[LINE[token]];
-          g.lineWidth = w * kp;
+          g.lineWidth = token === 'fg' ? edge(w) : w * kp;
           g.beginPath();
           for (const [p, q] of same) trace([p, q], false);
           g.stroke();

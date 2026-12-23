@@ -49,8 +49,9 @@ const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws
     if (typeof throwOnDraw === 'object' && prop === 'clearRect') return () => { if (throwOnDraw.on) throw new Error('desen eșuat'); };
     if (throwOnDraw !== false && prop === 'clearRect') return () => { if (++clears > (throwOnDraw === true ? 0 : throwOnDraw)) throw new Error('desen eșuat'); };
     if (onClear && throwOnDraw === false && prop === 'clearRect') return onClear;
+    if (prop === 'createRadialGradient') return () => ({ addColorStop() {} });
     if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
-    if (prop === 'fillRect') return () => { draws?.push({ style: target.fillStyle, alpha: target.globalAlpha }); };
+    if (prop === 'fillRect') return (x, y, w, h) => { draws?.push({ style: target.fillStyle, alpha: target.globalAlpha, w, h }); };
     return () => {};
   },
   set: (target, prop, value) => { target[prop] = value; return true; },
@@ -273,6 +274,23 @@ test('punctele: nașterea, dizolvarea și renașterea desenează; starea finală
   assert.ok(reborn.frames.some(([, n]) => n > 0), 'renașterea (ciclul 2) desenează puncte');
   assert.ok(reborn.worst <= MAX_RUNS, `renașterea: ${reborn.worst} rulări (cel mult ${MAX_RUNS})`);
   assert.equal(p.pending(), 1);
+});
+
+test('trepiedul scanerului se stinge lin pe măsură ce aripa w4 capătă suprafață (altfel s-ar desena peste ea)', () => {
+  const p = setup();
+  START(p);
+  const from = tl.FS[geo.FL.w4] + tl.SOLID;
+  const alphas = [];
+  p.run(from + tl.SOLID_D + 300, (ms) => {
+    // capul trepiedului: singurul dreptunghi de 6 × 5 unități de bază (1,05 px)
+    const head = p.log.draws.splice(0).find((r) => Math.abs(r.w - 6.3) < 1e-9 && Math.abs(r.h - 5.25) < 1e-9);
+    alphas.push([ms, head?.alpha ?? 0]);
+  });
+  const at = (lo, hi) => alphas.filter(([ms]) => ms > lo && ms <= hi).map(([, a]) => a);
+  assert.ok(at(from - 100, from).every((a) => a === 1), 'plin înaintea aripii');
+  const middle = at(from + 100, from + tl.SOLID_D - 100);
+  assert.ok(middle.every((a, i) => a > 0 && a < 1 && (i === 0 || a < middle[i - 1])), 'scade lin');
+  assert.ok(at(from + tl.SOLID_D, from + tl.SOLID_D + 300).every((a) => a === 0), 'stins');
 });
 
 test('scena în afara ecranului: 0 rAF; la întoarcere continuă; `live-on` rămâne (clădirea nu revine la SVG)', () => {

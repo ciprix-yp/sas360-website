@@ -11,7 +11,7 @@
    Plasa: fără motion-ok (reduced-motion), fără JS, fără Path2D sau cu un token ilizibil nu face nimic (macheta statică,
    CSS-ul o arată în ≤ 750 ms); orice eroare oprește definitiv bucla (`die()`) și lasă macheta statică, cu SVG-ul. */
 import {
-  AXIS_X, AXIS_Y, BUILDING_LEVEL, CP, EDGE, LIFT, MODEL_RATIO, SP, THETA_DEG, camera,
+  AXIS_X, AXIS_Y, BUILDING_LEVEL, CP, EDGE, FL, LIFT, MODEL_RATIO, SP, THETA_DEG, camera,
 } from '../lib/macheta-geometry.js';
 import {
   CAMERA, DENS, DIN, DISS, DPRE, DRISE, DSOLID, DSTEP, DZ, DZ0, ECHO, END, FALL, FRESH, FS, GONE, GONE_D,
@@ -19,7 +19,7 @@ import {
   sheetT, slewOrbit,
 } from '../lib/macheta-timeline.js';
 import { facesOf, order } from '../lib/macheta-paint.js';
-import { createTower } from './macheta-tower.js';
+import { SMALL_SCENE, createTower } from './macheta-tower.js';
 
 (function (w, d) {
   'use strict';
@@ -41,7 +41,7 @@ import { createTower } from './macheta-tower.js';
   var CLC = [0, 1, 0, 0, 2], CLA = [0.32, 0.85, 0.5, 0.3, 0.85], CLS = [1, 1.1, 1, 1, 1.2];
   var NA = 17; // trepte de opacitate pentru gruparea desenului (0 … 16 / 16)
 
-  var cv, g, fills, tower, plateau, aim, it, wc, W = 0, H = 0, kp = 1, base = 1;
+  var cv, g, fills, tower, plateau, aim, it, wc, W = 0, H = 0, kp = 1, base = 1, small = false;
   var N = 0, WX, WY, WZ, LV, T0, HF, KD, CL, TF, FLR;
   var RX, RY, RWd, RHt, RK, ORD, CNT = new Uint32Array(3 * NA), nR = 0;
   var looping = false, dead = false, shown = false, visible = !w.IntersectionObserver, raf = 0, t0 = 0, lastNow = 0, lt = 0;
@@ -317,6 +317,19 @@ import { createTower } from './macheta-tower.js';
       }
     }
     var a = Math.atan2(dir[1], dir[0]), Rb = (520 * (1 - e2) + dist * 1.04 * e2) * kp, hx0 = hd[0] * kp, hy0 = hd[1] * kp;
+    // Raza mai lungă decât scena ar fi tăiată drept de marginea canvasului: se termină la margine, estompată
+    var ink = fills[1];
+    var toEdge = function (ang) {
+      var cx = Math.cos(ang), cy = Math.sin(ang);
+      return Math.min(cx > 0 ? (W - hx0) / cx : cx < 0 ? -hx0 / cx : Infinity, cy > 0 ? (H - hy0) / cy : cy < 0 ? -hy0 / cy : Infinity);
+    };
+    var end = Math.min(toEdge(a - 0.06), toEdge(a), toEdge(a + 0.06));
+    if (end > 0 && end < Rb) {
+      Rb = end;
+      ink = g.createRadialGradient(hx0, hy0, end * 0.65, hx0, hy0, end);
+      ink.addColorStop(0, fills[1]);
+      ink.addColorStop(1, fills[1].slice(0, 7) + '00');
+    }
     var wedge = function (a1, a2, alpha) {
       g.globalAlpha = alpha;
       g.beginPath();
@@ -326,7 +339,7 @@ import { createTower } from './macheta-tower.js';
       g.closePath();
       g.fill();
     };
-    g.fillStyle = fills[1];
+    g.fillStyle = ink;
     wedge(a - 0.06, a + 0.06, 0.12 * al);
     if (e2 < 1) {
       var sg = tt < T_SCAN0 + T_SCAN / 2 ? 1 : -1, ga = al * (1 - e2);
@@ -334,7 +347,7 @@ import { createTower } from './macheta-tower.js';
       wedge(a - sg * 0.18, a - sg * 0.3, 0.025 * ga);
     }
     g.globalAlpha = 0.55 * al;
-    g.strokeStyle = fills[1];
+    g.strokeStyle = ink;
     g.lineWidth = base * 0.85;
     g.beginPath();
     g.moveTo(hx0, hy0);
@@ -405,14 +418,15 @@ import { createTower } from './macheta-tower.js';
     if (tau < dz) {
       var bt = first ? tau : tau + REB;
       al = function (f) { return smooth((bt - FS[f] - SOLID) / SOLID_D); };
-      tower.draw(g, camOff, kp, plateau, al);
+      tower.draw(g, camOff, kp, plateau, al, small);
       if (bt < PTS_END) birthPoints(bt, first);
       drawRects();
-      beam(bt, first ? 1 : Math.min(1, (bt - REB) / 300), !first);
+      // trepiedul și raza stau în curte, iar aripa w4 trece prin fața lor: se sting pe măsură ce ea capătă suprafață
+      beam(bt, (first ? 1 : Math.min(1, (bt - REB) / 300)) * (1 - al(FL.w4)), !first);
     } else {
       var u = tau - dz;
       al = function (f) { return 1 - smooth((u - DPRE - (NFL - 1 - f) * DSTEP) / DSOLID); };
-      tower.draw(g, camOff, kp, plateau, al);
+      tower.draw(g, camOff, kp, plateau, al, small);
       if (u < DISS) dissolvePoints(u);
       drawRects();
     }
@@ -468,6 +482,7 @@ import { createTower } from './macheta-tower.js';
     if (nw !== W || nh !== H) { W = cv.width = nw; H = cv.height = nh; }
     kp = W / 1000;
     base = 1.05 * dpr;
+    small = cw < SMALL_SCENE;
   }
   // R = min(ieșirea hero-ului, ieșirea scenei), cu minim 240 px sub 60rem (scena e sus și mică) și 400 px de la 60rem. „Ieșirea” e scroll-ul la care partea de jos a elementului
   // ajunge sub meniu (sus + înălțime − `--nav-h`). Bucla se oprește când scena nu mai e vizibilă (ADR-0021), deci rotirea

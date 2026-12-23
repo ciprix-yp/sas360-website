@@ -59,12 +59,17 @@ test('structura clădirii: aceeași `buildingSvg()` ca în scenă, umbrele, stic
   assert.ok(!/#[0-9A-Fa-f]{3,8}\b/.test(building), 'clădirea nu poartă culori literale: doar clase');
 });
 
+const RESERVE = ['gl0', 'gl2', 'gl4', 'fr0', 't0', 't1', 't2', 't5', 'j0', 'j1', 'j2', 'j5'];
+
 test('fiecare clasă din clădire are o regulă în macheta.css (legată de token), iar în poster elementul poartă atributul fill/stroke cu valoarea aceluiași token', () => {
   const css = readFileSync(file('src/styles/macheta.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const poster = readFileSync(file(POSTER), 'utf8');
   const used = new Set([...buildingSvg().matchAll(/\bclass="([a-z0-9 ]+)"/g)].flatMap((m) => m[1].split(' ')));
   for (const cls of used) assert.ok(cls in BUILDING_PAINT, `clasa ${cls} nu e în BUILDING_PAINT`);
-  // toate clasele au regulă și token, chiar dacă la 0° nu apare fiecare treaptă (canvasul le folosește la alte unghiuri)
+  // lista de rezervă: clase pe care desenul de la 0° nu le folosește (trepte ale altor unghiuri, umbre). Orice altă
+  // clasă din BUILDING_PAINT trebuie să fie în poster; una care apare sau dispare cere actualizarea listei.
+  assert.deepEqual(Object.keys(BUILDING_PAINT).filter((cls) => !used.has(cls)).sort(), [...RESERVE].sort());
+  // și rezervele au regulă și token
   for (const [cls, [prop, token]] of Object.entries(BUILDING_PAINT)) {
     assert.ok(TOKENS.has(token), `tokenul ${token} nu există în global.css`);
     assert.ok(css.includes(`.bld .${cls} { ${prop}: var(--color-${token}); }`), `macheta.css: .bld .${cls} → ${prop}: var(--color-${token})`);

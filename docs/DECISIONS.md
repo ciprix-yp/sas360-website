@@ -10,11 +10,11 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ## ADR-0030 — Clădirea „Bucla” înlocuiește „Spirala” în scena Macheta
 
-**Data:** 2026-12-23 · **Stare:** acceptat; publicarea așteaptă aprobarea · **A decis:** clientul (respingerea și alegerea conceptului) · **Schimbă:** ADR-0020 (clădirea) · **Precizează:** ADR-0021 (ce se construiește în buclă)
+**Data:** 2026-12-23 · **Stare:** acceptat; publicarea așteaptă aprobarea · **A decis:** operatorul (alegerea conceptului) · **Schimbă:** ADR-0020 (clădirea) · **Precizează:** ADR-0021 (ce se construiește în buclă)
 
 ### Context
-Clientul a respins „Spirala” și a cerut o clădire cu o amprentă la sol mai mare: proporția verticală dădea o siluetă nepotrivită
-pentru brand. Din trei concepte (Bucla, Straturile, Relieful) a ales Bucla, cu brațul lung scurtat.
+„Spirala” este înlocuită pentru o amprentă la sol mai mare și o compoziție orizontală. Dintre trei concepte (Bucla,
+Straturile, Relieful) a fost ales Bucla, cu brațul lung scurtat.
 
 ### Decizie
 - **Clădirea:** o singură aripă care pornește din teren, urcă în jurul unei curți și se termină într-un braț în consolă.
@@ -38,8 +38,14 @@ Cronologia (`END` 4800 ms, ciclul 1 = 9670 ms, următoarele 8870 ms, unghiul de 
 mult 40° din scroll), poarta de mișcare, plasele de siguranță, reduced-motion și excepția de la WCAG 2.2.2.
 
 ### Nașterea
-19 trepte (`NFL`). Fiecare corp stă pe o treaptă (`FL`), iar acoperișul lui vine cu o treaptă mai târziu. Întâi colțul `c3`,
-apoi perechi de aripi în același moment (`w2` cu `w3`, `c2` cu `c4`, `w1` cu `w4`), la sfârșit consola.
+19 trepte (`NFL`). Fiecare corp stă pe o treaptă (`FL`), iar acoperișul lui vine cu o treaptă mai târziu. Întâi colțul `c3`;
+apoi, în același moment, aripile `w2` și `w3` împreună cu colțurile `c2` și `c4`; cu o treaptă mai târziu `w1` și `w4`; la
+sfârșit consola. Pornirile (ms): 950, 1479, 1649, 3406. Motivul: „U”-ul trebuie citit înainte ca două aripi să fie pline,
+altfel „L”-ul cu corpurile de sticlă de la capete se citește ca alt obiect. Dizolvarea folosește aceleași trepte.
+
+### Scenă mică (sub 360 px lățime a scenei)
+Conturul clădirii are cel puțin 1 px fizic, iar hașura acoperișului nu se desenează (`SMALL_SCENE` în
+`src/scripts/macheta-tower.js` pentru canvas, `@container` în `src/styles/macheta.css` pentru SVG).
 
 ### Invariante (păzite în `tests/macheta-building.test.mjs` și `tests/macheta-poster.test.mjs`)
 | Invariantă | Prag |
@@ -53,17 +59,19 @@ apoi perechi de aripi în același moment (`w2` cu `w3`, `c2` cu `c4`, `w1` cu `
 | Plafonul posterului | ≤ 16.384 B (neschimbat) |
 
 La `9b5ce97`, scribul a recalculat din cod: marja minimă 4,67 (la 40°), raportul minim 5,07 (la 130°; specificația de design
-dădea 4,9), posterul 15.760 B; testele de geometrie, poster și cronologie: 29 din 29.
+dădea 4,9).
 
-**Raportate de executant, încă neverificate independent** (după regula umbrelor): chunk-ul `MachetaScene` 22.008 B
-(9.932 B gzip; plafoane 25.600 și 11.392); 1362 de teste; `test:screen` 893 de verificări, 0 căderi; CLS 0,0000 și LCP
-1468–1472 ms, emulat.
+La `7c9781e`, QA a confirmat: 1362 de teste, `test:screen` 893 de verificări cu 0 căderi, chunk-ul `MachetaScene` 22.008 B.
+
+După corecturile de la QA, review și design (măsurat de executant): 1368 de teste, din care 36 de geometrie, poster și
+cronologie; `test:screen` 893 de verificări, 0 căderi; chunk-ul `MachetaScene` 22.759 B (10.258 B gzip; plafoane 25.600 și
+11.392); posterul 16.028 B; CLS 0,0000 și LCP 1476–1480 ms, emulat.
 
 ### Opțiuni respinse
 | Opțiune | De ce nu |
 |---|---|
-| „Spirala” (turnul din ADR-0020) | respinsă de client: proporție verticală, siluetă nepotrivită pentru brand |
-| „Straturile”, „Relieful” | neales de client |
+| „Spirala” (turnul din ADR-0020) | înlocuită: amprentă la sol mai mică și compoziție verticală |
+| „Straturile”, „Relieful” | neales |
 
 ### Limite cunoscute
 - Neprobat pe Safari, Firefox și telefoane reale.

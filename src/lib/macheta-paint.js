@@ -165,6 +165,22 @@ export function shadowOn(casters, plane) {
   return o;
 }
 
+/** Corpurile a căror umbră atinge acoperișul lui `s` (în plan; arie > 0,1). Nu depind de cameră, deci se calculează o
+    dată: restul umbrelor ar cădea în afara decupajului și n-ar desena nimic. */
+export function shadowCasters(S, s) {
+  if (s.casters) return s.casters;
+  const low = Math.min(...s.poly.map((p) => pl(s.zt, ...p)));
+  const size = (Q) => Math.abs(Q.reduce((sum, a, i) => { const b = Q[(i + 1) % Q.length]; return sum + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
+  return (s.casters = S.filter((t) => {
+    if (t === s || !t.cast || Math.max(...t.poly.map((p) => pl(t.zt, ...p))) <= low + 0.5) return false;
+    return shadowOn([t], s.zt).some((h) => {
+      let I = s.poly;
+      h.forEach((a, k) => { if (I.length > 2) I = clipPoly(I, leftOf(a, h[(k + 1) % h.length])); });
+      return I.length > 2 && size(I) > 0.1;
+    });
+  }));
+}
+
 /** Umbrele grupate după opacitatea corpului care le aruncă: [opacitate, poligoane], de la cea mai tare la cea mai slabă.
     Ținta de desen nu cumulează treptele: zona umbrită de una mai tare nu se mai umple. */
 function shadowLevels(casters, plane, alphaOf) {
@@ -215,7 +231,7 @@ export function facesOf(s) {
 /**
  * Lista de desen a clădirii (după teren). `alpha(treaptă)` = opacitatea fiecărui corp (implicit 1); `plateau` = conturul
  * foii de sus, [x, y, 0]. `sink`: `alpha(a)`, `shade(trepte, decupaj)` (vezi `shadowLevels`), `face(puncte, clasă, contur)` (contur `ol`, sau
- * `jN` = în culoarea feței), `lines(linii)` ([a, b, 'line' | 'accent' | 'fg', grosime, opacitate]). Întoarce numărul de
+ * `jN` = în culoarea feței; întoarce fața), `lines(linii, fața)` ([a, b, 'line' | 'accent' | 'fg', grosime, opacitate]). Întoarce numărul de
  * corpuri rămase într-un ciclu.
  */
 export function paint(S, R, cam, plateau, alpha, sink) {
@@ -230,18 +246,19 @@ export function paint(S, R, cam, plateau, alpha, sink) {
     sink.alpha(a);
     for (const f of facesOf(s)) {
       if (dot(f.n, cam.v) <= 1e-6) continue;
-      sink.face(f.pts, f.cls, f.roof && s.skip.length ? `j${f.cls.slice(1)}` : 'ol');
+      // „jN” există doar pentru clasele de acoperiș înclinat (`tN`); restul fețelor de sus au conturul comun
+      const own = sink.face(f.pts, f.cls, f.roof && s.facet && s.skip.length ? `j${f.cls.slice(1)}` : 'ol');
       for (const b of f.bands) sink.face(b.pts, b.cls, 'ol');
-      if (f.lines.length) sink.lines(f.lines);
+      // liniile sunt ale feței, nu ale ultimei benzi desenate peste ea: `own` leagă lista de ea
+      if (f.lines.length) sink.lines(f.lines, own);
       if (!f.roof) continue;
       if (s.recv) {
-        const low = Math.min(...f.pts.map((p) => p[2]));
-        const above = lit.filter((t) => t !== s && t.cast && Math.max(...t.poly.map((p) => pl(t.zt, ...p))) > low + 0.5);
+        const above = shadowCasters(S, s).filter((t) => al(t.fl) > 0.02);
         const cast = shadowLevels(above, s.zt, (t) => Math.min(a, al(t.fl)));
         if (cast.length) { sink.shade(cast, f.pts); sink.alpha(a); }
       }
       if (s.skip.length) {
-        sink.lines(f.pts.flatMap((p, k) => (s.skip.includes(k) ? [] : [[p, f.pts[(k + 1) % f.pts.length], 'fg', 0.9, 1]])));
+        sink.lines(f.pts.flatMap((p, k) => (s.skip.includes(k) ? [] : [[p, f.pts[(k + 1) % f.pts.length], 'fg', 0.9, 1]])), own);
       }
     }
   }

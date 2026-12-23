@@ -135,6 +135,16 @@
 [data-scene="macheta"] .bld .ln { stroke: var(--color-line); }
 [data-scene="macheta"] .bld .ac { stroke: var(--color-accent); }
 [data-scene="macheta"] .bld .ol { stroke: var(--color-fg); }
+/* Scenă mică (ex. 844×340, 360×560): conturul nu coboară sub ~1 px fizic la dpr 2 și hașura acoperișului se ascunde.
+   Canvasul face la fel sub același prag (SMALL_SCENE din src/scripts/macheta-tower.js). */
+@container (max-width: 359.98px) {
+  [data-scene="macheta"] .bld path:not([fill="none"]),
+  [data-scene="macheta"] .bld path.ol {
+    vector-effect: non-scaling-stroke;
+    stroke-width: 0.6px;
+  }
+  [data-scene="macheta"] .bld .ac { display: none; }
+}
 
 /* ADR-0021 (iterația 2): scena nu are etichete, legendă, notă sau buton vizibile; descrierea e în `figcaption.sr-only`. */
 
