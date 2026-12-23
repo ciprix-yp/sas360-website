@@ -26,9 +26,12 @@ pentru brand. Din trei concepte (Bucla, Straturile, Relieful) a ales Bucla, cu b
   Axa orbitei e centrul foii.
 - **Desen:** o singură funcție, `paint()` din `src/lib/macheta-paint.js`, pentru SVG-ul din pagină, poster și canvas (ordinea
   corpurilor, umbre, clase de culoare legate de tokeni; `t0…t5` pentru acoperișurile înclinate).
-- **Posterul:** `public/img/macheta.v3.svg` (nume nou, din cauza cache-ului). `macheta.v2.svg` e încă în repo.
-- **Imaginea de distribuire v4**, cu clădirea nouă, face parte din aceeași livrare. La commit-ul `9b5ce97` e în lucru, iar
-  `BaseLayout.astro` trimite încă la `sas360-og.v3.png`.
+- **Umbre:** umbra unui corp are opacitatea suprafeței lui, deci se stinge și apare odată cu el. Treptele de opacitate se
+  desenează de la cea mai tare la cea mai slabă, cu zona deja umbrită scoasă din decupaj (fără cumulare).
+- **Posterul:** `public/img/macheta.v3.svg` (nume nou, din cauza cache-ului). `macheta.v2.svg` rămâne pentru paginile aflate în
+  cache; se poate șterge la o livrare ulterioară.
+- **Imaginea de distribuire:** `public/img/og/sas360-og.v4.png`, cu clădirea nouă (`og:image` în `BaseLayout.astro`).
+  `sas360-og.v3.png` rămâne servit, pentru previzualizările deja distribuite.
 
 ### Ce rămâne din 0020 și 0021
 Cronologia (`END` 4800 ms, ciclul 1 = 9670 ms, următoarele 8870 ms, unghiul de hero la 6150 ms), bucla, orbita (4°/s plus cel
@@ -52,8 +55,9 @@ apoi perechi de aripi în același moment (`w2` cu `w3`, `c2` cu `c4`, `w1` cu `
 La `9b5ce97`, scribul a recalculat din cod: marja minimă 4,67 (la 40°), raportul minim 5,07 (la 130°; specificația de design
 dădea 4,9), posterul 15.760 B; testele de geometrie, poster și cronologie: 29 din 29.
 
-**Raportate de executant, încă neverificate independent:** chunk-ul `MachetaScene` 21.759 B (9.825 B gzip); 1360 de teste;
-`test:screen` 893 de verificări, 0 căderi; CLS 0,0000 și LCP 1472 ms, emulat.
+**Raportate de executant, încă neverificate independent** (după regula umbrelor): chunk-ul `MachetaScene` 22.008 B
+(9.932 B gzip; plafoane 25.600 și 11.392); 1362 de teste; `test:screen` 893 de verificări, 0 căderi; CLS 0,0000 și LCP
+1468–1472 ms, emulat.
 
 ### Opțiuni respinse
 | Opțiune | De ce nu |
@@ -597,7 +601,7 @@ n-a confirmat-o încă ca identitate finală.
   meniu și buton), de la 640 px simbol + cuvânt.
 - Pictograma (`favicon.svg`, `.ico`, PNG 96, apple-touch-icon) vine din simbol, alb pe pătrat grafit (fundal plin: rămâne vizibilă pe
   teme deschise și închise, deci fără `@media (prefers-color-scheme)` în SVG și fără `<style>`).
-- Imaginea de distribuire `sas360-og.v3.png` (1200 × 630, ≤ 200 KB) are sigla în locul numelui scris; v1 nu mai e folosită. Operatorul
+- Imaginea de distribuire `sas360-og.v3.png` (1200 × 630, ≤ 200 KB; înlocuită de v4 prin ADR-0030) are sigla în locul numelui scris; v1 nu mai e folosită. Operatorul
   o vede înainte de publicare (v1 fusese aprobată pe 17.12). Pe 18.12: v3 = clădirea Spirala (ADR-0020); v2 (clădirea veche, două cutii)
   nu mai e folosită.
 - JSON-LD: `LocalBusiness.logo` = URL absolut spre `public/img/brand/sas360-logo-512.v1.png` (PNG pătrat 512 × 512, simbol grafit pe White),
