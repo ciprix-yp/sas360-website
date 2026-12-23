@@ -27,7 +27,9 @@ Straturile, Relieful) a fost ales Bucla, cu brațul lung scurtat.
 - **Desen:** o singură funcție, `paint()` din `src/lib/macheta-paint.js`, pentru SVG-ul din pagină, poster și canvas (ordinea
   corpurilor, umbre, clase de culoare legate de tokeni; `t0…t5` pentru acoperișurile înclinate).
 - **Umbre:** umbra urmează partea construită a fiecărui corp, deci crește și se stinge odată cu el; umbrele unui apel se umplu o
-  singură dată (fără cumulare). Cât clădirea e neterminată, umbra de sol cade doar în afara pereților.
+  singură dată (fără cumulare). Cât clădirea e neterminată, umbra de sol cade doar în afara pereților; pereții de pe teren o
+  aruncă de la aceeași cotă, iar plăcile de acoperiș o lărgesc de pe fața de sus a pereților abia după ce aceștia sunt întregi
+  (altfel streașina lasă pete desprinse).
 - **Posterul:** `public/img/macheta.v3.svg` (nume nou, din cauza cache-ului). `macheta.v2.svg` rămâne pentru paginile aflate în
   cache; se poate șterge la o livrare ulterioară.
 - **Imaginea de distribuire:** `public/img/og/sas360-og.v4.png`, cu clădirea nouă (`og:image` în `BaseLayout.astro`).
@@ -51,8 +53,8 @@ cu pauze. Acum fiecare loc al clădirii are un moment `T` în [0, 1] (`GROW`, `g
 - punctele sunt pe toate fețele (și cele din spate) și se desenează imediat după corpul lor; cât clădirea e neterminată se văd
   și fețele interioare ale pereților.
 
-Raza scanerului parcurge continuu clădirea și se stinge între 2000 și 2400 ms (`T_BEAM1`, `BEAM_D`), înainte ca pereții să
-acopere trepiedul din curte.
+Raza scanerului parcurge continuu clădirea și se stinge între 2000 și 2400 ms (`T_BEAM1`, `BEAM_D`): trepiedul și raza
+stau în curte și se sting pe măsură ce pereții cresc în fața lor.
 
 Respinse: tăierea orizontală (acoperișul, aproape plat, ar apărea dintr-odată) și frontul unic de-a lungul buclei (silueta
 parțială nu se citește ca o clădire).
@@ -83,8 +85,10 @@ După corecturile de la QA, review și design (măsurat de executant): 1368 de t
 cronologie; `test:screen` 893 de verificări, 0 căderi; chunk-ul `MachetaScene` 22.759 B (10.258 B gzip; plafoane 25.600 și
 11.392); posterul 16.028 B; CLS 0,0000 și LCP 1476–1480 ms, emulat.
 
-Cu nașterea continuă (măsurat de executant): 1374 de teste; chunk-ul `MachetaScene` 24.159 B (10.940 B gzip; aceleași plafoane);
-posterul neschimbat (16.028 B); salt maxim la 40 ms 2,39% la naștere și 3,95% la dizolvare. Dizolvarea are marjă mică față de 4%.
+Cu nașterea continuă (măsurat de executant): 1380 de teste; chunk-ul `MachetaScene` 24.595 B (11.121 B gzip; aceleași
+plafoane); posterul neschimbat (16.028 B). Salt maxim la 40 ms, pe toate cele 360 de unghiuri, la pas de 1 ms, cu și fără
+pereții din spate: 2,47% la naștere și 3,88% la dizolvare. Măsura e suma arie × opacitate a fețelor văzute de cameră, fără
+ocluzie, ca procent din totalul lor la același unghi.
 
 ### Opțiuni respinse
 | Opțiune | De ce nu |

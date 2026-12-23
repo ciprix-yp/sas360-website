@@ -181,9 +181,9 @@ export function building(b = BUILDING) {
     const cons = k === 'w5';
     const up = [...(cons ? toPlan(ramp(false, support, tip, 0, GROW.arm)) : [0, 0, 0]), GROW.wall];
     S.push(solid(glass[k].map(toParcel), cons ? minus(T, soffit[1]) : 0, minus(T, slab), { mat: 'glass', bands: cons ? [] : bands, skip: skipG[k], timing: up, tag: `g-${k}`, recv: false, cast: false }));
-    if (young[k]) S.at(-1).young = { ...S.at(-1), poly: young[k].poly.map(toParcel), skip: young[k].skip };
+    if (young[k]) S.at(-1).young = { poly: young[k].poly.map(toParcel), skip: young[k].skip };
     // capătul aripii: deasupra plăcii de sub consolă e interior, deci cât crește se vede doar până la ea
-    if (k === 'w4') S.at(-1).young = { ...S.at(-1), low: minus(T, soffit[0]) };
+    if (k === 'w4') S.at(-1).young = { low: minus(T, soffit[0]) };
     if (cons) S.push(solid(roof[k].map(toParcel), minus(T, soffit[0]), minus(T, soffit[1]), { timing: up, tag: 'soffit', recv: false, cast: false }));
     S.push(solid(roof[k].map(toParcel), minus(T, slab), T, { skip: skipR[k], timing: [...g, 0], facet: true, lines: roofLines(k, roof[k], V), tag: `r-${k}` }));
   }
@@ -194,6 +194,8 @@ export function building(b = BUILDING) {
     s.timing = s.timing.map((v) => v / max);
     s.t0 = Math.min(...ends[i]) / max;
     s.t1 = Math.max(...ends[i]) / max;
+    // varianta de șantier: corpul întreg (cu momentele normalizate), cu conturul ei
+    if (s.young) s.young = { ...s, young: undefined, ...s.young };
   });
   return S;
 }

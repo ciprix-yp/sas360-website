@@ -67,7 +67,7 @@
           "from": { "opacity": 0 },
           "to": { "opacity": 1 },
           "ease": "signature",
-          "notes": "Clădirea „Bucla” (stratul SVG `.bld`: sticlă fg…glass-4, canturi și acoperișuri tint-5…surface), apare după ce punctele au construit-o corp cu corp; momentele exacte sunt în src/lib/macheta-timeline.js (sursa unică)."
+          "notes": "Clădirea „Bucla” (stratul SVG `.bld`: sticlă fg…glass-4, canturi și acoperișuri tint-5…surface), apare după ce punctele au construit-o continuu; momentele exacte sunt în src/lib/macheta-timeline.js (sursa unică)."
         }
       ],
       "mobile": {

@@ -159,7 +159,7 @@ export function shadowOn(casters, plane) {
   };
   const o = [];
   for (const s of casters) {
-    const W = s.poly.flatMap(([x, y]) => [[x, y, pl(s.zb, x, y)], [x, y, pl(s.zt, x, y)]]).filter((p) => p[2] > pl(q, p[0], p[1]) - 0.01);
+    const W = s.poly.flatMap(([x, y]) => [[x, y, pl(s.zb, x, y)], [x, y, Math.min(pl(s.zt, x, y), s.cap ?? Infinity)]]).filter((p) => p[2] > pl(q, p[0], p[1]) - 0.01);
     if (W.length < 2) continue;
     const h = hull(W.map(onPlane));
     if (h.length > 2) o.push(h.map((v) => [v[0], v[1], pl(q, v[0], v[1])]));
@@ -183,17 +183,40 @@ export function shadowCasters(S, s) {
   }));
 }
 
-/** Partea crescută a unui corp la momentul `tau`, ca să-și lase umbra pe măsură ce apare: pereții se scurtează, iar ce
-    nu stă pe teren se taie de-a lungul frontului. Corpul crescut complet se întoarce neschimbat. */
+/** Partea crescută a unui corp la momentul `tau`, ca să-și lase umbra pe măsură ce apare: pereții de pe teren urcă toți
+    la aceeași cotă (altfel umbra ar avea dinți la îmbinări), iar ce nu stă pe teren se taie de-a lungul frontului.
+    Corpul crescut complet se întoarce neschimbat. */
 function grownPart(s, tau) {
   const at = tau - BAND / 2;
   if (at >= s.t1) return s;
   const [a, b, c, up] = s.timing;
   if (s.zb) return { ...s, poly: clipPoly(s.poly, [at - a - up * s.zb[0], -b - up * s.zb[1], -c - up * s.zb[2]]) };
-  const k = Math.max(0, (at - s.t0) / (s.t1 - s.t0));
-  return { ...s, zt: s.zt.map((v) => v * k) };
+  return { ...s, cap: Math.max(0, at - a) / up };
 }
 const shadows = (casters, plane, tau) => shadowOn(casters.filter((s) => tau > s.t0 + BAND / 2).map((s) => grownPart(s, tau)).filter((s) => s.poly.length > 2), plane);
+
+/** Umbra pe teren. Placa de acoperiș are streașină și ar arunca, crescută pe bucăți, pete desprinse de clădire; de
+    aceea umbra ei pornește de pe fața de sus a peretelui de dedesubt și se lărgește până la conturul plăcii abia după
+    ce toți pereții sunt întregi. Corpurile din aer (consola) urmează frontul, ca pe acoperișuri. */
+function floorShadows(S, tau) {
+  const at = tau - BAND / 2;
+  const walls = S.filter((s) => s.mat === 'glass');
+  const from = Math.max(...walls.map((s) => s.t1));
+  const m = clamp((at - from) / (1 - from));
+  const roofs = m ? S.filter((s) => s.facet) : [];
+  const spread = roofs.map((s) => {
+    if (m === 1) return s;
+    const under = walls.find((g) => g.tag === `g-${s.tag.slice(2)}`);
+    const mix = (a, b) => a + (b - a) * m;
+    return { ...s, poly: s.poly.map((p, i) => p.map((v, k) => mix(under.poly[i][k], v))), zt: s.zt.map((v, i) => mix(s.zb[i], v)) };
+  });
+  // ordinea corpurilor rămâne cea din `S`: umbra finală iese identică
+  const casters = S.flatMap((s) => {
+    if (s.facet) return m ? [spread[roofs.indexOf(s)]] : [];
+    return tau > s.t0 + BAND / 2 ? [grownPart(s, tau)] : [];
+  });
+  return shadowOn(casters.filter((s) => s.poly.length > 2), 0);
+}
 
 /** Fețele unui corp (toate; cele cu spatele la cameră se sar la desen). Se calculează o dată. */
 export function facesOf(s) {
@@ -245,7 +268,7 @@ export function facesOf(s) {
  * țintei. Întoarce numărul de corpuri rămase într-un ciclu.
  */
 export function paint(S, R, cam, plateau, tau = Infinity, sink) {
-  const floor = shadows(S, 0, tau);
+  const floor = floorShadows(S, tau);
   const open = tau < 1 + BAND; // clădirea neterminată: se vede înăuntru
   if (floor.length) sink.shade(floor, plateau, open ? S.filter((s) => !s.zb).map((s) => s.poly.map((p) => [...p, 0])) : []);
   const { res, cyc } = order(S, R, cam);

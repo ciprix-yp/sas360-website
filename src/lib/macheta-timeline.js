@@ -15,7 +15,8 @@ import { BAND } from './macheta-geometry.js';
 
 export const T_SCAN0 = 60;
 export const T_SCAN = 950;
-/** Raza scanerului a parcurs toată clădirea și s-a stins (în BEAM_D), înainte ca pereții să acopere trepiedul din curte. */
+/** Raza scanerului a parcurs toată clădirea și s-a stins (în BEAM_D): trepiedul și raza stau în curte și se sting pe măsură
+    ce pereții cresc în fața lor. */
 export const T_BEAM1 = 2400;
 export const BEAM_D = 400;
 /** Durata nașterii din ciclul 1 pe ceasul CSS = durata lui `macheta-hold` (poarta scoate apoi `nor-on`). ADR-0014: ≤ 4800. */
@@ -34,7 +35,7 @@ export const SETTLE = 180;
 
 /** Ritmul creșterii: `tau` / (1 + BAND) la noduri egal depărtate în timp, calibrat ca suprafața să crească uniform (media pe
     tot turul camerei); se recalculează dacă se schimbă GROW, BAND sau înălțimile. Între noduri: liniar. */
-export const PACE = [0, 0.067, 0.098, 0.122, 0.145, 0.172, 0.203, 0.237, 0.273, 0.312, 0.354, 0.411, 0.479, 0.529, 0.568, 0.598, 0.625, 0.65, 0.673, 0.695, 0.717, 0.738, 0.76, 0.782, 0.806, 0.832, 0.861, 0.9, 1];
+export const PACE = [0, 0.065, 0.098, 0.122, 0.145, 0.172, 0.203, 0.237, 0.273, 0.312, 0.354, 0.411, 0.479, 0.529, 0.568, 0.598, 0.625, 0.65, 0.673, 0.695, 0.717, 0.738, 0.76, 0.782, 0.806, 0.832, 0.861, 0.9, 1];
 const PN = PACE.length - 1;
 const pace = (q) => {
   const k = Math.max(0, Math.min(PN - 1, Math.floor(q * PN)));

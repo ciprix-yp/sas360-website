@@ -41,7 +41,7 @@ import { SMALL_SCENE, createTower } from './macheta-tower.js';
   var NA = 17; // trepte de opacitate pentru gruparea desenului (0 … 16 / 16)
 
   var cv, g, fills, tower, plateau, aim, it, wc, W = 0, H = 0, kp = 1, base = 1, small = false;
-  var N = 0, NT = 0, WX, WY, WZ, LV, T0, HF, KD, CL, TF, GT, GR = []; // [0, NT) = terenul; GR[corp] = [normala feței, primul punct, ultimul)
+  var NT = 0, WX, WY, WZ, LV, T0, HF, KD, CL, TF, GT, GR = []; // [0, NT) = terenul; GR[corp] = [normala feței, primul punct, ultimul)
   var RX, RY, RWd, RHt, RK, ORD, CNT = new Uint32Array(3 * NA), nR = 0;
   var looping = false, dead = false, shown = false, visible = !w.IntersectionObserver, raf = 0, t0 = 0, lastNow = 0, lt = 0;
   var camOff = 0, orb = 0, R = 0, cssOrb = '';
@@ -196,7 +196,6 @@ import { SMALL_SCENE, createTower } from './macheta-tower.js';
     RK = new Uint8Array(2 * n6); ORD = new Uint32Array(2 * n6);
     GR = gr;
     NT = nt;
-    N = n6;
   }
 
   // Culoarea unui token, ca [r, g, b] (hex cu 3, 4, 6 sau 8 cifre, rgb/rgba); altceva: null, iar scena rămâne statică.

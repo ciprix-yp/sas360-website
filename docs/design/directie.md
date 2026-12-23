@@ -140,7 +140,7 @@ nu se fixează (varianta pe scroll din prima rundă nu respecta „demonstrații
    de nivel.
 3. **Ridică clădirea „Bucla” (ADR-0030).** O singură aripă pornește din teren, urcă în jurul unei curți și se termină în
    consolă. Punctele cad pe loc înaintea suprafeței, iar clădirea crește continuu: pereții de jos în sus, acoperișul din
-   afară spre curte, consola odată cu aripa ei. Raza parcurge bucla și se stinge înainte ca pereții să acopere trepiedul.
+   afară spre curte, consola odată cu aripa ei. Raza parcurge bucla; trepiedul și raza stau în curte și se sting pe măsură ce pereții cresc în fața lor.
 4. **Rezultatul și bucla (ADR-0021).** Foile pline apar din CSS (de la 650 ms), clădirea se naște din nor până la ~4650 ms, stă
    3 s, se dizolvă înapoi în puncte (1920 ms) și renaște; camera se rotește 4°/s în jurul axei machetei. Fără etichete, notă sau buton.
    **Fără nor** (script picat, culoare ilizibilă, fără `Path2D`): foile și clădirea apar din opacitate imediat, cel mult în

@@ -180,7 +180,7 @@
   animation: macheta-fade 450ms var(--ease-signature) 300ms both;
 }
 /* Cu nor (`.nor-on`, doar în primul ciclu al buclei). ADR-0021: terenul devine plin devreme, după tura razei (650 ms + k(80 − 6k): 650 … 900, + 500 = 1400 ms), ca
-   clădirea să se nască pe un teren solid; clădirea plină e desenată pe canvas corp cu corp, deci SVG-ul `.bld` nu apare în timpul
+   clădirea să se nască pe un teren solid; clădirea plină e desenată pe canvas, crescând continuu, deci SVG-ul `.bld` nu apare în timpul
    nașterii (întârziere mare; la `is-done` animația dispare și `.bld` e plin; fără `nor-on` revine întârzierea de 300 ms). */
 [data-scene="macheta"].is-playing .macheta-stage.nor-on .sheet { animation-delay: calc(650ms + var(--k) * (80ms - var(--k) * 6ms)); }
 [data-scene="macheta"].is-playing .macheta-stage.nor-on .bld { animation-delay: 99s; }
