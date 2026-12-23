@@ -66,8 +66,9 @@ test('fiecare clasă din clădire are o regulă în macheta.css (legată de toke
   const poster = readFileSync(file(POSTER), 'utf8');
   const used = new Set([...buildingSvg().matchAll(/\bclass="([a-z0-9 ]+)"/g)].flatMap((m) => m[1].split(' ')));
   for (const cls of used) assert.ok(cls in BUILDING_PAINT, `clasa ${cls} nu e în BUILDING_PAINT`);
-  // lista de rezervă: clase pe care desenul de la 0° nu le folosește (trepte ale altor unghiuri, umbre). Orice altă
-  // clasă din BUILDING_PAINT trebuie să fie în poster; una care apare sau dispare cere actualizarea listei.
+  // lista de rezervă: trepte ale scării de lumină nefolosite de clădirea actuală; separat, `fr0` nu e în desenul de la
+  // 0°, dar apare la alte unghiuri. Orice altă clasă din BUILDING_PAINT trebuie să fie în poster; una care apare sau
+  // dispare cere actualizarea listei.
   assert.deepEqual(Object.keys(BUILDING_PAINT).filter((cls) => !used.has(cls)).sort(), [...RESERVE].sort());
   // și rezervele au regulă și token
   for (const [cls, [prop, token]] of Object.entries(BUILDING_PAINT)) {

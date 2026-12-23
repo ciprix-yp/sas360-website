@@ -39,7 +39,8 @@ const classList = (initial = []) => {
 };
 
 /** Un context 2D fals: orice metodă e un gol; `fillRect` se înregistrează ca { style, alpha } (punctele, raza și scanerul). */
-const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false, onClear = null } = {}) => {
+const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, strokes = null, stops = null, throwOnDraw = false, onClear = null } = {}) => {
+  let path = []; // vârfurile căii curente (moveTo / lineTo), pentru `strokes`
   // `throwOnDraw`: true = aruncă din primul cadru; un număr N = aruncă după N cadre desenate (eroare în bucla vie)
   let clears = 0;
   return new Proxy({}, {
@@ -49,7 +50,10 @@ const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws
     if (typeof throwOnDraw === 'object' && prop === 'clearRect') return () => { if (throwOnDraw.on) throw new Error('desen eșuat'); };
     if (throwOnDraw !== false && prop === 'clearRect') return () => { if (++clears > (throwOnDraw === true ? 0 : throwOnDraw)) throw new Error('desen eșuat'); };
     if (onClear && throwOnDraw === false && prop === 'clearRect') return onClear;
-    if (prop === 'createRadialGradient') return () => ({ addColorStop() {} });
+    if (prop === 'createRadialGradient') return () => ({ addColorStop(at, color) { stops?.push([at, color]); } });
+    if (prop === 'beginPath') return () => { path = []; };
+    if (prop === 'moveTo' || prop === 'lineTo') return (x, y) => { path.push([x, y]); };
+    if (prop === 'stroke') return () => { strokes?.push([target.strokeStyle, target.lineWidth, path.slice()]); };
     if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
     if (prop === 'fillRect') return (x, y, w, h) => { draws?.push({ style: target.fillStyle, alpha: target.globalAlpha, w, h }); };
     return () => {};
@@ -89,7 +93,7 @@ const idRaster = (w, h) => {
 /** Pagina falsă: scena, tabla, observatorii controlabili, rAF cu coadă și ceas, tokenii de culoare, scroll și vizibilitatea tabului. */
 function setup({ motion = true, scene = true, path2d = true, sheets = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true, throwOnDraw = false, heroRect = { top: 100, height: 900 }, stageRect = { top: 300, height: 450 } } = {}) {
   const hero = heroRect ? { getBoundingClientRect: () => ({ ...heroRect, width: 1000 }) } : null;
-  const log = { rafRequests: 0, cancelled: 0, appended: [], draws: [], clears: 0 };
+  const log = { rafRequests: 0, cancelled: 0, appended: [], draws: [], strokes: [],stops: [], clears: 0 };
   const queue = new Map();
   let nextId = 1;
   let clock = 0;
@@ -121,7 +125,7 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     addEventListener: on(handlers.document),
     querySelector: (s) => (s === '[data-scene="macheta"]' && scene ? sceneEl : null),
     createElement: () => {
-      const c = { width: 0, height: 0, hidden: false, className: '', style: {}, setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, throwOnDraw, onClear: () => { log.clears++; } })) };
+      const c = { width: 0, height: 0, hidden: false, className: '', style: {}, setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, strokes: log.strokes, stops: log.stops, throwOnDraw,onClear: () => { log.clears++; } })) };
       return c;
     },
   };
@@ -291,6 +295,42 @@ test('trepiedul scanerului se stinge lin pe măsură ce aripa w4 capătă supraf
   const middle = at(from + 100, from + tl.SOLID_D - 100);
   assert.ok(middle.every((a, i) => a > 0 && a < 1 && (i === 0 || a < middle[i - 1])), 'scade lin');
   assert.ok(at(from + tl.SOLID_D, from + tl.SOLID_D + 300).every((a) => a === 0), 'stins');
+});
+
+test('scenă mică în buclă: lățimea scenei (sub SMALL_SCENE) ajunge la desenul clădirii — contur de minimum 1 px, fără hașură', () => {
+  const lastFrame = (width) => {
+    const p = setup();
+    p.setStageWidth(width);
+    // lățimea o dă și observatorul de intersecție (are prioritate față de `clientWidth`)
+    p.intersect(true, width);
+    p.setClass('is-playing', true);
+    p.run(END + 200);
+    p.log.strokes.length = 0;
+    p.tick(p.now() + 16);
+    // scriptul dă culorile ca hex cu 8 cifre
+    const of = (token) => p.log.strokes.filter(([c]) => c === `${POINT_TOKENS[token].toLowerCase()}ff`).map(([, w]) => w);
+    return { outline: of('--color-fg'), hatch: of('--color-accent') };
+  };
+  // culorile clădirii sunt tokeni: conturul e `fg`, hașura acoperișului `accent`
+  const small = lastFrame(tw.SMALL_SCENE - 1);
+  assert.ok(small.outline.length > 20 && small.outline.every((w) => w >= 1), 'contur de minimum 1 px');
+  assert.equal(small.hatch.length, 0, 'fără hașură');
+  const full = lastFrame(tw.SMALL_SCENE);
+  assert.ok(full.outline.some((w) => w < 1), 'de la prag în sus conturul urmează scara');
+  assert.ok(full.hatch.length > 0, 'de la prag în sus hașura există');
+});
+
+// Doar liniile trasate: conurile laterale ale turei pot trece de margine, dar gradientul le face acolo transparente.
+test('raza scanerului se termină la marginea canvasului, estompată: nicio linie nu iese din el', () => {
+  const p = setup();
+  START(p);
+  let worst = 0;
+  p.run(tl.T_SCAN0 + tl.T_SCAN, () => {
+    const { width, height } = p.canvas();
+    for (const [x, y] of p.log.strokes.splice(0).flatMap(([, , path]) => path)) worst = Math.max(worst, -x, -y, x - width, y - height);
+  });
+  assert.ok(worst <= 1, `o linie iese cu ${worst.toFixed(1)} px din canvas`);
+  assert.ok(p.log.stops.some(([at, color]) => at === 1 && color.endsWith('00')), 'capătul e transparent');
 });
 
 test('scena în afara ecranului: 0 rAF; la întoarcere continuă; `live-on` rămâne (clădirea nu revine la SVG)', () => {

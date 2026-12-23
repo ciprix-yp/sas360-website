@@ -263,7 +263,8 @@ import { SMALL_SCENE, createTower } from './macheta-tower.js';
     g.globalAlpha = 1;
     nR = 0;
   }
-  // Ținta razei: corpul care se naște (centrul de sus al sticlei lui); la o pereche, raza pendulează între cele două.
+  // Ținta razei: corpul care se naște (centrul de sus al sticlei lui). Pe o treaptă cu mai multe corpuri, raza
+  // pendulează între primul și ultimul (treapta 3 are c2, w2, w3 și c4: între c2 și c4).
   // Trecerea de la o treaptă la următoarea durează 160 ms.
   function targets(solids) {
     var groups = [];

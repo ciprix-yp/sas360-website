@@ -15,6 +15,8 @@ export const T_SCAN = 950;
 export const T_B0 = 950;
 export const STEP0 = 180;
 export const STEP1 = 120;
+// Stingerea razei pe cronologie (în 300 ms). În scenă raza dispare mai devreme, pe măsură ce aripa w4 capătă suprafață
+// (≈ 2,1–2,45 s): consola (≈ 3,4 s) se naște fără rază, ca accent final.
 export const T_BEAM1 = 3800;
 /** Durata nașterii din ciclul 1 pe ceasul CSS = durata lui `macheta-hold` (poarta scoate apoi `nor-on`). ADR-0014: ≤ 4800. */
 export const END = 4800;

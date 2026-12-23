@@ -285,12 +285,19 @@ test('umbrele pe acoperișuri: se calculează doar perechile care desenează cev
     }
   }
   assert.deepEqual(shadowCasters(probe, probe[0]).map((t) => t.tag), ['sus']);
-  // fiecare apel de umbră pe un acoperiș atinge decupajul lui
-  for (const deg of [0, 90, 200]) {
-    const calls = [];
-    paint(SOLIDS, REL, camera(deg), PLATEAU, null, { alpha() {}, shade(levels, clip) { calls.push({ levels, clip }); }, lines() {}, face() {} });
-    for (const { levels, clip } of calls.slice(1)) assert.ok(levels.some(([, polys]) => polys.some((h) => drawn(h, clip))), `${deg}°: umbră care nu desenează nimic`);
+  // fiecare apel de umbră pe un acoperiș atinge decupajul lui. Pe clădirea actuală nu există niciun apel pe
+  // acoperișuri (doar cel de pe platou, primul), deci regula se verifică efectiv pe proba de două cutii.
+  let onRoofs = 0;
+  for (const solids of [SOLIDS, probe]) {
+    const rel = solids === SOLIDS ? REL : relations(solids);
+    for (const deg of [0, 90, 200]) {
+      const calls = [];
+      paint(solids, rel, camera(deg), PLATEAU, null, { alpha() {}, shade(levels, clip) { calls.push({ levels, clip }); }, lines() {}, face() {} });
+      for (const { levels, clip } of calls.slice(1)) assert.ok(levels.some(([, polys]) => polys.some((h) => drawn(h, clip))), `${deg}°: umbră care nu desenează nimic`);
+      if (solids === probe) onRoofs += calls.length - 1;
+    }
   }
+  assert.ok(onRoofs > 0, 'proba are cel puțin un apel de umbră pe un acoperiș');
 });
 
 test('aripile se leagă: corpurile vecine din lanț au capetele pe aceleași puncte, la aceeași cotă', () => {
@@ -354,7 +361,18 @@ test('scenă mică: conturul are cel puțin 1 px de canvas și hașura acoperiș
   assert.ok(small.outline.length > 20 && small.outline.every((w) => w === 1));
   assert.equal(small.hatch, 0);
   const css = readFileSync(new URL('../src/styles/macheta.css', import.meta.url), 'utf8');
-  assert.ok(css.includes(`@container (max-width: ${SMALL_SCENE - 0.02}px)`), 'același prag în CSS');
+  // pe SVG, aceleași două reguli, în blocul cu același prag (node:test nu are motor CSS: se citesc declarațiile)
+  const head = `@container (max-width: ${SMALL_SCENE - 0.02}px) {`;
+  assert.ok(css.includes(head), 'același prag în CSS');
+  const block = css.slice(css.indexOf(head) + head.length).split(/\n\}/)[0];
+  const rules = [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({
+    sel: sel.trim(),
+    props: Object.fromEntries(body.split(';').map((d) => d.split(':').map((x) => x.trim())).filter((d) => d.length === 2)),
+  }));
+  const ruleFor = (part) => rules.find((r) => r.sel.includes(part))?.props ?? {};
+  assert.equal(ruleFor('.bld path.ol')['vector-effect'], 'non-scaling-stroke', 'conturul nu se scalează cu scena');
+  assert.equal(ruleFor('.bld path.ol')['stroke-width'], '0.6px');
+  assert.equal(ruleFor('.bld .ac').display, 'none', 'hașura e ascunsă');
 });
 
 /** Căile pline ale clădirii dintr-un SVG (fără umbre și fără linii), ca poligoane cu culoarea / clasa lor. */

@@ -41,11 +41,15 @@ mult 40° din scroll), poarta de mișcare, plasele de siguranță, reduced-motio
 19 trepte (`NFL`). Fiecare corp stă pe o treaptă (`FL`), iar acoperișul lui vine cu o treaptă mai târziu. Întâi colțul `c3`;
 apoi, în același moment, aripile `w2` și `w3` împreună cu colțurile `c2` și `c4`; cu o treaptă mai târziu `w1` și `w4`; la
 sfârșit consola. Pornirile (ms): 950, 1479, 1649, 3406. Motivul: „U”-ul trebuie citit înainte ca două aripi să fie pline,
-altfel „L”-ul cu corpurile de sticlă de la capete se citește ca alt obiect. Dizolvarea folosește aceleași trepte.
+altfel silueta parțială nu se citește ca o clădire. Dizolvarea folosește aceleași trepte.
+
+Raza scanerului se stinge la ≈ 2,1–2,45 s, pe măsură ce aripa `w4` capătă suprafață (altfel s-ar desena peste ea). Consola
+(≈ 3,4 s) se naște deci fără rază, ca accent final. Decizie acceptată la design.
 
 ### Scenă mică (sub 360 px lățime a scenei)
-Conturul clădirii are cel puțin 1 px fizic, iar hașura acoperișului nu se desenează (`SMALL_SCENE` în
-`src/scripts/macheta-tower.js` pentru canvas, `@container` în `src/styles/macheta.css` pentru SVG).
+Hașura acoperișului nu se desenează. Conturul: pe canvas, minimum 1 px fizic (`SMALL_SCENE` în
+`src/scripts/macheta-tower.js`); pe SVG, 0,6 px CSS (`@container` în `src/styles/macheta.css`), adică 1,2 px fizici la dpr 2
+și 0,6 la dpr 1.
 
 ### Invariante (păzite în `tests/macheta-building.test.mjs` și `tests/macheta-poster.test.mjs`)
 | Invariantă | Prag |

@@ -139,8 +139,9 @@ nu se fixează (varianta pe scroll din prima rundă nu respecta „demonstrații
    (`--color-accent`, `--color-fg-muted`, `--color-fg`): suprafețele foilor (care se umplu din CSS, după `SHEET_FILL`) și curbele
    de nivel.
 3. **Ridică clădirea „Bucla” (ADR-0030).** O singură aripă pornește din teren, urcă în jurul unei curți și se termină în
-   consolă. Raza țintește corpul care se naște; punctele se așază corp cu corp: întâi un colț, apoi câte două aripi deodată,
-   la sfârșit consola.
+   consolă. Raza țintește corpul care se naște; punctele se așază pe trepte: întâi colțul `c3`; apoi, deodată, aripile `w2`
+   și `w3` cu colțurile `c2` și `c4`; cu o treaptă mai târziu aripile `w1` și `w4`; la sfârșit consola. Raza se stinge la
+   ≈ 2,1–2,45 s, pe măsură ce aripa din față capătă suprafață, iar consola (≈ 3,4 s) se naște fără rază, ca accent final.
 4. **Rezultatul și bucla (ADR-0021).** Foile pline apar din CSS (de la 650 ms), clădirea se naște din nor până la ~4650 ms, stă
    3 s, se dizolvă de sus în jos (1920 ms) și renaște; camera se rotește 4°/s în jurul axei machetei. Fără etichete, notă sau buton.
    **Fără nor** (script picat, culoare ilizibilă, fără `Path2D`): foile și clădirea apar din opacitate imediat, cel mult în

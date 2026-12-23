@@ -54,7 +54,7 @@ export const BUILDING = {
 /** Treapta de naștere a sticlei pe fiecare corp; acoperișul lui vine o treaptă mai târziu. Întâi colțul c3, apoi câte două
     laturi deodată, în ambele sensuri: niciun cadru parțial nu arată o singură bară. Colțurile c2 și c4 vin odată cu
     aripile lor, iar w1 și w4 la o singură treaptă după, când primele două sunt abia pe la jumătate: „U”-ul se citește
-    înainte ca două aripi să fie pline (un „L” plin cu capete de sticlă aducea cu un pistol). */
+    înainte ca două aripi să fie pline. */
 export const FL = { c3: 0, w2: 3, w3: 3, c2: 3, c4: 3, w1: 4, w4: 4, w5: 16 };
 
 /** Coordonate locale ale clădirii -> parcelă. */
