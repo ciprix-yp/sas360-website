@@ -19,13 +19,11 @@ test('cronologia: sumele fazelor dau 9670 ms (ciclul 1) și 8870 ms (ciclurile u
   assert.equal(END, 4800);
 });
 
-test('treptele: începuturile cresc strict, pașii se strâng de la STEP0 la STEP1, fiecare treaptă are cota ei', () => {
+test('treptele: începuturile cresc strict, pașii se strâng de la STEP0 la STEP1', () => {
   assert.equal(tl.FS.length, tl.NFL);
-  assert.equal(tl.TOPZ.length, tl.NFL);
   for (let k = 1; k < tl.NFL; k++) {
     const step = tl.FS[k] - tl.FS[k - 1];
     assert.ok(step <= tl.STEP0 && step >= tl.STEP1 - 1e-9, `pasul ${k}: ${step}`);
-    assert.ok(tl.TOPZ[k] > tl.TOPZ[k - 1], `cota ${k}`);
   }
   assert.equal(tl.FS[0], tl.T_B0);
 });
@@ -39,7 +37,7 @@ test('phase(): ciclul 1 pe [0, CYC0), apoi cicluri de CYC ms; nu sare la graniț
   assert.deepEqual(tl.phase(CYC0 + 5 * CYC + 123), [6, 123]);
 });
 
-test('foile pline: întârzierea crește cu nivelul și ultima foaie e plină înainte de prima treaptă a turnului', () => {
+test('foile pline: întârzierea crește cu nivelul și ultima foaie e plină înainte de prima treaptă a clădirii', () => {
   const s = [0, 1, 2, 3, 4, 5].map(tl.sheetT);
   for (let k = 1; k < s.length; k++) assert.ok(s[k] > s[k - 1], `foaia ${k}`);
   assert.ok(s[5] + 500 <= tl.FS[0] + tl.SOLID + tl.SOLID_D, 'terenul e plin la prima treaptă');

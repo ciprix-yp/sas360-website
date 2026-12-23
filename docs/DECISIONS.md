@@ -8,6 +8,81 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0030 — Clădirea „Bucla” înlocuiește „Spirala” în scena Macheta
+
+**Data:** 2026-12-23 · **Stare:** acceptat; publicarea așteaptă aprobarea · **A decis:** operatorul (alegerea conceptului) · **Schimbă:** ADR-0020 (clădirea) · **Precizează:** ADR-0021 (ce se construiește în buclă)
+
+### Context
+„Spirala” este înlocuită pentru o amprentă la sol mai mare și o compoziție orizontală. Dintre trei concepte (Bucla,
+Straturile, Relieful) a fost ales Bucla, cu brațul lung scurtat.
+
+### Decizie
+- **Clădirea:** o singură aripă care pornește din teren, urcă în jurul unei curți și se termină într-un braț în consolă.
+  Contur 472 × 352 unități (1 unitate = 1/1000 din lățimea machetei), aripă lată de 102, cota maximă 84; consola are 90 de
+  unități. Geometria sunt 17 corpuri convexe (8 de sticlă, 8 plăci de acoperiș, placa de sub consolă), 64 de fețe
+  (`BUILDING` și `building()` din `src/lib/macheta-geometry.js`).
+- **Terenul:** o parcelă cu laturi drepte și șase foi; curbele de nivel taie un singur versant (`src/lib/macheta-terrain.js`,
+  rulează doar la build). Ridicarea dintre foi e de 15 unități pe ecran (1,5cqw), aceeași pe telefon și desktop; muchia, 7.
+  Axa orbitei e centrul foii.
+- **Desen:** o singură funcție, `paint()` din `src/lib/macheta-paint.js`, pentru SVG-ul din pagină, poster și canvas (ordinea
+  corpurilor, umbre, clase de culoare legate de tokeni; `t0…t5` pentru acoperișurile înclinate).
+- **Umbre:** umbra unui corp are opacitatea suprafeței lui, deci se stinge și apare odată cu el. Treptele de opacitate se
+  desenează de la cea mai tare la cea mai slabă, cu zona deja umbrită scoasă din decupaj (fără cumulare).
+- **Posterul:** `public/img/macheta.v3.svg` (nume nou, din cauza cache-ului). `macheta.v2.svg` rămâne pentru paginile aflate în
+  cache; se poate șterge la o livrare ulterioară.
+- **Imaginea de distribuire:** `public/img/og/sas360-og.v4.png`, cu clădirea nouă (`og:image` în `BaseLayout.astro`).
+  `sas360-og.v3.png` rămâne servit, pentru previzualizările deja distribuite.
+
+### Ce rămâne din 0020 și 0021
+Cronologia (`END` 4800 ms, ciclul 1 = 9670 ms, următoarele 8870 ms, unghiul de hero la 6150 ms), bucla, orbita (4°/s plus cel
+mult 40° din scroll), poarta de mișcare, plasele de siguranță, reduced-motion și excepția de la WCAG 2.2.2.
+
+### Nașterea
+19 trepte (`NFL`). Fiecare corp stă pe o treaptă (`FL`), iar acoperișul lui vine cu o treaptă mai târziu. Întâi colțul `c3`;
+apoi, în același moment, aripile `w2` și `w3` împreună cu colțurile `c2` și `c4`; cu o treaptă mai târziu `w1` și `w4`; la
+sfârșit consola. Pornirile (ms): 950, 1479, 1649, 3406. Motivul: „U”-ul trebuie citit înainte ca două aripi să fie pline,
+altfel silueta parțială nu se citește ca o clădire. Dizolvarea folosește aceleași trepte.
+
+Raza scanerului se stinge la ≈ 2,1–2,45 s, pe măsură ce aripa `w4` capătă suprafață (altfel s-ar desena peste ea). Consola
+(≈ 3,4 s) se naște deci fără rază, ca accent final. Decizie acceptată la design.
+
+### Scenă mică (sub 360 px lățime a scenei)
+Hașura acoperișului nu se desenează. Conturul: pe canvas, minimum 1 px fizic (`SMALL_SCENE` în
+`src/scripts/macheta-tower.js`); pe SVG, 0,6 px CSS (`@container` în `src/styles/macheta.css`), adică 1,2 px fizici la dpr 2
+și 0,6 la dpr 1.
+
+### Invariante (păzite în `tests/macheta-building.test.mjs` și `tests/macheta-poster.test.mjs`)
+| Invariantă | Prag |
+|---|---|
+| Clădirea rămâne în conturul terenului **pe ecran**, la 360 de unghiuri | marjă ≥ 4 unități |
+| Lățimea vizibilă / (cota maximă a clădirii · sin 56°), la 360 de unghiuri | ≥ 2 |
+| Ordinea de desen: sortare topologică pe perechi | 0 cicluri, 0 corpuri întrepătrunse; verificată și prin adâncime |
+| Aripile pereche apar simultan; acoperișul = sticla + 1 | treaptă maximă 18 |
+| Scena nu e tăiată | în 1000 × 900 |
+| Posterul arată culorile canvasului la 0° (pe puncte eșantionate) | 0 diferențe |
+| Plafonul posterului | ≤ 16.384 B (neschimbat) |
+
+La `9b5ce97`, scribul a recalculat din cod: marja minimă 4,67 (la 40°), raportul minim 5,07 (la 130°; specificația de design
+dădea 4,9).
+
+La `7c9781e`, QA a confirmat: 1362 de teste, `test:screen` 893 de verificări cu 0 căderi, chunk-ul `MachetaScene` 22.008 B.
+
+După corecturile de la QA, review și design (măsurat de executant): 1368 de teste, din care 36 de geometrie, poster și
+cronologie; `test:screen` 893 de verificări, 0 căderi; chunk-ul `MachetaScene` 22.759 B (10.258 B gzip; plafoane 25.600 și
+11.392); posterul 16.028 B; CLS 0,0000 și LCP 1476–1480 ms, emulat.
+
+### Opțiuni respinse
+| Opțiune | De ce nu |
+|---|---|
+| „Spirala” (turnul din ADR-0020) | înlocuită: amprentă la sol mai mică și compoziție verticală |
+| „Straturile”, „Relieful” | neales |
+
+### Limite cunoscute
+- Neprobat pe Safari, Firefox și telefoane reale.
+- Conturul foilor are 1,25, ca înainte; posterul de referință al designului are 2.
+
+---
+
 ## ADR-0029 — Hero-ul și CTA-ul încap în primul ecran pe telefon și tabletă, pe toate paginile
 
 **Data:** 2026-12-22 · **Stare:** acceptat · **A decis:** operatorul (cerința și direcția); detaliile sunt ale echipei · **Modifică:** ADR-0021 (așezarea de pe mobil și raza minimă a orbitei)
@@ -370,7 +445,7 @@ de text alternativ înșelător. Înlocuirea unei poze = același nume + variant
 
 ## ADR-0021 — Bucla „dronă”: scena Macheta rulează în buclă, cu cameră care orbitează turnul
 
-**Data:** 2026-12-19 · **Stare:** acceptat, cu excepție asumată de la WCAG 2.2.2; orbita la scroll modificată 19.12 de ADR-0025 · **A decis:** operatorul · **Schimbă:** ADR-0020
+**Data:** 2026-12-19 · **Stare:** acceptat, cu excepție asumată de la WCAG 2.2.2; orbita la scroll modificată 19.12 de ADR-0025; clădirea din buclă e „Bucla” (ADR-0030), deci „turnul” de mai jos e istoric · **A decis:** operatorul · **Schimbă:** ADR-0020
 (cronologia 4,5 → 4,8 s, turnul live, scena curată) și ADR-0014 (durata și rularea unică)
 
 ### Context
@@ -424,7 +499,7 @@ Chunk-ul scriptului crește; mărimea măsurată și plafoanele sunt în `tests/
 
 ## ADR-0020 — Clădirea „Spirala” și cronologia de 4,5 s: terenul și turnul se construiesc din puncte
 
-**Data:** 2026-12-18 · **Stare:** parțial înlocuit de ADR-0021 (cronologia, canvasurile, etichetele, rularea unică; clădirea rămâne) · **A decis:** Ciprian (clădirea „Spirala”; norul mai lung, clădirea creată din puncte, apoi rezultatul) · **Schimbă:** ADR-0019 (durata 2,8 s și cutiile)
+**Data:** 2026-12-18 · **Stare:** parțial înlocuit de ADR-0021 (cronologia, canvasurile, etichetele, rularea unică); clădirea înlocuită de ADR-0030 · **A decis:** Ciprian (clădirea „Spirala”; norul mai lung, clădirea creată din puncte, apoi rezultatul) · **Schimbă:** ADR-0019 (durata 2,8 s și cutiile)
 
 ### Context
 Cele două cutii din ADR-0019 erau prea simple pentru o scenă-semnătură. Ciprian cere o clădire modernă, futuristă, și o
@@ -538,7 +613,7 @@ n-a confirmat-o încă ca identitate finală.
   meniu și buton), de la 640 px simbol + cuvânt.
 - Pictograma (`favicon.svg`, `.ico`, PNG 96, apple-touch-icon) vine din simbol, alb pe pătrat grafit (fundal plin: rămâne vizibilă pe
   teme deschise și închise, deci fără `@media (prefers-color-scheme)` în SVG și fără `<style>`).
-- Imaginea de distribuire `sas360-og.v3.png` (1200 × 630, ≤ 200 KB) are sigla în locul numelui scris; v1 nu mai e folosită. Operatorul
+- Imaginea de distribuire `sas360-og.v3.png` (1200 × 630, ≤ 200 KB; înlocuită de v4 prin ADR-0030) are sigla în locul numelui scris; v1 nu mai e folosită. Operatorul
   o vede înainte de publicare (v1 fusese aprobată pe 17.12). Pe 18.12: v3 = clădirea Spirala (ADR-0020); v2 (clădirea veche, două cutii)
   nu mai e folosită.
 - JSON-LD: `LocalBusiness.logo` = URL absolut spre `public/img/brand/sas360-logo-512.v1.png` (PNG pătrat 512 × 512, simbol grafit pe White),

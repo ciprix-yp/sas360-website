@@ -1,13 +1,14 @@
-// Posterul static al scenei „Macheta” (clădirea „Spirala”, ADR-0020) și mărimea fișierelor ei (docs/design/implementare-B.md §4.3–4.4).
+// Posterul static al scenei „Macheta” (clădirea „Bucla”) și mărimea fișierelor ei (docs/design/implementare-B.md §4.3–4.4).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { POSTER_COLORS, TOKEN_HEX, posterBuilding, posterSvg } from '../scripts/macheta-poster.mjs';
-import { BUILDING_PAINT, buildingSvg } from '../src/lib/macheta-building.js';
-import { SHEET_PATHS } from '../src/lib/macheta-geometry.js';
+import { buildingSvg } from '../src/lib/macheta-building.js';
+import { BUILDING_PAINT } from '../src/lib/macheta-paint.js';
+import { SHEET_PATHS } from '../src/lib/macheta-terrain.js';
 
 const file = (path) => new URL(`../${path}`, import.meta.url);
-const POSTER = 'public/img/macheta.v2.svg';
+const POSTER = 'public/img/macheta.v3.svg';
 const GATE = 'public/js/macheta.v1.js';
 const CSS = readFileSync(file('src/styles/global.css'), 'utf8');
 
@@ -42,55 +43,52 @@ test('posterul are câte o foaie pentru fiecare cale și cele șase nivele, plus
   assert.ok(!/<script|href="https?:|xlink:href|<image/i.test(svg));
 });
 
-test('structura clădirii: aceeași `buildingSvg()` ca în scenă, ordinea de desen, umbra, 17 etaje de capace, montanți și lamele', () => {
+test('structura clădirii: aceeași `buildingSvg()` ca în scenă, umbrele, sticla, canturile, acoperișurile, montanții și liniile', () => {
   const svg = readFileSync(file(POSTER), 'utf8');
   const building = buildingSvg();
   assert.ok(svg.endsWith(`${posterBuilding()}</svg>\n`), 'clădirea din poster = buildingSvg(), cu clasele înlocuite de atribute');
   const paths = [...building.matchAll(/<path\b[^>]*>/g)].map((m) => m[0]);
-  const withClass = (c) => paths.filter((p) => p.includes(` class="${c}"`));
-  assert.equal(withClass('sh').length, 2, 'umbra pe platou și umbra pe podium');
-  assert.ok(withClass('ml').length === 2, 'montanții podiumului și ai etajelor');
-  assert.equal(withClass('lv').length, 1, 'lamelele coroanei');
-  assert.equal(withClass('pp').length, 2, 'parapetele podiumului și coroanei');
-  // capacele: 17 etaje × (sticlă retrasă + placă) + podium + coroană = 36 de contururi `M…z`
-  const tops = paths.filter((p) => /\bclass="fr2"/.test(p) && /stroke="none"/.test(p));
-  assert.equal(tops.length, 1, 'capacele plăcilor fără contur într-o singură cale');
-  // 17 etaje × 2 capace (sticlă retrasă și placă) − ultimul capac, care își păstrează conturul într-o cale separată
-  assert.equal((tops[0].match(/z/g) ?? []).length, 17 * 2 - 1);
-  const order = ['class="sh"', 'class="gl', 'class="fr', 'class="ml"', 'class="lv"'].map((s) => building.indexOf(s));
-  assert.ok(order.every((v) => v >= 0), 'toate straturile există');
-  assert.ok(building.indexOf('class="sh"') < building.indexOf('class="gl'), 'umbra se desenează înaintea sticlei');
+  const withClass = (re) => paths.filter((p) => re.test(/ class="([^"]+)"/.exec(p)?.[1] ?? ''));
+  assert.ok(withClass(/^sh$/).length >= 1, 'umbra');
+  for (const [name, re] of [['sticla', /^gl\d$/], ['canturile', /^fr\d/], ['acoperișurile', /^t\d/], ['montanții', /^ln$/], ['liniile acoperișului', /^ac$/]]) {
+    assert.ok(withClass(re).length > 0, `${name} lipsesc`);
+  }
+  assert.ok(building.startsWith('<g class="ol" stroke-width=".9"'), 'conturul comun');
+  assert.ok(paths[0].includes('class="sh"'), 'umbra de pe platou se desenează prima');
   assert.ok(!/<script|style=|<image/i.test(building));
   assert.ok(!/#[0-9A-Fa-f]{3,8}\b/.test(building), 'clădirea nu poartă culori literale: doar clase');
 });
 
+const RESERVE = ['gl0', 'gl2', 'gl4', 'fr0', 't0', 't1', 't2', 't5', 'j0', 'j1', 'j2', 'j5'];
+
 test('fiecare clasă din clădire are o regulă în macheta.css (legată de token), iar în poster elementul poartă atributul fill/stroke cu valoarea aceluiași token', () => {
   const css = readFileSync(file('src/styles/macheta.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const poster = readFileSync(file(POSTER), 'utf8');
-  const used = new Set([...buildingSvg().matchAll(/\bclass="([a-z0-9]+)"/g)].map((m) => m[1]));
+  const used = new Set([...buildingSvg().matchAll(/\bclass="([a-z0-9 ]+)"/g)].flatMap((m) => m[1].split(' ')));
   for (const cls of used) assert.ok(cls in BUILDING_PAINT, `clasa ${cls} nu e în BUILDING_PAINT`);
+  // lista de rezervă: trepte ale scării de lumină nefolosite de clădirea actuală; separat, `fr0` nu e în desenul de la
+  // 0°, dar apare la alte unghiuri. Orice altă clasă din BUILDING_PAINT trebuie să fie în poster; una care apare sau
+  // dispare cere actualizarea listei.
+  assert.deepEqual(Object.keys(BUILDING_PAINT).filter((cls) => !used.has(cls)).sort(), [...RESERVE].sort());
+  // și rezervele au regulă și token
   for (const [cls, [prop, token]] of Object.entries(BUILDING_PAINT)) {
     assert.ok(TOKENS.has(token), `tokenul ${token} nu există în global.css`);
-    assert.ok(used.has(cls), `clasa ${cls} din BUILDING_PAINT nu e folosită`);
     assert.ok(css.includes(`.bld .${cls} { ${prop}: var(--color-${token}); }`), `macheta.css: .bld .${cls} → ${prop}: var(--color-${token})`);
   }
   // CSP-ul `style-src 'self'` (public/_headers) poate bloca un <style> dintr-un SVG încărcat ca imagine: posterul nu are
   // <style> și nici clase, ci atribute de prezentare pe fiecare element al clădirii.
   assert.equal((poster.match(/<style\b/gi) ?? []).length, 0, 'posterul nu are elemente <style>');
   assert.ok(!/\sclass=/i.test(poster), 'posterul nu are clase');
-  // fiecare element al clădirii: clasa lui devine `prop="#hex"` al tokenului din global.css (nu din TOKEN_HEX)
-  const expected = buildingSvg().replace(/\bclass="([a-z0-9]+)"/g, (_, cls) => {
-    const [prop, token] = BUILDING_PAINT[cls];
-    return `${prop}="${TOKENS.get(token).hex}"`;
+  // fiecare element al clădirii: clasele lui devin `prop="#hex"` ale tokenilor din global.css (nu din TOKEN_HEX); un atribut
+  // scris deja pe element (stroke="none" la umbră) rămâne singurul
+  const expected = buildingSvg().replace(/<(g|path)\b([^>]*?) class="([a-z0-9 ]+)"([^>]*)>/g, (_, tag, before, classes, after) => {
+    const attrs = classes.split(' ').map((cls) => {
+      const [prop, token] = BUILDING_PAINT[cls];
+      return (before + after).includes(` ${prop}=`) ? '' : ` ${prop}="${TOKENS.get(token).hex}"`;
+    });
+    return `<${tag}${before}${attrs.join('')}${after}>`;
   });
   assert.ok(poster.toUpperCase().endsWith(`${expected}</svg>\n`.toUpperCase()), 'atributele clădirii = tokenii din global.css');
-  const elements = [...buildingSvg().matchAll(/<(?:path|g)\b[^>]*\bclass="([a-z0-9]+)"[^>]*>/g)];
-  assert.ok(elements.length > 20);
-  for (const [tag, cls] of elements) {
-    const [prop, token] = BUILDING_PAINT[cls];
-    const painted = tag.replace(`class="${cls}"`, `${prop}="${TOKENS.get(token).hex}"`);
-    assert.ok(poster.toUpperCase().includes(painted.toUpperCase()), `poster: ${cls} → ${prop}="${TOKENS.get(token).hex}"`);
-  }
 });
 
 test('valorile din poster sunt cele ale tokenilor cu același nume din global.css (SVG-ul ca <img> nu poate citi variabilele CSS)', () => {
@@ -102,12 +100,14 @@ test('valorile din poster sunt cele ale tokenilor cu același nume din global.cs
   const tokens = new Set([...TOKENS.values()].map((t) => t.hex));
   assert.ok(used.size >= 10);
   for (const color of used) assert.ok(tokens.has(color), `${color} nu e un token`);
-  for (const color of [...POSTER_COLORS.sheets, POSTER_COLORS.edge, POSTER_COLORS.outline, ...POSTER_COLORS.glass, ...POSTER_COLORS.frame]) {
+  for (const color of [...POSTER_COLORS.sheets, POSTER_COLORS.edge, POSTER_COLORS.outline]) {
     assert.ok(tokens.has(color), `${color} din POSTER_COLORS nu e un token`);
   }
-  assert.equal(POSTER_COLORS.glass.length, 5, 'sticla: fg + 4 trepte derivate');
-  assert.equal(POSTER_COLORS.frame.length, 4, 'rama: tint-5, tint-3 (mijlocul), tint-1, surface');
-  assert.equal(POSTER_COLORS.frame[1], TOKENS.get('tint-3').hex, 'rama din mijloc = tint-3 (fără token nou)');
+  const of = (cls) => BUILDING_PAINT[cls][1];
+  assert.deepEqual(['gl0', 'gl1', 'gl2', 'gl3', 'gl4'].map(of), ['fg', 'glass-1', 'glass-2', 'glass-3', 'glass-4'], 'sticla: fg + 4 trepte derivate');
+  assert.deepEqual(['fr0', 'fr1', 'fr2', 'fr3'].map(of), ['tint-5', 'tint-3', 'tint-1', 'surface'], 'canturile');
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => of(`t${i}`)), ['tint-5', 'tint-4', 'tint-3', 'tint-2', 'tint-1', 'surface'], 'acoperișurile');
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => of(`j${i}`)), [0, 1, 2, 3, 4, 5].map((i) => of(`t${i}`)), 'conturul lipit = culoarea feței');
 });
 
 // Tokenii derivați (sticla clădirii): fiecare e egal cu formula din comentariul lui, aplicată pe tokenii de bază din același
@@ -134,10 +134,13 @@ test('tokenii derivați glass-1…4 sunt egali cu formula din comentariu, pe tok
   ]);
 });
 
-test('matricea planului din §4.4: matrix(0.766, -0.3595, 0.6428, 0.4283) înmulțită cu scara foii', () => {
+test('matricele foilor: rotația de hero (0.766, -0.3595, 0.6428, 0.4283), axa (500, 450), coborâre 15 pe foaie și muchie 7', () => {
   const svg = readFileSync(file(POSTER), 'utf8');
-  const first = /transform="matrix\(([\d.\s-]+)\)"/.exec(svg)[1].split(' ').map(Number);
-  const unit = (1000 * 0.95) / 460;
-  const expected = [0.766, -0.3595, 0.6428, 0.4283].map((v) => v * unit);
-  expected.forEach((v, i) => assert.ok(Math.abs(first[i] - v) < 0.01, `a${i}: ${first[i]} față de ${v}`));
+  const all = [...svg.matchAll(/transform="matrix\(([\d.\s-]+)\)"/g)].map((m) => m[1].split(' ').map(Number));
+  assert.equal(all.length, 12);
+  all.forEach((m, i) => {
+    const level = Math.floor(i / 2);
+    const expected = [0.766, -0.3595, 0.6428, 0.4283, 500, 450 + (5 - level) * 15 + (i % 2 ? 0 : 7)];
+    expected.forEach((v, j) => assert.ok(Math.abs(m[j] - v) < 0.001, `foaia ${level}, a${j}: ${m[j]} față de ${v}`));
+  });
 });

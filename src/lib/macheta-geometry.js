@@ -1,127 +1,165 @@
-// Geometria scenei „Macheta” (docs/design/implementare-B.md §4.1, §4.4): sursa unică pentru componenta
-// MachetaScene.astro și pentru posterul static (scripts/macheta-poster.mjs). Fără culori: tokenii sunt în global.css.
+// Geometria scenei „Macheta”: sistemul de coordonate și clădirea „Bucla” ca date (corpuri convexe). Sursa unică pentru
+// SVG-ul din pagină, poster, canvasul live și norul de puncte. Fără DOM, fără culori (tokenii sunt în global.css).
+// Terenul (curbele de nivel) e în src/lib/macheta-terrain.js, care rulează doar la build.
+//
+// Unități: 1/1000 din lățimea machetei (0,1cqw); macheta e 1000 × 900. Axa orbitei = originea (0, 0), z = 0 pe foaia de sus.
+// Axonometrie fără perspectivă, rotateX(PHI) rotateZ(t), t = THETA + orbita:
+//   X = 500 + cos t·x − sin t·y;  Y = 450 + cos PHI·(sin t·x + cos t·y) − z·sin PHI.
 
-/** Rotațiile machetei, fără perspectivă (§4.4): rotateX(PHI) rotateZ(THETA). */
 export const THETA_DEG = -40;
 export const PHI_DEG = 56;
+const RAD = Math.PI / 180;
+export const SP = Math.sin(PHI_DEG * RAD);
+export const CP = Math.cos(PHI_DEG * RAD);
 
-/** Foaia: cutie pătrată de 95% din lățimea machetei, la 2,5% de stânga și 9,4% (din înălțime) de sus. */
-export const SHEET_BOX = { left: 0.025, top: 0.094, size: 0.95 };
 /** Macheta are raport 10:9 (lățime 1, înălțime 0,9). */
 export const MODEL_RATIO = 0.9;
-/** Viewbox-ul SVG-ului fiecărei foi (centrat pe cutie, cu 15 unități de margine). */
-export const SHEET_VIEWBOX = { min: -15, size: 460 };
-/** Ridicarea unui nivel, în cqw (lățimea machetei = 100cqw). */
-export const LIFT_CQW = { mobile: 3, desktop: 3.5 };
-
-/** Contururile celor șase foi (k = 0 jos … 5 sus); muchia e același contur, mutat cu EDGE_OFFSET. */
-export const EDGE_OFFSET = { x: -4.5, y: 5.4 };
-export const SHEET_PATHS = [
-  'M424.3 205C427.3 231.7 418.9 266 402.7 289C386.6 311.9 354.5 330.8 327.6 342.6C300.6 354.3 269 356.8 241 359.5C212.9 362.1 186.2 362.4 159.3 358.3C132.4 354.2 101.7 348.5 79.5 334.9C57.3 321.4 35.3 298.7 26 277.1C16.6 255.4 18.4 227 23.4 205C28.4 183 42.9 163 56 145.4C69 127.7 83.9 112.3 101.8 99.1C119.6 85.9 140.3 72.8 163.1 66.1C186 59.4 213.4 56.5 238.8 58.8C264.2 61.2 291.4 68.6 315.7 80.3C340 91.9 366.6 107.7 384.7 128.5C402.8 149.3 421.3 178.3 424.3 205Z',
-  'M395.7 202C398.5 225.7 390.3 256.2 375.8 276.5C361.3 296.7 332.4 313 308.5 323.3C284.6 333.6 257 336 232.2 338.4C207.4 340.8 183.7 341.4 160 337.8C136.3 334.1 109.3 328.5 89.9 316.4C70.6 304.2 52.1 284 44 265C35.8 245.9 37.1 221.4 41 202C44.9 182.6 56.2 164.6 67.3 148.7C78.4 132.8 91.6 118.3 107.6 106.7C123.6 95 143 84.3 163.3 79C183.7 73.7 207.5 72.4 229.7 74.8C252 77.2 275.1 83.4 296.7 93.4C318.3 103.3 342.8 116.3 359.3 134.4C375.8 152.5 393 178.3 395.7 202Z',
-  'M366.4 199C368.9 219.6 361.2 246.2 348.4 263.8C335.6 281.3 310.3 295.2 289.5 304.2C268.7 313.1 245 315.5 223.5 317.6C202 319.8 181.1 320.6 160.6 317.3C140.1 314 116.9 308.5 100.4 297.8C84 287 68.8 269.4 61.8 252.9C54.8 236.5 55.5 215.8 58.4 199C61.2 182.2 69.6 166.2 78.9 152.2C88.1 138.1 99.7 124.7 113.8 114.7C127.9 104.7 145.8 96.1 163.6 92C181.4 87.9 201.7 88 220.8 90.3C240 92.6 259.5 97.6 278.3 105.9C297.1 114.3 319.1 124.8 333.8 140.3C348.5 155.8 364 178.4 366.4 199Z',
-  'M336.5 196C338.5 213.5 331.6 236.1 320.6 250.9C309.6 265.8 288.2 277.4 270.6 285.1C253 292.8 233 295.1 214.8 297.1C196.6 299 178.6 299.7 161.3 296.7C143.9 293.7 124.6 288.4 110.9 279.2C97.2 269.9 85.2 254.9 79.3 241C73.4 227.2 73.5 210.2 75.4 196C77.4 181.8 83.3 167.9 90.8 155.8C98.3 143.6 108.4 131.7 120.5 123.2C132.7 114.8 148.6 108.2 163.9 105.2C179.2 102.2 196 103.1 212.1 105.2C228.2 107.4 244.3 111.2 260.3 118C276.4 124.8 295.6 133.2 308.3 146.2C321 159.2 334.5 178.5 336.5 196Z',
-  'M306.1 193C307.7 207.3 301.7 225.8 292.6 238C283.6 250.2 266.2 259.7 251.8 266.1C237.4 272.5 221.1 274.9 206.2 276.5C191.2 278.2 176.1 278.7 162 276.1C147.8 273.4 132.2 268.4 121.3 260.6C110.3 252.8 101.1 240.6 96.3 229.3C91.5 218 91.1 204.6 92.2 193C93.4 181.4 97.3 169.6 103.2 159.5C109.1 149.4 117.6 139.2 127.7 132.3C137.9 125.5 151.6 120.6 164.2 118.5C176.9 116.4 190.4 117.7 203.5 119.6C216.6 121.4 229.6 124.2 242.8 129.6C256 135 272.2 141.5 282.8 152.1C293.3 162.7 304.4 178.7 306.1 193Z',
-  'M275.3 190C276.5 201.2 271.6 215.5 264.5 225C257.5 234.5 244.2 242 233 247.2C221.8 252.3 209.2 254.5 197.5 255.8C185.8 257.2 173.7 257.5 162.7 255.2C151.7 252.9 139.9 248.5 131.5 242.3C123.2 236 116.6 226.6 112.8 217.9C109 209.1 108.2 199.1 108.7 190C109.3 180.9 111.6 171.5 116 163.5C120.5 155.5 127.3 147.2 135.4 141.9C143.5 136.7 154.7 133.3 164.6 131.9C174.5 130.5 184.9 131.9 195 133.4C205.2 134.9 215.2 136.8 225.6 140.9C235.9 145 248.9 149.9 257.2 158C265.4 166.2 274 178.8 275.3 190Z',
-];
-
+/** Proiecția axei orbitei pe machetă. */
+export const AXIS_X = 500;
+export const AXIS_Y = 450;
+/** Coborârea unei foi față de cea de deasupra și grosimea muchiei, în unități pe ecran (axa Y). */
+export const LIFT = 15;
+export const EDGE = 7;
+/** Foaia: cutie pătrată de 900 de unități centrată pe axă (la 5% de stânga și 75 de unități = 8,3333% de sus). */
+export const SHEET_BOX = { left: 0.05, top: 0.083333, size: 0.9 };
+export const SHEET_VIEWBOX = { min: -450, size: 900 };
 /** Numărul de nivele de ridicare al planului clădirii (la nivelul foii de sus). */
 export const BUILDING_LEVEL = 5;
 
-/**
- * Clădirea „Spirala” (ADR-0020): un turn de 17 etaje din plăci octogonale, fiecare rotită cu `twistStep` față de cea de
- * dedesubt, cu sticla retrasă, pe un podium de sticlă. Coordonatele sunt în unități de plan (cele ale posterului: lățimea
- * machetei = 1000), față de centrul foii de sus; `z` urcă de la planul foii. Sursa unică pentru SVG-ul clădirii
- * (src/lib/macheta-building.js, doar la build) și pentru fețele norului de puncte (`towerFaces`, în bundle).
- */
-export const TOWER = {
-  center: [-45, -40],
-  podium: { halfWidth: 90, halfDepth: 68, glassHeight: 21, height: 26 },
-  plate: { size: 112, chamfer: 19, glassScale: 0.9, glassHeight: 16 },
-  floors: 17,
-  floorHeight: 21,
-  twist: { start: -12, step: 3.4 },
-  crown: { scale: 0.56, height: 15 },
-  /** Cât se oprește un montant al sticlei etajelor sub placa de deasupra (unități de plan); aceeași valoare în SVG și în nor. */
-  mullionCut: 2.5,
+/** Camera la unghiul `deg` (față de THETA_DEG); `v` = direcția spre cameră. */
+export function camera(deg) {
+  const t = (THETA_DEG + deg) * RAD;
+  const c = Math.cos(t);
+  const s = Math.sin(t);
+  return { c, s, v: [s * SP, c * SP, CP] };
+}
+
+/** Punctul (x, y, z) pe machetă, în unități. */
+export const project = (cam, p) => [AXIS_X + cam.c * p[0] - cam.s * p[1], AXIS_Y + CP * (cam.s * p[0] + cam.c * p[1]) - p[2] * SP];
+
+/** Cota planului `p` (număr sau [a, b, c] = a + b·x + c·y) în (x, y). */
+export const pl = (p, x, y) => (typeof p === 'number' ? p : p[0] + p[1] * x + p[2] * y);
+
+// ---------- clădirea: o singură aripă care pornește din teren, urcă în jurul curții și se termină în consolă
+export const BUILDING = {
+  center: [4, -25], shear: [0.10, 0.03], rot: -2, // local -> parcelă: u = x + .10y, v = y + .03x, rotire, centru
+  W: 236, H: 176, w: 102, // semilățime, semiadâncime, lățimea aripii
+  tip: -144, // capătul brațului (w1 e la -236): brațul se oprește înaintea aripii joase
+  support: -54, // până aici brațul stă pe parter; de aici până la `tip` e consolă (90 de unități)
+  zs: [4, 19, 45, 67, 84], // cotele acoperișului: început, colțul 1, colțul 2, colțul 3, capătul brațului
+  slab: 7, eave: 8, eaveIn: 7, // grosimea plăcii de acoperiș, streașina spre exterior, spre curte
+  band: [22, 27], // planșeul dintre parter și etaj (repetat din 27 în 27)
+  soffit: [40, 34], // placa de sub consolă: de la T - 40 la T - 34
 };
+/** Treapta de naștere a sticlei pe fiecare corp; acoperișul lui vine o treaptă mai târziu. Întâi colțul c3, apoi câte două
+    laturi deodată, în ambele sensuri: niciun cadru parțial nu arată o singură bară. Colțurile c2 și c4 vin odată cu
+    aripile lor, iar w1 și w4 la o singură treaptă după, când primele două sunt abia pe la jumătate: „U”-ul se citește
+    înainte ca două aripi să fie pline. */
+export const FL = { c3: 0, w2: 3, w3: 3, c2: 3, c4: 3, w1: 4, w4: 4, w5: 16 };
 
-/** Înălțimea totală a turnului (podium + etaje + coroană). */
-export const TOWER_TOP = TOWER.podium.height + TOWER.floors * TOWER.floorHeight + TOWER.crown.height;
-
-/** Poligonul (în planul xy) rotit cu `degrees` în jurul punctului `c`. */
-export function rotatePoly(poly, degrees, c) {
-  const a = (degrees * Math.PI) / 180;
-  const cos = Math.cos(a);
-  const sin = Math.sin(a);
-  return poly.map(([x, y]) => [c[0] + (x - c[0]) * cos - (y - c[1]) * sin, c[1] + (x - c[0]) * sin + (y - c[1]) * cos]);
+/** Coordonate locale ale clădirii -> parcelă. */
+export function toParcel([x, y]) {
+  const { center, shear, rot } = BUILDING;
+  const u = x + shear[0] * y;
+  const v = y + shear[1] * x;
+  const c = Math.cos(rot * RAD);
+  const s = Math.sin(rot * RAD);
+  return [u * c - v * s + center[0], u * s + v * c + center[1]];
 }
 
-/** Poligonul scalat cu `s` față de punctul `c`. */
-export function scalePoly(poly, s, c) {
-  return poly.map(([x, y]) => [c[0] + (x - c[0]) * s, c[1] + (y - c[1]) * s]);
-}
+/** Corp convex: contur în plan (sens trigonometric), planul de jos `zb`, planul de sus `zt`. `skip` = laturile comune cu
+    vecinii; `recv` / `cast` = primește / lasă umbră pe acoperișuri. */
+const solid = (poly, zb, zt, o) => ({ poly, zb, zt, mat: 'frame', skip: [], lines: [], bands: [], recv: true, cast: true, ...o });
 
-/** Podiumul: dreptunghiul din jurul axei turnului. */
-export function podiumOutline() {
-  const [cx, cy] = TOWER.center;
-  const { halfWidth: w, halfDepth: d } = TOWER.podium;
-  return [[cx - w, cy - d], [cx + w, cy - d], [cx + w, cy + d], [cx - w, cy + d]];
-}
-
-/** Placa etajului `i` (0 jos): un octogon rotit cu `start + i · step` grade. */
-export function plateOutline(i) {
-  const { size, chamfer: ch } = TOWER.plate;
-  const c = TOWER.center;
-  const h = size / 2;
-  const oct = [[-h + ch, -h], [h - ch, -h], [h, -h + ch], [h, h - ch], [h - ch, h], [-h + ch, h], [-h, h - ch], [-h, -h + ch]];
-  return rotatePoly(oct.map(([x, y]) => [x + c[0], y + c[1]]), TOWER.twist.start + i * TOWER.twist.step, c);
-}
-
-/**
- * Fețele vizibile ale turnului, în ordinea de desen a SVG-ului: podium, capacele plăcilor, sticla, cantul plăcilor,
- * coroana. Fiecare față: `pts` (x, y, z), `kind` (0 sticlă, 1 cant sau capac), `fl` (treapta construcției: 0 podium,
- * 1–17 etajele, 18 coroana), `o` (montanți `mull` la câte `mull` unități, `cut` = cât se oprește montantul sub placă,
- * `louver` = pasul lamelelor). Vizibilitatea vine din direcția spre cameră a proiecției machetei.
- */
-export function towerFaces() {
-  const c = TOWER.center;
-  const rad = (deg) => (deg * Math.PI) / 180;
-  const vx = Math.sin(rad(THETA_DEG)) * Math.sin(rad(PHI_DEG));
-  const vy = Math.cos(rad(THETA_DEG)) * Math.sin(rad(PHI_DEG));
-  const pod = [];
-  const tops = [];
-  const glass = [];
-  const frame = [];
-  const crown = [];
-  const prism = (poly, z0, z1, kind, fl, list, o, top) => {
-    const n = poly.length;
-    const cx = poly.reduce((s, q) => s + q[0] / n, 0);
-    const cy = poly.reduce((s, q) => s + q[1] / n, 0);
-    for (let j = 0; j < n; j++) {
-      const a = poly[j];
-      const b = poly[(j + 1) % n];
-      let nx = b[1] - a[1];
-      let ny = a[0] - b[0];
-      if (nx * ((a[0] + b[0]) / 2 - cx) + ny * ((a[1] + b[1]) / 2 - cy) < 0) { nx = -nx; ny = -ny; }
-      if (nx * vx + ny * vy <= 1e-6) continue;
-      list.push({ pts: [[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]], kind, fl, o });
+/** Liniile de pe acoperiș [a, b, token, grosime, opacitate]: pe rampe, câte una la ~11 unități (a cincea pe toată
+    lățimea); pe colțuri, un cadru cu lamele. */
+function roofLines(k, R, V) {
+  const L = [];
+  const add = (p, q, c, w, op) => L.push([p, q, c, w, op]);
+  const [X0, Y0] = R[0];
+  const [X1, Y1] = R[2];
+  if (k[0] === 'w') {
+    const horiz = k === 'w2' || k === 'w4' || k === 'w5';
+    const n = Math.round((horiz ? X1 - X0 : Y1 - Y0) / 11);
+    for (let j = 0; j <= n; j++) {
+      const t = j / n;
+      const major = j % 5 === 0;
+      const [w, op] = major ? [1, 0.9] : [0.7, 0.5];
+      if (horiz) {
+        const x = X0 + (X1 - X0) * t;
+        add(V(x, Y0 + (major ? 0 : 14)), V(x, Y1 - (major ? 0 : 44)), 'accent', w, op);
+      } else {
+        const y = Y0 + (Y1 - Y0) * t;
+        const [l, r] = major ? [0, 0] : k === 'w1' ? [14, 44] : [44, 14];
+        add(V(X0 + l, y), V(X1 - r, y), 'accent', w, op);
+      }
     }
-    if (top) top.push({ pts: poly.map((q) => [q[0], q[1], z1]), kind: 1, fl, o: {} });
-  };
-  const { podium, plate, floorHeight: fh } = TOWER;
-  const base = podium.height;
-  const podiumPoly = podiumOutline();
-  prism(podiumPoly, 0, podium.glassHeight, 0, 0, pod, { mull: 10 }, null);
-  prism(podiumPoly, podium.glassHeight, base, 1, 0, pod, {}, pod);
-  for (let i = 0; i < TOWER.floors; i++) {
-    const z = base + i * fh;
-    prism(scalePoly(plateOutline(i), plate.glassScale, c), z, z + plate.glassHeight, 0, i + 1, glass, { mull: 21, cut: TOWER.mullionCut }, tops);
-    prism(plateOutline(i), z + plate.glassHeight, z + fh, 1, i + 1, frame, {}, tops);
+  } else {
+    const F = [[X0 + 20, Y0 + 20], [X1 - 20, Y0 + 20], [X1 - 20, Y1 - 20], [X0 + 20, Y1 - 20]];
+    F.forEach((p, i) => add(V(...p), V(...F[(i + 1) % 4]), 'line', 0.8, 1));
+    for (let j = 1; j < 8; j++) {
+      const y = Y0 + 20 + ((Y1 - Y0 - 40) * j) / 8;
+      add(V(X0 + 20, y), V(X1 - 20, y), 'accent', 0.7, 0.45);
+    }
   }
-  const zr = base + TOWER.floors * fh;
-  prism(scalePoly(plateOutline(TOWER.floors - 1), TOWER.crown.scale, c), zr, zr + TOWER.crown.height, 0, TOWER.floors + 1, crown, { louver: 3.6 }, crown);
-  const faces = pod.concat(tops, glass, frame, crown);
-  faces.forEach((f, j) => { f.id = j + 1; });
-  return faces;
+  return L;
+}
+
+/** Cele 17 corpuri convexe (8 de sticlă, 8 plăci de acoperiș, placa de sub consolă). `b` = parametrii (implicit BUILDING). */
+export function building(b = BUILDING) {
+  const { W, H, w, tip, support, zs, slab, eave, eaveIn, band, soffit } = b;
+  const x0 = -W + w;
+  const x1 = W - w;
+  const y0 = -H + w;
+  const y1 = H - w; // conturul curții
+  const q = (a, c, d, e) => [[a, c], [d, c], [d, e], [a, e]]; // laturile: 0 = -y, 1 = +x, 2 = +y, 3 = -x
+  /** Cele opt dreptunghiuri, retrase cu `d` spre exterior și cu `g` spre curte; tăieturile dintre ele rămân pe aceleași linii. */
+  const plan = (d, g) => {
+    const X0 = -W + d;
+    const X1 = W - d;
+    const Y0 = -H + d;
+    const Y1 = H - d;
+    return {
+      w1: q(X0, y0 + 18 + d, x0 - g, y1), c2: q(X0, y1, x0, Y1), w2: q(x0, y1 + g, x1, Y1), c3: q(x1, y1, X1, Y1),
+      w3: q(x1 + g, y0, X1, y1), c4: q(x1, Y0, X1, y0), w4: q(support, Y0, x1, y0 - g), w5: q(tip + d, Y0, support, y0 - g),
+    };
+  };
+  const roof = plan(0, 0);
+  const glass = plan(eave, eaveIn);
+  // acoperișul: palier pe colțuri, rampă pe laturi; plan [a, b, c] = a + b·x + c·y în coordonate locale
+  const ramp = (alongY, a, c, za, zb) => {
+    const k = (zb - za) / (c - a);
+    return alongY ? [za - k * a, 0, k] : [za - k * a, k, 0];
+  };
+  const Z = {
+    w1: ramp(true, y0 + 18, y1, zs[0], zs[1]), c2: [zs[1], 0, 0], w2: ramp(false, x0, x1, zs[1], zs[2]), c3: [zs[2], 0, 0],
+    w3: ramp(true, y1, y0, zs[2], zs[3]), c4: [zs[3], 0, 0], w4: ramp(false, x1, tip, zs[3], zs[4]),
+  };
+  Z.w5 = Z.w4;
+  // fețele comune cu vecinii nu se desenează
+  const skipG = { w1: [2], c2: [], w2: [1, 3], c3: [], w3: [0, 2], c4: [], w4: [1], w5: [1] };
+  const skipR = { ...skipG, c2: [0, 1], c3: [0, 3], c4: [2, 3], w4: [1, 3] };
+  /** Planul local, exprimat în coordonatele parcelei (din trei puncte). */
+  const toPlan = (p) => {
+    const f = (x, y) => [...toParcel([x, y]), pl(p, x, y)];
+    const [o, a, c] = [f(0, 0), f(100, 0), f(0, 100)];
+    const d = (a[0] - o[0]) * (c[1] - o[1]) - (a[1] - o[1]) * (c[0] - o[0]);
+    const bx = ((a[2] - o[2]) * (c[1] - o[1]) - (c[2] - o[2]) * (a[1] - o[1])) / d;
+    const by = ((c[2] - o[2]) * (a[0] - o[0]) - (a[2] - o[2]) * (c[0] - o[0])) / d;
+    return [o[2] - bx * o[0] - by * o[1], bx, by];
+  };
+  const minus = (p, v) => [p[0] - v, p[1], p[2]];
+  const bands = [1, 2, 3].map((f) => [f * band[1] - (band[1] - band[0]), f * band[1]]);
+  const S = [];
+  for (const k of Object.keys(roof)) {
+    const top = Z[k];
+    const T = toPlan(top);
+    const fl = FL[k];
+    const V = (x, y) => [...toParcel([x, y]), pl(top, x, y)];
+    const cons = k === 'w5';
+    S.push(solid(glass[k].map(toParcel), cons ? minus(T, soffit[1]) : 0, minus(T, slab), { mat: 'glass', bands: cons ? [] : bands, skip: skipG[k], fl, tag: `g-${k}`, recv: false, cast: false }));
+    if (cons) S.push(solid(roof[k].map(toParcel), minus(T, soffit[0]), minus(T, soffit[1]), { fl, tag: 'soffit', recv: false, cast: false }));
+    S.push(solid(roof[k].map(toParcel), minus(T, slab), T, { skip: skipR[k], fl: Math.min(18, fl + 1), facet: true, lines: roofLines(k, roof[k], V), tag: `r-${k}` }));
+  }
+  return S;
 }

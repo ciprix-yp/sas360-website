@@ -1,6 +1,6 @@
 // Bucla „dronă” a scenei „Macheta” (src/scripts/macheta-nor.js, ADR-0021), rulată în node:vm cu obiecte false, după modelul
 // tests/macheta-gate.test.mjs: fără browser și fără dependențe. Scriptul e modul ES: instrucțiunile `import` din el sunt
-// înlocuite cu modulele reale (geometria, cronologia din src/lib/macheta-timeline.js, turnul din macheta-tower.js), restul
+// înlocuite cu modulele reale (geometria, cronologia din src/lib/macheta-timeline.js, clădirea din macheta-tower.js), restul
 // rulează neschimbat. Cronologia nu se repetă aici: se citește din modulul ei. Mărimea chunk-ului din dist și concordanța
 // cu CSS-ul sunt în tests/nor-build.mjs (au nevoie de build); funcțiile pure ale camerei, în tests/macheta-timeline.test.mjs.
 import test from 'node:test';
@@ -10,17 +10,20 @@ import vm from 'node:vm';
 import * as geo from '../src/lib/macheta-geometry.js';
 import * as tl from '../src/lib/macheta-timeline.js';
 import * as tw from '../src/scripts/macheta-tower.js';
-import { BUILDING_PAINT } from '../src/lib/macheta-building.js';
+import * as pt from '../src/lib/macheta-paint.js';
+import { SHEET_PATHS } from '../src/lib/macheta-terrain.js';
+
+const { BUILDING_PAINT } = pt;
 
 const SOURCE = readFileSync(new URL('../src/scripts/macheta-nor.js', import.meta.url), 'utf8');
-const MODULES = { '../lib/macheta-geometry.js': geo, '../lib/macheta-timeline.js': tl, './macheta-tower.js': tw };
+const MODULES = { '../lib/macheta-geometry.js': geo, '../lib/macheta-paint.js': pt, '../lib/macheta-timeline.js': tl, './macheta-tower.js': tw };
 const CODE = SOURCE.replace(/^import \{([^}]*)\} from '([^']*)';$/gm, (all, names, path) => {
   assert.ok(MODULES[path], `import necunoscut în script: ${path}`);
   return `const {${names}} = mods['${path}'];`;
 });
 assert.notEqual(CODE, SOURCE, 'importurile nu au fost găsite în sursă');
 const POINT_TOKENS = { '--color-accent': '#006D78', '--color-fg-muted': '#263746', '--color-fg': '#101820' };
-// culorile turnului (BUILDING_PAINT) vin tot din tokeni
+// culorile clădirii (BUILDING_PAINT) vin tot din tokeni
 const TOKENS = { ...Object.fromEntries(Object.values(BUILDING_PAINT).map(([, token]) => [`--color-${token}`, '#abcdef'])), ...POINT_TOKENS, '--nav-h': '56px' };
 
 const { CAMERA, END, CYC0, CYC, DZ0, DISS, PTS_END, HOLD } = tl;
@@ -36,7 +39,8 @@ const classList = (initial = []) => {
 };
 
 /** Un context 2D fals: orice metodă e un gol; `fillRect` se înregistrează ca { style, alpha } (punctele, raza și scanerul). */
-const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, throwOnDraw = false, onClear = null } = {}) => {
+const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, strokes = null, stops = null, throwOnDraw = false, onClear = null } = {}) => {
+  let path = []; // vârfurile căii curente (moveTo / lineTo), pentru `strokes`
   // `throwOnDraw`: true = aruncă din primul cadru; un număr N = aruncă după N cadre desenate (eroare în bucla vie)
   let clears = 0;
   return new Proxy({}, {
@@ -46,8 +50,12 @@ const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws
     if (typeof throwOnDraw === 'object' && prop === 'clearRect') return () => { if (throwOnDraw.on) throw new Error('desen eșuat'); };
     if (throwOnDraw !== false && prop === 'clearRect') return () => { if (++clears > (throwOnDraw === true ? 0 : throwOnDraw)) throw new Error('desen eșuat'); };
     if (onClear && throwOnDraw === false && prop === 'clearRect') return onClear;
+    if (prop === 'createRadialGradient') return () => ({ addColorStop(at, color) { stops?.push([at, color]); } });
+    if (prop === 'beginPath') return () => { path = []; };
+    if (prop === 'moveTo' || prop === 'lineTo') return (x, y) => { path.push([x, y]); };
+    if (prop === 'stroke') return () => { strokes?.push([target.strokeStyle, target.lineWidth, path.slice()]); };
     if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
-    if (prop === 'fillRect') return () => { draws?.push({ style: target.fillStyle, alpha: target.globalAlpha }); };
+    if (prop === 'fillRect') return (x, y, w, h) => { draws?.push({ style: target.fillStyle, alpha: target.globalAlpha, w, h }); };
     return () => {};
   },
   set: (target, prop, value) => { target[prop] = value; return true; },
@@ -56,16 +64,21 @@ const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws
 
 /**
  * Raster de ID-uri (R = id & 255, G = id >> 8, A = 255): fața foii 0 (id 60001) pe un dreptunghi mare și, peste ea, cutia
- * ecranului unui perete real al turnului (etajul 5), cu ID-ul lui. Așa generarea găsește puncte de teren și de turn.
+ * ecranului celei mai mari fețe văzute a clădirii, cu ID-ul ei (poziția în ordinea de desen, ca în script). Așa
+ * generarea găsește puncte de teren și de clădire.
  */
 const idRaster = (w, h) => {
-  const rad = (v) => (v * Math.PI) / 180;
-  const lift = geo.LIFT_CQW.mobile * 10;
-  const ct = Math.cos(rad(geo.THETA_DEG)), st = Math.sin(rad(geo.THETA_DEG)), cp = Math.cos(rad(geo.PHI_DEG)), sp = Math.sin(rad(geo.PHI_DEG));
-  const cx = (geo.SHEET_BOX.left + geo.SHEET_BOX.size / 2) * 1000;
-  const cy = geo.SHEET_BOX.top * 1000 * geo.MODEL_RATIO + geo.SHEET_BOX.size * 500;
-  const face = geo.towerFaces().find((f) => f.kind === 0 && f.fl === 5);
-  const pts = face.pts.map(([x, y, z]) => [cx + ct * x - st * y, cy - geo.BUILDING_LEVEL * lift + cp * (st * x + ct * y) - z * sp]);
+  const cam = geo.camera(0);
+  const S = geo.building();
+  const faces = pt.order(S, pt.relations(S), cam).res.flatMap((i) => pt.facesOf(S[i]))
+    .filter((f) => f.n[0] * cam.v[0] + f.n[1] * cam.v[1] + f.n[2] * cam.v[2] > 1e-6);
+  const box = (f) => {
+    const q = f.pts.map((p) => geo.project(cam, p));
+    return [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))];
+  };
+  const size = (b) => (b[2] - b[0]) * (b[3] - b[1]);
+  const id = faces.reduce((best, f, i) => (size(box(f)) > size(box(faces[best])) ? i : best), 0) + 1;
+  const [x0, y0, x1, y1] = box(faces[id - 1]);
   const data = new Uint8ClampedArray(w * h * 4);
   const block = (id, x0, y0, x1, y1) => {
     for (let y = Math.max(0, Math.floor(y0)); y < Math.min(h, Math.ceil(y1)); y++) {
@@ -73,15 +86,14 @@ const idRaster = (w, h) => {
     }
   };
   block(60001, 20, 20, 480, 400);
-  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-  block(face.id, Math.min(...xs) * 0.5, Math.min(...ys) * 0.5, Math.max(...xs) * 0.5, Math.max(...ys) * 0.5);
+  block(id, x0 * 0.5, y0 * 0.5, x1 * 0.5, y1 * 0.5);
   return data;
 };
 
 /** Pagina falsă: scena, tabla, observatorii controlabili, rAF cu coadă și ceas, tokenii de culoare, scroll și vizibilitatea tabului. */
 function setup({ motion = true, scene = true, path2d = true, sheets = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true, throwOnDraw = false, heroRect = { top: 100, height: 900 }, stageRect = { top: 300, height: 450 } } = {}) {
   const hero = heroRect ? { getBoundingClientRect: () => ({ ...heroRect, width: 1000 }) } : null;
-  const log = { rafRequests: 0, cancelled: 0, appended: [], draws: [], clears: 0 };
+  const log = { rafRequests: 0, cancelled: 0, appended: [], draws: [], strokes: [],stops: [], clears: 0 };
   const queue = new Map();
   let nextId = 1;
   let clock = 0;
@@ -103,7 +115,7 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     classList: sceneClasses,
     closest: (s) => (s === 'section' && hero ? hero : null),
     querySelector: (s) => ({ '.macheta-stage': stage, '[data-el="building"]': building })[s] ?? null,
-    querySelectorAll: (s) => (s === '.sheet .face' ? geo.SHEET_PATHS.map((d) => ({ getAttribute: () => d })) : []),
+    querySelectorAll: (s) => (s === '.sheet .face' ? SHEET_PATHS.map((d) => ({ getAttribute: () => d })) : []),
   };
   const on = (store) => (type, fn) => store.set(type, [...(store.get(type) ?? []), fn]);
   const doc = {
@@ -113,7 +125,7 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     addEventListener: on(handlers.document),
     querySelector: (s) => (s === '[data-scene="macheta"]' && scene ? sceneEl : null),
     createElement: () => {
-      const c = { width: 0, height: 0, hidden: false, className: '', style: {}, setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, throwOnDraw, onClear: () => { log.clears++; } })) };
+      const c = { width: 0, height: 0, hidden: false, className: '', style: {}, setAttribute() {}, getContext: (type, options) => (options ? fakeContext({ image: raster ? idRaster : undefined }) : fakeContext({ draws: log.draws, strokes: log.strokes, stops: log.stops, throwOnDraw,onClear: () => { log.clears++; } })) };
       return c;
     },
   };
@@ -191,7 +203,7 @@ test('pornește doar la `is-playing`: un canvas ascuns până la primul cadru de
   assert.equal(p.pending(), 1);
   p.tick(16);
   assert.equal(p.canvas().hidden, false);
-  assert.equal(p.liveOn(), true, 'canvasul preia turnul');
+  assert.equal(p.liveOn(), true, 'canvasul preia clădirea');
   assert.ok(p.canvas().width > 0);
 });
 
@@ -268,7 +280,60 @@ test('punctele: nașterea, dizolvarea și renașterea desenează; starea finală
   assert.equal(p.pending(), 1);
 });
 
-test('scena în afara ecranului: 0 rAF; la întoarcere continuă; `live-on` rămâne (turnul nu revine la SVG)', () => {
+test('trepiedul scanerului se stinge lin pe măsură ce aripa w4 capătă suprafață (altfel s-ar desena peste ea)', () => {
+  const p = setup();
+  START(p);
+  const from = tl.FS[geo.FL.w4] + tl.SOLID;
+  const alphas = [];
+  p.run(from + tl.SOLID_D + 300, (ms) => {
+    // capul trepiedului: singurul dreptunghi de 6 × 5 unități de bază (1,05 px)
+    const head = p.log.draws.splice(0).find((r) => Math.abs(r.w - 6.3) < 1e-9 && Math.abs(r.h - 5.25) < 1e-9);
+    alphas.push([ms, head?.alpha ?? 0]);
+  });
+  const at = (lo, hi) => alphas.filter(([ms]) => ms > lo && ms <= hi).map(([, a]) => a);
+  assert.ok(at(from - 100, from).every((a) => a === 1), 'plin înaintea aripii');
+  const middle = at(from + 100, from + tl.SOLID_D - 100);
+  assert.ok(middle.every((a, i) => a > 0 && a < 1 && (i === 0 || a < middle[i - 1])), 'scade lin');
+  assert.ok(at(from + tl.SOLID_D, from + tl.SOLID_D + 300).every((a) => a === 0), 'stins');
+});
+
+test('scenă mică în buclă: lățimea scenei (sub SMALL_SCENE) ajunge la desenul clădirii — contur de minimum 1 px, fără hașură', () => {
+  const lastFrame = (width) => {
+    const p = setup();
+    p.setStageWidth(width);
+    // lățimea o dă și observatorul de intersecție (are prioritate față de `clientWidth`)
+    p.intersect(true, width);
+    p.setClass('is-playing', true);
+    p.run(END + 200);
+    p.log.strokes.length = 0;
+    p.tick(p.now() + 16);
+    // scriptul dă culorile ca hex cu 8 cifre
+    const of = (token) => p.log.strokes.filter(([c]) => c === `${POINT_TOKENS[token].toLowerCase()}ff`).map(([, w]) => w);
+    return { outline: of('--color-fg'), hatch: of('--color-accent') };
+  };
+  // culorile clădirii sunt tokeni: conturul e `fg`, hașura acoperișului `accent`
+  const small = lastFrame(tw.SMALL_SCENE - 1);
+  assert.ok(small.outline.length > 20 && small.outline.every((w) => w >= 1), 'contur de minimum 1 px');
+  assert.equal(small.hatch.length, 0, 'fără hașură');
+  const full = lastFrame(tw.SMALL_SCENE);
+  assert.ok(full.outline.some((w) => w < 1), 'de la prag în sus conturul urmează scara');
+  assert.ok(full.hatch.length > 0, 'de la prag în sus hașura există');
+});
+
+// Doar liniile trasate: conurile laterale ale turei pot trece de margine, dar gradientul le face acolo transparente.
+test('raza scanerului se termină la marginea canvasului, estompată: nicio linie nu iese din el', () => {
+  const p = setup();
+  START(p);
+  let worst = 0;
+  p.run(tl.T_SCAN0 + tl.T_SCAN, () => {
+    const { width, height } = p.canvas();
+    for (const [x, y] of p.log.strokes.splice(0).flatMap(([, , path]) => path)) worst = Math.max(worst, -x, -y, x - width, y - height);
+  });
+  assert.ok(worst <= 1, `o linie iese cu ${worst.toFixed(1)} px din canvas`);
+  assert.ok(p.log.stops.some(([at, color]) => at === 1 && color.endsWith('00')), 'capătul e transparent');
+});
+
+test('scena în afara ecranului: 0 rAF; la întoarcere continuă; `live-on` rămâne (clădirea nu revine la SVG)', () => {
   const p = setup();
   p.intersect(false);
   p.setClass('is-playing', true);
@@ -527,13 +592,13 @@ test('`is-done` nu oprește bucla (oprirea vine doar de la IntersectionObserver 
   assert.equal(p.pending(), 1);
 });
 
-// QA ciclul 2 (mutația „die() nu mai scoate live-on” scăpa): eroarea apare DUPĂ ce canvasul a preluat turnul (`live-on` pus),
-// nu la primul cadru, deci SVG-ul trebuie să revină, altfel macheta rămâne fără turn.
+// QA ciclul 2 (mutația „die() nu mai scoate live-on” scăpa): eroarea apare DUPĂ ce canvasul a preluat clădirea (`live-on` pus),
+// nu la primul cadru, deci SVG-ul trebuie să revină, altfel macheta rămâne fără clădire.
 test('o eroare în bucla vie (după `live-on`) oprește bucla: `live-on` dispare, SVG-ul revine, canvasul se eliberează, niciun rAF nou', () => {
   const p = setup({ raster: true, throwOnDraw: 40 });
   START(p);
   p.run(16 * 30);
-  assert.equal(p.liveOn(), true, 'canvasul a preluat turnul înainte de eroare');
+  assert.equal(p.liveOn(), true, 'canvasul a preluat clădirea înainte de eroare');
   assert.equal(p.pending(), 1, 'încă rulează');
   p.run(16 * 60);
   assert.equal(p.pending(), 0, 'niciun rAF rămas după eroare');

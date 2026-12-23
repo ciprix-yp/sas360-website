@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as geometry from '../src/lib/macheta-geometry.js';
 
-const { BUILDING_LEVEL, LIFT_CQW, MODEL_RATIO, PHI_DEG, SHEET_BOX, THETA_DEG } = geometry;
+const { BUILDING_LEVEL, LIFT, MODEL_RATIO, PHI_DEG, SHEET_BOX, THETA_DEG } = geometry;
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 const INDEX = read('../src/pages/index.astro');
@@ -46,15 +46,9 @@ test('Acasă: ascultătorul cta_click e importat și legat pe document (fără e
   assert.match(INDEX, /document\.addEventListener\('click', ctaClickHandler\(/);
 });
 
-test('macheta.css: --lift (mobil, desktop) e cel din macheta-geometry.js; --drop nu mai există (clădirea nu coboară)', () => {
-  const root = CSS.match(/\[data-scene="macheta"\]\s*\{([^}]*)\}/)?.[1] ?? '';
-  const media = CSS.match(/@media \(min-width: 60rem\)\s*\{\s*\[data-scene="macheta"\]\s*\{([^}]*)\}/)?.[1] ?? '';
-  const val = (block, name) => {
-    const line = block.split(';').map((s) => s.trim()).find((s) => s.startsWith(`--${name}:`));
-    return Number(line?.slice(name.length + 3).trim().replace('cqw', ''));
-  };
-  assert.equal(val(root, 'lift'), LIFT_CQW.mobile);
-  assert.equal(val(media, 'lift'), LIFT_CQW.desktop);
+test('macheta.css: --lift e LIFT din macheta-geometry.js (în cqw), același pe telefon și desktop; --drop nu mai există', () => {
+  const values = [...CSS.matchAll(/--lift:\s*([\d.]+)cqw;/g)].map((m) => Number(m[1]));
+  assert.deepEqual(values, [LIFT / 10], 'o singură valoare, fără suprascriere pe media query');
   assert.doesNotMatch(CSS, /--drop/);
 });
 
@@ -73,7 +67,7 @@ test('macheta.css: fiecare rotație a machetei e (PHI, THETA) din macheta-geomet
 test('macheta.css: foaia și planul clădirii au cutia SHEET_BOX; tabla are raportul MODEL_RATIO', () => {
   const block = CSS.match(/\.sheet,\s*\[data-scene="macheta"\] \.bplane\s*\{([^}]*)\}/)?.[1] ?? '';
   assert.equal(Number(block.match(/\bleft:\s*([\d.]+)%/)?.[1]) / 100, SHEET_BOX.left);
-  assert.equal(Number(block.match(/\btop:\s*([\d.]+)%/)?.[1]) / 100, SHEET_BOX.top);
+  assert.equal((Number(block.match(/\btop:\s*([\d.]+)%/)?.[1]) / 100).toFixed(6), SHEET_BOX.top.toFixed(6));
   assert.equal(Number(block.match(/\bwidth:\s*([\d.]+)%/)?.[1]) / 100, SHEET_BOX.size);
   const ratio = CSS.match(/aspect-ratio:\s*(\d+)\s*\/\s*(\d+)/);
   assert.ok(ratio, 'tabla are aspect-ratio');
@@ -87,15 +81,10 @@ test('macheta.css: nivelul clădirii (BUILDING_LEVEL) e cel din geometrie, la pl
   assert.equal(all(/translateY\(-[\d.]+cqw\)/g).length, 0, 'nicio ridicare de start a foilor');
 });
 
-test('macheta.css: stratul `.bld` coboară cu (LIFT desktop − --lift) × BUILDING_LEVEL: 0 de la 60rem în sus, 2,5cqw pe mobil', () => {
+test('macheta.css: stratul `.bld` acoperă macheta, fără deplasare proprie (e desenat în coordonatele ei)', () => {
   const block = CSS.match(/\[data-scene="macheta"\] \.bld \{([^}]*)\}/)?.[1] ?? '';
-  const m = /transform:\s*translateY\(calc\(\((-?[\d.]+)cqw - var\(--lift\)\) \* (\d+)\)\)/.exec(block);
-  assert.ok(m, '`.bld` are translateY(calc((Xcqw - var(--lift)) * N))');
-  assert.equal(Number(m[1]), LIFT_CQW.desktop, 'clădirea e desenată la ridicarea de desktop');
-  assert.equal(Number(m[2]), BUILDING_LEVEL, 'factorul = nivelul clădirii');
-  assert.equal((LIFT_CQW.desktop - LIFT_CQW.desktop) * BUILDING_LEVEL, 0, 'desktop: fără deplasare');
-  assert.equal((LIFT_CQW.desktop - LIFT_CQW.mobile) * BUILDING_LEVEL, 2.5, 'mobil: 2,5cqw');
   assert.match(block, /position:\s*absolute;\s*inset:\s*0;/);
+  assert.doesNotMatch(block, /transform:/);
 });
 
 test('MachetaScene.astro: clădirea e stratul SVG `.bld` din buildingSvg(); fără corpurile `.box`/`.f-*` și fără BOXES; `.bplane` rămâne gol', () => {

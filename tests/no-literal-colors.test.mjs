@@ -46,7 +46,12 @@ const publicFiles = walk(PUBLIC).filter((p) => PUBLIC_CODE_FILE.test(p));
 const PUBLIC_EXCEPTIONS = new Map([
   [
     'public/img/macheta.v2.svg',
-    'posterul static al scenei „Macheta” cu clădirea „Spirala” (§4.4, ADR-0020): un SVG încărcat prin <img> nu citește variabilele CSS '
+    'posterul precedent al scenei „Macheta”, păstrat pentru paginile deja în cache care îl cer: un SVG încărcat '
+      + 'prin <img> nu citește variabilele CSS ale paginii',
+  ],
+  [
+    'public/img/macheta.v3.svg',
+    'posterul static al scenei „Macheta” cu clădirea „Bucla” (§4.4): un SVG încărcat prin <img> nu citește variabilele CSS '
       + 'ale paginii; tests/macheta-poster.test.mjs cere ca fiecare valoare să fie cea a tokenului cu același nume din @theme',
   ],
   [
