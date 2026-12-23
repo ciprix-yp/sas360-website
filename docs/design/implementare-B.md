@@ -484,7 +484,7 @@ Componentă nouă `src/components/MachetaScene.astro`, cu marcajul din machetă 
   La `animationend` pe planul clădirii (cu `event.target === building`, fețele au și ele `animationend`), clasa
   devine `is-done` și `will-change` dispare.
 - Timpii (sursa unică: `src/lib/macheta-timeline.js`, ADR-0021): ciclul 1 = 9670 ms: naștere 0–4650 (scanarea terenului 60–1010,
-  clădirea corp cu corp de la 950 ms), stare finală 3000, dizolvare de sus în jos 1920, pauză 100. Ciclurile 2+ = 8870 ms (naștere
+  clădirea crește continuu de la 1400 la 4350 ms), stare finală 3000, dizolvare 1920, pauză 100. Ciclurile 2+ = 8870 ms (naștere
   3850, fără teren). Foile pline din CSS de la 650 ms (pași 0, 74, 136, 186, 224, 250 ms, 500 ms fiecare); `macheta-hold`
   (4800 ms = END) e semnalul porții (`is-done`), apoi bucla continuă în JS, pe un singur canvas care desenează și clădirea live.
 - Camera de dronă: θ = −40° + 4°/s · (lt − 6150)/1000 + 40° · clamp(scrollY/R, 0, 1), cu viteza plafonată la 90°/s

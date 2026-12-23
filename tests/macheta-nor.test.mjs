@@ -22,6 +22,9 @@ const CODE = SOURCE.replace(/^import \{([^}]*)\} from '([^']*)';$/gm, (all, name
   return `const {${names}} = mods['${path}'];`;
 });
 assert.notEqual(CODE, SOURCE, 'importurile nu au fost găsite în sursă');
+// sonda: la sfârșitul generării, testul primește tablourile punctelor (închise în IIFE)
+const PROBED = CODE.replace('    NT = nt;\n', '    NT = nt;\n    mods.probe?.({ N: n6, NT: nt, WX, WY, WZ, T0, TF, GT, GR, CL });\n');
+assert.notEqual(PROBED, CODE, 'sfârșitul generării nu a fost găsit în sursă');
 const POINT_TOKENS = { '--color-accent': '#006D78', '--color-fg-muted': '#263746', '--color-fg': '#101820' };
 // culorile clădirii (BUILDING_PAINT) vin tot din tokeni
 const TOKENS = { ...Object.fromEntries(Object.values(BUILDING_PAINT).map(([, token]) => [`--color-${token}`, '#abcdef'])), ...POINT_TOKENS, '--nav-h': '56px' };
@@ -39,6 +42,7 @@ const classList = (initial = []) => {
 };
 
 /** Un context 2D fals: orice metodă e un gol; `fillRect` se înregistrează ca { style, alpha } (punctele, raza și scanerul). */
+let segment = 0; // crește la fiecare `globalAlpha = 1`: așa își încheie motorul desenul punctelor unui corp
 const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws = null, strokes = null, stops = null, throwOnDraw = false, onClear = null } = {}) => {
   let path = []; // vârfurile căii curente (moveTo / lineTo), pentru `strokes`
   // `throwOnDraw`: true = aruncă din primul cadru; un număr N = aruncă după N cadre desenate (eroare în bucla vie)
@@ -51,47 +55,30 @@ const fakeContext = ({ image = (w, h) => new Uint8ClampedArray(w * h * 4), draws
     if (throwOnDraw !== false && prop === 'clearRect') return () => { if (++clears > (throwOnDraw === true ? 0 : throwOnDraw)) throw new Error('desen eșuat'); };
     if (onClear && throwOnDraw === false && prop === 'clearRect') return onClear;
     if (prop === 'createRadialGradient') return () => ({ addColorStop(at, color) { stops?.push([at, color]); } });
+    if (prop === 'createLinearGradient') return (...ends) => { assert.ok(ends.every(Number.isFinite), 'gradient cu capete finite'); return { addColorStop() {} }; };
     if (prop === 'beginPath') return () => { path = []; };
     if (prop === 'moveTo' || prop === 'lineTo') return (x, y) => { path.push([x, y]); };
     if (prop === 'stroke') return () => { strokes?.push([target.strokeStyle, target.lineWidth, path.slice()]); };
     if (prop === 'getImageData') return (x, y, w, h) => ({ data: image(w, h) });
-    if (prop === 'fillRect') return (x, y, w, h) => { draws?.push({ style: target.fillStyle, alpha: target.globalAlpha, w, h }); };
+    if (prop === 'fillRect') return (x, y, w, h) => { draws?.push({ style: target.fillStyle, alpha: target.globalAlpha, x, y, w, h, segment }); };
     return () => {};
   },
-  set: (target, prop, value) => { target[prop] = value; return true; },
+  set: (target, prop, value) => { if (prop === 'globalAlpha' && value === 1) segment++; target[prop] = value; return true; },
   });
 };
 
-/**
- * Raster de ID-uri (R = id & 255, G = id >> 8, A = 255): fața foii 0 (id 60001) pe un dreptunghi mare și, peste ea, cutia
- * ecranului celei mai mari fețe văzute a clădirii, cu ID-ul ei (poziția în ordinea de desen, ca în script). Așa
- * generarea găsește puncte de teren și de clădire.
- */
+/** Raster de ID-uri (R = id & 255, G = id >> 8, A = 255): fața foii 0 (id 60001) pe un dreptunghi mare, ca generarea să
+ * găsească puncte de teren. Punctele clădirii nu depind de raster. */
 const idRaster = (w, h) => {
-  const cam = geo.camera(0);
-  const S = geo.building();
-  const faces = pt.order(S, pt.relations(S), cam).res.flatMap((i) => pt.facesOf(S[i]))
-    .filter((f) => f.n[0] * cam.v[0] + f.n[1] * cam.v[1] + f.n[2] * cam.v[2] > 1e-6);
-  const box = (f) => {
-    const q = f.pts.map((p) => geo.project(cam, p));
-    return [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))];
-  };
-  const size = (b) => (b[2] - b[0]) * (b[3] - b[1]);
-  const id = faces.reduce((best, f, i) => (size(box(f)) > size(box(faces[best])) ? i : best), 0) + 1;
-  const [x0, y0, x1, y1] = box(faces[id - 1]);
   const data = new Uint8ClampedArray(w * h * 4);
-  const block = (id, x0, y0, x1, y1) => {
-    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(h, Math.ceil(y1)); y++) {
-      for (let x = Math.max(0, Math.floor(x0)); x < Math.min(w, Math.ceil(x1)); x++) data.set([id & 255, id >> 8, 0, 255], 4 * (y * w + x));
-    }
-  };
-  block(60001, 20, 20, 480, 400);
-  block(id, x0 * 0.5, y0 * 0.5, x1 * 0.5, y1 * 0.5);
+  for (let y = 20; y < Math.min(h, 400); y++) {
+    for (let x = 20; x < Math.min(w, 480); x++) data.set([60001 & 255, 60001 >> 8, 0, 255], 4 * (y * w + x));
+  }
   return data;
 };
 
 /** Pagina falsă: scena, tabla, observatorii controlabili, rAF cu coadă și ceas, tokenii de culoare, scroll și vizibilitatea tabului. */
-function setup({ motion = true, scene = true, path2d = true, sheets = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true, throwOnDraw = false, heroRect = { top: 100, height: 900 }, stageRect = { top: 300, height: 450 } } = {}) {
+function setup({ motion = true, scene = true, path2d = true, sheets = true, tokens = TOKENS, playing = false, animations = [], desktop = false, raster = false, mqListen = true, throwOnDraw = false, heroRect = { top: 100, height: 900 }, stageRect = { top: 300, height: 450 }, probe = undefined } = {}) {
   const hero = heroRect ? { getBoundingClientRect: () => ({ ...heroRect, width: 1000 }) } : null;
   const log = { rafRequests: 0, cancelled: 0, appended: [], draws: [], strokes: [],stops: [], clears: 0 };
   const queue = new Map();
@@ -142,7 +129,7 @@ function setup({ motion = true, scene = true, path2d = true, sheets = true, toke
     cancelAnimationFrame: (id) => { log.cancelled++; queue.delete(id); },
   };
   if (path2d) win.Path2D = class {};
-  vm.runInNewContext(CODE, { window: win, document: doc, mods: MODULES, performance: { now: () => 0 } });
+  vm.runInNewContext(PROBED, { window: win, document: doc, mods: { ...MODULES, probe }, performance: { now: () => 0 } });
   const p = {
     log,
     win,
@@ -246,19 +233,26 @@ test('punctele: nașterea, dizolvarea și renașterea desenează; starea finală
   // Punctele sunt sortate pe cheie (culoare × opacitate) și desenate într-o singură trecere: cel mult o rulare pe cheie, deci
   // (culori × (NA − 1)) schimbări de stil pe cadru; raza adaugă cel mult 2 fillRect (țintă, corp scaner), cu stiluri proprii.
   // „Culori” = numărul real de umpleri din `fills` (init() din sursă: ['fg-muted', 'accent', 'fg'] = 3), nu CLC (index → culoare).
-  // Formula: MAX_RUNS = NFILLS × (NA − 1) + 2.
+  // Punctele se desenează imediat după corpul lor (ocluzie corectă), deci limita asta e pe corp. Pe cadru, plafonul total
+  // stă puțin peste maximul măsurat (431 la dizolvare; 408 la naștere, 406 la renaștere).
   const NFILLS = (/var cols = \[([^\]]*)\]\.map\(tok\)/.exec(SOURCE)?.[1].split(',').length) ?? 0;
   assert.equal(NFILLS, 3, 'trei umpleri în `fills`');
   assert.ok(CLC.every((i) => i >= 0 && i < NFILLS), 'CLC indexează doar umpleri existente');
-  const MAX_RUNS = NFILLS * (NA - 1) + 2;
+  const BODY_RUNS = NFILLS * (NA - 1);
+  const MAX_RUNS = 480;
   const win = (from, to) => {
-    const out = { frames: [], worst: 0 };
+    const out = { frames: [], worst: 0, body: 0 };
     p.run(to, (ms) => {
       if (ms < from) return;
       const draws = p.log.draws.splice(0);
       out.frames.push([ms, draws.length]);
-      let runs = 0, last = '';
-      for (const d of draws) { const k = `${d.style}|${d.alpha}`; if (k !== last) { runs++; last = k; } }
+      let runs = 0, last = '', own = 0, seg = -1;
+      for (const d of draws) {
+        const k = `${d.style}|${d.alpha}`;
+        if (d.segment !== seg) { seg = d.segment; own = 0; }
+        if (k !== last) { runs++; own++; last = k; }
+        out.body = Math.max(out.body, own);
+      }
       out.worst = Math.max(out.worst, runs);
       for (const d of draws) assert.ok(TOK.has(d.style), `culoare din afara tokenilor: ${d.style}`);
     });
@@ -268,33 +262,36 @@ test('punctele: nașterea, dizolvarea și renașterea desenează; starea finală
   const birth = win(300, PTS_END);
   assert.ok(birth.frames.some(([, n]) => n > 100), 'nașterea desenează sute de puncte');
   assert.ok(birth.worst <= MAX_RUNS, `nașterea: ${birth.worst} rulări de stil pe cadru (cel mult ${MAX_RUNS})`);
+  assert.ok(birth.body <= BODY_RUNS, `nașterea: ${birth.body} rulări pe un corp (cel mult ${BODY_RUNS})`);
   const hold = win(PTS_END + 32, DZ0 - 32);
   assert.ok(hold.frames.length > HOLD / 16 - 6);
   assert.deepEqual(hold.frames.filter(([, n]) => n > 0), [], 'starea finală: niciun punct desenat');
   const diss = win(DZ0, DZ0 + DISS);
   assert.ok(diss.frames.some(([, n]) => n > 0), 'dizolvarea desenează puncte');
   assert.ok(diss.worst <= MAX_RUNS, `dizolvarea: ${diss.worst} rulări (cel mult ${MAX_RUNS})`);
+  assert.ok(diss.body <= BODY_RUNS, `dizolvarea: ${diss.body} rulări pe un corp (cel mult ${BODY_RUNS})`);
   const reborn = win(CYC0 + 16, CYC0 + 2000);
   assert.ok(reborn.frames.some(([, n]) => n > 0), 'renașterea (ciclul 2) desenează puncte');
   assert.ok(reborn.worst <= MAX_RUNS, `renașterea: ${reborn.worst} rulări (cel mult ${MAX_RUNS})`);
+  assert.ok(reborn.body <= BODY_RUNS, `renașterea: ${reborn.body} rulări pe un corp (cel mult ${BODY_RUNS})`);
   assert.equal(p.pending(), 1);
 });
 
-test('trepiedul scanerului se stinge lin pe măsură ce aripa w4 capătă suprafață (altfel s-ar desena peste ea)', () => {
+test('trepiedul scanerului se stinge lin cât cresc pereții, iar raza nu mai există după T_BEAM1', () => {
   const p = setup();
   START(p);
-  const from = tl.FS[geo.FL.w4] + tl.SOLID;
+  const from = tl.T_BEAM1 - tl.BEAM_D;
   const alphas = [];
-  p.run(from + tl.SOLID_D + 300, (ms) => {
+  p.run(tl.T_BEAM1 + 300, (ms) => {
     // capul trepiedului: singurul dreptunghi de 6 × 5 unități de bază (1,05 px)
     const head = p.log.draws.splice(0).find((r) => Math.abs(r.w - 6.3) < 1e-9 && Math.abs(r.h - 5.25) < 1e-9);
     alphas.push([ms, head?.alpha ?? 0]);
   });
   const at = (lo, hi) => alphas.filter(([ms]) => ms > lo && ms <= hi).map(([, a]) => a);
-  assert.ok(at(from - 100, from).every((a) => a === 1), 'plin înaintea aripii');
-  const middle = at(from + 100, from + tl.SOLID_D - 100);
-  assert.ok(middle.every((a, i) => a > 0 && a < 1 && (i === 0 || a < middle[i - 1])), 'scade lin');
-  assert.ok(at(from + tl.SOLID_D, from + tl.SOLID_D + 300).every((a) => a === 0), 'stins');
+  assert.ok(at(from - 100, from).every((a) => a === 1), 'plin înainte');
+  const middle = at(from + 60, tl.T_BEAM1 - 60);
+  assert.ok(middle.length > 5 && middle.every((a, i) => a > 0 && a < 1 && (i === 0 || a < middle[i - 1])), 'scade lin');
+  assert.ok(at(tl.T_BEAM1, tl.T_BEAM1 + 300).every((a) => a === 0), 'stins');
 });
 
 test('scenă mică în buclă: lățimea scenei (sub SMALL_SCENE) ajunge la desenul clădirii — contur de minimum 1 px, fără hașură', () => {
@@ -637,4 +634,128 @@ test('nu cere nimic înainte de `is-playing`: nici la încărcare, nici la schim
   p.hide(false);
   assert.equal(p.log.rafRequests, 0);
   assert.equal(p.log.appended.length, 0);
+});
+
+test('fiecare punct al clădirii aterizează înaintea suprafeței din locul lui, pe toate fețele, și din spate', () => {
+  const solids = geo.building();
+  const faces = solids.flatMap((s) => pt.facesOf(s.young ?? s));
+  const { v } = geo.camera(0);
+  for (const desktop of [false, true]) {
+    let pts = null;
+    const p = setup({ desktop, probe: (x) => { pts = x; } });
+    START(p);
+    p.run(1000);
+    assert.ok(pts, 'generarea s-a încheiat');
+    let next = pts.NT;
+    let back = 0;
+    let ranges = 0;
+    solids.forEach((s, k) => {
+      for (const [n, from, to] of pts.GR[k]) {
+        ranges++;
+        assert.equal(from, next, `${s.tag}: puncte în afara fețelor`);
+        next = to;
+        if (n[0] * v[0] + n[1] * v[1] + n[2] * v[2] < 0) back += to - from;
+        for (let i = from; i < to; i++) {
+          // T-ul locului se recalculează din poziția punctului, nu se ia din motor
+          const tg = geo.growAt(s, [pts.WX[i], pts.WY[i], pts.WZ[i]]);
+          assert.ok(pts.T0[i] + tl.FALL <= tl.growTime(tg), `${s.tag}, punctul ${i}: aterizează după suprafață`);
+          assert.ok(Math.abs(pts.GT[i] - tg) < 1e-5, `${s.tag}, punctul ${i}: alt moment la dizolvare`);
+          // punctul stă aprins până când suprafața din locul lui e plină
+          assert.ok(Math.abs(pts.TF[i] - tl.growTime(tg + geo.BAND)) < 0.5, `${s.tag}, punctul ${i}: se stinge la ${pts.TF[i]}`);
+        }
+      }
+    });
+    assert.equal(ranges, faces.length, 'toate fețele');
+    assert.equal(next, pts.N, 'toate punctele clădirii au fost verificate');
+    assert.ok(back > 1000, `puncte pe fețele din spate: ${back}`);
+  }
+});
+
+test('naștere: un punct aterizat rămâne aprins la opacitatea lui întreagă până când suprafața din locul lui e plină', () => {
+  let pts = null;
+  const p = setup({ probe: (x) => { pts = x; } });
+  START(p);
+  const solids = geo.building();
+  const CLA = /CLA = \[([^\]]*)\]/.exec(SOURCE)?.[1].split(',').map(Number);
+  const landed = Math.max(tl.ECHO + tl.SETTLE, tl.FALL + tl.FRESH);
+  let checked = 0;
+  for (const until of [1500, 2400, 3200]) {
+    p.run(until);
+    p.log.draws.length = 0;
+    p.tick(p.now() + 16);
+    const tt = p.now();
+    const kp = p.canvas().width / 1000;
+    const cam = geo.camera(tl.cameraDeg(tt, 0));
+    const at = new Map();
+    for (const d of p.log.draws) {
+      const key = `${Math.floor(d.x + d.w / 2)} ${Math.floor(d.y + d.h / 2)}`;
+      at.set(key, [...(at.get(key) ?? []), d]);
+    }
+    solids.forEach((s, k) => {
+      for (const [n, from, to] of pts.GR[k]) {
+        if (n[0] * cam.v[0] + n[1] * cam.v[1] + n[2] * cam.v[2] <= 1e-6) continue;
+        for (let i = from; i < to; i++) {
+          if (tt < pts.T0[i] + landed || tt >= pts.TF[i]) continue;
+          const [x, y] = geo.project(cam, [pts.WX[i], pts.WY[i], pts.WZ[i]]).map((v) => v * kp);
+          const alpha = Math.round(CLA[pts.CL[i]] * 16) / 16;
+          const found = [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => (at.get(`${Math.floor(x) + dx} ${Math.floor(y) + dy}`) ?? [])
+            .some((d) => Math.abs(d.x + d.w / 2 - x) < 0.01 && Math.abs(d.y + d.h / 2 - y) < 0.01 && Math.abs(d.alpha - alpha) < 1e-9)));
+          assert.ok(found, `${s.tag}, punctul ${i}, ${tt} ms: nu are opacitatea ${alpha}`);
+          checked++;
+        }
+      }
+    });
+  }
+  assert.ok(checked > 300, `${checked} puncte`);
+});
+
+test('dizolvare: fiecare punct apare cât suprafața din locul lui se stinge și doar pe partea văzută, și dinăuntru', () => {
+  let pts = null;
+  const p = setup({ probe: (x) => { pts = x; } });
+  START(p);
+  const solids = geo.building();
+  const acc = `${POINT_TOKENS['--color-accent'].toLowerCase()}ff`;
+  const seen = { inside: 0, hidden: 0, early: 0, lit: 0 };
+  for (const u0 of [500, 800, 1100]) {
+    p.run(DZ0 + u0);
+    p.log.draws.length = 0;
+    p.tick(p.now() + 16);
+    const u = p.now() - DZ0;
+    const kp = p.canvas().width / 1000;
+    const cam = geo.camera(tl.cameraDeg(p.now(), 0));
+    const at = new Map();
+    for (const d of p.log.draws) {
+      const key = `${Math.floor(d.x + d.w / 2)} ${Math.floor(d.y + d.h / 2)}`;
+      at.set(key, [...(at.get(key) ?? []), d]);
+    }
+    /** Pătratele desenate cu centrul în (x, y); toleranța acoperă rotunjirea Float32 din motor. */
+    const around = (x, y) => [-1, 0, 1].flatMap((i) => [-1, 0, 1].flatMap((j) => at.get(`${Math.floor(x) + i} ${Math.floor(y) + j}`) ?? []))
+      .filter((d) => Math.abs(d.x + d.w / 2 - x) < 0.01 && Math.abs(d.y + d.h / 2 - y) < 0.01);
+    solids.forEach((s, k) => {
+      for (const [n, from, to] of pts.GR[k]) {
+        const facing = n[0] * cam.v[0] + n[1] * cam.v[1] + n[2] * cam.v[2];
+        // pereții din spate se văd dinăuntru cât clădirea e deschisă
+        const visible = facing > 1e-6 || (s.mat === 'glass' && facing < -1e-6);
+        for (let i = from; i < to; i++) {
+          const gone = tl.backTime(pts.GT[i]);
+          const starts = tl.backTime(pts.GT[i] + geo.BAND);
+          if (u >= gone) continue; // de aici punctul urcă
+          const q = geo.project(cam, [pts.WX[i], pts.WY[i], pts.WZ[i]]);
+          const rects = around(q[0] * kp, q[1] * kp);
+          if (!visible || u <= starts) {
+            assert.equal(rects.length, 0, `${s.tag}, punctul ${i}, u ${u}: desenat ${visible ? 'prea devreme' : 'pe partea nevăzută'}`);
+            seen[visible ? 'early' : 'hidden']++;
+            continue;
+          }
+          const k2 = (u - starts) / (gone - starts);
+          const level = Math.round(0.8 * k2 * k2 * 16);
+          if (0.8 * k2 * k2 <= 0.03 || !level) continue;
+          assert.ok(rects.some((d) => d.style === acc && Math.abs(d.alpha - level / 16) < 1e-9), `${s.tag}, punctul ${i}, u ${u}: fulger ${level}/16 lipsă`);
+          seen.lit++;
+          if (facing < 0) seen.inside++;
+        }
+      }
+    });
+  }
+  assert.ok(seen.lit > 300 && seen.inside > 50 && seen.hidden > 100 && seen.early > 300, JSON.stringify(seen));
 });

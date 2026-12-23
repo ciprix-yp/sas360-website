@@ -19,15 +19,17 @@ Straturile, Relieful) a fost ales Bucla, cu brațul lung scurtat.
 ### Decizie
 - **Clădirea:** o singură aripă care pornește din teren, urcă în jurul unei curți și se termină într-un braț în consolă.
   Contur 472 × 352 unități (1 unitate = 1/1000 din lățimea machetei), aripă lată de 102, cota maximă 84; consola are 90 de
-  unități. Geometria sunt 17 corpuri convexe (8 de sticlă, 8 plăci de acoperiș, placa de sub consolă), 64 de fețe
+  unități. Geometria sunt 17 corpuri convexe (8 de sticlă, 8 plăci de acoperiș, placa de sub consolă), 56 de fețe desenabile (fără tavanul sticlei)
   (`BUILDING` și `building()` din `src/lib/macheta-geometry.js`).
 - **Terenul:** o parcelă cu laturi drepte și șase foi; curbele de nivel taie un singur versant (`src/lib/macheta-terrain.js`,
   rulează doar la build). Ridicarea dintre foi e de 15 unități pe ecran (1,5cqw), aceeași pe telefon și desktop; muchia, 7.
   Axa orbitei e centrul foii.
 - **Desen:** o singură funcție, `paint()` din `src/lib/macheta-paint.js`, pentru SVG-ul din pagină, poster și canvas (ordinea
   corpurilor, umbre, clase de culoare legate de tokeni; `t0…t5` pentru acoperișurile înclinate).
-- **Umbre:** umbra unui corp are opacitatea suprafeței lui, deci se stinge și apare odată cu el. Treptele de opacitate se
-  desenează de la cea mai tare la cea mai slabă, cu zona deja umbrită scoasă din decupaj (fără cumulare).
+- **Umbre:** umbra urmează partea construită a fiecărui corp, deci crește și se stinge odată cu el; umbrele unui apel se umplu o
+  singură dată (fără cumulare). Cât clădirea e neterminată, umbra de sol cade doar în afara pereților; pereții de pe teren o
+  aruncă de la aceeași cotă, iar plăcile de acoperiș o lărgesc de pe fața de sus a pereților abia după ce aceștia sunt întregi
+  (altfel streașina lasă pete desprinse).
 - **Posterul:** `public/img/macheta.v3.svg` (nume nou, din cauza cache-ului). `macheta.v2.svg` rămâne pentru paginile aflate în
   cache; se poate șterge la o livrare ulterioară.
 - **Imaginea de distribuire:** `public/img/og/sas360-og.v4.png`, cu clădirea nouă (`og:image` în `BaseLayout.astro`).
@@ -38,13 +40,24 @@ Cronologia (`END` 4800 ms, ciclul 1 = 9670 ms, următoarele 8870 ms, unghiul de 
 mult 40° din scroll), poarta de mișcare, plasele de siguranță, reduced-motion și excepția de la WCAG 2.2.2.
 
 ### Nașterea
-19 trepte (`NFL`). Fiecare corp stă pe o treaptă (`FL`), iar acoperișul lui vine cu o treaptă mai târziu. Întâi colțul `c3`;
-apoi, în același moment, aripile `w2` și `w3` împreună cu colțurile `c2` și `c4`; cu o treaptă mai târziu `w1` și `w4`; la
-sfârșit consola. Pornirile (ms): 950, 1479, 1649, 3406. Motivul: „U”-ul trebuie citit înainte ca două aripi să fie pline,
-altfel silueta parțială nu se citește ca o clădire. Dizolvarea folosește aceleași trepte.
+Inițial: 19 trepte de opacitate pe corp întreg. Înlocuite (tot 23.12) fiindcă suprafața apărea înaintea punctelor, în salturi și
+cu pauze. Acum fiecare loc al clădirii are un moment `T` în [0, 1] (`GROW`, `growAt`), liniar pe fiecare corp și continuu la
+îmbinările acoperișului; un singur parametru, `tau`, parcurge câmpul:
+- opacitatea locală = `clamp((tau − T) / BAND)`, pe canvas un gradient liniar pe fiecare față;
+- punctul din loc aterizează înaintea suprafeței (cel puțin `EARLY` în unități de `tau`, cel mult încă `LEAD` ms);
+- pereții cresc de jos în sus pe toată amprenta, acoperișul pornește de pe pereții de afară și se închide spre curte, consola
+  crește odată cu aripa ei;
+- ritmul (`PACE`) e calibrat ca aria să crească uniform: cel mult 4% din total la 40 ms;
+- suprafața crește între `GROW0` 1400 ms și `GROW1` 4350 ms; punctele se termină la 4650 ms, ca înainte;
+- dizolvarea e același câmp, parcurs invers (`DPRE` 60 + `DFRONT` 1540 + `DRISE` 320 = 1920 ms, ca înainte);
+- punctele sunt pe toate fețele (și cele din spate) și se desenează imediat după corpul lor; cât clădirea e neterminată se văd
+  și fețele interioare ale pereților.
 
-Raza scanerului se stinge la ≈ 2,1–2,45 s, pe măsură ce aripa `w4` capătă suprafață (altfel s-ar desena peste ea). Consola
-(≈ 3,4 s) se naște deci fără rază, ca accent final. Decizie acceptată la design.
+Raza scanerului parcurge continuu clădirea și se stinge între 2000 și 2400 ms (`T_BEAM1`, `BEAM_D`): trepiedul și raza
+stau în curte și se sting pe măsură ce pereții cresc în fața lor.
+
+Respinse: tăierea orizontală (acoperișul, aproape plat, ar apărea dintr-odată) și frontul unic de-a lungul buclei (silueta
+parțială nu se citește ca o clădire).
 
 ### Scenă mică (sub 360 px lățime a scenei)
 Hașura acoperișului nu se desenează. Conturul: pe canvas, minimum 1 px fizic (`SMALL_SCENE` în
@@ -57,7 +70,8 @@ Hașura acoperișului nu se desenează. Conturul: pe canvas, minimum 1 px fizic 
 | Clădirea rămâne în conturul terenului **pe ecran**, la 360 de unghiuri | marjă ≥ 4 unități |
 | Lățimea vizibilă / (cota maximă a clădirii · sin 56°), la 360 de unghiuri | ≥ 2 |
 | Ordinea de desen: sortare topologică pe perechi | 0 cicluri, 0 corpuri întrepătrunse; verificată și prin adâncime |
-| Aripile pereche apar simultan; acoperișul = sticla + 1 | treaptă maximă 18 |
+| Suprafața crește și se dizolvă continuu, la 24 de unghiuri, cu și fără pereții din spate | salt ≤ 4% la 40 ms; la naștere, fără pauze |
+| Fiecare punct aterizează înaintea suprafeței din locul lui (`tests/macheta-nor.test.mjs`) | toate fețele |
 | Scena nu e tăiată | în 1000 × 900 |
 | Posterul arată culorile canvasului la 0° (pe puncte eșantionate) | 0 diferențe |
 | Plafonul posterului | ≤ 16.384 B (neschimbat) |
@@ -70,6 +84,11 @@ La `7c9781e`, QA a confirmat: 1362 de teste, `test:screen` 893 de verificări cu
 După corecturile de la QA, review și design (măsurat de executant): 1368 de teste, din care 36 de geometrie, poster și
 cronologie; `test:screen` 893 de verificări, 0 căderi; chunk-ul `MachetaScene` 22.759 B (10.258 B gzip; plafoane 25.600 și
 11.392); posterul 16.028 B; CLS 0,0000 și LCP 1476–1480 ms, emulat.
+
+Cu nașterea continuă (măsurat de executant): 1383 de teste; chunk-ul `MachetaScene` 24.604 B (11.124 B gzip; aceleași
+plafoane); posterul neschimbat (16.028 B). Salt maxim la 40 ms, pe toate cele 360 de unghiuri, la pas de 1 ms, cu și fără
+pereții din spate: 2,47% la naștere și 3,88% la dizolvare. Măsura e suma arie × opacitate a fețelor văzute de cameră, fără
+ocluzie, ca procent din totalul lor la același unghi.
 
 ### Opțiuni respinse
 | Opțiune | De ce nu |
@@ -455,7 +474,7 @@ se citește hero-ul.
 
 ### Decizie
 - **Cronologia (sursă unică: `src/lib/macheta-timeline.js`):** ciclul 1 = 9670 ms (naștere 0–4650 cu scanarea terenului, stare
-  finală 3000, dizolvare de sus în jos 1920, pauză 100); ciclurile 2+ = 8870 ms (naștere 3850 fără teren). `END` = 4800 ms =
+  finală 3000, dizolvare 1920, pe același câmp ca nașterea, parcurs invers (ADR-0030), pauză 100); ciclurile 2+ = 8870 ms (naștere 3850 fără teren). `END` = 4800 ms =
   durata lui `macheta-hold`; `animationend` pe `.bplane` rămâne semnalul porții (`is-done`), apoi bucla continuă în JS.
 - **Camera:** θ = −40° + 4°/s · (lt − 6150)/1000 + orb, unde orb = 40° · clamp(scrollY/R, 0, 1), cu viteza unghiulară plafonată la 90°/s (o singură netezire: Lenis pe rotiță,
   plafonul pe derulare nativă; fără τ propriu); R = min(scroll-ul la care hero-ul iese de sub meniu, scroll-ul la care partea de jos a scenei ajunge sub

@@ -1,6 +1,6 @@
 /* Scena „Macheta” cu cameră de dronă, în buclă (ADR-0021; schimbă ADR-0020 și ADR-0014).
-   Un ciclu: clădirea „Bucla” se naște din nor (puncte care cad corp cu corp și trec în suprafețe), stă 3 s în starea finală,
-   apoi se dizolvă înapoi în puncte (de sus în jos, punctele se ridică și se sting) și renaște. Primul ciclu începe cu
+   Un ciclu: clădirea „Bucla” se naște din nor (puncte care cad și trec în suprafețe, pe un front continuu), stă 3 s în starea finală,
+   apoi se dizolvă înapoi în puncte (frontul se întoarce, punctele se ridică și se sting) și renaște. Primul ciclu începe cu
    scanarea terenului; terenul rămâne apoi plin. Camera se rotește cu viteză constantă, în același sens, deci nu sare între
    cicluri; scroll-ul adaugă un decalaj amortizat. Toate duratele și formulele camerei: src/lib/macheta-timeline.js.
    Contractul cu poarta (public/js/macheta.v1.js) rămâne: `is-playing` → `animationend` pe `.bplane` (4800 ms) → `is-done`;
@@ -11,14 +11,13 @@
    Plasa: fără motion-ok (reduced-motion), fără JS, fără Path2D sau cu un token ilizibil nu face nimic (macheta statică,
    CSS-ul o arată în ≤ 750 ms); orice eroare oprește definitiv bucla (`die()`) și lasă macheta statică, cu SVG-ul. */
 import {
-  AXIS_X, AXIS_Y, BUILDING_LEVEL, CP, EDGE, FL, LIFT, MODEL_RATIO, SP, THETA_DEG, camera,
+  AXIS_X, AXIS_Y, BAND, BUILDING_LEVEL, CP, EDGE, LIFT, MODEL_RATIO, SP, THETA_DEG, camera, growAt,
 } from '../lib/macheta-geometry.js';
 import {
-  CAMERA, DENS, DIN, DISS, DPRE, DRISE, DSOLID, DSTEP, DZ, DZ0, ECHO, END, FALL, FRESH, FS, GONE, GONE_D,
-  NFL, PTS_END, REB, SETTLE, SHEET_FADE, SOLID, SOLID_D, T_BEAM1, T_SCAN, T_SCAN0, cameraDeg, phase, scrollOrbit,
-  sheetT, slewOrbit,
+  BEAM_D, CAMERA, DISS, DRISE, DZ, DZ0, EARLY, ECHO, END, FALL, FRESH, GONE_D, LEAD, PTS_END, REB, SETTLE, SHEET_FADE, T_BEAM1, T_SCAN, T_SCAN0,
+  backTime, cameraDeg, growTime, phase, scrollOrbit, sheetT, slewOrbit, tauAt, tauBack,
 } from '../lib/macheta-timeline.js';
-import { facesOf, order } from '../lib/macheta-paint.js';
+import { facesOf } from '../lib/macheta-paint.js';
 import { SMALL_SCENE, createTower } from './macheta-tower.js';
 
 (function (w, d) {
@@ -42,7 +41,7 @@ import { SMALL_SCENE, createTower } from './macheta-tower.js';
   var NA = 17; // trepte de opacitate pentru gruparea desenului (0 … 16 / 16)
 
   var cv, g, fills, tower, plateau, aim, it, wc, W = 0, H = 0, kp = 1, base = 1, small = false;
-  var N = 0, WX, WY, WZ, LV, T0, HF, KD, CL, TF, FLR;
+  var NT = 0, WX, WY, WZ, LV, T0, HF, KD, CL, TF, GT, GR = []; // [0, NT) = terenul; GR[corp] = [normala feței, primul punct, ultimul)
   var RX, RY, RWd, RHt, RK, ORD, CNT = new Uint32Array(3 * NA), nR = 0;
   var looping = false, dead = false, shown = false, visible = !w.IntersectionObserver, raf = 0, t0 = 0, lastNow = 0, lt = 0;
   var camOff = 0, orb = 0, R = 0, cssOrb = '';
@@ -89,23 +88,18 @@ import { SMALL_SCENE, createTower } from './macheta-tower.js';
       }
     }
     yield;
-    // fețele clădirii văzute din unghiul de hero, în ordinea de desen (cele din spate sunt acoperite în raster)
-    var cam0 = camera(0), faces = [];
-    order(tower.solids, tower.rel, cam0).res.forEach(function (n) {
-      var s = tower.solids[n];
-      facesOf(s).forEach(function (f) {
-        if (f.n[0] * cam0.v[0] + f.n[1] * cam0.v[1] + f.n[2] * cam0.v[2] <= 1e-6) return;
-        faces.push({ pts: f.pts, id: faces.length + 1, fl: s.fl, glass: s.mat === 'glass' && !f.roof });
-      });
-    });
+    // clădirea acoperă terenul (la unghiul de hero): acolo nu cad puncte de teren
+    var v0 = camera(0).v;
     rg.setTransform(RS, 0, 0, RS, 0, 0);
-    faces.forEach(function (f) {
-      f.sp = f.pts.map(function (q) { return P0(q[0], q[1], q[2], BLV); });
-      rg.fillStyle = col(f.id);
-      rg.beginPath();
-      f.sp.forEach(function (q, n) { if (n) rg.lineTo(q[0], q[1]); else rg.moveTo(q[0], q[1]); });
-      rg.closePath();
-      rg.fill();
+    rg.fillStyle = col(1);
+    tower.solids.forEach(function (s) {
+      facesOf(s).forEach(function (f) {
+        if (f.n[0] * v0[0] + f.n[1] * v0[1] + f.n[2] * v0[2] <= 1e-6) return;
+        rg.beginPath();
+        f.pts.forEach(function (p, n) { var q = P0(p[0], p[1], p[2], BLV); if (n) rg.lineTo(q[0], q[1]); else rg.moveTo(q[0], q[1]); });
+        rg.closePath();
+        rg.fill();
+      });
     });
     var img = rg.getImageData(0, 0, RW, RH).data;
     var idAt = function (x, y) {
@@ -118,10 +112,10 @@ import { SMALL_SCENE, createTower } from './macheta-tower.js';
       for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) if (idAt(x + dx / RS, y + dy / RS) === id) return true;
       return false;
     };
-    var ax = [], ay = [], az = [], al = [], pt = [], ph = [], pk = [], pc = [], pf = [], pl = [];
-    var add = function (x, y, z, lv, t, h, kind, cls, fl) {
-      ax.push(x); ay.push(y); az.push(z); al.push(lv); pt.push(t); ph.push(h); pk.push(kind); pc.push(cls); pl.push(fl);
-      pf.push(kind ? FS[fl] + GONE : sheetT(lv) + SHEET_FADE);
+    var ax = [], ay = [], az = [], al = [], pt = [], ph = [], pk = [], pc = [], pf = [], pg = [], gr = [];
+    var add = function (x, y, z, lv, t, h, kind, cls, tg) {
+      ax.push(x); ay.push(y); az.push(z); al.push(lv); pt.push(t); ph.push(h); pk.push(kind); pc.push(cls); pg.push(tg);
+      pf.push(kind ? growTime(tg + BAND) : sheetT(lv) + SHEET_FADE);
     };
     var einv = function (f) { return Math.acos(1 - 2 * f) / Math.PI; };
     var beamT = function (x, y) {
@@ -137,7 +131,7 @@ import { SMALL_SCENE, createTower } from './macheta-tower.js';
         var sk = (rnd() * 6) | 0, u = -450 + rnd() * 900, v = -450 + rnd() * 900;
         var mm = mats[sk], X0 = mm[0] * u + mm[2] * v + mm[4], Y0 = mm[1] * u + mm[3] * v + mm[5];
         if (idAt(X0, Y0) === 60001 + sk * 2) {
-          add(u, v, 0, sk, beamT(u, v), 0, 0, 0, 255);
+          add(u, v, 0, sk, beamT(u, v), 0, 0, 0, 0);
           acc++;
         }
       }
@@ -154,55 +148,54 @@ import { SMALL_SCENE, createTower } from './macheta-tower.js';
         while (seg0 < cum.length - 1 && cum[seg0] < sL) seg0++;
         var fL = (sL - cum[seg0 - 1]) / (cum[seg0] - cum[seg0 - 1] || 1), qx = lx[seg0 - 1] + (lx[seg0] - lx[seg0 - 1]) * fL, qy = ly[seg0 - 1] + (ly[seg0] - ly[seg0 - 1]) * fL;
         var X1 = m2[0] * qx + m2[2] * qy + m2[4], Y1 = m2[1] * qx + m2[3] * qy + m2[5];
-        if (near(X1, Y1, 60001 + k2 * 2)) add(qx, qy, 0, k2, beamT(qx, qy), 0, 0, 1, 255);
+        if (near(X1, Y1, 60001 + k2 * 2)) add(qx, qy, 0, k2, beamT(qx, qy), 0, 0, 1, 0);
       }
     }
     yield;
-    var fallT = function (fl) { return FS[fl] + rnd() * (fl ? 140 : 260); };
-    var fallH = function () { return 30 + rnd() * 44; };
-    faces.forEach(function (f) {
-      var s = f.sp, p = f.pts, dn = (f.glass ? 0.075 : 0.045) * dens;
-      for (i = 1; i + 1 < s.length; i++) {
-        var a = s[0], b = s[i], cc2 = s[i + 1];
-        var ar = Math.abs((b[0] - a[0]) * (cc2[1] - a[1]) - (cc2[0] - a[0]) * (b[1] - a[1])) / 2, n3 = ar * dn;
-        n3 = Math.floor(n3) + (rnd() < n3 % 1 ? 1 : 0);
-        for (j = 0; j < n3; j++) {
-          var uu = rnd(), vv = rnd();
-          if (uu + vv > 1) { uu = 1 - uu; vv = 1 - vv; }
-          var x = a[0] + (b[0] - a[0]) * uu + (cc2[0] - a[0]) * vv, y = a[1] + (b[1] - a[1]) * uu + (cc2[1] - a[1]) * vv;
-          if (idAt(x, y) !== f.id) continue;
-          var A = p[0], B = p[i], C = p[i + 1];
-          add(A[0] + (B[0] - A[0]) * uu + (C[0] - A[0]) * vv, A[1] + (B[1] - A[1]) * uu + (C[1] - A[1]) * vv,
-            A[2] + (B[2] - A[2]) * uu + (C[2] - A[2]) * vv, BLV, fallT(f.fl), fallH(), 1, f.glass ? 2 : 3, f.fl);
-        }
-      }
-    });
-    yield;
-    var seg = function (A, B, fid, fl, cls, step) {
-      var a = P0(A[0], A[1], A[2], BLV), b = P0(B[0], B[1], B[2], BLV), n4 = Math.max(1, Math.round((Math.hypot(b[0] - a[0], b[1] - a[1]) / step) * dens));
-      for (var q = 0; q < n4; q++) {
-        var tq = (q + rnd() * 0.9) / n4, x = a[0] + (b[0] - a[0]) * tq, y = a[1] + (b[1] - a[1]) * tq;
-        if (!near(x, y, fid)) continue;
-        var X2 = A[0] + (B[0] - A[0]) * tq, Y2 = A[1] + (B[1] - A[1]) * tq, Z2 = A[2] + (B[2] - A[2]) * tq;
-        if (rnd() < 0.4) add(X2, Y2, Z2, BLV, FS[fl] + 330 + rnd() * 240, fallH(), 2, cls, fl);
-        else add(X2, Y2, Z2, BLV, fallT(fl), fallH(), 1, cls, fl);
-      }
+    // Clădirea: puncte pe TOATE fețele (camera se rotește, deci fiecare ciclu arată altele), grupate pe corp și față.
+    // Fiecare aterizează înainte ca suprafața din locul lui să înceapă să apară.
+    var nt = pt.length;
+    var drop = function (s, q, cls) {
+      var tg = growAt(s, q), r = rnd();
+      add(q[0], q[1], q[2], BLV, growTime(tg - EARLY) - r * r * LEAD - FALL, 30 + rnd() * 44, 1, cls, tg);
     };
-    faces.forEach(function (f) {
-      var p = f.pts, n5 = p.length;
-      for (i = 0; i < n5; i++) seg(p[i], p[(i + 1) % n5], f.id, f.fl, 4, 3.6);
-    });
-    yield;
+    var mix = function (A, B, t) { return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t]; };
+    for (k2 = 0; k2 < tower.solids.length; k2++) {
+      var s = tower.solids[k2], glass = s.mat === 'glass';
+      gr[k2] = [];
+      facesOf(s.young || s).forEach(function (f) {
+        var p = f.pts, n0 = pt.length, dn = (glass ? 0.045 : 0.028) * dens;
+        for (i = 1; i + 1 < p.length; i++) {
+          var a = p[i], b = p[i + 1], ux = a[0] - p[0][0], uy = a[1] - p[0][1], uz = a[2] - p[0][2];
+          var vx = b[0] - p[0][0], vy = b[1] - p[0][1], vz = b[2] - p[0][2];
+          var n3 = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2 * dn;
+          n3 = Math.floor(n3) + (rnd() < n3 % 1 ? 1 : 0);
+          for (j = 0; j < n3; j++) {
+            var uu = rnd(), vv = rnd();
+            if (uu + vv > 1) { uu = 1 - uu; vv = 1 - vv; }
+            drop(s, [p[0][0] + ux * uu + vx * vv, p[0][1] + uy * uu + vy * vv, p[0][2] + uz * uu + vz * vv], glass ? 2 : 3);
+          }
+        }
+        p.forEach(function (A, q) {
+          if (f.roof && s.skip.indexOf(q) >= 0) return; // latura comună cu vecinul nu e muchie
+          var B = p[(q + 1) % p.length], n4 = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / 6 * dens));
+          for (j = 0; j < n4; j++) drop(s, mix(A, B, (j + rnd() * 0.9) / n4), 4);
+        });
+        gr[k2].push([f.n, n0, pt.length]);
+      });
+      if (k2 % 4 === 3) yield;
+    }
     var n6 = pt.length, ord = new Uint32Array(n6);
     for (i = 0; i < n6; i++) ord[i] = i;
-    ord.sort(function (p1, p2) { return pt[p1] - pt[p2]; });
+    ord.subarray(0, nt).sort(function (p1, p2) { return pt[p1] - pt[p2]; });
     var pick = function (src, Typed) { var out = new Typed(n6); for (var q = 0; q < n6; q++) out[q] = src[ord[q]]; return out; };
     WX = pick(ax, Float32Array); WY = pick(ay, Float32Array); WZ = pick(az, Float32Array); LV = pick(al, Uint8Array);
     T0 = pick(pt, Float32Array); HF = pick(ph, Float32Array); KD = pick(pk, Uint8Array); CL = pick(pc, Uint8Array);
-    TF = pick(pf, Float32Array); FLR = pick(pl, Uint8Array);
+    TF = pick(pf, Float32Array); GT = pick(pg, Float32Array);
     RX = new Float32Array(2 * n6); RY = new Float32Array(2 * n6); RWd = new Float32Array(2 * n6); RHt = new Float32Array(2 * n6);
     RK = new Uint8Array(2 * n6); ORD = new Uint32Array(2 * n6);
-    N = n6;
+    GR = gr;
+    NT = nt;
   }
 
   // Culoarea unui token, ca [r, g, b] (hex cu 3, 4, 6 sau 8 cifre, rgb/rgba); altceva: null, iar scena rămâne statică.
@@ -238,9 +231,9 @@ import { SMALL_SCENE, createTower } from './macheta-tower.js';
     sL = 0;
     if (kd === 0) {
       if (dt < ECHO) { sA = 0.9 * dt / ECHO; sC = 0; } else if (dt < ECHO + SETTLE) { p = (dt - ECHO) / SETTLE; sA = 0.9 * (1 - p); sC = CLA[CL[i]] * p; } else { sA = 0; sC = CLA[CL[i]]; }
-    } else if (kd === 1) {
+    } else {
       if (dt < FALL) { p = dt / FALL; q = 1 - p; sY = HF[i] * q * q * q; sL = 7 * q * q; sA = 0.3 + 0.55 * p; sC = 0; } else if (dt < FALL + FRESH) { p = (dt - FALL) / FRESH; sA = 0.85 * (1 - p); sC = CLA[CL[i]] * p; } else { sA = 0; sC = CLA[CL[i]]; }
-    } else { sA = 0; sC = CLA[CL[i]] * Math.min(1, dt / DENS); }
+    }
   }
   function emit(x, y, wd, ht, c, a) {
     if (a <= 0.03) return;
@@ -263,38 +256,22 @@ import { SMALL_SCENE, createTower } from './macheta-tower.js';
     g.globalAlpha = 1;
     nR = 0;
   }
-  // Ținta razei: corpul care se naște (centrul de sus al sticlei lui). Pe o treaptă cu mai multe corpuri, raza
-  // pendulează între primul și ultimul (treapta 3 are c2, w2, w3 și c4: între c2 și c4).
-  // Trecerea de la o treaptă la următoarea durează 160 ms.
+  // Ținta razei: parcurge continuu bucla, din aripa joasă până la brațul de sus (centrele sticlei, la jumătatea înălțimii)
   function targets(solids) {
-    var groups = [];
-    solids.forEach(function (s) {
-      if (s.mat !== 'glass') return;
+    return solids.filter(function (s) { return s.mat === 'glass'; }).slice(0, 7).map(function (s) {
       var x = 0, y = 0;
       s.poly.forEach(function (q) { x += q[0] / s.poly.length; y += q[1] / s.poly.length; });
-      var z = s.zt[0] + s.zt[1] * x + s.zt[2] * y, gr = groups.filter(function (g1) { return g1.fl === s.fl; })[0];
-      if (gr) gr.b = [x, y, z];
-      else groups.push({ fl: s.fl, a: [x, y, z], b: [x, y, z] });
+      return [x, y, (s.zt[0] + s.zt[1] * x + s.zt[2] * y) / 2];
     });
-    return groups.sort(function (p, q) { return p.fl - q.fl; });
   }
   function target(tt) {
-    var k = 0;
-    while (k + 1 < aim.length && FS[aim[k + 1].fl] + 200 <= tt) k++;
-    var at = function (gr) {
-      var sw = Math.sin((tt - T_SCAN0 - T_SCAN) / 170), m = gr.a === gr.b ? 0 : 0.5 + 0.5 * sw;
-      var j = gr.a === gr.b ? sw * 34 : 0;
-      return [gr.a[0] + (gr.b[0] - gr.a[0]) * m + j * 0.6, gr.a[1] + (gr.b[1] - gr.a[1]) * m - j * 0.8, gr.a[2] + (gr.b[2] - gr.a[2]) * m];
-    };
-    var now = at(aim[k]), u = k ? smooth((tt - FS[aim[k].fl] - 200) / 160) : 1;
-    if (u >= 1) return now;
-    var was = at(aim[k - 1]);
-    return [was[0] + (now[0] - was[0]) * u, was[1] + (now[1] - was[1]) * u, was[2] + (now[2] - was[2]) * u];
+    var q = smooth((tt - T_SCAN0 - T_SCAN) / (T_BEAM1 - T_SCAN0 - T_SCAN)) * (aim.length - 1), k = Math.min(aim.length - 2, Math.floor(q));
+    var A = aim[k], B = aim[k + 1], u = q - k;
+    return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u];
   }
   // Raza scanerului: în primul ciclu face tura terenului, apoi trece pe clădire; în ciclurile următoare urcă direct pe clădire
   function beam(tt, mult, noSweep) {
-    if (tt > T_BEAM1 + 300) return;
-    var al = (tt < T_SCAN0 + 200 ? Math.max(0, (tt - T_SCAN0) / 200) : tt > T_BEAM1 ? 1 - (tt - T_BEAM1) / 300 : 1) * mult;
+    var al = (tt < T_SCAN0 + 200 ? Math.max(0, (tt - T_SCAN0) / 200) : 1) * mult;
     if (al <= 0) return;
     var hd = P(STA[0], STA[1], 15, BLV), dir, tg = null, ang, e2 = 0, dist = 0;
     var sweep = function (t) {
@@ -379,58 +356,46 @@ import { SMALL_SCENE, createTower } from './macheta-tower.js';
     pxX = (AXIS_X + cc * x - ss * y) * kp;
     pxY = (AXIS_Y + (BLV - LV[i]) * LIFT - WZ[i] * SP + CP * (ss * x + cc * y) - up) * kp;
   }
-  // Punctele nașterii (în ciclurile 2+ fără teren)
-  function birthPoints(tt, first) {
-    var i, fo, fade, s;
-    for (i = 0; i < N; i++) {
-      if (T0[i] > tt) break;
-      if (!first && KD[i] === 0) continue;
-      fo = tt - TF[i];
-      if (fo >= GONE_D) continue;
-      fade = fo > 0 ? 1 - fo / GONE_D : 1;
-      state(i, tt);
-      proj(i, sY);
-      if (sA > 0) { s = base * 1.1; emit(pxX - s / 2, pxY - s / 2 - sL * kp, s, s + sL * kp, 1, sA * fade); }
-      if (sC > 0) { s = base * CLS[CL[i]]; emit(pxX - s / 2, pxY - s / 2, s, s, CLC[CL[i]], sC * fade); }
-    }
+  // Un punct la naștere (ms de naștere)
+  function born(i, tt) {
+    var fo = tt - TF[i], fade, s;
+    if (T0[i] > tt || fo >= GONE_D) return;
+    fade = fo > 0 ? 1 - fo / GONE_D : 1;
+    state(i, tt);
+    proj(i, sY);
+    if (sA > 0) { s = base * 1.1; emit(pxX - s / 2, pxY - s / 2 - sL * kp, s, s + sL * kp, 1, sA * fade); }
+    if (sC > 0) { s = base * CLS[CL[i]]; emit(pxX - s / 2, pxY - s / 2, s, s, CLC[CL[i]], sC * fade); }
   }
-  // Dizolvarea: pentru treapta fl, v = u − DPRE − (18 − fl) · DSTEP; punctele apar din 0 (v = −DPRE), cu un fulger de accent
-  // care crește și scade (vârf la v = 25), cât suprafața se stinge (v 0 … DSOLID); apoi urcă și se sting
-  function dissolvePoints(u) {
-    var i, v, p, a, acc, s, up;
-    for (i = 0; i < N; i++) {
-      if (KD[i] === 0) continue;
-      v = u - DPRE - (NFL - 1 - FLR[i]) * DSTEP;
-      if (v < -DPRE || v > DIN + DRISE) continue;
-      up = 0;
-      if (v < DIN) { p = (v + DPRE) / (DPRE + DIN); a = CLA[CL[i]] * p; acc = 0.8 * Math.max(0, 1 - Math.abs(v - 25) / 125); }
-      else { p = (v - DIN) / DRISE; up = HF[i] * p * p; a = CLA[CL[i]] * (1 - p); acc = 0; }
-      proj(i, up);
-      s = base * CLS[CL[i]];
-      emit(pxX - s / 2, pxY - s / 2, s, s, CLC[CL[i]], a);
-      if (acc > 0) { s = base * 1.1; emit(pxX - s / 2, pxY - s / 2, s, s, 1, acc); }
-    }
+  // Un punct la dizolvare: apare cât suprafața locului se stinge (cu un fulger de accent), apoi urcă și se stinge
+  function gone(i, u) {
+    var t1 = backTime(GT[i]), t2 = backTime(GT[i] + BAND), p, a = CLA[CL[i]], s, up = 0, acc = 0;
+    if (u <= t2 || u >= t1 + DRISE) return;
+    if (u < t1) { p = (u - t2) / (t1 - t2); a *= p; acc = 0.8 * p * p; } else { p = (u - t1) / DRISE; up = HF[i] * p * p; a *= 1 - p; acc = 0.8 * Math.max(0, 1 - 3 * p); }
+    proj(i, up);
+    s = base * CLS[CL[i]];
+    emit(pxX - s / 2, pxY - s / 2, s, s, CLC[CL[i]], a);
+    if (acc > 0) { s = base * 1.1; emit(pxX - s / 2, pxY - s / 2, s, s, 1, acc); }
   }
-  // Un cadru al buclei la timpul lt: clădirea (pe trepte), punctele, raza
+  // Un cadru al buclei la timpul lt: clădirea (câmpul de creștere), punctele fiecărui corp imediat după el, raza
   function render(t) {
-    var ph = phase(t), first = ph[0] === 0, tau = ph[1], dz = first ? DZ0 : DZ, al;
+    var ph = phase(t), first = ph[0] === 0, tau = ph[1], dz = first ? DZ0 : DZ, birth = tau < dz, i;
+    var at = birth ? (first ? tau : tau + REB) : tau - dz, grown = birth ? tauAt(at) : tauBack(at);
+    var move = birth ? born : gone, busy = at < (birth ? PTS_END : DISS), v = camera(camOff).v;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, W, H);
-    if (tau < dz) {
-      var bt = first ? tau : tau + REB;
-      al = function (f) { return smooth((bt - FS[f] - SOLID) / SOLID_D); };
-      tower.draw(g, camOff, kp, plateau, al, small);
-      if (bt < PTS_END) birthPoints(bt, first);
-      drawRects();
-      // trepiedul și raza stau în curte, iar aripa w4 trece prin fața lor: se sting pe măsură ce ea capătă suprafață
-      beam(bt, (first ? 1 : Math.min(1, (bt - REB) / 300)) * (1 - al(FL.w4)), !first);
-    } else {
-      var u = tau - dz;
-      al = function (f) { return 1 - smooth((u - DPRE - (NFL - 1 - f) * DSTEP) / DSOLID); };
-      tower.draw(g, camOff, kp, plateau, al, small);
-      if (u < DISS) dissolvePoints(u);
+    if (birth && first && busy) {
+      for (i = 0; i < NT && T0[i] <= at; i++) born(i, at);
       drawRects();
     }
+    tower.draw(g, camOff, kp, plateau, grown, small, function (k, inside) {
+      if (!busy || !GR[k]) return;
+      GR[k].forEach(function (f) {
+        if ((f[0][0] * v[0] + f[0][1] * v[1] + f[0][2] * v[2]) * (inside ? -1 : 1) > 1e-6) for (var q = f[1]; q < f[2]; q++) move(q, at);
+      });
+      drawRects();
+    });
+    // trepiedul și raza stau în curte: se sting pe măsură ce pereții cresc în fața lor
+    if (birth) beam(at, (first ? 1 : Math.min(1, (at - REB) / 300)) * (1 - smooth((at - T_BEAM1 + BEAM_D) / BEAM_D)), !first);
     if (!shown) { // primul cadru desenat: canvasul preia clădirea, SVG-ul se ascunde în același cadru
       shown = true;
       cv.hidden = false;

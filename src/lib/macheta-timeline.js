@@ -4,55 +4,70 @@
    `END` (durata lui `macheta-hold`) și `SHEET_FILL` (întârzierile foilor pline); testele verifică potrivirea cu CSS-ul.
    Funcții pure, fără DOM, ca să se poată testa direct.
 
-   Un ciclu = nașterea (nor → clădire), starea finală (HOLD), dizolvarea (de sus în jos) și o pauză scurtă (BREATH).
+   Un ciclu = nașterea (nor → clădire), starea finală (HOLD), dizolvarea (frontul nașterii, întors) și o pauză scurtă (BREATH).
    Ciclul 1 pornește cu scanarea terenului (ms de la `is-playing`, sincron cu animațiile CSS); ciclurile 2+ sar peste ea
    (terenul rămâne plin) și încep de la REB, deci renașterea e cu REB mai scurtă. */
 
-// Nașterea (ms „de naștere”). Clădirea: NFL trepte, pași STEP0 → STEP1; fiecare corp stă pe o treaptă (`FL` din
-// macheta-geometry.js), devine suprafață la FS + SOLID (în SOLID_D), iar punctele lui se sting la FS + GONE (în GONE_D).
+import { BAND } from './macheta-geometry.js';
+
+// Nașterea (ms „de naștere”). Clădirea crește după un câmp continuu T în [0, 1] (GROW în macheta-geometry.js): suprafața
+// dintr-un loc trece de la 0 la 1 cât timp `tau` parcurge [T, T + BAND]; punctele locului au aterizat deja.
+
 export const T_SCAN0 = 60;
 export const T_SCAN = 950;
-export const T_B0 = 950;
-export const STEP0 = 180;
-export const STEP1 = 120;
-// Stingerea razei pe cronologie (în 300 ms). În scenă raza dispare mai devreme, pe măsură ce aripa w4 capătă suprafață
-// (≈ 2,1–2,45 s): consola (≈ 3,4 s) se naște fără rază, ca accent final.
-export const T_BEAM1 = 3800;
+/** Raza scanerului a parcurs toată clădirea și s-a stins (în BEAM_D): trepiedul și raza stau în curte și se sting pe măsură
+    ce pereții cresc în fața lor. */
+export const T_BEAM1 = 2400;
+export const BEAM_D = 400;
 /** Durata nașterii din ciclul 1 pe ceasul CSS = durata lui `macheta-hold` (poarta scoate apoi `nor-on`). ADR-0014: ≤ 4800. */
 export const END = 4800;
-export const SOLID = 420;
-export const SOLID_D = 380;
-export const GONE = 620;
-export const GONE_D = 380;
+/** Creșterea: prima suprafață la GROW0, ultimul loc e plin la GROW1. */
+export const GROW0 = 1400;
+export const GROW1 = 4350;
+/** Un punct aterizează cu cel mult LEAD ms înaintea suprafeței din locul lui și se stinge în GONE_D după ce ea e plină. */
+export const LEAD = 260;
+export const EARLY = 0.03; // … dar cel puțin cu atât (unități de `tau`)
+export const GONE_D = 300;
 export const FALL = 300;
 export const FRESH = 120;
 export const ECHO = 100;
 export const SETTLE = 180;
-export const DENS = 200;
 
-export const NFL = 19;
-/** Momentul în care începe fiecare treaptă. */
-export const FS = [];
-{
-  let t = T_B0;
-  for (let k = 0; k < NFL; k++) { FS.push(t); t += STEP0 - ((STEP0 - STEP1) * k) / (NFL - 2); }
-}
+/** Ritmul creșterii: `tau` / (1 + BAND) la noduri egal depărtate în timp, calibrat ca suprafața să crească uniform (media pe
+    tot turul camerei); se recalculează dacă se schimbă GROW, BAND sau înălțimile. Între noduri: liniar. */
+export const PACE = [0, 0.065, 0.098, 0.122, 0.145, 0.172, 0.203, 0.237, 0.273, 0.312, 0.354, 0.411, 0.479, 0.529, 0.568, 0.598, 0.625, 0.65, 0.673, 0.695, 0.717, 0.738, 0.76, 0.782, 0.806, 0.832, 0.861, 0.9, 1];
+const PN = PACE.length - 1;
+const pace = (q) => {
+  const k = Math.max(0, Math.min(PN - 1, Math.floor(q * PN)));
+  return (1 + BAND) * (PACE[k] + (PACE[k + 1] - PACE[k]) * (q * PN - k));
+};
+const unpace = (tau) => {
+  const r = tau / (1 + BAND);
+  let k = 0;
+  while (k < PN - 1 && PACE[k + 1] < r) k++;
+  return (k + (r - PACE[k]) / (PACE[k + 1] - PACE[k])) / PN;
+};
+/** Momentul creșterii la timpul de naștere `bt`, și inversul: când ajunge `tau` la o valoare. */
+export const tauAt = (bt) => pace((bt - GROW0) / (GROW1 - GROW0));
+export const growTime = (tau) => GROW0 + unpace(tau) * (GROW1 - GROW0);
 
 // Bucla
 export const REB = 800;
 /** După acest moment (ms de naștere) nașterea nu mai are puncte. */
-export const PTS_END = Math.round(FS[NFL - 1]) + GONE + GONE_D; // FS[NFL − 1] = 3650 (rotunjit: aritmetica în virgulă mobilă)
+export const PTS_END = GROW1 + GONE_D;
 /** Starea finală: clădirea se citește întreagă, iar camera îl arată din unghiuri care se schimbă. */
 export const HOLD = 3000;
-/** Dizolvarea: treptele de sus în jos la câte DSTEP ms; fiecare: suprafața se stinge în DSOLID, punctele apar în DPRE + DIN, apoi urcă în DRISE. */
-export const DSTEP = 65;
-export const DSOLID = 250;
-export const DPRE = 100;
-export const DIN = 150;
-export const DRISE = 500;
+/** Dizolvarea = același câmp, parcurs invers: în DFRONT ms frontul se întoarce de la ultimul loc născut la primul. Punctele
+    apar cât suprafața locului se stinge, apoi urcă și se sting în DRISE. */
+export const DPRE = 60;
+export const DFRONT = 1540;
+export const DRISE = 320;
+export const tauBack = (u) => pace(1 - (u - DPRE) / DFRONT);
+/** Când ajunge frontul de întoarcere la `tau` (ms de la începutul dizolvării). */
+export const backTime = (tau) => DPRE + (1 - unpace(tau)) * DFRONT;
 /** Pauza de la sfârșitul ciclului (platou gol, fără rază): bătaia care marchează granița. Raza apare abia de la `bt = REB` în ciclul următor. */
 export const BREATH = 100;
-export const DISS = DPRE + (NFL - 1) * DSTEP + DIN + DRISE;
+export const DISS = DPRE + DFRONT + DRISE;
 /** Începutul dizolvării în ciclul 1 / în ciclurile următoare. */
 export const DZ0 = PTS_END + HOLD;
 export const DZ = PTS_END - REB + HOLD;

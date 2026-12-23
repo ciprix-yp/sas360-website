@@ -61,10 +61,9 @@ export function paintList(solids = building(), deg = 0) {
   const P = (pts) => pts.map((p) => project(cam, p));
   const ops = [];
   let face = null;
-  paint(solids, relations(solids), cam, SHEETS.at(-1).map((p) => [p[0], p[1], 0]), null, {
-    alpha() {},
-    shade(levels, clip) {
-      const polys = levels.flatMap(([, p]) => p); // la hero toate corpurile au opacitatea 1: o singură treaptă
+  paint(solids, relations(solids), cam, SHEETS.at(-1).map((p) => [p[0], p[1], 0]), undefined, {
+    solid() {},
+    shade(polys, clip) {
       // decupajul geometric: intersecția cu fiecare umbră (convexă), orientate la fel ca umplerea să nu se cumuleze
       const out = [];
       for (const h of polys) {

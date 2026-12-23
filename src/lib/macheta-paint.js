@@ -1,7 +1,7 @@
 // Cum se desenează clădirea „Bucla”: clasele de culoare, ordinea corpurilor, umbrele și lista de desen. O singură
 // funcție (`paint`) pentru SVG, poster și canvas, deci cele trei ies identice prin construcție. Fără DOM, fără culori:
 // fiecare față poartă o CLASĂ legată de un token (BUILDING_PAINT).
-import { pl, project } from './macheta-geometry.js';
+import { BAND, pl, project } from './macheta-geometry.js';
 
 /** Clasele clădirii: proprietatea SVG și tokenul `--color-<token>` din global.css. */
 export const BUILDING_PAINT = {
@@ -40,6 +40,8 @@ const clamp = (v) => Math.max(0, Math.min(1, v));
 const glassClass = (n) => `gl${Math.round(clamp(dot(n, LIGHT) + 0.5) * 4)}`;
 const frameClass = (n) => (n[2] > 0.9 ? 'fr2' : `fr${Math.round(clamp(dot(n, LIGHT) + 0.5) * 3)}`);
 const facetClass = (n) => `t${Math.round(clamp((dot(n, LIGHT) - 0.5) / 0.48) * 5)}`;
+/** Fața dinăuntru a pereților: deschisă, ca să se deosebească de sticla de afară. */
+const INSIDE = 'fr1';
 const planeN = (p) => {
   if (typeof p === 'number') return [0, 0, 1];
   const l = Math.hypot(1, p[1], p[2]);
@@ -157,7 +159,7 @@ export function shadowOn(casters, plane) {
   };
   const o = [];
   for (const s of casters) {
-    const W = s.poly.flatMap(([x, y]) => [[x, y, pl(s.zb, x, y)], [x, y, pl(s.zt, x, y)]]).filter((p) => p[2] > pl(q, p[0], p[1]) - 0.01);
+    const W = s.poly.flatMap(([x, y]) => [[x, y, pl(s.zb, x, y)], [x, y, Math.min(pl(s.zt, x, y), s.cap ?? Infinity)]]).filter((p) => p[2] > pl(q, p[0], p[1]) - 0.01);
     if (W.length < 2) continue;
     const h = hull(W.map(onPlane));
     if (h.length > 2) o.push(h.map((v) => [v[0], v[1], pl(q, v[0], v[1])]));
@@ -181,13 +183,41 @@ export function shadowCasters(S, s) {
   }));
 }
 
-/** Umbrele grupate după opacitatea corpului care le aruncă: [opacitate, poligoane], de la cea mai tare la cea mai slabă.
-    Ținta de desen nu cumulează treptele: zona umbrită de una mai tare nu se mai umple. */
-function shadowLevels(casters, plane, alphaOf) {
-  return [...new Set(casters.map(alphaOf))]
-    .sort((a, b) => b - a)
-    .map((v) => [v, shadowOn(casters.filter((s) => alphaOf(s) === v), plane)])
-    .filter(([, polys]) => polys.length);
+/** Partea crescută a unui corp la momentul `tau`, ca să-și lase umbra pe măsură ce apare: pereții de pe teren urcă toți
+    la aceeași cotă (altfel umbra ar avea dinți la îmbinări), iar ce nu stă pe teren se taie de-a lungul frontului.
+    Corpul crescut complet se întoarce neschimbat. */
+function grownPart(s, tau) {
+  const at = tau - BAND / 2;
+  if (at >= s.t1) return s;
+  const [a, b, c, up] = s.timing;
+  if (s.zb) return { ...s, poly: clipPoly(s.poly, [at - a - up * s.zb[0], -b - up * s.zb[1], -c - up * s.zb[2]]) };
+  return { ...s, cap: Math.max(0, at - a) / up };
+}
+const shadows = (casters, plane, tau) => shadowOn(casters.filter((s) => tau > s.t0 + BAND / 2).map((s) => grownPart(s, tau)).filter((s) => s.poly.length > 2), plane);
+
+/** Umbra pe teren. Placa de acoperiș are streașină și ar arunca, crescută pe bucăți, pete desprinse de clădire; de
+    aceea umbra ei pornește de pe fața de sus a peretelui de dedesubt și se lărgește până la conturul plăcii abia după
+    ce toți pereții sunt întregi. Corpurile din aer (consola) urmează frontul, ca pe acoperișuri. */
+function floorShadows(S, tau) {
+  const at = tau - BAND / 2;
+  const walls = S.filter((s) => s.mat === 'glass');
+  const from = Math.max(...walls.map((s) => s.t1));
+  const m = clamp((at - from) / (1 - from));
+  const roofs = m ? S.filter((s) => s.facet) : [];
+  const spread = roofs.map((s) => {
+    if (m === 1) return s;
+    const under = walls.find((g) => g.tag === `g-${s.tag.slice(2)}`);
+    const mix = (a, b) => a + (b - a) * m;
+    const zt = s.zt.map((v, i) => mix(s.zb[i], v));
+    // tăiată la sol: altfel un vârf de sub teren intră dintr-odată în umbră când urcă deasupra lui
+    return { ...s, poly: clipPoly(s.poly.map((p, i) => p.map((v, k) => mix(under.poly[i][k], v))), zt), zt };
+  });
+  // ordinea corpurilor rămâne cea din `S`: umbra finală iese identică
+  const casters = S.flatMap((s) => {
+    if (s.facet) return m ? [spread[roofs.indexOf(s)]] : [];
+    return tau > s.t0 + BAND / 2 ? [grownPart(s, tau)] : [];
+  });
+  return shadowOn(casters.filter((s) => s.poly.length > 2), 0);
 }
 
 /** Fețele unui corp (toate; cele cu spatele la cameră se sar la desen). Se calculează o dată. */
@@ -199,21 +229,22 @@ export function facesOf(s) {
     const b = s.poly[(i + 1) % s.poly.length];
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0];
+    const zt = (i === 3 && s.low) || s.zt;
     const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     const f = {
-      pts: [[...a, pl(s.zb, ...a)], [...b, pl(s.zb, ...b)], [...b, pl(s.zt, ...b)], [...a, pl(s.zt, ...a)]],
+      pts: [[...a, pl(s.zb, ...a)], [...b, pl(s.zb, ...b)], [...b, pl(zt, ...b)], [...a, pl(zt, ...a)]],
       n, cls: s.mat === 'glass' ? glassClass(n) : frameClass(n), lines: [], bands: [],
     };
     if (s.mat === 'glass') {
       const k = Math.max(1, Math.round(l / 8)); // montanți la ~8 unități
       for (let j = 1; j < k; j++) {
         const p = at(j / k);
-        f.lines.push([[...p, pl(s.zb, ...p)], [...p, pl(s.zt, ...p)], 'line', 0.55, 0.5]);
+        f.lines.push([[...p, pl(s.zb, ...p)], [...p, pl(zt, ...p)], 'line', 0.55, 0.5]);
       }
     }
     for (const [h0, h1] of s.bands) { // banda de planșeu, tăiată sub planul acoperișului
-      const za = pl(s.zt, ...a);
-      const zb = pl(s.zt, ...b);
+      const za = pl(zt, ...a);
+      const zb = pl(zt, ...b);
       if (Math.max(za, zb) <= h0) continue;
       const cut = (h) => (h - za) / (zb - za);
       const ts = [za < h0 ? cut(h0) : 0, zb < h0 ? cut(h0) : 1];
@@ -223,44 +254,52 @@ export function facesOf(s) {
     }
     F.push(f);
   });
+  // tavanul sticlei e lipit de placa mai mare de deasupra: nu se vede niciodată întreg, iar la naștere ar fi un capac fals
   const n = planeN(s.zt);
-  F.push({ pts: s.poly.map((p) => [...p, pl(s.zt, ...p)]), n, cls: s.facet ? facetClass(n) : 'fr2', lines: s.lines, bands: [], roof: true });
+  if (s.mat !== 'glass') F.push({ pts: s.poly.map((p) => [...p, pl(s.zt, ...p)]), n, cls: s.facet ? facetClass(n) : 'fr2', lines: s.lines, bands: [], roof: true });
   return (s.faces = F);
 }
 
 /**
- * Lista de desen a clădirii (după teren). `alpha(treaptă)` = opacitatea fiecărui corp (implicit 1); `plateau` = conturul
- * foii de sus, [x, y, 0]. `sink`: `alpha(a)`, `shade(trepte, decupaj)` (vezi `shadowLevels`), `face(puncte, clasă, contur)` (contur `ol`, sau
- * `jN` = în culoarea feței; întoarce fața), `lines(linii, fața)` ([a, b, 'line' | 'accent' | 'fg', grosime, opacitate]). Întoarce numărul de
- * corpuri rămase într-un ciclu.
+ * Lista de desen a clădirii (după teren). `tau` = momentul creșterii (implicit: clădirea întreagă; vezi GROW în
+ * macheta-geometry.js); `plateau` = conturul foii de sus, [x, y, 0]. `sink`: `solid(corp)` la începutul fiecărui corp început,
+ * `shade(poligoane, decupaj)`, `face(puncte, clasă, contur)` (contur `ol`, sau `jN` = în culoarea feței; întoarce fața; al patrulea argument = bandă pe fața dinainte),
+ * `lines(linii, fața)` ([a, b, 'line' | 'accent' | 'fg', grosime, opacitate]), opțional `done(index)` după fiecare corp, desenat
+ * sau nu (punctele lui), și `done(index, true)` după fețele lui interioare. `shade` primește și găurile decupajului: cât
+ * clădirea crește, umbra cade doar în afara pereților (altfel amprenta ar părea o podea). Opacitatea locală e treaba
+ * țintei. Întoarce numărul de corpuri rămase într-un ciclu.
  */
-export function paint(S, R, cam, plateau, alpha, sink) {
-  const al = alpha || (() => 1);
-  const lit = S.filter((s) => al(s.fl) > 0.02);
-  if (lit.length) sink.shade(shadowLevels(lit, 0, (s) => al(s.fl)), plateau);
+export function paint(S, R, cam, plateau, tau = Infinity, sink) {
+  const floor = floorShadows(S, tau);
+  const open = tau < 1 + BAND; // clădirea neterminată: se vede înăuntru
+  if (floor.length) sink.shade(floor, plateau, open ? S.filter((s) => !s.zb).map((s) => s.poly.map((p) => [...p, 0])) : []);
   const { res, cyc } = order(S, R, cam);
   for (const i of res) {
     const s = S[i];
-    const a = al(s.fl);
-    if (a <= 0) continue;
-    sink.alpha(a);
-    for (const f of facesOf(s)) {
-      if (dot(f.n, cam.v) <= 1e-6) continue;
-      // „jN” există doar pentru clasele de acoperiș înclinat (`tN`); restul fețelor de sus au conturul comun
-      const own = sink.face(f.pts, f.cls, f.roof && s.facet && s.skip.length ? `j${f.cls.slice(1)}` : 'ol');
-      for (const b of f.bands) sink.face(b.pts, b.cls, 'ol');
-      // liniile sunt ale feței, nu ale ultimei benzi desenate peste ea: `own` leagă lista de ea
-      if (f.lines.length) sink.lines(f.lines, own);
-      if (!f.roof) continue;
-      if (s.recv) {
-        const above = shadowCasters(S, s).filter((t) => al(t.fl) > 0.02);
-        const cast = shadowLevels(above, s.zt, (t) => Math.min(a, al(t.fl)));
-        if (cast.length) { sink.shade(cast, f.pts); sink.alpha(a); }
-      }
-      if (s.skip.length) {
-        sink.lines(f.pts.flatMap((p, k) => (s.skip.includes(k) ? [] : [[p, f.pts[(k + 1) % f.pts.length], 'fg', 0.9, 1]])), own);
+    const grown = tau > s.t0;
+    const F = facesOf(open ? s.young || s : s);
+    if (grown) sink.solid(s);
+    if (open && s.mat === 'glass') { // pereții din spate, văzuți dinăuntru, până îi acoperă acoperișul
+      if (grown) for (const f of F) if (dot(f.n, cam.v) < -1e-6) sink.face(f.pts, INSIDE, 'ol');
+      if (sink.done) sink.done(i, true);
+    }
+    if (grown) {
+      for (const f of F) {
+        if (dot(f.n, cam.v) <= 1e-6) continue;
+        // „jN” există doar pentru clasele de acoperiș înclinat (`tN`); restul fețelor de sus au conturul comun
+        const own = sink.face(f.pts, f.cls, f.roof && s.facet && s.skip.length ? `j${f.cls.slice(1)}` : 'ol');
+        for (const b of f.bands) sink.face(b.pts, b.cls, 'ol', true);
+        // liniile sunt ale feței, nu ale ultimei benzi desenate peste ea: `own` leagă lista de ea
+        if (f.lines.length) sink.lines(f.lines, own);
+        if (!f.roof) continue;
+        const cast = s.recv ? shadows(shadowCasters(S, s), s.zt, tau) : [];
+        if (cast.length) sink.shade(cast, f.pts);
+        if (s.skip.length) {
+          sink.lines(f.pts.flatMap((p, k) => (s.skip.includes(k) ? [] : [[p, f.pts[(k + 1) % f.pts.length], 'fg', 0.9, 1]])), own);
+        }
       }
     }
+    if (sink.done) sink.done(i);
   }
   return cyc;
 }
