@@ -37,16 +37,26 @@ export function createTower(colorOf) {
     g.lineJoin = 'round';
     paint(solids, rel, cam, plateau, alpha, {
       alpha(v) { a = v; },
-      shade(polys, clip, v) {
+      shade(levels, clip) {
         g.save();
         g.beginPath();
         trace(clip, true);
         g.clip();
-        g.globalAlpha = 0.11 * v;
         g.fillStyle = color.sh;
-        g.beginPath();
-        for (const p of polys) trace(p, true);
-        g.fill();
+        levels.forEach(([v, polys], i) => {
+          g.globalAlpha = 0.11 * v;
+          g.beginPath();
+          for (const p of polys) trace(p, true);
+          g.fill();
+          if (i === levels.length - 1) return;
+          // scoate din decupaj ce s-a umbrit deja, poligon cu poligon (reuniunea), ca treptele să nu se cumuleze
+          for (const p of polys) {
+            g.beginPath();
+            g.rect(-1e5, -1e5, 2e5, 2e5);
+            trace(p, true);
+            g.clip('evenodd');
+          }
+        });
         g.restore();
       },
       face(pts, cls, stroke) {

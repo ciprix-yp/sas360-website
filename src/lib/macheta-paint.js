@@ -165,6 +165,15 @@ export function shadowOn(casters, plane) {
   return o;
 }
 
+/** Umbrele grupate după opacitatea corpului care le aruncă: [opacitate, poligoane], de la cea mai tare la cea mai slabă.
+    Ținta de desen nu cumulează treptele: zona umbrită de una mai tare nu se mai umple. */
+function shadowLevels(casters, plane, alphaOf) {
+  return [...new Set(casters.map(alphaOf))]
+    .sort((a, b) => b - a)
+    .map((v) => [v, shadowOn(casters.filter((s) => alphaOf(s) === v), plane)])
+    .filter(([, polys]) => polys.length);
+}
+
 /** Fețele unui corp (toate; cele cu spatele la cameră se sar la desen). Se calculează o dată. */
 export function facesOf(s) {
   if (s.faces) return s.faces;
@@ -205,14 +214,14 @@ export function facesOf(s) {
 
 /**
  * Lista de desen a clădirii (după teren). `alpha(treaptă)` = opacitatea fiecărui corp (implicit 1); `plateau` = conturul
- * foii de sus, [x, y, 0]. `sink`: `alpha(a)`, `shade(umbre, decupaj, a)`, `face(puncte, clasă, contur)` (contur `ol`, sau
+ * foii de sus, [x, y, 0]. `sink`: `alpha(a)`, `shade(trepte, decupaj)` (vezi `shadowLevels`), `face(puncte, clasă, contur)` (contur `ol`, sau
  * `jN` = în culoarea feței), `lines(linii)` ([a, b, 'line' | 'accent' | 'fg', grosime, opacitate]). Întoarce numărul de
  * corpuri rămase într-un ciclu.
  */
 export function paint(S, R, cam, plateau, alpha, sink) {
   const al = alpha || (() => 1);
   const lit = S.filter((s) => al(s.fl) > 0.02);
-  if (lit.length) sink.shade(shadowOn(lit, 0), plateau, Math.max(...lit.map((s) => al(s.fl))));
+  if (lit.length) sink.shade(shadowLevels(lit, 0, (s) => al(s.fl)), plateau);
   const { res, cyc } = order(S, R, cam);
   for (const i of res) {
     const s = S[i];
@@ -228,8 +237,8 @@ export function paint(S, R, cam, plateau, alpha, sink) {
       if (s.recv) {
         const low = Math.min(...f.pts.map((p) => p[2]));
         const above = lit.filter((t) => t !== s && t.cast && Math.max(...t.poly.map((p) => pl(t.zt, ...p))) > low + 0.5);
-        const cast = shadowOn(above, s.zt);
-        if (cast.length) { sink.shade(cast, f.pts, a); sink.alpha(a); }
+        const cast = shadowLevels(above, s.zt, (t) => Math.min(a, al(t.fl)));
+        if (cast.length) { sink.shade(cast, f.pts); sink.alpha(a); }
       }
       if (s.skip.length) {
         sink.lines(f.pts.flatMap((p, k) => (s.skip.includes(k) ? [] : [[p, f.pts[(k + 1) % f.pts.length], 'fg', 0.9, 1]])));

@@ -63,7 +63,8 @@ export function paintList(solids = building(), deg = 0) {
   let face = null;
   paint(solids, relations(solids), cam, SHEETS.at(-1).map((p) => [p[0], p[1], 0]), null, {
     alpha() {},
-    shade(polys, clip) {
+    shade(levels, clip) {
+      const polys = levels.flatMap(([, p]) => p); // la hero toate corpurile au opacitatea 1: o singură treaptă
       // decupajul geometric: intersecția cu fiecare umbră (convexă), orientate la fel ca umplerea să nu se cumuleze
       const out = [];
       for (const h of polys) {

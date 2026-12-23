@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs';
 import { buildingSvg, paintList } from '../src/lib/macheta-building.js';
 import { BUILDING, BUILDING_LEVEL, EDGE, FL, LIFT, PHI_DEG, building, camera, pl, project } from '../src/lib/macheta-geometry.js';
 import { facesOf, hull, order, paint, relations } from '../src/lib/macheta-paint.js';
-import { CYC, CYC0, END, NFL } from '../src/lib/macheta-timeline.js';import { SHEETS } from '../src/lib/macheta-terrain.js';
+import { CYC, CYC0, END, NFL } from '../src/lib/macheta-timeline.js';
+import { createTower } from '../src/scripts/macheta-tower.js';
+import { SHEETS } from '../src/lib/macheta-terrain.js';
 
 const SOLIDS = building();
 const REL = relations(SOLIDS); // aruncă la corpuri întrepătrunse
@@ -178,6 +180,43 @@ test('`paintList()` (SVG-ul) conține doar fețe desenate și de canvas la 0°, 
   let i = 0;
   for (const face of canvas) if (face === svg[i]) i++;
   assert.equal(i, svg.length, 'subșir al listei de pe canvas');
+});
+
+test('umbra unui corp are opacitatea suprafeței lui (dizolvare și naștere)', () => {
+  const alpha = (fl) => (fl > 9 ? 0.25 : 1);
+  const calls = [];
+  let receiver = 1;
+  paint(SOLIDS, REL, camera(0), SHEETS.at(-1).map(([x, y]) => [x, y, 0]), alpha, {
+    alpha(v) { receiver = v; },
+    shade(levels) { calls.push({ levels, receiver }); },
+    lines() {},
+    face() {},
+  });
+  const [ground, ...roofs] = calls;
+  const casters = SOLIDS.filter((s) => alpha(s.fl) === 0.25).length;
+  assert.ok(casters > 0 && casters < SOLIDS.length, 'proba are corpuri în ambele trepte');
+  // de la cea mai tare la cea mai slabă, fiecare treaptă cu umbrele corpurilor ei
+  assert.deepEqual(ground.levels.map(([v, polys]) => [v, polys.length]), [[1, SOLIDS.length - casters], [0.25, casters]]);
+  assert.ok(roofs.length > 0);
+  for (const { levels, receiver: a } of roofs) for (const [v] of levels) assert.ok(v <= a, `umbra (${v}) peste suprafața care o primește (${a})`);
+});
+
+test('pe canvas, o umbră slabă nu se cumulează peste una mai tare: zona deja umbrită se decupează', () => {
+  const log = [];
+  const state = {};
+  const g = new Proxy(state, {
+    get: (t, prop) => (prop in t ? t[prop] : (...args) => log.push([prop, args[0], t.globalAlpha, t.fillStyle])),
+  });
+  const tower = createTower((token) => token);
+  const shades = () => log.filter(([op, , , fill]) => op === 'fill' && fill === 'fg').map(([, , a]) => a);
+  const excluded = () => log.filter(([op, rule]) => op === 'clip' && rule === 'evenodd').length;
+  const plateau = SHEETS.at(-1).map(([x, y]) => [x, y, 0]);
+  tower.draw(g, 0, 1, plateau);
+  assert.equal(excluded(), 0, 'o singură treaptă: fără decupaje în plus');
+  log.length = 0;
+  tower.draw(g, 0, 1, plateau, (fl) => (fl > 9 ? 0.25 : 1));
+  assert.ok(excluded() > 0);
+  assert.ok(shades().some((a) => Math.abs(a - 0.11 * 0.25) < 1e-9), 'treapta slabă se umple cu opacitatea ei');
 });
 
 /** Căile pline ale clădirii dintr-un SVG (fără umbre și fără linii), ca poligoane cu culoarea / clasa lor. */
