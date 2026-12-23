@@ -208,7 +208,9 @@ function floorShadows(S, tau) {
     if (m === 1) return s;
     const under = walls.find((g) => g.tag === `g-${s.tag.slice(2)}`);
     const mix = (a, b) => a + (b - a) * m;
-    return { ...s, poly: s.poly.map((p, i) => p.map((v, k) => mix(under.poly[i][k], v))), zt: s.zt.map((v, i) => mix(s.zb[i], v)) };
+    const zt = s.zt.map((v, i) => mix(s.zb[i], v));
+    // tăiată la sol: altfel un vârf de sub teren intră dintr-odată în umbră când urcă deasupra lui
+    return { ...s, poly: clipPoly(s.poly.map((p, i) => p.map((v, k) => mix(under.poly[i][k], v))), zt), zt };
   });
   // ordinea corpurilor rămâne cea din `S`: umbra finală iese identică
   const casters = S.flatMap((s) => {

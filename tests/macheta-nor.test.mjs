@@ -23,7 +23,7 @@ const CODE = SOURCE.replace(/^import \{([^}]*)\} from '([^']*)';$/gm, (all, name
 });
 assert.notEqual(CODE, SOURCE, 'importurile nu au fost găsite în sursă');
 // sonda: la sfârșitul generării, testul primește tablourile punctelor (închise în IIFE)
-const PROBED = CODE.replace('    NT = nt;\n', '    NT = nt;\n    mods.probe?.({ N: n6, NT: nt, WX, WY, WZ, T0, TF, GT, GR });\n');
+const PROBED = CODE.replace('    NT = nt;\n', '    NT = nt;\n    mods.probe?.({ N: n6, NT: nt, WX, WY, WZ, T0, TF, GT, GR, CL });\n');
 assert.notEqual(PROBED, CODE, 'sfârșitul generării nu a fost găsit în sursă');
 const POINT_TOKENS = { '--color-accent': '#006D78', '--color-fg-muted': '#263746', '--color-fg': '#101820' };
 // culorile clădirii (BUILDING_PAINT) vin tot din tokeni
@@ -669,6 +669,44 @@ test('fiecare punct al clădirii aterizează înaintea suprafeței din locul lui
     assert.equal(next, pts.N, 'toate punctele clădirii au fost verificate');
     assert.ok(back > 1000, `puncte pe fețele din spate: ${back}`);
   }
+});
+
+test('naștere: un punct aterizat rămâne aprins la opacitatea lui întreagă până când suprafața din locul lui e plină', () => {
+  let pts = null;
+  const p = setup({ probe: (x) => { pts = x; } });
+  START(p);
+  const solids = geo.building();
+  const CLA = /CLA = \[([^\]]*)\]/.exec(SOURCE)?.[1].split(',').map(Number);
+  const landed = Math.max(tl.ECHO + tl.SETTLE, tl.FALL + tl.FRESH);
+  let checked = 0;
+  for (const until of [1500, 2400, 3200]) {
+    p.run(until);
+    p.log.draws.length = 0;
+    p.tick(p.now() + 16);
+    const tt = p.now();
+    const kp = p.canvas().width / 1000;
+    const cam = geo.camera(tl.cameraDeg(tt, 0));
+    const at = new Map();
+    for (const d of p.log.draws) {
+      const key = `${Math.floor(d.x + d.w / 2)} ${Math.floor(d.y + d.h / 2)}`;
+      at.set(key, [...(at.get(key) ?? []), d]);
+    }
+    solids.forEach((s, k) => {
+      for (const [n, from, to] of pts.GR[k]) {
+        if (n[0] * cam.v[0] + n[1] * cam.v[1] + n[2] * cam.v[2] <= 1e-6) continue;
+        for (let i = from; i < to; i++) {
+          if (tt < pts.T0[i] + landed || tt >= pts.TF[i]) continue;
+          const [x, y] = geo.project(cam, [pts.WX[i], pts.WY[i], pts.WZ[i]]).map((v) => v * kp);
+          const alpha = Math.round(CLA[pts.CL[i]] * 16) / 16;
+          const found = [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => (at.get(`${Math.floor(x) + dx} ${Math.floor(y) + dy}`) ?? [])
+            .some((d) => Math.abs(d.x + d.w / 2 - x) < 0.01 && Math.abs(d.y + d.h / 2 - y) < 0.01 && Math.abs(d.alpha - alpha) < 1e-9)));
+          assert.ok(found, `${s.tag}, punctul ${i}, ${tt} ms: nu are opacitatea ${alpha}`);
+          checked++;
+        }
+      }
+    });
+  }
+  assert.ok(checked > 300, `${checked} puncte`);
 });
 
 test('dizolvare: fiecare punct apare cât suprafața din locul lui se stinge și doar pe partea văzută, și dinăuntru', () => {

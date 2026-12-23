@@ -329,6 +329,58 @@ test('umbra de pe teren e lipită de clădire în orice moment: fără pete desp
   }
 });
 
+/** Umbra de teren de la momentul `tau`, pentru corpurile date. */
+const floorAt = (solids, tau) => {
+  let out = [];
+  paint(solids, [], camera(0), PLATEAU, tau, { solid() {}, face() {}, lines() {}, shade(polys, clip) { if (clip === PLATEAU) out = polys; } });
+  return out;
+};
+
+/** Reuniunea poligoanelor pe un raster în plan (o unitate pe celulă), linie cu linie. */
+const [RX0, RY0, RW, RH] = [-340, -300, 640, 560];
+function raster(polys) {
+  const out = new Uint8Array(RW * RH);
+  for (const P of polys) {
+    const ys = P.map((p) => p[1]);
+    for (let j = Math.max(0, Math.floor(Math.min(...ys)) - RY0); j < Math.min(RH, Math.max(...ys) - RY0); j++) {
+      const y = RY0 + j + 0.5;
+      const xs = P.flatMap((a, i) => {
+        const b = P[(i + 1) % P.length];
+        return (a[1] > y) !== (b[1] > y) ? [a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1])] : [];
+      }).sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        out.fill(1, j * RW + Math.max(0, Math.ceil(xs[k] - RX0 - 0.5)), j * RW + Math.max(0, Math.ceil(xs[k + 1] - RX0 - 0.5)));
+      }
+    }
+  }
+  return out;
+}
+const FOOT = raster(SOLIDS.filter((s) => !s.zb).map((s) => s.poly));
+/** Celulele de umbră din afara amprentei pereților. */
+const outside = (polys) => raster(polys).map((v, c) => (v && !FOOT[c] ? 1 : 0));
+const count = (cells) => cells.reduce((n, v) => n + v, 0);
+
+test('umbra de pe teren crește continuu: la un pas de 0,001 se schimbă sub 0,6% din aria finală', () => {
+  const full = count(outside(floorAt(SOLIDS, Infinity)));
+  let prev = outside(floorAt(SOLIDS, 0));
+  for (let k = 1; k <= Math.ceil((1 + BAND) * 1000) + 1; k++) {
+    const now = outside(floorAt(SOLIDS, k / 1000));
+    const changed = now.reduce((n, v, c) => n + (v ^ prev[c]), 0);
+    assert.ok(changed < 0.006 * full, `tau ${k / 1000}: ${((100 * changed) / full).toFixed(2)}% dintr-un pas`);
+    prev = now;
+  }
+});
+
+test('plăcile de acoperiș lărgesc umbra de teren treptat, abia după ce toți pereții sunt întregi', () => {
+  const bare = SOLIDS.filter((s) => !s.facet);
+  const from = Math.max(...SOLIDS.filter((s) => s.mat === 'glass').map((s) => s.t1));
+  for (let k = 1; k / 100 <= from + BAND / 2; k++) assert.deepEqual(floorAt(SOLIDS, k / 100), floorAt(bare, k / 100), `tau ${k / 100}: placa lasă umbră prea devreme`);
+  const spread = (tau) => count(outside(floorAt(SOLIDS, tau))) - count(outside(floorAt(bare, tau)));
+  const full = spread(Infinity);
+  const half = spread(BAND / 2 + (from + 1) / 2);
+  assert.ok(half > 0.2 * full && half < 0.8 * full, `la jumătate: ${half} din ${full}`);
+});
+
 test('canvas: opacitatea locală = (tau − T) / BAND în orice punct al unei fețe atinse de front', () => {
   const ink = '#abcdef';
   const tower = createTower(() => ink);

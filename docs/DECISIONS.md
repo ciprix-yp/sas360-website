@@ -85,7 +85,7 @@ După corecturile de la QA, review și design (măsurat de executant): 1368 de t
 cronologie; `test:screen` 893 de verificări, 0 căderi; chunk-ul `MachetaScene` 22.759 B (10.258 B gzip; plafoane 25.600 și
 11.392); posterul 16.028 B; CLS 0,0000 și LCP 1476–1480 ms, emulat.
 
-Cu nașterea continuă (măsurat de executant): 1380 de teste; chunk-ul `MachetaScene` 24.595 B (11.121 B gzip; aceleași
+Cu nașterea continuă (măsurat de executant): 1383 de teste; chunk-ul `MachetaScene` 24.604 B (11.124 B gzip; aceleași
 plafoane); posterul neschimbat (16.028 B). Salt maxim la 40 ms, pe toate cele 360 de unghiuri, la pas de 1 ms, cu și fără
 pereții din spate: 2,47% la naștere și 3,88% la dizolvare. Măsura e suma arie × opacitate a fețelor văzute de cameră, fără
 ocluzie, ca procent din totalul lor la același unghi.
