@@ -5,14 +5,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildingSvg, paintList } from '../src/lib/macheta-building.js';
-import { BUILDING, BUILDING_LEVEL, EDGE, FL, LIFT, PHI_DEG, building, camera, pl, project } from '../src/lib/macheta-geometry.js';
+import { BAND, BUILDING, BUILDING_LEVEL, EDGE, LIFT, PHI_DEG, building, camera, growAt, pl, project } from '../src/lib/macheta-geometry.js';
 import { BUILDING_PAINT, clipPoly, facesOf, hull, leftOf, order, paint, relations, shadowCasters, shadowOn } from '../src/lib/macheta-paint.js';
-import { CYC, CYC0, DISS, DPRE, DSOLID, DSTEP, END, FS, NFL, PTS_END, SOLID, SOLID_D, T_B0 } from '../src/lib/macheta-timeline.js';
+import { CYC, CYC0, DFRONT, DPRE, END, GROW0, GROW1, tauAt, tauBack } from '../src/lib/macheta-timeline.js';
 import { SMALL_SCENE, createTower } from '../src/scripts/macheta-tower.js';
 import { SHEETS } from '../src/lib/macheta-terrain.js';
 
 const SOLIDS = building();
 const REL = relations(SOLIDS); // aruncă la corpuri întrepătrunse
+const PLATEAU = SHEETS.at(-1).map(([x, y]) => [x, y, 0]);
 const DEGREES = Array.from({ length: 360 }, (_, i) => i);
 const VERTICES = SOLIDS.flatMap((s) => s.poly.flatMap(([x, y]) => [[x, y, pl(s.zb, x, y)], [x, y, pl(s.zt, x, y)]]));
 const sheetsOnScreen = (cam) => SHEETS.flatMap((sheet, k) => sheet.map(([x, y]) => {
@@ -76,12 +77,12 @@ test('scena nu e tăiată: foile (cu muchia) și clădirea rămân în 1000 × 9
   }
 });
 
-/** Fețele desenate de `paint()` la unghiul `deg`, pe ecran, cu adâncimea (spre cameră) ca funcție afină de (X, Y). */
-function drawn(deg) {
+/** Fețele desenate de `paint()` la unghiul `deg` și momentul `tau`, pe ecran, cu adâncimea (spre cameră) ca funcție afină de (X, Y). */
+function drawn(deg, tau) {
   const cam = camera(deg);
   const out = [];
-  paint(SOLIDS, REL, cam, SHEETS.at(-1).map(([x, y]) => [x, y, 0]), null, {
-    alpha() {},
+  paint(SOLIDS, REL, cam, SHEETS.at(-1).map(([x, y]) => [x, y, 0]), tau, {
+    solid() {},
     shade() {},
     lines() {},
     face(pts) {
@@ -149,17 +150,70 @@ test('ordinea de desen: în fiecare punct eșantionat, ultima față desenată e
   }
 });
 
-test('nașterea: perechile apar pe aceeași treaptă, acoperișul la sticlă + 1, maximum 18 (NFL − 1)', () => {
-  assert.equal(FL.w2, FL.w3);
-  assert.equal(FL.c2, FL.c4);
-  assert.equal(FL.w1, FL.w4);
-  const byTag = Object.fromEntries(SOLIDS.map((s) => [s.tag, s.fl]));
-  for (const k of Object.keys(FL)) {
-    assert.equal(byTag[`g-${k}`], FL[k], `sticla ${k}`);
-    assert.equal(byTag[`r-${k}`], Math.min(18, FL[k] + 1), `acoperișul ${k}`);
+test('câmpul de creștere: T în [0, 1], nu mai mare jos decât sus pe pereți, continuu între corpurile vecine', () => {
+  const T = SOLIDS.map((s) => s.poly.flatMap((p) => [s.zb, s.zt].map((z) => growAt(s, [...p, pl(z, ...p)]))));
+  // capătul de jos al rampei w1 coboară puțin sub sol, de unde toleranța
+  assert.ok(Math.min(...T.flat()) > -0.02 && Math.abs(Math.max(...T.flat()) - 1) < 1e-9);
+  SOLIDS.forEach((s, i) => assert.ok(Math.abs(s.t0 - Math.min(...T[i])) < 1e-9 && Math.abs(s.t1 - Math.max(...T[i])) < 1e-9, s.tag));
+  const roofs = SOLIDS.filter((s) => s.tag.startsWith('r-'));
+  for (const a of roofs) for (const b of roofs) for (const p of a.poly) {
+    if (a !== b && b.poly.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6)) {
+      assert.ok(Math.abs(growAt(a, [...p, 0]) - growAt(b, [...p, 0])) < 1e-6, `${a.tag} / ${b.tag}: front rupt`);
+    }
   }
-  assert.ok(Math.max(...SOLIDS.map((s) => s.fl)) <= 18);
-  assert.equal(NFL, 19);
+});
+
+test('ritmul: suprafața crește continuu — cel mult 4% din total și cel puțin 0,2% la fiecare 40 ms, la orice unghi, cu și fără pereții din spate', () => {
+  const E = [];
+  for (const s of SOLIDS) {
+    for (const f of facesOf(s.young ?? s)) {
+      const [o, ...P] = f.pts;
+      for (let i = 0; i + 1 < P.length; i++) {
+        const [u, v] = [P[i].map((q, k) => q - o[k]), P[i + 1].map((q, k) => q - o[k])];
+        const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+        const n = 12;
+        for (let x = 0; x < n; x++) for (let y = 0; x + y < n; y++) for (const d of x + y < n - 1 ? [1 / 3, 2 / 3] : [1 / 3]) {
+          E.push([growAt(s, o.map((q, k) => q + (u[k] * (x + d) + v[k] * (y + d)) / n)), area / n / n, f.n, s.mat === 'glass']);
+        }
+      }
+    }
+  }
+  for (const inside of [false, true]) for (let deg = 0; deg < 360; deg += 15) {
+    const { v } = camera(deg);
+    const w = E.map(([, a, n, glass]) => {
+      const q = n[0] * v[0] + n[1] * v[1] + n[2] * v[2];
+      return a * (inside && glass ? Math.abs(q) : Math.max(0, q));
+    });
+    const all = w.reduce((a, b) => a + b);
+    const at = (tau) => E.reduce((sum, [T], i) => sum + w[i] * Math.max(0, Math.min(1, (tau - T) / BAND)), 0) / all;
+    const S = (t) => at(tauAt(t));
+    let last = 0;
+    for (let t = GROW0 + 40; t <= GROW1; t += 40) {
+      const now = S(t);
+      assert.ok(now - last <= 0.04, `${deg}°, ${t} ms: salt ${((now - last) * 100).toFixed(1)}%`);
+      if (now > 0.02 && now < 0.98) assert.ok(now - last >= 0.002, `${deg}°, ${t} ms: pauză`);
+      last = now;
+    }
+    // dizolvarea: același câmp, invers
+    for (let u = DPRE; u <= DPRE + DFRONT; u += 20) {
+      const gone = at(tauBack(u)) - at(tauBack(u + 40));
+      assert.ok(gone <= 0.04, `${deg}°, dizolvare ${u} ms: salt ${(gone * 100).toFixed(1)}%`);
+    }
+  }
+});
+
+test('ordinea de desen rămâne corectă și pe clădirea neterminată', () => {
+  for (const tau of [0.2, 0.4, 0.6, 0.8, 1]) for (let deg = 0; deg < 360; deg += 10) {
+    const faces = drawn(deg, tau);
+    let wrong = 0;
+    for (let y = 203; y < 800; y += 9) for (let x = 103; x < 900; x += 9) {
+      const at = faces.map((f) => (x < f.box[0] || x > f.box[1] || y < f.box[2] || y > f.box[3] ? 0 : where(x, y, f.q)));
+      if (at.includes(-1) || !at.includes(1)) continue;
+      const d = faces.filter((f, i) => at[i] > 0).map((f) => f.depth(x, y));
+      if (Math.max(...d) - d.at(-1) > 1) wrong++;
+    }
+    assert.equal(wrong, 0, `tau ${tau}, ${deg}°: ${wrong} puncte`);
+  }
 });
 
 test('cronologia rămâne: END 4800, CYC0 9670, CYC 8870', () => {
@@ -169,8 +223,8 @@ test('cronologia rămâne: END 4800, CYC0 9670, CYC 8870', () => {
 test('`paintList()` (SVG-ul) conține doar fețe desenate și de canvas la 0°, în aceeași ordine și cu aceleași clase', () => {
   const canvas = [];
   const cam = camera(0);
-  paint(building(), relations(building()), cam, SHEETS.at(-1).map(([x, y]) => [x, y, 0]), null, {
-    alpha() {},
+  paint(building(), relations(building()), cam, SHEETS.at(-1).map(([x, y]) => [x, y, 0]), undefined, {
+    solid() {},
     shade() {},
     lines() {},
     face(pts, cls) { canvas.push(`${cls} ${JSON.stringify(pts.map((p) => project(cam, p)))}`); },
@@ -182,57 +236,76 @@ test('`paintList()` (SVG-ul) conține doar fețe desenate și de canvas la 0°, 
   assert.equal(i, svg.length, 'subșir al listei de pe canvas');
 });
 
-/** O probă cu umbră pe acoperiș: un corp jos (treapta 0) și, spre lumină, unul înalt (treapta 10). Clădirea de azi n-are
-    nicio pereche de acest fel (vezi testul perechilor), deci regula opacității se verifică pe proba asta. */
+/** O probă cu umbră pe acoperiș: un corp jos și, spre lumină, unul înalt. Clădirea de azi n-are
+    nicio pereche de acest fel (vezi testul perechilor), deci regula se verifică pe proba asta. */
 function shadowProbe() {
-  const box = (tag, x0, x1, top, fl) => ({
-    tag, fl, poly: [[x0, 0], [x1, 0], [x1, 100], [x0, 100]], zb: 0, zt: top, mat: 'frame', skip: [], lines: [], bands: [], recv: true, cast: true,
+  const box = (tag, x0, x1, top) => ({
+    tag, poly: [[x0, 0], [x1, 0], [x1, 100], [x0, 100]], zb: 0, zt: top, mat: 'frame', timing: [0, 0, 0, 0], t0: 0, t1: 0, skip: [], lines: [], bands: [], recv: true, cast: true,
   });
-  return [box('jos', 0, 100, 10, 0), box('sus', -40, -5, 100, 10)];
+  return [box('jos', 0, 100, 10), box('sus', -40, -5, 100)];
 }
 
-test('umbra unui corp are opacitatea suprafeței lui (dizolvare și naștere)', () => {
-  const alpha = (fl) => (fl > 9 ? 0.25 : 1);
-  const calls = [];
-  let receiver = 1;
-  paint(SOLIDS, REL, camera(0), SHEETS.at(-1).map(([x, y]) => [x, y, 0]), alpha, {
-    alpha(v) { receiver = v; },
-    shade(levels) { calls.push({ levels, receiver }); },
-    lines() {},
-    face() {},
-  });
-  const [ground, ...roofs] = calls;
-  const casters = SOLIDS.filter((s) => alpha(s.fl) === 0.25).length;
-  assert.ok(casters > 0 && casters < SOLIDS.length, 'proba are corpuri în ambele trepte');
-  // de la cea mai tare la cea mai slabă, fiecare treaptă cu umbrele corpurilor ei
-  assert.deepEqual(ground.levels.map(([v, polys]) => [v, polys.length]), [[1, SOLIDS.length - casters], [0.25, casters]]);
-  for (const { levels, receiver: a } of roofs) for (const [v] of levels) assert.ok(v <= a, `umbra (${v}) peste suprafața care o primește (${a})`);
-  // pe acoperiș: umbra ia minimul dintre opacitatea corpului care o aruncă și a suprafeței care o primește
-  const probe = shadowProbe();
-  for (const [low, high, expected] of [[1, 0.25, 0.25], [0.25, 1, 0.25], [1, 1, 1]]) {
-    const onRoof = [];
-    let a = 1;
-    paint(probe, relations(probe), camera(0), SHEETS.at(-1).map(([x, y]) => [x, y, 0]), (fl) => (fl ? high : low), {
-      alpha(v) { a = v; },
-      shade(levels, clip) { if (clip[0][2] === 10) onRoof.push({ levels: levels.map(([v]) => v), a }); },
-      lines() {},
-      face() {},
-    });
-    assert.deepEqual(onRoof, [{ levels: [expected], a: low }]);
+test('umbra de pe teren crește odată cu clădirea și, cât e neterminată, cade doar în afara pereților', () => {
+  const area = (Q) => Math.abs(Q.reduce((sum, p, i) => { const q = Q[(i + 1) % Q.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+  const at = (tau) => {
+    const calls = [];
+    paint(SOLIDS, REL, camera(0), PLATEAU, tau, { solid() {}, shade(polys, clip, holes) { if (clip === PLATEAU) calls.push([polys, holes]); }, lines() {}, face() {} });
+    assert.ok(calls.length < 2);
+    return calls[0] ?? [[], []];
+  };
+  assert.deepEqual(at(0), [[], []], 'fără umbră înainte de primul perete');
+  const walls = SOLIDS.filter((s) => s.tag.startsWith('g-') && s.tag !== 'g-w5').length;
+  let last = 0;
+  for (let tau = 0.1; tau < 1 + BAND; tau += 0.05) {
+    const [polys, holes] = at(tau);
+    const now = polys.reduce((sum, Q) => sum + area(Q), 0);
+    assert.ok(now >= last - 1e-6, `tau ${tau}`);
+    assert.equal(holes.length, walls, `tau ${tau}: amprenta pereților rămâne descoperită`);
+    last = now;
+  }
+  assert.deepEqual(at(1 + BAND), at(Infinity));
+  assert.deepEqual(at(Infinity)[1], []);
+});
+
+test('volumul: acoperișul nu apare înaintea peretelui de sub el, iar pereții din spate se văd până se închide', () => {
+  const by = (tag) => SOLIDS.find((s) => s.tag === tag);
+  for (const g of SOLIDS.filter((s) => s.tag.startsWith('g-'))) {
+    const roof = by(g.tag.replace('g-', 'r-'));
+    for (const p of g.poly) assert.ok(growAt(roof, [...p, 0]) >= growAt(g, [...p, pl(g.zt, ...p)]) - 0.01, `${roof.tag} înaintea ${g.tag}`);
+  }
+  for (const deg of [0, 90, 200]) {
+    const cam = camera(deg);
+    const run = (tau) => {
+      const seen = { back: 0, done: [] };
+      paint(SOLIDS, REL, cam, PLATEAU, tau, {
+        solid() {}, shade() {}, lines() {},
+        face(pts, cls, line, band) { // normala din vârfuri, spre cameră sau nu
+          if (band) return;
+          const [a, b, , d] = pts;
+          const [u, w] = [b, d].map((q) => q.map((v, k) => v - a[k]));
+          const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+          if (cls === 'fr1' && n[0] * cam.v[0] + n[1] * cam.v[1] + n[2] * cam.v[2] < 0) seen.back++;
+        },
+        done(i, inside) { seen.done.push(`${i}${inside ? 'i' : ''}`); },
+      });
+      return seen;
+    };
+    const glass = SOLIDS.flatMap((s, i) => (s.mat === 'glass' ? [i] : []));
+    const start = run(-1); // punctele cad pe toți pereții înainte să existe vreo suprafață
+    assert.equal(start.back, 0);
+    for (const i of glass) assert.ok(start.done.includes(`${i}i`) && start.done.indexOf(`${i}i`) < start.done.indexOf(`${i}`), `${i}`);
+    assert.ok(run(0.7).back >= 6, `${deg}°`);
+    const end = run(Infinity);
+    assert.ok(end.back === 0 && !end.done.some((d) => d.endsWith('i')), `${deg}°: clădirea întreagă nu desenează interiorul`);
   }
 });
 
-const PLATEAU = SHEETS.at(-1).map(([x, y]) => [x, y, 0]);
-const smooth = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p));
-
 test('orice clasă trimisă la sink.face există în BUILDING_PAINT: naștere, repaus, dizolvare, mai multe unghiuri', () => {
-  const phases = [null];
-  for (let bt = T_B0; bt <= PTS_END; bt += 100) phases.push((f) => smooth((bt - FS[f] - SOLID) / SOLID_D));
-  for (let u = 0; u <= DISS; u += 100) phases.push((f) => 1 - smooth((u - DPRE - (NFL - 1 - f) * DSTEP) / DSOLID));
+  const phases = [Infinity, ...Array.from({ length: 24 }, (_, i) => i * 0.05)];
   for (let deg = 0; deg < 360; deg += 15) {
-    for (const alpha of phases) {
-      paint(SOLIDS, REL, camera(deg), PLATEAU, alpha, {
-        alpha() {},
+    for (const tau of phases) {
+      paint(SOLIDS, REL, camera(deg), PLATEAU, tau, {
+        solid() {},
         shade() {},
         lines() {},
         face(pts, cls, stroke) {
@@ -247,8 +320,8 @@ test('SVG-ul are aceleași linii ca pe canvas la 0° (montanții nu se pierd sub
   const cam = camera(0);
   const faces = [];
   const lines = [];
-  paint(SOLIDS, REL, cam, PLATEAU, null, {
-    alpha() {},
+  paint(SOLIDS, REL, cam, PLATEAU, undefined, {
+    solid() {},
     shade() {},
     lines(list) { for (const [a, b] of list) lines.push({ q: [project(cam, a), project(cam, b)], after: faces.length }); },
     face(pts) { faces.push(pts.map((p) => project(cam, p))); },
@@ -292,8 +365,8 @@ test('umbrele pe acoperișuri: se calculează doar perechile care desenează cev
     const rel = solids === SOLIDS ? REL : relations(solids);
     for (const deg of [0, 90, 200]) {
       const calls = [];
-      paint(solids, rel, camera(deg), PLATEAU, null, { alpha() {}, shade(levels, clip) { calls.push({ levels, clip }); }, lines() {}, face() {} });
-      for (const { levels, clip } of calls.slice(1)) assert.ok(levels.some(([, polys]) => polys.some((h) => drawn(h, clip))), `${deg}°: umbră care nu desenează nimic`);
+      paint(solids, rel, camera(deg), PLATEAU, undefined, { solid() {}, shade(polys, clip) { calls.push({ polys, clip }); }, lines() {}, face() {} });
+      for (const { polys, clip } of calls.slice(1)) assert.ok(polys.some((h) => drawn(h, clip)), `${deg}°: umbră care nu desenează nimic`);
       if (solids === probe) onRoofs += calls.length - 1;
     }
   }
@@ -328,22 +401,19 @@ test('aripile se leagă: corpurile vecine din lanț au capetele pe aceleași pun
   }
 });
 
-test('pe canvas, o umbră slabă nu se cumulează peste una mai tare: zona deja umbrită se decupează', () => {
+test('pe canvas, umbrele unui apel se umplu o singură dată (nu se cumulează), cu opacitatea lor', () => {
   const log = [];
-  const state = {};
-  const g = new Proxy(state, {
-    get: (t, prop) => (prop in t ? t[prop] : (...args) => log.push([prop, args[0], t.globalAlpha, t.fillStyle])),
+  const g = new Proxy({}, {
+    get: (t, prop) => (prop in t ? t[prop] : prop === 'createLinearGradient' ? () => ({ addColorStop() {} }) : (...args) => log.push([prop, args[0], t.globalAlpha, t.fillStyle])),
   });
   const tower = createTower((token) => token);
-  const shades = () => log.filter(([op, , , fill]) => op === 'fill' && fill === 'fg').map(([, , a]) => a);
-  const excluded = () => log.filter(([op, rule]) => op === 'clip' && rule === 'evenodd').length;
-  const plateau = SHEETS.at(-1).map(([x, y]) => [x, y, 0]);
-  tower.draw(g, 0, 1, plateau);
-  assert.equal(excluded(), 0, 'o singură treaptă: fără decupaje în plus');
-  log.length = 0;
-  tower.draw(g, 0, 1, plateau, (fl) => (fl > 9 ? 0.25 : 1));
-  assert.ok(excluded() > 0);
-  assert.ok(shades().some((a) => Math.abs(a - 0.11 * 0.25) < 1e-9), 'treapta slabă se umple cu opacitatea ei');
+  const shades = (tau) => {
+    log.length = 0;
+    tower.draw(g, 0, 1, PLATEAU, tau);
+    return log.filter(([op, , , fill]) => op === 'fill' && fill === 'fg').map(([, , a]) => a);
+  };
+  assert.deepEqual(shades(Infinity), [0.11]);
+  assert.deepEqual(shades(0.3), [0.11]);
 });
 
 test('scenă mică: conturul are cel puțin 1 px de canvas și hașura acoperișului lipsește; altfel desenul e neschimbat', () => {
@@ -351,7 +421,7 @@ test('scenă mică: conturul are cel puțin 1 px de canvas și hașura acoperiș
     const strokes = [];
     const state = {};
     const g = new Proxy(state, { get: (t, prop) => (prop in t ? t[prop] : () => { if (prop === 'stroke') strokes.push([t.strokeStyle, t.lineWidth]); }) });
-    createTower((token) => token).draw(g, 0, kp, PLATEAU, null, small);
+    createTower((token) => token).draw(g, 0, kp, PLATEAU, undefined, small);
     return { outline: strokes.filter(([c]) => c === 'fg').map(([, w]) => w), hatch: strokes.filter(([c]) => c === 'accent').length };
   };
   const full = draw(0.3, false);
@@ -404,8 +474,8 @@ test('posterul arată clădirea de pe canvas la 0°: în fiecare punct eșantion
   };
   const cam = camera(0);
   const canvas = [];
-  paint(SOLIDS, REL, cam, SHEETS.at(-1).map(([x, y]) => [x, y, 0]), null, {
-    alpha() {},
+  paint(SOLIDS, REL, cam, SHEETS.at(-1).map(([x, y]) => [x, y, 0]), undefined, {
+    solid() {},
     shade() {},
     lines() {},
     face(pts, cls) { canvas.push({ q: pts.map((p) => project(cam, p)), value: paintOf(cls) }); },

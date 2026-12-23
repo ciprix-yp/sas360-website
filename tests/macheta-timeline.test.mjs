@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as tl from '../src/lib/macheta-timeline.js';
+import { BAND } from '../src/lib/macheta-geometry.js';
 
 const { CAMERA, END, CYC0, CYC, DZ0, DZ, DISS, HOLD, BREATH, PTS_END, REB } = tl;
 
@@ -19,13 +20,17 @@ test('cronologia: sumele fazelor dau 9670 ms (ciclul 1) și 8870 ms (ciclurile u
   assert.equal(END, 4800);
 });
 
-test('treptele: începuturile cresc strict, pașii se strâng de la STEP0 la STEP1', () => {
-  assert.equal(tl.FS.length, tl.NFL);
-  for (let k = 1; k < tl.NFL; k++) {
-    const step = tl.FS[k] - tl.FS[k - 1];
-    assert.ok(step <= tl.STEP0 && step >= tl.STEP1 - 1e-9, `pasul ${k}: ${step}`);
+test('creșterea: `tau` urcă strict de la 0 la 1 + BAND, fără trepte; `growTime` și `backTime` sunt inversele', () => {
+  assert.equal(tl.PACE[0], 0);
+  assert.equal(tl.PACE.at(-1), 1);
+  assert.ok(Math.abs(tl.tauAt(tl.GROW0)) < 1e-9 && Math.abs(tl.tauAt(tl.GROW1) - 1 - BAND) < 1e-9);
+  assert.ok(Math.abs(tl.tauBack(tl.DPRE) - 1 - BAND) < 1e-9 && Math.abs(tl.tauBack(tl.DPRE + tl.DFRONT)) < 1e-9);
+  for (let t = tl.GROW0; t < tl.GROW1; t += 20) {
+    assert.ok(tl.tauAt(t + 20) > tl.tauAt(t), `${t} ms`);
+    assert.ok(Math.abs(tl.growTime(tl.tauAt(t)) - t) < 1e-6, `invers la ${t} ms`);
   }
-  assert.equal(tl.FS[0], tl.T_B0);
+  for (let u = tl.DPRE; u < tl.DPRE + tl.DFRONT; u += 20) assert.ok(Math.abs(tl.backTime(tl.tauBack(u)) - u) < 1e-6);
+  assert.equal(tl.DPRE + tl.DFRONT + tl.DRISE, DISS);
 });
 
 test('phase(): ciclul 1 pe [0, CYC0), apoi cicluri de CYC ms; nu sare la graniță', () => {
@@ -37,10 +42,10 @@ test('phase(): ciclul 1 pe [0, CYC0), apoi cicluri de CYC ms; nu sare la graniț
   assert.deepEqual(tl.phase(CYC0 + 5 * CYC + 123), [6, 123]);
 });
 
-test('foile pline: întârzierea crește cu nivelul și ultima foaie e plină înainte de prima treaptă a clădirii', () => {
+test('foile pline: întârzierea crește cu nivelul și ultima foaie e plină înaintea primului loc plin al clădirii', () => {
   const s = [0, 1, 2, 3, 4, 5].map(tl.sheetT);
   for (let k = 1; k < s.length; k++) assert.ok(s[k] > s[k - 1], `foaia ${k}`);
-  assert.ok(s[5] + 500 <= tl.FS[0] + tl.SOLID + tl.SOLID_D, 'terenul e plin la prima treaptă');
+  assert.ok(s[5] + 500 <= tl.growTime(BAND), 'terenul e plin când primul loc al clădirii e plin');
 });
 
 test('camera, în funcție de scroll: determinist, reversibil, cu clamp 0…orbit', () => {

@@ -21,6 +21,7 @@ const CSS_SRC = readFileSync(new URL('../src/styles/macheta.css', import.meta.ur
 // Plafonul minificat: MAX_MIN = floor(M × 1,2 / 1024) × 1024 = floor(25,18) × 1024 = 25.600 B. Plafonul gzip:
 // MAX_GZIP = ceil(MAX_MIN × G / M / 64) × 64 = ceil(11.336,0 / 64) × 64 = ceil(177,1) × 64 = 11.392 B. La o schimbare de cod
 // se remăsoară M și G și se recalculează cu aceeași formulă (valorile de mai jos sunt cele măsurate, plafoanele se derivă).
+// Cu nașterea continuă (ADR-0030): 24.159 B / 10.940 B gzip. Valorile de referință de mai jos rămân, ca plafoanele să nu crească.
 const MEASURED_MIN = 21490;
 const MEASURED_GZIP = 9516;
 const MAX_MIN = Math.floor((MEASURED_MIN * 1.2) / 1024) * 1024;
@@ -301,7 +302,7 @@ test('nor: sub `.nor-on` foile devin pline după SHEET_FILL (src/lib/macheta-tim
   const { start, step, curve } = SHEET_FILL;
   assert.equal(norFirstSheet, start);
   assert.equal(Math.round(sheet.delay), start + 5 * (step - 5 * curve), 'ultima foaie (k = 5)');
-  // foile pline înainte de prima treaptă a clădirii: ultima foaie se termină înainte ca ea să înceapă să capete suprafețe
+  // foile pline devreme (momentul față de clădire: tests/macheta-timeline.test.mjs), deci cel târziu înainte de END
   assert.ok(sheet.end < END_MS, `foile se termină la ${sheet.end} ms < END`);
   // `.bld` are o întârziere mai mare decât END: în ciclul 1 animația nu pornește niciodată (la `is-done` dispare și `.bld` e plin)
   assert.ok(nor.find((x) => x.target === '.bld').delay > END_MS, 'SVG-ul clădirii nu apare în timpul nașterii');

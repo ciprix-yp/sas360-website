@@ -51,11 +51,17 @@ export const BUILDING = {
   band: [22, 27], // planșeul dintre parter și etaj (repetat din 27 în 27)
   soffit: [40, 34], // placa de sub consolă: de la T - 40 la T - 34
 };
-/** Treapta de naștere a sticlei pe fiecare corp; acoperișul lui vine o treaptă mai târziu. Întâi colțul c3, apoi câte două
-    laturi deodată, în ambele sensuri: niciun cadru parțial nu arată o singură bară. Colțurile c2 și c4 vin odată cu
-    aripile lor, iar w1 și w4 la o singură treaptă după, când primele două sunt abia pe la jumătate: „U”-ul se citește
-    înainte ca două aripi să fie pline. */
-export const FL = { c3: 0, w2: 3, w3: 3, c2: 3, c4: 3, w1: 4, w4: 4, w5: 16 };
+/** Câmpul de creștere: fiecare punct al clădirii are un moment T în [0, 1], funcție liniară pe fiecare corp și continuă de
+    la un corp la vecin. Pereții: `wall` × cotă (de jos în sus); consola la fel, cu până la `arm` mai târziu spre capăt.
+    Acoperișul pornește de pe pereții de afară și se închide la curte: `level` = momentul marginii dinspre curte în cele cinci
+    noduri ale lui `zs`, minus `across` × distanța de la ea (1 = marginea de afară; colțurile de afară au 2, deci vin primele).
+    Suprafața dintr-un loc apare când timpul creșterii (`tau`) trece de T-ul locului: niciun corp nu apare întreg. */
+export const GROW = { level: [0.66, 0.68, 0.74, 0.8, 0.8], across: 0.28, wall: 0.004, arm: 0.1 };
+/** Lățimea frontului (în unități de T): pe atât trece suprafața de la 0 la 1. */
+export const BAND = 0.14;
+
+/** T-ul punctului `p` pe corpul `s`. */
+export const growAt = (s, p) => s.timing[0] + s.timing[1] * p[0] + s.timing[2] * p[1] + s.timing[3] * p[2];
 
 /** Coordonate locale ale clădirii -> parcelă. */
 export function toParcel([x, y]) {
@@ -131,13 +137,27 @@ export function building(b = BUILDING) {
     const k = (zb - za) / (c - a);
     return alongY ? [za - k * a, 0, k] : [za - k * a, k, 0];
   };
-  const Z = {
-    w1: ramp(true, y0 + 18, y1, zs[0], zs[1]), c2: [zs[1], 0, 0], w2: ramp(false, x0, x1, zs[1], zs[2]), c3: [zs[2], 0, 0],
-    w3: ramp(true, y1, y0, zs[2], zs[3]), c4: [zs[3], 0, 0], w4: ramp(false, x1, tip, zs[3], zs[4]),
+  const heights = (v) => {
+    const r = {
+      w1: ramp(true, y0 + 18, y1, v[0], v[1]), c2: [v[1], 0, 0], w2: ramp(false, x0, x1, v[1], v[2]), c3: [v[2], 0, 0],
+      w3: ramp(true, y1, y0, v[2], v[3]), c4: [v[3], 0, 0], w4: ramp(false, x1, tip, v[3], v[4]),
+    };
+    r.w5 = r.w4;
+    return r;
   };
-  Z.w5 = Z.w4;
+  const Z = heights(zs);
   // fețele comune cu vecinii nu se desenează
+  // momentele creșterii (GROW), ca planuri locale; `side` = spre ce margine se depărtează acoperișul de curte
+  const side = { w1: [-1, 0], c2: [-1, 1], w2: [0, 1], c3: [1, 1], w3: [1, 0], c4: [1, -1], w4: [0, -1], w5: [0, -1] };
+  const G = heights(GROW.level);
   const skipG = { w1: [2], c2: [], w2: [1, 3], c3: [], w3: [0, 2], c4: [], w4: [1], w5: [1] };
+  // cât clădirea crește, din pereții colțurilor lipiți de aripi se vede doar fâșia dintre retrageri (restul ar fi pereți interiori)
+  const e = eaveIn;
+  const young = {
+    c2: { poly: [[-W + eave, y1], [x0 - e, y1], [x0, y1], [x0, y1 + e], [x0, H - eave], [-W + eave, H - eave]], skip: [0, 3] },
+    c3: { poly: [[x1, y1], [x1 + e, y1], [W - eave, y1], [W - eave, H - eave], [x1, H - eave], [x1, y1 + e]], skip: [1, 4] },
+    c4: { poly: [[x1, -H + eave], [W - eave, -H + eave], [W - eave, y0], [x1 + e, y0], [x1, y0], [x1, y0 - e]], skip: [2, 5] },
+  };
   const skipR = { ...skipG, c2: [0, 1], c3: [0, 3], c4: [2, 3], w4: [1, 3] };
   /** Planul local, exprimat în coordonatele parcelei (din trei puncte). */
   const toPlan = (p) => {
@@ -154,12 +174,26 @@ export function building(b = BUILDING) {
   for (const k of Object.keys(roof)) {
     const top = Z[k];
     const T = toPlan(top);
-    const fl = FL[k];
+    const [sx, sy] = side[k];
+    const edge = -GROW.across / w;
+    const g = toPlan([G[k][0] - edge * (sx * sx * x1 + sy * sy * y1), G[k][1] + edge * sx, G[k][2] + edge * sy]);
     const V = (x, y) => [...toParcel([x, y]), pl(top, x, y)];
     const cons = k === 'w5';
-    S.push(solid(glass[k].map(toParcel), cons ? minus(T, soffit[1]) : 0, minus(T, slab), { mat: 'glass', bands: cons ? [] : bands, skip: skipG[k], fl, tag: `g-${k}`, recv: false, cast: false }));
-    if (cons) S.push(solid(roof[k].map(toParcel), minus(T, soffit[0]), minus(T, soffit[1]), { fl, tag: 'soffit', recv: false, cast: false }));
-    S.push(solid(roof[k].map(toParcel), minus(T, slab), T, { skip: skipR[k], fl: Math.min(18, fl + 1), facet: true, lines: roofLines(k, roof[k], V), tag: `r-${k}` }));
+    const up = [...(cons ? toPlan(ramp(false, support, tip, 0, GROW.arm)) : [0, 0, 0]), GROW.wall];
+    S.push(solid(glass[k].map(toParcel), cons ? minus(T, soffit[1]) : 0, minus(T, slab), { mat: 'glass', bands: cons ? [] : bands, skip: skipG[k], timing: up, tag: `g-${k}`, recv: false, cast: false }));
+    if (young[k]) S.at(-1).young = { ...S.at(-1), poly: young[k].poly.map(toParcel), skip: young[k].skip };
+    // capătul aripii: deasupra plăcii de sub consolă e interior, deci cât crește se vede doar până la ea
+    if (k === 'w4') S.at(-1).young = { ...S.at(-1), low: minus(T, soffit[0]) };
+    if (cons) S.push(solid(roof[k].map(toParcel), minus(T, soffit[0]), minus(T, soffit[1]), { timing: up, tag: 'soffit', recv: false, cast: false }));
+    S.push(solid(roof[k].map(toParcel), minus(T, slab), T, { skip: skipR[k], timing: [...g, 0], facet: true, lines: roofLines(k, roof[k], V), tag: `r-${k}` }));
   }
+  // T normalizat: ultimul loc are 1; `t0`, `t1` = primul și ultimul moment al fiecărui corp
+  const ends = S.map((s) => s.poly.flatMap((p) => [s.zb, s.zt].map((z) => growAt(s, [...p, pl(z, ...p)]))));
+  const max = Math.max(...ends.flat());
+  S.forEach((s, i) => {
+    s.timing = s.timing.map((v) => v / max);
+    s.t0 = Math.min(...ends[i]) / max;
+    s.t1 = Math.max(...ends[i]) / max;
+  });
   return S;
 }
