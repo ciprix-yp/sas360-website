@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openBuild } from './legal-build.mjs';
-import { distProblems, extractRefs, listFiles, pageExists } from '../src/lib/link-check.js';
+import { distProblems, extractRefs, listFiles, pageExists, resolveFile } from '../src/lib/link-check.js';
 import { liveRoutes } from '../src/i18n/routes.ts';
 import { PUBLISHED_URLS, registryShapeProblems, unservedPublishedUrls } from '../src/lib/published-urls.js';
 
@@ -76,7 +76,6 @@ test('cache: fiecare /img/ referit în dist/ (HTML și CSS) are regulă de o or�
   for (const ref of refs) assert.equal(rules.filter((rule) => matches(rule, ref)).length, 1, ref);
 });
 
-// Adresa fără slash final răspunde 308 (nu 307-ul implicit) doar dacă are regulă statică în public/_redirects.
 /** Regulile din _redirects, fără comentarii și linii goale, ca liste de câmpuri. */
 const redirectRules = () =>
   redirectsText()
@@ -85,9 +84,20 @@ const redirectRules = () =>
     .filter((l) => l !== '' && !l.startsWith('#'))
     .map((l) => l.split(/\s+/));
 
-/** O țintă e sigură: URL absolut https sau cale internă cu un singur `/` la început (fără `//`, fără `\`). */
-const isSafeTarget = (to) => !to.includes('\\') && (URL.canParse(to) ? new URL(to).protocol === 'https:' : /^\/(?!\/)/.test(to));
+/** Cale cu un singur `/` la început. */
+const ROOT_PATH = /^\/(?!\/)/;
 
+/**
+ * O țintă e sigură: `https://gazdă…` sau cale internă (un singur `/`), fără `\`. O țintă de pe site (relativă sau
+ * absolută) trebuie, după normalizare, să fie o pagină din dist/ și să nu devină `//…`.
+ */
+const isSafeTarget = (to, files) => {
+  if (to.includes('\\') || !(ROOT_PATH.test(to) || /^https:\/\/[^/]/.test(to)) || !URL.canParse(to, options.site)) return false;
+  const { origin, pathname } = new URL(to, options.site);
+  return origin !== options.site || (!pathname.startsWith('//') && pageExists(files, pathname));
+};
+
+// Adresa fără slash final răspunde 308 (nu 307-ul implicit) doar dacă are regulă statică în public/_redirects.
 test('_redirects: regulile 308 sunt exact paginile din dist/ (fără `/`)', { timeout: 300_000 }, () => {
   const pages = [...listFiles(openBuild())]
     .filter((f) => f.endsWith('/index.html'))
@@ -97,17 +107,18 @@ test('_redirects: regulile 308 sunt exact paginile din dist/ (fără `/`)', { ti
   assert.deepEqual(rules.map((parts) => parts.join(' ')).sort(), expected);
 });
 
-test('_redirects: în afară de 308 doar 301 explicit, nu peste o pagină generată; ținte sigure; surse fără `*` sau `:`', { timeout: 300_000 }, () => {
+test('_redirects: în afară de 308 doar 301 explicit, nu peste ceva servit din dist/; surse simple și ținte sigure', { timeout: 300_000 }, () => {
   const files = listFiles(openBuild());
   for (const parts of redirectRules()) {
     const rule = parts.join(' ');
     const [from, to, status] = parts;
     assert.equal(parts.length, 3, `${rule}: forma e „sursă țintă cod”`);
-    assert.ok(!/[*:]/.test(from), `${rule}: sursă generică`);
-    assert.ok(isSafeTarget(to), `${rule}: țintă nesigură`);
+    // `?` și `#`: Cloudflare taie query-ul și ancora, deci regula ar prinde calea de dinaintea lor.
+    assert.ok(ROOT_PATH.test(from) && !/[*:?#]/.test(from), `${rule}: sursă nepermisă`);
+    assert.ok(isSafeTarget(to, files), `${rule}: țintă nesigură`);
     if (status === '308') continue; // sursele și țintele 308 sunt verificate exact în testul de mai sus
     assert.equal(status, '301', `${rule}: doar 308 sau 301`);
-    assert.ok(!pageExists(files, from), `${rule}: sursa e o pagină generată`);
+    assert.equal(resolveFile(files, from), null, `${rule}: sursa e servită din dist/`);
   }
 });
 
