@@ -17,22 +17,7 @@
 /fonts/*
   Cache-Control: public, max-age=3600
 
-/img/og/*
-  Cache-Control: public, max-age=3600
-
-/img/foto/*
-  Cache-Control: public, max-age=3600
-
-/img/tehnologii/*
-  Cache-Control: public, max-age=3600
-
-/img/brand/*
-  Cache-Control: public, max-age=3600
-
-/img/anpc/*
-  Cache-Control: public, max-age=3600
-
-/img/macheta.*
+/img/*
   Cache-Control: public, max-age=3600
 
 # Fără charset, Cloudflare servește llms.txt ca `text/plain` simplu, iar fișierul are diacritice (UTF-8).

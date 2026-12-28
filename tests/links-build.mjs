@@ -77,15 +77,38 @@ test('cache: fiecare /img/ referit în dist/ (HTML și CSS) are regulă de o or�
 });
 
 // Adresa fără slash final răspunde 308 (nu 307-ul implicit) doar dacă are regulă statică în public/_redirects.
-test('_redirects: regulile 308 sunt exact paginile din dist/ (fără `/`), inclusiv toate adresele publicate', { timeout: 300_000 }, () => {
+/** Regulile din _redirects, fără comentarii și linii goale, ca liste de câmpuri. */
+const redirectRules = () =>
+  redirectsText()
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l !== '' && !l.startsWith('#'))
+    .map((l) => l.split(/\s+/));
+
+/** O țintă e sigură: URL absolut https sau cale internă cu un singur `/` la început (fără `//`, fără `\`). */
+const isSafeTarget = (to) => !to.includes('\\') && (URL.canParse(to) ? new URL(to).protocol === 'https:' : /^\/(?!\/)/.test(to));
+
+test('_redirects: regulile 308 sunt exact paginile din dist/ (fără `/`)', { timeout: 300_000 }, () => {
   const pages = [...listFiles(openBuild())]
     .filter((f) => f.endsWith('/index.html'))
     .map((f) => `/${f.slice(0, -'index.html'.length)}`);
-  const rules = redirectsText().split('\n').map((l) => l.trim().split(/\s+/)).filter((parts) => parts[2] === '308');
+  const rules = redirectRules().filter((parts) => parts[2] === '308');
   const expected = pages.map((url) => `${url.slice(0, -1)} ${url} 308`).sort();
   assert.deepEqual(rules.map((parts) => parts.join(' ')).sort(), expected);
-  const sources = new Set(rules.map((parts) => parts[0]));
-  for (const url of PUBLISHED_URLS.filter((u) => u !== '/')) assert.ok(sources.has(url.slice(0, -1)), url);
+});
+
+test('_redirects: în afară de 308 doar 301 explicit, nu peste o pagină generată; ținte sigure; surse fără `*` sau `:`', { timeout: 300_000 }, () => {
+  const files = listFiles(openBuild());
+  for (const parts of redirectRules()) {
+    const rule = parts.join(' ');
+    const [from, to, status] = parts;
+    assert.equal(parts.length, 3, `${rule}: forma e „sursă țintă cod”`);
+    assert.ok(!/[*:]/.test(from), `${rule}: sursă generică`);
+    assert.ok(isSafeTarget(to), `${rule}: țintă nesigură`);
+    if (status === '308') continue; // sursele și țintele 308 sunt verificate exact în testul de mai sus
+    assert.equal(status, '301', `${rule}: doar 308 sau 301`);
+    assert.ok(!pageExists(files, from), `${rule}: sursa e o pagină generată`);
+  }
 });
 
 test('registrul adreselor publicate: fiecare adresă e pagină generată în dist/ sau are redirect 301', { timeout: 300_000 }, () => {

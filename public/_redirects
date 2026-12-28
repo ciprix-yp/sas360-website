@@ -1,5 +1,5 @@
 # Adresele fără slash final răspund 308 spre forma cu slash (implicit, Cloudflare răspunde 307).
-# O regulă pentru fiecare pagină publicată; la o pagină nouă se adaugă și aici (păzit de tests/links-build.mjs).
+# O regulă pentru fiecare pagină generată (inclusiv ciornele din preview); la o pagină nouă se adaugă și aici (păzit de tests/links-build.mjs).
 /servicii /servicii/ 308
 /servicii/arhitectura /servicii/arhitectura/ 308
 /servicii/topografie /servicii/topografie/ 308
