@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
 import { STARI } from '../src/lib/content-schemas.ts';
 import { CAPTIONS, FACT_LABELS, PHOTO_SLOTS, activePhoto, splitSection, srcsetOf } from '../src/lib/technologies.ts';
-import { imageSize } from './image-helpers.mjs';
+import { imageSize, webpMetadata } from './image-helpers.mjs';
 import { parseBlocks, parsePage } from '../src/lib/md-lite.js';
 import { isLive, pathFor } from '../src/i18n/routes.ts';
 import { t } from '../src/lib/i18n.ts';
@@ -104,13 +104,6 @@ function slotProblems(id, slot, root) {
   return problems;
 }
 
-/** Un WebP fără metadate: doar chunk-ul `VP8 ` (fără EXIF, XMP, ICCP sau VP8X) și lungimea RIFF corectă. */
-function webpMetadata(buf) {
-  const chunks = [];
-  for (let i = 12; i + 8 <= buf.length; i += 8 + buf.readUInt32LE(i + 4) + (buf.readUInt32LE(i + 4) % 2)) chunks.push(buf.toString('ascii', i, i + 4));
-  return chunks.filter((c) => c !== 'VP8 ');
-}
-
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
 test('imaginile: fiecare slot are secțiune și alt; fișierele sunt în public/img cu dimensiunile reale din antetul WebP', () => {
   const ids = page.sections.map((s) => s.id);
@@ -147,8 +140,8 @@ test('fotografiile WebP: 640 și 1280 de pixeli (scanerul: 952, cât are decupaj
     }
     assert.match(srcsetOf(slot.photo), /^\S+\.640\.webp 640w, \S+\.(?:952\.webp 952w|1280\.webp 1280w)$/);
   }
-  // Decupajul fără scaune și cu literele de pe carcasă estompate e v2; v1 nu mai ajunge pe pagină.
-  assert.equal(PHOTO_SLOTS['scaner-slam'].photo.src, '/img/tehnologii/scaner-slam-01.v2.952.webp');
+  // Decupajul fără scaune și cu retuș peste sigla de pe carcasă e v3; versiunile vechi nu mai ajung pe pagină.
+  assert.equal(PHOTO_SLOTS['scaner-slam'].photo.src, '/img/tehnologii/scaner-slam-01.v3.952.webp');
 });
 
 test('imaginile AI: fără legendă vizibilă, alt cu mențiunea AI, 16:9 (640x360 și 1280x720), fără metadate, sub plafoane (70 KiB la 640, 180 KiB la 1280), alt descriptiv în română', () => {

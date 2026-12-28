@@ -53,8 +53,8 @@ export const PHOTO_SLOTS: Readonly<Record<string, PhotoSlot>> = {
   'scaner-slam': {
     kind: 'foto',
     alt: 'Scanerul laser portabil SHARE SLAM, ținut de mâner, la workshopul SAS 360.',
-    // v2: decupaj fără scaunele albastre și masă; literele de pe carcasă sunt estompate, fiindcă în panou poza se vede mai mare.
-    photo: photo('scaner-slam-01.v2', [4, 3], 952),
+    // v3: decupaj fără scaunele albastre și masă; retuș peste sigla de pe carcasă (în panou poza se vede mai mare).
+    photo: photo('scaner-slam-01.v3', [4, 3], 952),
   },
   // Georadarul nu apare în nicio fotografie a firmei.
   georadar: {

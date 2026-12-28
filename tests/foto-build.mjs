@@ -33,7 +33,7 @@ const EQUIPMENT = Object.keys(PHOTO_SLOTS).filter((id) => activePhoto(id) !== nu
 const EAGER = EAGER_FOTO;
 
 const fotoImgs = (html) => (html.match(/<img\b[^>]*>/gi) ?? []).filter((img) => img.includes('/img/foto/'));
-const nameOf = (img) => img.match(/\ssrc="\/img\/foto\/([a-z-]+)\.v1\.\d+\.webp"/)?.[1];
+const nameOf = (img) => img.match(/\ssrc="\/img\/foto\/([a-z-]+)\.v\d+\.\d+\.webp"/)?.[1];
 
 test('foto dist: fiecare pagină are fotografiile din hartă, cu width/height, alt vid, srcset, sizes și decoding', { timeout: 300_000 }, () => {
   for (const [file, expected] of Object.entries(PAGES)) {
@@ -46,6 +46,7 @@ test('foto dist: fiecare pagină are fotografiile din hartă, cu width/height, a
       // Doar ilustrația școlii are text alternativ (cel din ro.json); toate celelalte rămân decorative.
       if (name === 'soc-scoala') assert.ok(img.includes(` alt="${RO['foto.alt.socScoala']}"`), `${file} ${name}: alt descriptiv`);
       else assert.match(img, /\salt=""/, `${file} ${name}: alt vid`);
+      assert.ok(img.includes(` src="${files.src}"`), `${file} ${name}: src`);
       assert.ok(img.includes(` srcset="${srcsetOf(files)}"`), `${file} ${name}: srcset`);
       assert.match(img, /\ssizes="[^"]+"/, `${file} ${name}: sizes`);
       assert.match(img, /\sdecoding="async"/, `${file} ${name}: decoding`);
