@@ -119,6 +119,20 @@ test('foto: CSS-ul — de la 60rem poza rămâne în grila de 80rem, în ambele 
   const right = rule('.photo-panel--end > .section-container > .photo-panel-media');
   assert.equal(right.get('grid-area'), '1 / 2 / 4 / 3');
   assert.equal(right.get('margin'), '0 0 0 calc(-24px - var(--notch))', 'margine negativă doar în stânga (spre interior)');
+  // Nicio altă declarație de margine pe cadru (longhand, margin-inline-*, regulă nouă): altfel muchia exterioară se mută.
+  const margins = rules
+    .filter((r) => /\.photo-panel-media[^\s>]*$/.test(r.selector))
+    .flatMap((r) => [...r.decls.keys()].filter((k) => k.startsWith('margin')).map((k) => `${r.selector} | ${k}`));
+  assert.deepEqual(margins, [
+    '.photo-panel > .section-container > .photo-panel-media | margin-right',
+    '.photo-panel--end > .section-container > .photo-panel-media | margin',
+  ]);
+  // Cadrul: 4:3, plafonat în înălțime, cu lățimea impusă de coloană și lipit sub antet.
+  const photo = rule('.photo-panel .photo');
+  assert.equal(photo.get('aspect-ratio'), '4 / 3');
+  assert.equal(photo.get('max-height'), 'calc(100svh - var(--nav-h) - 48px)');
+  assert.equal(left.get('width'), 'calc(100% + 24px + var(--notch))');
+  assert.equal(left.get('top'), 'calc(var(--nav-h) + 24px)');
 });
 
 test('foto: un telefon de 390 px cu DPR 3 nu ia varianta de 1.920 (100vw = 1.170 px, prima variantă suficientă e cea de cel mult 1.440)', () => {

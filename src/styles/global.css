@@ -320,8 +320,9 @@
 }
 
 /* Ancorele de secțiune (ex. #contact): la salt, titlul secțiunii nu rămâne sub antetul fix (care reapare la scroll în
-   sus). Secțiunile au 4–7 rem padding sus (py-16/20/28), deci se scade din înălțimea antetului 3,5 rem: titlul ajunge
-   la cel puțin 0,5 rem sub antet, fără gol mare deasupra. O singură regulă, fără scroll-padding pe html.
+   sus). Secțiunile au 4–7 rem padding sus (py-16/20/28), iar #contact are 8,5 rem (--section-lg) de la 60rem. Se scade
+   din înălțimea antetului 3,5 rem: titlul ajunge la cel puțin 0,5 rem sub antet (de la 60rem, #contact: 5 rem). O singură
+   regulă, fără scroll-padding pe html.
    Contract: tests/anchor-offset-contract.test.mjs. */
 section[id] {
   scroll-margin-top: max(0px, calc(var(--nav-h) - 3.5rem));

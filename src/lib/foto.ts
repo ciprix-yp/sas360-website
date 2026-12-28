@@ -146,10 +146,10 @@ export const panelClasses = (ids: readonly string[]): ReadonlyMap<string, string
 
 /**
  * `sizes` pentru o poză din panou, după raportul ei (lățime / înălțime). De la 60rem cadrul 4:3 are jumătate din grila
- * de 80rem plus fâșia de sub panou: 716 px de la 89rem (640 + 12 + 64), 49,5vw + 12 px între 60 și 89rem, iar dedesubt
- * tot ecranul (photo-panel.css). O poză mai lată decât cadrul e decupată pe laterale (object-fit: cover), deci se
- * desenează mai lată decât cadrul. Sub 960 px rămâne 100vw, intenționat: un telefon cu DPR 3 (390 × 3 = 1.170 px) ia
- * varianta de 1.280, nu pe cea de 1.920.
+ * de 80rem plus fâșia de sub panou: 716 px de la 89rem (640 + 12 + 64), 49,5vw + 12 px randați între 60 și 89rem, iar
+ * dedesubt tot ecranul (photo-panel.css). `sizes` emite acolo `calc(50vw + 12px)`: 49,5 rotunjit în sus. O
+ * poză mai lată decât cadrul e decupată pe laterale (object-fit: cover), deci se desenează mai lată decât cadrul. Sub
+ * 960 px rămâne 100vw, intenționat: un telefon cu DPR 3 (390 × 3 = 1.170 px) ia varianta de 1.280, nu pe cea de 1.920.
  */
 export function panelSizes(ratio: number): string {
   const over = Math.max(1, ratio / (4 / 3));

@@ -29,17 +29,18 @@ Un audit al designerului pe site-ul live (Chrome headless, la 960, 1280, 1440, 1
 - **Restul paginilor:** paginile legale și 404 se aliniază la stânga grilei; formularul are 136/136; riglele ajung până la muchie, iar textul
   lor se oprește la 40em.
 - **`panelSizes`** (atributul `sizes`, pentru o poză 4:3; la pozele mai late valorile cresc proporțional): `716px` de la 89rem,
-  `49.5vw + 12px` între 60 și 89rem, `100vw` sub 60rem.
+  `calc(50vw + 12px)` între 60 și 89rem (49,5 rotunjit în sus), `100vw` sub 60rem.
 
 Sub 60rem nu se schimbă nimic: poza rămâne până la marginea ecranului.
 
 Față de ADR-0026, de la 60rem în sus, poza nu mai pornește din marginea ecranului. În CSS (`src/styles/photo-panel.css`) lățimea ei
 nu e scrisă în `vw`: e 100% din coloană + 24 px + `--notch`. `vw` apare doar în `--notch` și `--inset`; prin `--notch`, o mică parte din
-lățimea pozei depinde de ecran. `49.5vw + 12px` descrie lățimea rezultată și valoarea din `sizes`.
+lățimea pozei depinde de ecran. `49.5vw + 12px` e lățimea randată; `sizes` emite `calc(50vw + 12px)`.
 
 ### La implementare (PR #66)
 - Contractul de ancore (`tests/anchor-offset-contract.test.mjs`) are o bandă nouă `lg` (de la 960 px), cu limita golului de 5rem.
 - Padding-ul paginilor legale și al paginii 404 a trecut din `style` inline în clase.
+- De la 60rem s-au schimbat și valorile: sus, legal 100 → 149 px și 404 140 → 149 px; jos, 80 → 136 px la ambele.
 
 ### Consecințe și limite
 - Măsurat pe build la 960–2560 px: abatere maximă 0,016 px. Sub 60rem (390, 768, 959 px): 0 elemente diferite față de site-ul live.

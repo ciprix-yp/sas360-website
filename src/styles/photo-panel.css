@@ -5,7 +5,8 @@
    Markup: section.svc-section.photo-panel > .section-container > h2 + .photo-panel-media + .svc-body (copii direcți).
    Panoul e pseudo-elementul ::before, așezat în grilă: nu se mișcă odată cu animația de intrare a titlului.
    `.photo-panel-media` e chiar cadrul `.photo` sau, la pozele cu legendă, `figure`-ul care îl conține.
-   Fără lățimi în vw (bara de derulare vizibilă ar lăți pagina). */
+   Fără lățimi în vw (bara de derulare vizibilă ar lăți pagina): lățimea vine din coloane, iar vw apare doar în
+   `--notch` și `--inset`, spre interiorul grilei. */
 
 .svc-section.photo-panel {
   --photo-h: min(74vw, 30rem);
