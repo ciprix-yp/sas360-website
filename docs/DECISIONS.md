@@ -524,8 +524,9 @@ fără poză: fotografia propusă avea sigla unei firme și nu a putut fi decupa
   (`data-reveal-media-group`): trei panouri decalate 0 / 110 / 190 ms, un singur declanșator, care rulează la încărcare (ADR-0025). Coperțile din cardurile de pe Acasă nu au tween propriu (intră cu cardul). Fără paralaxă, fără zoom la hover,
   fără legende animate (nu au fost demonstrate). Doar `transform` și `opacity`; ≤ 0,9 s (inițial 1,2 s), fără buclă; reduced-motion și fără JS = imaginea
   direct în starea finală. Garda WCAG 2.2.2 (ADR-0014) rămâne neschimbată.
-- **Încărcarea:** `lazy` + `decoding="async"` peste tot; doar fotografia care intră în primul ecran (măsurat pe 390×844 și 1440×900)
-  primește `eager` + `fetchpriority="high"` (coperta `/servicii/` de arhitectură și tripticul). `eager` controlează doar încărcarea:
+- **Încărcarea:** `lazy` + `decoding="async"` peste tot; doar fotografiile care intră în primul ecran (măsurate) primesc
+  `eager` + `fetchpriority="high"`: cele marcate `eager` în `PLACEMENTS` (`src/lib/foto.ts`) și tripticul. Pe /tehnologii/, prima
+  poză de echipament e și ea `eager`, fără `fetchpriority`. `eager` controlează doar încărcarea:
   hook-ul de mișcare și cortinele rămân, iar regula „deja în ecran” a rulării (is-revealed înainte de `html.js-motion`) le pune direct
   în starea finală; pe ecrane unde tripticul e sub pliu, tiparul C rulează.
 
@@ -725,7 +726,7 @@ n-a confirmat-o încă ca identitate finală.
 ### Consecințe
 Dacă clientul schimbă sigla: fișiere noi `.v2.`, regenerare cu `docs/design/og/og-image.mjs` și nume noi (`.v2.`), ca URL-urile din
 `og:image` și JSON-LD să nu rămână la fișierul vechi. `public/_headers` interzice `immutable` (un 404 prins la un deploy ar rămâne un an
-în cache): `/img/og/*` are `max-age=3600`, iar `/img/brand/*` nu are regulă proprie (se aplică implicitul Cloudflare pentru assets). Versiunea
+în cache): toate imaginile, inclusiv `/img/og/` și `/img/brand/`, au `max-age=3600` prin regula unică `/img/*`. Versiunea
 din nume nu garantează deci invalidarea imediată în cache-urile terților (rețele sociale, Google). Cu 3–7 elemente de meniu live, lățimea antetului se re-măsoară (nota din `src/lib/nav-layout.js`): sigla întreagă e cu ~130 px mai
 lată decât fostul cuvânt scris.
 
