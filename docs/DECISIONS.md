@@ -10,36 +10,44 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ## ADR-0031 — Pe desktop, pozele din secțiuni stau în grila paginii
 
-**Data:** 2026-12-28 · **Stare:** acceptat, în lucru (nepublicat) · **A decis:** operatorul (a cerut marginile tuturor paginilor sincronizate cu Acasă pe desktop) · **Modifică:** ADR-0026, doar de la 60rem în sus
+**Data:** 2026-12-28 · **Stare:** acceptat (PR #66) · **A decis:** operatorul (a cerut marginile tuturor paginilor sincronizate cu Acasă pe desktop) · **Modifică:** ADR-0026, doar de la 60rem în sus
 
 ### Context
 Un audit al designerului pe site-ul live (Chrome headless, la 960, 1280, 1440, 1880 și 2560 px) a găsit margini diferite de cele de pe Acasă:
-- 17 panouri cu poză, pe `/servicii/`, arhitectură, topografie, `/tehnologii/`, `/workshopuri/` și `/implicare-sociala/`, ieșeau din grilă până
-  la marginea ecranului: cu 300 px la 1880, cu poza de 1036×760;
+- 18 panouri cu poză ieșeau din grilă până la marginea ecranului: cu 300 px la 1880, cu poza de 1036×760. Pe pagini: 2 pe `/servicii/`,
+  3 pe arhitectură, 3 pe topografie, 4 pe `/tehnologii/`, 3 pe `/workshopuri/`, 3 pe `/implicare-sociala/`;
 - coloana paginilor legale și a paginii 404 era centrată (+304 px față de grilă);
 - formularul avea 112/112 px în loc de 136/136;
 - riglele `.svc-rows-plain` se opreau cu 197 px înainte de muchia dreaptă;
 - legenda pozelor din dreapta nu pornea de la muchia vizibilă.
 
 ### Decizie (doar de la 60rem în sus)
-- **Poza:** muchia exterioară stă pe muchia grilei; raport 4:3; lățime `min(716px, 49.5vw + 12px)`; înălțime de cel mult
+- **Poza:** muchia exterioară stă pe muchia grilei; raport 4:3; lățimea rezultată este `min(716px, 49.5vw + 12px)`; înălțime de cel mult
   `100svh − antet − 48px`; `sticky` la antet + 24 px.
 - **Panoul:** decupajul `min(4.5vw, 64px)` rămâne; panoul începe la cel puțin 112 px sub vârful pozei.
 - **Alternanța** stânga/dreapta rămâne.
 - **Restul paginilor:** paginile legale și 404 se aliniază la stânga grilei; formularul are 136/136; riglele ajung până la muchie, iar textul
   lor se oprește la 40em.
-- **`panelSizes`** se recalculează: `716px` de la 89rem, `49.5vw + 12px` între 60 și 89rem, `100vw` sub 60rem.
+- **`panelSizes`** (atributul `sizes`, pentru o poză 4:3; la pozele mai late valorile cresc proporțional): `716px` de la 89rem,
+  `49.5vw + 12px` între 60 și 89rem, `100vw` sub 60rem.
 
 Sub 60rem nu se schimbă nimic: poza rămâne până la marginea ecranului.
 
-Față de ADR-0026, de la 60rem în sus: poza nu mai pornește din marginea ecranului, iar lățimea ei se calculează în `vw`
-(ADR-0026 evita lățimile în `vw`, ca bara de derulare să nu producă derulare orizontală).
+Față de ADR-0026, de la 60rem în sus, poza nu mai pornește din marginea ecranului. În CSS (`src/styles/photo-panel.css`) lățimea ei
+nu e scrisă în `vw`: e 100% din coloană + 24 px + `--notch`. `vw` apare doar în `--notch` și `--inset`; prin `--notch`, o mică parte din
+lățimea pozei depinde de ecran. `49.5vw + 12px` descrie lățimea rezultată și valoarea din `sizes`.
+
+### La implementare (PR #66)
+- Contractul de ancore (`tests/anchor-offset-contract.test.mjs`) are o bandă nouă `lg` (de la 960 px), cu limita golului de 5rem.
+- Padding-ul paginilor legale și al paginii 404 a trecut din `style` inline în clase.
 
 ### Consecințe și limite
-Cifrele de mai jos sunt de pe prototip sau calculate, nu de pe o versiune publicată.
+- Măsurat pe build la 960–2560 px: abatere maximă 0,016 px. Sub 60rem (390, 768, 959 px): 0 elemente diferite față de site-ul live.
+  Limitele de mai jos sunt de pe prototip sau calculate.
 - Neverificat în Safari și Firefox.
 - La ferestre sub aproximativ 620 px înălțime și peste 1424 px lățime, decupajul poate atinge vârful ghidonului georadarului (~3 px, calculat).
-- `#educatie` păstrează cel mai mare gol deasupra titlului (449 px la 1880, față de 635), fiindcă panoul are doar titlu.
+- `#educatie` păstrează cel mai mare gol deasupra titlului, fiindcă panoul are doar titlu: la 1880 px, de la vârful pozei la textul
+  titlului sunt 449 px (înainte: 635 px).
 
 ---
 
@@ -298,7 +306,7 @@ Singurul workshop real e cel din 11.12.2026 (trecut); nu există workshopuri vii
 
 ## ADR-0026 — „Panoul”: același cadru pentru toate pozele
 
-**Data:** 2026-12-21 · **Stare:** acceptat (lansare 21.12); de la 60rem în sus, modificat de ADR-0031 (în lucru, nepublicat) · **A decis:** operatorul („B, Panoul”, din trei direcții prototipate) · **Modifică:** ADR-0022 (tiparele A, B și D, colțurile rotunjite) · **Completează:** ADR-0025
+**Data:** 2026-12-21 · **Stare:** acceptat (lansare 21.12); de la 60rem în sus, modificat de ADR-0031 (PR #66) · **A decis:** operatorul („B, Panoul”, din trei direcții prototipate) · **Modifică:** ADR-0022 (tiparele A, B și D, colțurile rotunjite) · **Completează:** ADR-0025
 
 ### Context
 Pozele stăteau în coloana de text, fiecare cu alt tipar (bandă, lateral, pereche), cu colțuri rotunjite și lățimi diferite. Operatorul a respins
