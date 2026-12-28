@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { parseFrontmatter } from 'astro/markdown';
 import { STARI } from '../src/lib/content-schemas.ts';
 import { CAPTIONS, FACT_LABELS, PHOTO_SLOTS, activePhoto, splitSection, srcsetOf } from '../src/lib/technologies.ts';
-import { imageSize } from './image-helpers.mjs';
+import { imageSize, webpMetadata } from './image-helpers.mjs';
 import { parseBlocks, parsePage } from '../src/lib/md-lite.js';
 import { isLive, pathFor } from '../src/i18n/routes.ts';
 import { t } from '../src/lib/i18n.ts';
@@ -102,13 +102,6 @@ function slotProblems(id, slot, root) {
   for (const v of slot.photo.variants) problems.push(...fileProblems(id, v, root));
   if (!slot.photo.variants.some((v) => v.src === slot.photo.src)) problems.push(`${id}: varianta cea mare lipsește din srcset`);
   return problems;
-}
-
-/** Un WebP fără metadate: doar chunk-ul `VP8 ` (fără EXIF, XMP, ICCP sau VP8X) și lungimea RIFF corectă. */
-function webpMetadata(buf) {
-  const chunks = [];
-  for (let i = 12; i + 8 <= buf.length; i += 8 + buf.readUInt32LE(i + 4) + (buf.readUInt32LE(i + 4) % 2)) chunks.push(buf.toString('ascii', i, i + 4));
-  return chunks.filter((c) => c !== 'VP8 ');
 }
 
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));

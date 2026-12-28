@@ -31,7 +31,8 @@ const DEFS = {
   // 960: poza e LCP pe telefon (412 px la DPR 1,75 cere ~721 px); generată din 1920 cu `cwebp -q 75 -resize 960 540`.
   'top-teren': { ratio: '16:9', version: 1, widths: [640, 960, 1280, 1920] },
   'top-gnss': { ratio: '4:3', version: 2, widths: [640, 1280, 1920] },
-  'top-subsol': { ratio: '4:3', version: 2, widths: [640, 1440] },
+  // 1280: cât cere telefonul la DPR 3; varianta de 1440 (mai grea) rămâne pentru desktop la DPR 2.
+  'top-subsol': { ratio: '4:3', version: 2, widths: [640, 1280, 1440] },
   // Tripticul nu are a treia lățime: 416 px pe panou, 960 ajunge la DPR 2.
   'teh-cladire': { ratio: '4:5', version: 2, widths: [640, 960] },
   'teh-teren': { ratio: '4:5', version: 2, widths: [640, 960] },

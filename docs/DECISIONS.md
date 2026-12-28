@@ -10,25 +10,32 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ## ADR-0032 — Pozele se reexportă curat, din original
 
-**Data:** 2026-12-28 · **Stare:** propus · **Modifică:** ADR-0022 (lățimile pozelor înlocuite)
+**Data:** 2026-12-28 · **Stare:** acceptat (PR #67) · **A decis:** operatorul (poza `ws-receptor`, 28.12) · **Modifică:** ADR-0022 (lățimile pozelor înlocuite) și ADR-0026 (lățimile lui `top-subsol`, versiunea scanerului)
 
 ### Context
 Cerința: toate imaginile să fie curate. 15 fotografii aveau defecte vizibile: la 10 cauza era compresia prea puternică, la
 restul zgomotul și sursa mică.
 
 ### Decizie
-- Pozele se reexportă din original, la calitate mai mare, ca fișiere noi: `v2` în `public/img/foto/`, `v3` la scaner în
-  `public/img/tehnologii/`. Versiunea e declarată per poză în `src/lib/foto.ts`; fișierele înlocuite se șterg (rămân în git).
-- `ws-receptor` e alt cadru real de la același workshop, cu lățimile 640, 1280 și 1920. `top-subsol` are 640 și 1440.
+- Pozele se reexportă din original, ca fișiere noi: `v2` în `public/img/foto/`, `v3` la scaner în `public/img/tehnologii/`.
+  Versiunea e declarată per poză în `src/lib/foto.ts`; fișierele înlocuite se șterg (rămân în git).
+- Reducere de zgomot doar unde era cazul. La `acasa-arh`, `arh-renovare`, `soc-cerc`, `ws-receptor` și scaner se face pe
+  16 biți, cu dithering: varianta pe 8 biți lăsa trepte de ton.
+- La `acasa-arh` cerul e netezit cu un model calculat din pixelii lui reali.
+- Calitatea de compresie e aleasă per poză (la `top-subsol` mai mică, din cauza greutății).
+- `ws-receptor` e alt cadru real de la același workshop („Receptorul întreg”), cu lățimile 640, 1280 și 1920. L-a ales
+  proprietarul pe 28.12.2026, știind că aceeași fotografie apare și pe `/tehnologii/`, cu alt cadru.
+- `top-subsol` are lățimile 640, 1280 și 1440.
 - Poza scanerului are un retuș peste sigla de pe carcasă.
 - Fără AI generativ.
+- De acum, orice reexport se privește la 100 % și pe zonele netede, înainte de integrare.
 
 ### Opțiuni respinse
 Mărirea fișierelor existente (nu recuperează detaliul pierdut la compresie).
 
 ### Consecințe
-**Costuri:** fișiere mai grele; cel mai mare salt e la `top-subsol` (varianta mare, încărcată lazy). **Câștig:** poze fără
-artefacte de compresie.
+**Costuri:** fișiere mai grele; cel mai mare salt e la `top-subsol` (variantele mari, încărcate lazy). **Câștig:** poze fără
+artefacte de compresie vizibile.
 
 ---
 
@@ -331,7 +338,7 @@ Singurul workshop real e cel din 11.12.2026 (trecut); nu există workshopuri vii
 
 ## ADR-0026 — „Panoul”: același cadru pentru toate pozele
 
-**Data:** 2026-12-21 · **Stare:** acceptat (lansare 21.12); de la 60rem în sus, modificat de ADR-0031 (PR #66) · **A decis:** operatorul („B, Panoul”, din trei direcții prototipate) · **Modifică:** ADR-0022 (tiparele A, B și D, colțurile rotunjite) · **Completează:** ADR-0025
+**Data:** 2026-12-21 · **Stare:** acceptat (lansare 21.12); de la 60rem în sus, modificat de ADR-0031 (PR #66); lățimile lui `top-subsol` și versiunea scanerului, modificate de ADR-0032 (PR #67) · **A decis:** operatorul („B, Panoul”, din trei direcții prototipate) · **Modifică:** ADR-0022 (tiparele A, B și D, colțurile rotunjite) · **Completează:** ADR-0025
 
 ### Context
 Pozele stăteau în coloana de text, fiecare cu alt tipar (bandă, lateral, pereche), cu colțuri rotunjite și lățimi diferite. Operatorul a respins

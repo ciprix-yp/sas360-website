@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FOTO_NAMES, HOME_COVERS, PLACEMENTS, TRIPTIC, assertPlacements, fotoFiles, fotoSrc, panelClasses, panelSizes, placementOf, ratioClass } from '../src/lib/foto.ts';
 import { srcsetOf } from '../src/lib/technologies.ts';
+import { webpMetadata } from './image-helpers.mjs';
 
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -24,12 +25,12 @@ export function webpSize(buf) {
   throw new Error(`chunk WebP necunoscut: ${kind}`);
 }
 
-test('foto: 17 fotografii, 47 de fișiere în public/img/foto/ (12 poze de panou au cel puțin trei lățimi), fără slotul renunțat', () => {
+test('foto: 17 fotografii, 48 de fișiere în public/img/foto/ (13 poze de panou au cel puțin trei lățimi), fără slotul renunțat', () => {
   assert.equal(FOTO_NAMES.length, 17);
   const large = FOTO_NAMES.filter((n) => fotoFiles(n).variants.length >= 3);
-  assert.deepEqual(large.sort(), ['acasa-arh', 'acasa-top', 'arh-limite', 'arh-planuri', 'arh-renovare', 'soc-cerc', 'soc-macheta', 'soc-scoala', 'top-gnss', 'top-teren', 'ws-receptor', 'ws-unghi']);
+  assert.deepEqual(large.sort(), ['acasa-arh', 'acasa-top', 'arh-limite', 'arh-planuri', 'arh-renovare', 'soc-cerc', 'soc-macheta', 'soc-scoala', 'top-gnss', 'top-subsol', 'top-teren', 'ws-receptor', 'ws-unghi']);
   const expected = FOTO_NAMES.flatMap((n) => fotoFiles(n).variants.map((v) => v.src.split('/').at(-1))).sort();
-  assert.equal(expected.length, 47);
+  assert.equal(expected.length, 48);
   assert.deepEqual(readdirSync(join(PUBLIC, 'img', 'foto')).sort(), expected);
   assert.ok(!FOTO_NAMES.some((n) => n.startsWith('acasa-proces')));
 });
@@ -62,9 +63,7 @@ test('foto: niciun fișier nu poartă metadate (doar chunk-uri de imagine: făr�
     for (const v of fotoFiles(name).variants) {
       const buf = readFileSync(join(PUBLIC, v.src));
       assert.equal(buf.readUInt32LE(4) + 8, buf.length, `${v.src}: lungime RIFF`);
-      const chunks = [];
-      for (let i = 12; i + 8 <= buf.length; i += 8 + buf.readUInt32LE(i + 4) + (buf.readUInt32LE(i + 4) % 2)) chunks.push(buf.toString('ascii', i, i + 4));
-      assert.deepEqual(chunks.filter((c) => c !== 'VP8 ' && c !== 'VP8L'), [], v.src);
+      assert.deepEqual(webpMetadata(buf), [], `${v.src}: chunk-uri în afară de VP8`);
     }
   }
 });

@@ -1,5 +1,12 @@
 // Ajutoare comune pentru testele cu imagini (PNG, JPEG, WebP): dimensiunile din antet. Fără sufixul .test.mjs: se importă.
 
+/** Chunk-urile unui WebP în afară de `VP8 ` (EXIF, XMP, ICCP, VP8X etc.); gol = fără metadate. Lungimea RIFF o verifică apelantul. */
+export function webpMetadata(buf) {
+  const chunks = [];
+  for (let i = 12; i + 8 <= buf.length; i += 8 + buf.readUInt32LE(i + 4) + (buf.readUInt32LE(i + 4) % 2)) chunks.push(buf.toString('ascii', i, i + 4));
+  return chunks.filter((c) => c !== 'VP8 ');
+}
+
 /** Dimensiunile (lățime, înălțime) ale unui PNG, JPEG sau WebP, citite din antet; alt format aruncă. */
 export function imageSize(buf) {
   if (buf.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
