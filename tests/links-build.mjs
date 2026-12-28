@@ -59,6 +59,35 @@ test('linkuri, mutații pe dist-ul real: link spre /despre/ și pagină fără r
   }
 });
 
+test('cache: fiecare /img/ referit în dist/ (HTML și CSS) are regulă de o oră în _headers, o singură dată', { timeout: 300_000 }, () => {
+  const dist = openBuild();
+  // Cale de regulă fără `*` = potrivire exactă; `*` = orice rest (ca în Cloudflare).
+  const rules = readFileSync(join(ROOT, 'public', '_headers'), 'utf8')
+    .split(/\n(?=\/)/)
+    .filter((block) => /^\s+Cache-Control: public, max-age=3600$/m.test(block))
+    .map((block) => block.split('\n')[0].trim());
+  const matches = (rule, path) => (rule.endsWith('*') ? path.startsWith(rule.slice(0, -1)) : path === rule);
+  const refs = new Set(
+    [...listFiles(dist)]
+      .filter((f) => f.endsWith('.html') || f.endsWith('.css'))
+      .flatMap((f) => readFileSync(join(dist, f), 'utf8').match(/\/img\/[A-Za-z0-9._/-]+\.(?:webp|png|svg|jpe?g|avif)/g) ?? []),
+  );
+  assert.ok([...refs].some((r) => r.startsWith('/img/foto/')), 'testul vede pozele (nu trece pe gol)');
+  for (const ref of refs) assert.equal(rules.filter((rule) => matches(rule, ref)).length, 1, ref);
+});
+
+// Adresa fără slash final răspunde 308 (nu 307-ul implicit) doar dacă are regulă statică în public/_redirects.
+test('_redirects: regulile 308 sunt exact paginile din dist/ (fără `/`), inclusiv toate adresele publicate', { timeout: 300_000 }, () => {
+  const pages = [...listFiles(openBuild())]
+    .filter((f) => f.endsWith('/index.html'))
+    .map((f) => `/${f.slice(0, -'index.html'.length)}`);
+  const rules = redirectsText().split('\n').map((l) => l.trim().split(/\s+/)).filter((parts) => parts[2] === '308');
+  const expected = pages.map((url) => `${url.slice(0, -1)} ${url} 308`).sort();
+  assert.deepEqual(rules.map((parts) => parts.join(' ')).sort(), expected);
+  const sources = new Set(rules.map((parts) => parts[0]));
+  for (const url of PUBLISHED_URLS.filter((u) => u !== '/')) assert.ok(sources.has(url.slice(0, -1)), url);
+});
+
 test('registrul adreselor publicate: fiecare adresă e pagină generată în dist/ sau are redirect 301', { timeout: 300_000 }, () => {
   assert.deepEqual(registryShapeProblems(PUBLISHED_URLS), []);
   const files = listFiles(openBuild());
