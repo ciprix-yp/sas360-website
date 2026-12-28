@@ -33,7 +33,7 @@ const EQUIPMENT = Object.keys(PHOTO_SLOTS).filter((id) => activePhoto(id) !== nu
 const EAGER = EAGER_FOTO;
 
 const fotoImgs = (html) => (html.match(/<img\b[^>]*>/gi) ?? []).filter((img) => img.includes('/img/foto/'));
-const nameOf = (img) => img.match(/\ssrc="\/img\/foto\/([a-z-]+)\.v1\.\d+\.webp"/)?.[1];
+const nameOf = (img) => img.match(/\ssrc="\/img\/foto\/([a-z-]+)\.v\d+\.\d+\.webp"/)?.[1];
 
 test('foto dist: fiecare pagină are fotografiile din hartă, cu width/height, alt vid, srcset, sizes și decoding', { timeout: 300_000 }, () => {
   for (const [file, expected] of Object.entries(PAGES)) {

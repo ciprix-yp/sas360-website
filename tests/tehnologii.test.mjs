@@ -147,8 +147,8 @@ test('fotografiile WebP: 640 și 1280 de pixeli (scanerul: 952, cât are decupaj
     }
     assert.match(srcsetOf(slot.photo), /^\S+\.640\.webp 640w, \S+\.(?:952\.webp 952w|1280\.webp 1280w)$/);
   }
-  // Decupajul fără scaune și cu literele de pe carcasă estompate e v2; v1 nu mai ajunge pe pagină.
-  assert.equal(PHOTO_SLOTS['scaner-slam'].photo.src, '/img/tehnologii/scaner-slam-01.v2.952.webp');
+  // Decupajul fără scaune și cu retuș peste sigla de pe carcasă e v3; versiunile vechi nu mai ajung pe pagină.
+  assert.equal(PHOTO_SLOTS['scaner-slam'].photo.src, '/img/tehnologii/scaner-slam-01.v3.952.webp');
 });
 
 test('imaginile AI: fără legendă vizibilă, alt cu mențiunea AI, 16:9 (640x360 și 1280x720), fără metadate, sub plafoane (70 KiB la 640, 180 KiB la 1280), alt descriptiv în română', () => {

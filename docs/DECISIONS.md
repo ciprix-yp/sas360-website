@@ -8,6 +8,30 @@ Stări: **înlocuit** (înlocuit de un ADR mai nou, indicat în stare; textul r�
 
 ---
 
+## ADR-0032 — Pozele se reexportă curat, din original
+
+**Data:** 2026-12-28 · **Stare:** propus · **Modifică:** ADR-0022 (lățimile pozelor înlocuite)
+
+### Context
+Cerința: toate imaginile să fie curate. 15 fotografii aveau defecte vizibile: la 10 cauza era compresia prea puternică, la
+restul zgomotul și sursa mică.
+
+### Decizie
+- Pozele se reexportă din original, la calitate mai mare, ca fișiere noi: `v2` în `public/img/foto/`, `v3` la scaner în
+  `public/img/tehnologii/`. Versiunea e declarată per poză în `src/lib/foto.ts`; fișierele înlocuite se șterg (rămân în git).
+- `ws-receptor` e alt cadru real de la același workshop, cu lățimile 640, 1280 și 1920. `top-subsol` are 640 și 1440.
+- Poza scanerului are un retuș peste sigla de pe carcasă.
+- Fără AI generativ.
+
+### Opțiuni respinse
+Mărirea fișierelor existente (nu recuperează detaliul pierdut la compresie).
+
+### Consecințe
+**Costuri:** fișiere mai grele; cel mai mare salt e la `top-subsol` (varianta mare, încărcată lazy). **Câștig:** poze fără
+artefacte de compresie.
+
+---
+
 ## ADR-0031 — Pe desktop, pozele din secțiuni stau în grila paginii
 
 **Data:** 2026-12-28 · **Stare:** acceptat (PR #66) · **A decis:** operatorul (a cerut marginile tuturor paginilor sincronizate cu Acasă pe desktop) · **Modifică:** ADR-0026, doar de la 60rem în sus

@@ -16,30 +16,32 @@ export type Ratio = '3:2' | '4:3' | '4:5' | '16:9';
 
 interface FotoDef {
   readonly ratio: Ratio;
+  /** Versiunea din numele fișierului (`<nume>.v<versiune>.<lățime>.webp`): o poză înlocuită primește una nouă (cache). */
+  readonly version: 1 | 2;
   /** Lățimile disponibile, crescător, două, trei sau patru (ultima = fișierul declarat pe `<img>`). */
   readonly widths: readonly [number, number] | readonly [number, number, number] | readonly [number, number, number, number];
 }
 
 const DEFS = {
-  'acasa-arh': { ratio: '3:2', widths: [640, 1280, 1920] },
-  'acasa-top': { ratio: '3:2', widths: [640, 1280, 1920] },
-  'arh-planuri': { ratio: '4:3', widths: [640, 1280, 1920] },
-  'arh-renovare': { ratio: '4:3', widths: [640, 1280, 1920] },
-  'arh-limite': { ratio: '4:5', widths: [640, 960, 1440] },
+  'acasa-arh': { ratio: '3:2', version: 2, widths: [640, 1280, 1920] },
+  'acasa-top': { ratio: '3:2', version: 2, widths: [640, 1280, 1920] },
+  'arh-planuri': { ratio: '4:3', version: 2, widths: [640, 1280, 1920] },
+  'arh-renovare': { ratio: '4:3', version: 2, widths: [640, 1280, 1920] },
+  'arh-limite': { ratio: '4:5', version: 2, widths: [640, 960, 1440] },
   // 960: poza e LCP pe telefon (412 px la DPR 1,75 cere ~721 px); generată din 1920 cu `cwebp -q 75 -resize 960 540`.
-  'top-teren': { ratio: '16:9', widths: [640, 960, 1280, 1920] },
-  'top-gnss': { ratio: '4:3', widths: [640, 1280, 1920] },
-  // Fără a treia lățime: sursa nu are mai multă claritate. Tripticul nici el: 416 px pe panou, 960 ajunge la DPR 2.
-  'top-subsol': { ratio: '4:3', widths: [640, 1152] },
-  'teh-cladire': { ratio: '4:5', widths: [640, 960] },
-  'teh-teren': { ratio: '4:5', widths: [640, 960] },
-  'teh-subsol': { ratio: '4:5', widths: [640, 960] },
-  'ws-receptor': { ratio: '4:3', widths: [640, 960] },
-  'ws-robot': { ratio: '4:3', widths: [640, 1280] },
-  'ws-unghi': { ratio: '16:9', widths: [640, 1280, 1920] },
-  'soc-macheta': { ratio: '3:2', widths: [640, 1280, 1920] },
-  'soc-scoala': { ratio: '3:2', widths: [640, 1280, 1920] },
-  'soc-cerc': { ratio: '4:5', widths: [640, 960, 1440] },
+  'top-teren': { ratio: '16:9', version: 1, widths: [640, 960, 1280, 1920] },
+  'top-gnss': { ratio: '4:3', version: 2, widths: [640, 1280, 1920] },
+  'top-subsol': { ratio: '4:3', version: 2, widths: [640, 1440] },
+  // Tripticul nu are a treia lățime: 416 px pe panou, 960 ajunge la DPR 2.
+  'teh-cladire': { ratio: '4:5', version: 2, widths: [640, 960] },
+  'teh-teren': { ratio: '4:5', version: 2, widths: [640, 960] },
+  'teh-subsol': { ratio: '4:5', version: 1, widths: [640, 960] },
+  'ws-receptor': { ratio: '4:3', version: 2, widths: [640, 1280, 1920] },
+  'ws-robot': { ratio: '4:3', version: 2, widths: [640, 1280] },
+  'ws-unghi': { ratio: '16:9', version: 2, widths: [640, 1280, 1920] },
+  'soc-macheta': { ratio: '3:2', version: 2, widths: [640, 1280, 1920] },
+  'soc-scoala': { ratio: '3:2', version: 1, widths: [640, 1280, 1920] },
+  'soc-cerc': { ratio: '4:5', version: 2, widths: [640, 960, 1440] },
 } as const satisfies Record<string, FotoDef>;
 
 export type FotoName = keyof typeof DEFS;
@@ -48,7 +50,7 @@ export const FOTO_NAMES = Object.keys(DEFS) as FotoName[];
 const RATIO: Record<Ratio, readonly [number, number]> = { '3:2': [3, 2], '4:3': [4, 3], '4:5': [4, 5], '16:9': [16, 9] };
 
 /** Calea fișierului unei fotografii la o lățime dată. */
-export const fotoSrc = (name: FotoName, width: number): string => `/img/foto/${name}.v1.${width}.webp`;
+export const fotoSrc = (name: FotoName, width: number): string => `/img/foto/${name}.v${DEFS[name].version}.${width}.webp`;
 
 /** Clasa de raport a cadrului (`photo--3x2` …), definită în `global.css`. */
 export const ratioClass = (name: FotoName): string => `photo--${DEFS[name].ratio.replace(':', 'x')}`;
@@ -88,7 +90,7 @@ export const PLACEMENTS: Readonly<Record<FotoPage, Readonly<Record<string, Place
     'gnss-rtk': { foto: 'top-gnss' },
     georadar: { foto: 'top-subsol' },
   },
-  // /workshopuri/: ws-receptor are doar 960 px lățime în sursă, deci stă în primul panou (cel mai mic cadru permis).
+  // /workshopuri/: pozele de la workshop, în ordinea secțiunilor.
   workshopuri: {
     'workshop-11-decembrie-2026': { foto: 'ws-receptor' },
     'ce-inveti': { foto: 'ws-robot' },

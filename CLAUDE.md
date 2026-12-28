@@ -180,8 +180,8 @@ branch-uri, email simulat, `X-Robots-Tag: noindex`); producție (sas360.ro; `www
 (`<preview-name>-sas360-site.<sub>.workers.dev`, cu numele de preview derivat din branch); previews nu moștenesc setările producției, variabilele lor stau în `previews`
 din `wrangler.jsonc`. Build-ul de preview încorporează mereu cheia Turnstile de test, oricare ar fi variabila de build
 (`turnstileSiteKey`, `src/lib/site-stage.js`), iar `check:deploy` verifică asta. Site-ul integrat se vede pe branch-ul
-permanent `previzualizare`, adus la zi cu `git push origin main:previzualizare` după fiecare merge în `main`; build-ul de pe
-`main` pică intenționat până la aprobarea textelor.
+permanent `previzualizare`, adus la zi cu `git push origin main:previzualizare` după fiecare merge în `main`; de la lansare
+(21.12), un merge în `main` publică pe sas360.ro.
 **Pipeline:** PR → `ci` (teste, build, content-guard) + `security` (secrets, semgrep, semgrep-dist,
 codeql, dependencies) + Lighthouse CI. Orice stare în afară de succes blochează merge-ul.
 Merge în `main` → Workers Builds publică.

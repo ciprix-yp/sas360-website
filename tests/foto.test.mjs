@@ -24,12 +24,12 @@ export function webpSize(buf) {
   throw new Error(`chunk WebP necunoscut: ${kind}`);
 }
 
-test('foto: 17 fotografii, 46 de fișiere în public/img/foto/ (11 poze de panou au cel puțin trei lățimi), fără slotul renunțat', () => {
+test('foto: 17 fotografii, 47 de fișiere în public/img/foto/ (12 poze de panou au cel puțin trei lățimi), fără slotul renunțat', () => {
   assert.equal(FOTO_NAMES.length, 17);
   const large = FOTO_NAMES.filter((n) => fotoFiles(n).variants.length >= 3);
-  assert.deepEqual(large.sort(), ['acasa-arh', 'acasa-top', 'arh-limite', 'arh-planuri', 'arh-renovare', 'soc-cerc', 'soc-macheta', 'soc-scoala', 'top-gnss', 'top-teren', 'ws-unghi']);
+  assert.deepEqual(large.sort(), ['acasa-arh', 'acasa-top', 'arh-limite', 'arh-planuri', 'arh-renovare', 'soc-cerc', 'soc-macheta', 'soc-scoala', 'top-gnss', 'top-teren', 'ws-receptor', 'ws-unghi']);
   const expected = FOTO_NAMES.flatMap((n) => fotoFiles(n).variants.map((v) => v.src.split('/').at(-1))).sort();
-  assert.equal(expected.length, 46);
+  assert.equal(expected.length, 47);
   assert.deepEqual(readdirSync(join(PUBLIC, 'img', 'foto')).sort(), expected);
   assert.ok(!FOTO_NAMES.some((n) => n.startsWith('acasa-proces')));
 });
@@ -50,9 +50,23 @@ test('foto: fiecare fișier are dimensiunile declarate (antetul WebP) și raport
   }
   // Poza eager de pe /servicii/ e elementul LCP pe desktop: varianta mare rămâne sub 80 KiB (cu 215 KB, LCP creștea cu ~0,3 s la 10 Mbps).
   assert.ok(readFileSync(join(PUBLIC, fotoFiles('acasa-arh').src)).length < 80 * 1024, 'acasa-arh 1920: greutate');
-  // top-subsol are varianta mare de 1152, nu de 1280.
-  assert.equal(fotoFiles('top-subsol').width, 1152);
-  assert.equal(fotoSrc('top-subsol', 1152), '/img/foto/top-subsol.v1.1152.webp');
+  // top-subsol are varianta mare de 1440, nu de 1920.
+  assert.equal(fotoFiles('top-subsol').width, 1440);
+  assert.equal(fotoSrc('top-subsol', 1440), '/img/foto/top-subsol.v2.1440.webp');
+  // Versiunea e per poză: cele neînlocuite rămân v1.
+  assert.equal(fotoSrc('top-teren', 640), '/img/foto/top-teren.v1.640.webp');
+});
+
+test('foto: niciun fișier nu poartă metadate (doar chunk-uri de imagine: fără EXIF, XMP, ICCP sau VP8X)', () => {
+  for (const name of FOTO_NAMES) {
+    for (const v of fotoFiles(name).variants) {
+      const buf = readFileSync(join(PUBLIC, v.src));
+      assert.equal(buf.readUInt32LE(4) + 8, buf.length, `${v.src}: lungime RIFF`);
+      const chunks = [];
+      for (let i = 12; i + 8 <= buf.length; i += 8 + buf.readUInt32LE(i + 4) + (buf.readUInt32LE(i + 4) % 2)) chunks.push(buf.toString('ascii', i, i + 4));
+      assert.deepEqual(chunks.filter((c) => c !== 'VP8 ' && c !== 'VP8L'), [], v.src);
+    }
+  }
 });
 
 test('foto: harta plasează fiecare fotografie exact o dată (în afară de coperțile reutilizate pe /servicii/ și Acasă)', () => {
