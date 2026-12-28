@@ -1,7 +1,7 @@
 // Ancorele de secțiune nu trebuie să rămână sub antetul fix (NavBar.astro, hide-on-scroll: la scroll în sus reapare).
 // Contract pe sursă: regula `section[id]` din global.css scade un offset din --nav-h, iar fiecare secțiune cu id are
-// padding sus suficient ca titlul să rămână sub antet la cele trei intervale de lățime (nav-h și padding se schimbă la
-// 640 px și, pentru padding, la 720 px). Măsurătoarea reală în browser (antet vs --nav-h): tests/nav-height-browser.mjs.
+// padding sus suficient ca titlul să rămână sub antet la cele patru intervale de lățime (nav-h și padding se schimbă la
+// 640 px, iar padding-ul și la 720 px și 960 px). Măsurătoarea reală în browser (antet vs --nav-h): tests/nav-height-browser.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -26,7 +26,14 @@ function anchorOffsetPx() {
   return Number(rule[1]) * REM;
 }
 
-/** Secțiunile cu id din componente: { id, file, py (px, sub md), mdPy (px, de la md) }. */
+/** `--section-lg` din global.css, în px: padding-ul secțiunilor de la 60rem. */
+function sectionLgPx() {
+  const rule = CSS.match(/--section-lg:\s*([\d.]+)rem/);
+  assert.ok(rule, '--section-lg trebuie definit în global.css');
+  return Number(rule[1]) * REM;
+}
+
+/** Secțiunile cu id din componente: { id, file, py (px, sub md), mdPy (px, de la md), lgPy (px, de la lg) }. */
 function sections() {
   const out = [];
   for (const [file, src] of SRC_FILES) {
@@ -39,7 +46,10 @@ function sections() {
       const md = last([...tag.matchAll(/(?:^|[\s"'])md:(?:py|pt)-(\d+)(?=[\s"'])/g)]);
       const py = base;
       assert.ok(py !== undefined, `${file} #${m[1]}: secțiunea trebuie să aibă py-N sau pt-N (padding sus cunoscut)`);
-      out.push({ id: m[1], file, py, mdPy: md ?? py });
+      // Singura formă `lg:` cunoscută e tokenul de secțiune; alta ar trece neverificată, deci pică.
+      const lg = [...tag.matchAll(/(?:^|[\s"'])lg:(?:py|pt)-(\S+?)(?=[\s"'])/g)].map((hit) => hit[1]);
+      for (const value of lg) assert.equal(value, '(--section-lg)', `${file} #${m[1]}: padding lg: necunoscut`);
+      out.push({ id: m[1], file, py, mdPy: md ?? py, lgPy: lg.length ? sectionLgPx() : md ?? py });
     }
   }
   return out;
@@ -66,18 +76,23 @@ test('ancore: titlul fiecărei secțiuni cu id rămâne sub antet la toate lăț
   for (const id of ['contact']) {
     assert.ok(secs.some((s) => s.id === id), `lipsește <section id="${id}">`);
   }
+  for (const s of secs.filter((x) => x.id === 'contact')) {
+    assert.equal(s.lgPy, sectionLgPx(), `${s.file} #contact: de la 60rem padding-ul e --section-lg (lg:py-(--section-lg))`);
+  }
   const bands = [
-    ['sub 640 px', narrow, (s) => s.py],
-    ['640–719 px', wide, (s) => s.py],
-    ['de la 720 px (pragul `md` din @theme)', wide, (s) => s.mdPy],
+    ['sub 640 px', narrow, (s) => s.py, 4 * REM],
+    ['640–719 px', wide, (s) => s.py, 4 * REM],
+    ['720–959 px (pragul `md` din @theme)', wide, (s) => s.mdPy, 4 * REM],
+    // De la 60rem, secțiunile au --section-lg (8,5 rem), ca restul paginii: golul crește cu aceeași diferență.
+    ['de la 960 px (pragul `lg`)', wide, (s) => s.lgPy, 5 * REM],
   ];
   for (const s of secs) {
-    for (const [label, nav, pad] of bands) {
+    for (const [label, nav, pad, maxGap] of bands) {
       const margin = Math.max(0, nav - offset);
       const gap = margin + pad(s) - nav; // distanța dintre antet și conținutul secțiunii după salt
       assert.ok(gap >= MIN_GAP, `${s.file} #${s.id} ${label}: doar ${gap}px sub antet (cer ${MIN_GAP}px)`);
-      // și fără gol exagerat sub antet (padding-ul propriu al secțiunii e deja 4–7 rem)
-      assert.ok(gap <= 4 * REM, `${s.file} #${s.id} ${label}: gol de ${gap}px sub antet`);
+      // și fără gol exagerat sub antet (padding-ul propriu al secțiunii e deja 4–8,5 rem)
+      assert.ok(gap <= maxGap,`${s.file} #${s.id} ${label}: gol de ${gap}px sub antet`);
     }
   }
 });

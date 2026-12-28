@@ -178,6 +178,15 @@
 .svc-rows-plain {
   max-width: 40em;
 }
+/* De la 60rem riglele merg până la muchia grilei; lungimea rândului de text rămâne 40em. */
+@media (min-width: 60rem) {
+  .svc-rows-plain {
+    max-width: none;
+  }
+  .svc-rows-plain li {
+    grid-template-columns: minmax(0, 40em);
+  }
+}
 
 /* Hub: grupările Arhitectură / Topografie */
 .svc-group-links {

@@ -43,15 +43,11 @@
   }
 }
 @media (min-width: 60rem) {
-  .tech-figure {
-    display: grid;
-    grid-template-columns: subgrid;
-  }
-  .tech-figure > .photo {
-    grid-column: 1 / -1;
-  }
+  /* Legenda rămâne pe partea vizibilă a pozei: `--notch` e fâșia de sub panou. */
   .tech-figure figcaption {
-    grid-column: 2 / -1;
-    margin: 12px 0 0;
+    margin: 12px var(--notch) 0 0;
+  }
+  .photo-panel--end .tech-figure figcaption {
+    margin: 12px 0 0 var(--notch);
   }
 }

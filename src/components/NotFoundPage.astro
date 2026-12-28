@@ -21,9 +21,9 @@ const meta = await pageMeta('404', lang);
   noindex={meta.noindex ?? true}
 >
   <NavBar lang={lang} />
-  <main id="main-content" tabindex="-1" class="bg-surface" style="min-height: 100vh; padding-top: 140px; padding-bottom: 80px;">
+  <main id="main-content" tabindex="-1" class="bg-surface pt-[140px] pb-[80px] lg:pt-[calc(var(--nav-h)+72px)] lg:pb-(--section-lg)" style="min-height: 100vh;">
     <div class="section-container">
-      <div class="max-w-2xl mx-auto text-center">
+      <div class="max-w-2xl mx-auto lg:mx-0 text-center lg:text-left">
         <p class="eyebrow hero-enter enter-eyebrow mb-4">404</p>
         <h1 class="hero-enter enter-title font-display text-h1 text-fg mb-4">
           {t(lang, 'notFound.title')}

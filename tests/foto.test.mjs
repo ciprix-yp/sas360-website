@@ -84,10 +84,55 @@ test('foto: o secțiune are cel mult o poză; panourile alternează stânga / dr
   assert.equal(panelClasses([]).size, 0);
 });
 
-test('foto: `sizes` din panou = lățimea la care se desenează poza (cadrul de cel puțin 1,32; o poză mai lată e decupată pe laterale)', () => {
-  assert.equal(panelSizes(1.32), '(min-width: 89rem) calc(50vw + 97px), (min-width: 60rem) 58vw, 100vw');
-  assert.equal(panelSizes(4 / 5), panelSizes(1.32), 'o poză înaltă se întinde pe lățimea cadrului');
-  assert.equal(panelSizes(16 / 9), '(min-width: 89rem) calc(68vw + 131px), (min-width: 60rem) 78vw, 100vw');
+test('foto: `sizes` din panou = lățimea la care se desenează poza (cadrul de 4:3; o poză mai lată e decupată pe laterale)', () => {
+  const frame = '(min-width: 89rem) 716px, (min-width: 60rem) calc(50vw + 12px), 100vw';
+  assert.equal(panelSizes(4 / 3), frame);
+  assert.equal(panelSizes(1.32), frame);
+  assert.equal(panelSizes(4 / 5), frame, 'o poză înaltă se întinde pe lățimea cadrului');
+  assert.equal(panelSizes(3 / 2), '(min-width: 89rem) 806px, (min-width: 60rem) calc(56vw + 14px), 100vw');
+  assert.equal(panelSizes(16 / 9), '(min-width: 89rem) 955px, (min-width: 60rem) calc(66vw + 16px), 100vw');
+});
+
+test('foto: CSS-ul — de la 60rem poza rămâne în grila de 80rem, în ambele variante', () => {
+  const css = readFileSync(new URL('../src/styles/photo-panel.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const at = css.indexOf('@media (min-width: 60rem)');
+  assert.ok(at >= 0, 'blocul de desktop');
+  const rules = [...css.slice(css.indexOf('{', at) + 1).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+    selector: selector.trim(),
+    decls: new Map(body.split(';').map((d) => d.trim()).filter(Boolean).map((d) => [d.slice(0, d.indexOf(':')), d.slice(d.indexOf(':') + 1).trim()])),
+  }));
+  const rule = (selector) => {
+    const found = rules.filter((r) => r.selector === selector);
+    assert.equal(found.length, 1, selector);
+    return found[0].decls;
+  };
+  const grid = rule('.svc-section.photo-panel > .section-container');
+  assert.equal(grid.get('max-width'), 'calc(80rem + 2 * var(--margin))');
+  assert.equal(grid.get('padding'), '0 var(--margin)');
+  assert.equal(grid.get('grid-template-columns'), 'repeat(2, minmax(0, 1fr))');
+  // Muchia exterioară: poza din stânga iese doar spre dreapta, cea din dreapta doar spre stânga.
+  const left = rule('.photo-panel > .section-container > .photo-panel-media');
+  assert.equal(left.get('grid-area'), '1 / 1 / 4 / 2');
+  assert.equal(left.get('margin-right'), 'calc(-24px - var(--notch))');
+  assert.equal(left.get('margin'), undefined);
+  assert.equal(left.get('margin-left'), undefined);
+  const right = rule('.photo-panel--end > .section-container > .photo-panel-media');
+  assert.equal(right.get('grid-area'), '1 / 2 / 4 / 3');
+  assert.equal(right.get('margin'), '0 0 0 calc(-24px - var(--notch))', 'margine negativă doar în stânga (spre interior)');
+  // Nicio altă declarație de margine pe cadru (longhand, margin-inline-*, regulă nouă): altfel muchia exterioară se mută.
+  const margins = rules
+    .filter((r) => /\.photo-panel-media[^\s>]*$/.test(r.selector))
+    .flatMap((r) => [...r.decls.keys()].filter((k) => k.startsWith('margin')).map((k) => `${r.selector} | ${k}`));
+  assert.deepEqual(margins, [
+    '.photo-panel > .section-container > .photo-panel-media | margin-right',
+    '.photo-panel--end > .section-container > .photo-panel-media | margin',
+  ]);
+  // Cadrul: 4:3, plafonat în înălțime, cu lățimea impusă de coloană și lipit sub antet.
+  const photo = rule('.photo-panel .photo');
+  assert.equal(photo.get('aspect-ratio'), '4 / 3');
+  assert.equal(photo.get('max-height'), 'calc(100svh - var(--nav-h) - 48px)');
+  assert.equal(left.get('width'), 'calc(100% + 24px + var(--notch))');
+  assert.equal(left.get('top'), 'calc(var(--nav-h) + 24px)');
 });
 
 test('foto: un telefon de 390 px cu DPR 3 nu ia varianta de 1.920 (100vw = 1.170 px, prima variantă suficientă e cea de cel mult 1.440)', () => {
