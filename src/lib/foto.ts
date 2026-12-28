@@ -77,7 +77,8 @@ export const PLACEMENTS: Readonly<Record<FotoPage, Readonly<Record<string, Place
     topografie: { foto: 'acasa-top' },
   },
   arhitectura: {
-    'de-la-cladire-la-date': { foto: 'arh-planuri' },
+    // Măsurat (Lighthouse mobil): intră în primul ecran și e elementul LCP.
+    'de-la-cladire-la-date': { foto: 'arh-planuri', eager: true },
     releveu: { foto: 'arh-renovare' },
     limite: { foto: 'arh-limite' },
   },
@@ -106,7 +107,7 @@ export const PLACEMENTS: Readonly<Record<FotoPage, Readonly<Record<string, Place
 export const TRIPTIC: readonly FotoName[] = ['teh-cladire', 'teh-teren', 'teh-subsol'];
 
 /**
- * Fotografiile eager (lista albă, măsurată cu puppeteer pe 390×844 și 1440×900, iar pe topografie cu Lighthouse): cele
+ * Fotografiile eager (lista albă, măsurată cu puppeteer pe 390×844 și 1440×900, iar pe arhitectură și topografie cu Lighthouse): cele
  * marcate în hartă și tripticul.
  * `eager` controlează doar `loading`/`fetchpriority`; animația rămâne la runtime, care pune o poză deja în ecran direct în
  * starea finală.

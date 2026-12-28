@@ -45,7 +45,9 @@ test('blocul /* ramane exact cel de pana acum', () => {
 // Regulile se aplica si raspunsului 404 pentru o cale inexistenta din prefix; `immutable` / un an ar fi memorat un 404 un an.
 const SHORT_CACHE = [['Cache-Control', 'public, max-age=3600']];
 
-for (const path of ['/_astro/*', '/fonts/*', '/img/og/*']) {
+const CACHED = ['/_astro/*', '/fonts/*', '/img/og/*', '/img/foto/*', '/img/tehnologii/*', '/img/brand/*', '/img/anpc/*', '/img/macheta.*'];
+
+for (const path of CACHED) {
   test(`${path}: cache scurt, fara immutable (un 404 nu se pastreaza un an)`, () => {
     assert.deepEqual(block(path).rules, SHORT_CACHE);
     assert.ok(!/immutable/i.test(block(path).rules[0][1]));
@@ -57,5 +59,5 @@ test('/llms.txt are Content-Type cu charset utf-8 (fisierul are diacritice)', ()
 });
 
 test('doar blocurile cunoscute, in ordine (fara blocuri de CMS pana in M4)', () => {
-  assert.deepEqual(blocks.map((b) => b.path), ['/*', '/_astro/*', '/fonts/*', '/img/og/*', '/llms.txt']);
+  assert.deepEqual(blocks.map((b) => b.path), ['/*', ...CACHED, '/llms.txt']);
 });
