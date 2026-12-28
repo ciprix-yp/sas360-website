@@ -27,6 +27,8 @@ restul zgomotul și sursa mică.
   proprietarul pe 28.12.2026, știind că aceeași fotografie apare și pe `/tehnologii/`, cu alt cadru.
 - `top-subsol` are lățimile 640, 1280 și 1440.
 - Poza scanerului are un retuș peste sigla de pe carcasă.
+- La `arh-renovare`, zece pete rotunde de pe pereți (prezente și în original) sunt acoperite cu o umplere netedă calculată
+  din peretele din jur, fără AI generativ; la lățimea 1280 fără dithering pe culoare, fiindcă lăsa dungi fine.
 - Fără AI generativ.
 - De acum, orice reexport se privește la 100 % și pe zonele netede, înainte de integrare.
 
