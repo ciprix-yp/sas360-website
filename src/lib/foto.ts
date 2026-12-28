@@ -145,15 +145,16 @@ export const panelClasses = (ids: readonly string[]): ReadonlyMap<string, string
   new Map(ids.map((id, i) => [id, i % 2 === 0 ? 'photo-panel' : 'photo-panel photo-panel--end']));
 
 /**
- * `sizes` pentru o poză din panou, după raportul ei (lățime / înălțime). Cadrul are lățimea 50vw + 97 px de la 1424 px,
- * 57,5vw între 960 și 1424 px și tot ecranul dedesubt (coloanele din photo-panel.css), la un raport de cel puțin 1,32. O
- * poză mai lată decât cadrul e decupată pe laterale (object-fit: cover), deci se desenează mai lată decât cadrul. Sub
- * 960 px rămâne 100vw, intenționat: un telefon cu DPR 3 (390 × 3 = 1.170 px) ia varianta de 1.280, nu pe cea de 1.920.
+ * `sizes` pentru o poză din panou, după raportul ei (lățime / înălțime). De la 60rem cadrul 4:3 are jumătate din grila
+ * de 80rem plus fâșia de sub panou: 716 px de la 89rem (640 + 12 + 64), 49,5vw + 12 px între 60 și 89rem, iar dedesubt
+ * tot ecranul (photo-panel.css). O poză mai lată decât cadrul e decupată pe laterale (object-fit: cover), deci se
+ * desenează mai lată decât cadrul. Sub 960 px rămâne 100vw, intenționat: un telefon cu DPR 3 (390 × 3 = 1.170 px) ia
+ * varianta de 1.280, nu pe cea de 1.920.
  */
 export function panelSizes(ratio: number): string {
-  const over = Math.max(1, ratio / 1.32);
+  const over = Math.max(1, ratio / (4 / 3));
   const of = (n: number): number => Math.ceil(n * over);
-  return `(min-width: 89rem) calc(${of(50)}vw + ${of(97)}px), (min-width: 60rem) ${of(57.5)}vw, 100vw`;
+  return `(min-width: 89rem) ${of(716)}px, (min-width: 60rem) calc(${of(49.5)}vw + ${of(12)}px), 100vw`;
 }
 
 /** `sizes` în afara panoului: coperțile de pe Acasă și tripticul. */
